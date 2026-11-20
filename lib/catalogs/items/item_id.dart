@@ -5469,7 +5469,7 @@ enum ItemId {
       name: "Bracers of the Wolf",
       value: 100,
       quality: Rarity.COMMON,
-      fibLevel: 1,
+      fibTier: 1,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       iconAsset: "assets/icons/items/bracers_of_the_wolf.png",
       ungated: true,
@@ -5483,7 +5483,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Wool Cloak",
       value: 60,
-      fibLevel: 1,
+      fibTier: 0,
       statWeights: {SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -5500,7 +5500,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Linen Cape",
       value: 120,
-      fibLevel: 2,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 3},
       iconAsset: "assets/icons/items/linen_cape.png",
       ungated: true,
@@ -9419,7 +9419,7 @@ enum ItemId {
       armorSlot: ArmorSlots.OFFHAND,
       name: "Wood Shield",
       value: 8,
-      fibLevel: 1,
+      fibTier: 0,
       statWeights: {SkillId.DEFENCE: 3, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -9668,7 +9668,7 @@ enum ItemId {
       name: "Fishbone Dagger",
       value: 25,
       weaponType: WeaponTypeId.DAGGER,
-      fibLevel: 2,
+      fibTier: 3,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.SPEED,
@@ -9741,7 +9741,7 @@ enum ItemId {
       name: "Stone Axe",
       value: 1,
       weaponType: WeaponTypeId.AXE,
-      fibLevel: 0,
+      fibTier: -1,
       iconAsset: "assets/icons/items/stone_axe.png",
     ),
   ),
@@ -9816,7 +9816,7 @@ enum ItemId {
       name: "Stone Pickaxe",
       value: 1,
       weaponType: WeaponTypeId.PICKAXE,
-      fibLevel: 0,
+      fibTier: -1,
       iconAsset: "assets/icons/items/stone_pickaxe.png",
     ),
   ),
@@ -9957,7 +9957,7 @@ enum ItemId {
       name: "Simple Fishing Rod",
       value: 1,
       weaponType: WeaponTypeId.FISHING_ROD,
-      fibLevel: 0,
+      fibTier: 0,
       iconAsset: "assets/icons/items/simple_fishing_rod.png",
     ),
   ),
@@ -10036,7 +10036,7 @@ enum ItemId {
       armorSlot: ArmorSlots.NECK,
       name: "Chicken Charm",
       value: 150,
-      fibLevel: 0,
+      fibTier: 0,
       statWeights: {SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10052,7 +10052,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FINGER,
       name: "Redcap Ring",
       value: 150,
-      fibLevel: 1,
+      fibTier: 0,
       statWeights: {SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10069,7 +10069,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FINGER,
       name: "Mood Ring",
       value: 150,
-      fibLevel: 0,
+      fibTier: 0,
       statWeights: {SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -10144,7 +10144,7 @@ enum ItemId {
       name: "Pitchfork",
       value: 30,
       weaponType: WeaponTypeId.PITCHFORK,
-      fibLevel: 2,
+      fibTier: 0,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STRENGTH,
@@ -10161,7 +10161,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Goblin Crown",
       value: 150,
-      fibLevel: 5,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 12, SkillId.ATTACK: 4},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -10177,7 +10177,7 @@ enum ItemId {
       name: "Goblin Scepter",
       value: 150,
       weaponType: WeaponTypeId.SCEPTER,
-      fibLevel: 5,
+      fibTier: 5,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STAMINA,
@@ -10193,7 +10193,7 @@ enum ItemId {
       armorSlot: ArmorSlots.NECK,
       name: "Spider Silk Necklace",
       value: 120,
-      fibLevel: 4,
+      fibTier: 3,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10209,7 +10209,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Webbed Cloak",
       value: 100,
-      fibLevel: 2,
+      fibTier: 3,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.RECOVERY,
@@ -10228,7 +10228,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WRIST,
       name: "Webbed Bracers",
       value: 100,
-      fibLevel: 2,
+      fibTier: 3,
       statWeights: {SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10245,7 +10245,7 @@ enum ItemId {
       armorSlot: ArmorSlots.SHOULDER,
       name: "Broodmother's Mantle",
       value: 120,
-      fibLevel: 4,
+      fibTier: 3,
       statWeights: {SkillId.DEFENCE: 3, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10262,7 +10262,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FINGER,
       name: "Venomfang Ring",
       value: 100,
-      fibLevel: 3,
+      fibTier: 3,
       statWeights: {SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10283,7 +10283,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WRIST,
       name: "Crowquill Bracers",
       value: 100,
-      fibLevel: 3,
+      fibTier: 3,
       statWeights: {SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10300,7 +10300,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WAIST,
       name: "Ooze-Slick Belt",
       value: 100,
-      fibLevel: 3,
+      fibTier: 3,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10317,7 +10317,7 @@ enum ItemId {
       armorSlot: ArmorSlots.SHOULDER,
       name: "Murkjaw Pauldrons",
       value: 120,
-      fibLevel: 4,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10339,7 +10339,7 @@ enum ItemId {
       name: "Warlord's Cleaver",
       value: 150,
       weaponType: WeaponTypeId.SWORD,
-      fibLevel: 5,
+      fibTier: 4,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STRENGTH,
@@ -10355,7 +10355,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Warlord's Warhelm",
       value: 130,
-      fibLevel: 4,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10372,7 +10372,7 @@ enum ItemId {
       name: "Alpha's Fang",
       value: 150,
       weaponType: WeaponTypeId.DAGGER,
-      fibLevel: 4,
+      fibTier: 4,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.SPEED,
@@ -10388,7 +10388,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Alpha's Mantle",
       value: 130,
-      fibLevel: 4,
+      fibTier: 4,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10405,7 +10405,7 @@ enum ItemId {
       name: "Stormcaller's Scepter",
       value: 200,
       weaponType: WeaponTypeId.SCEPTER,
-      fibLevel: 6,
+      fibTier: 4,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.RECOVERY,
@@ -10421,7 +10421,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HANDS,
       name: "Galewrap Gauntlets",
       value: 180,
-      fibLevel: 5,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 8, SkillId.ATTACK: 4},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10440,7 +10440,7 @@ enum ItemId {
       armorSlot: ArmorSlots.NECK,
       name: "Croaker's Charm",
       value: 100,
-      fibLevel: 3,
+      fibTier: 3,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10457,7 +10457,7 @@ enum ItemId {
       armorSlot: ArmorSlots.OFFHAND,
       name: "Snapjaw Shell",
       value: 110,
-      fibLevel: 4,
+      fibTier: 3,
       statWeights: {SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10478,7 +10478,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HANDS,
       name: "Mudclaw Grips",
       value: 100,
-      fibLevel: 3,
+      fibTier: 3,
       statWeights: {SkillId.ATTACK: 3, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10495,7 +10495,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FEET,
       name: "Wallowhide Treads",
       value: 100,
-      fibLevel: 3,
+      fibTier: 3,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10512,7 +10512,7 @@ enum ItemId {
       name: "Mudmaw Jawblade",
       value: 140,
       weaponType: WeaponTypeId.SWORD,
-      fibLevel: 4,
+      fibTier: 3,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STRENGTH,
@@ -10533,7 +10533,7 @@ enum ItemId {
       name: "Brinecrusher's Claw",
       value: 150,
       weaponType: WeaponTypeId.GREATSWORD,
-      fibLevel: 6,
+      fibTier: 5,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STRENGTH,
@@ -10549,7 +10549,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WRIST,
       name: "Brineclaw Bracers",
       value: 130,
-      fibLevel: 4,
+      fibTier: 5,
       statWeights: {SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10566,7 +10566,7 @@ enum ItemId {
       name: "Tidecaller's Scepter",
       value: 150,
       weaponType: WeaponTypeId.SCEPTER,
-      fibLevel: 5,
+      fibTier: 5,
       catalogSecondaries: [
         SkillId.RECOVERY,
         SkillId.STAMINA,
@@ -10582,7 +10582,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FEET,
       name: "Saltscale Sandals",
       value: 130,
-      fibLevel: 4,
+      fibTier: 5,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10599,7 +10599,7 @@ enum ItemId {
       name: "Leviathan's Fang",
       value: 200,
       weaponType: WeaponTypeId.DAGGER,
-      fibLevel: 4,
+      fibTier: 5,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.STAMINA,
@@ -10615,7 +10615,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WAIST,
       name: "Leviathan Girdle",
       value: 180,
-      fibLevel: 4,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10636,7 +10636,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Gravekeeper's Greatcoat",
       value: 150,
-      fibLevel: 5,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -10654,7 +10654,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FINGER,
       name: "Gravekeeper's Keyring",
       value: 130,
-      fibLevel: 4,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10671,7 +10671,7 @@ enum ItemId {
       name: "Shroudreaver",
       value: 150,
       weaponType: WeaponTypeId.GREATSWORD,
-      fibLevel: 6,
+      fibTier: 4,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.RECOVERY,
@@ -10688,7 +10688,7 @@ enum ItemId {
       armorSlot: ArmorSlots.NECK,
       name: "Weeping Rosary",
       value: 130,
-      fibLevel: 5,
+      fibTier: 4,
       statWeights: {SkillId.ATTACK: 3, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.RECOVERY,
@@ -10705,7 +10705,7 @@ enum ItemId {
       armorSlot: ArmorSlots.OFFHAND,
       name: "Abbot's Grimoire",
       value: 200,
-      fibLevel: 7,
+      fibTier: 4,
       statWeights: {SkillId.ATTACK: 3, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10723,7 +10723,7 @@ enum ItemId {
       armorSlot: ArmorSlots.SHOULDER,
       name: "Ossuary Pauldrons",
       value: 180,
-      fibLevel: 6,
+      fibTier: 4,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10745,7 +10745,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FINGER,
       name: "Packrat's Trinket",
       value: 130,
-      fibLevel: 4,
+      fibTier: 5,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10763,7 +10763,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WRIST,
       name: "Duskwing Cuffs",
       value: 130,
-      fibLevel: 4,
+      fibTier: 5,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.RECOVERY,
@@ -10781,7 +10781,7 @@ enum ItemId {
       name: "Borer's Mandible",
       value: 150,
       weaponType: WeaponTypeId.DAGGER,
-      fibLevel: 4,
+      fibTier: 5,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STAMINA,
@@ -10798,7 +10798,7 @@ enum ItemId {
       armorSlot: ArmorSlots.SHOULDER,
       name: "Borer's Shell Pauldrons",
       value: 180,
-      fibLevel: 5,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10816,7 +10816,7 @@ enum ItemId {
       name: "Lodestone Maul",
       value: 200,
       weaponType: WeaponTypeId.GREATSWORD,
-      fibLevel: 7,
+      fibTier: 4,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STAMINA,
@@ -10833,7 +10833,7 @@ enum ItemId {
       armorSlot: ArmorSlots.OFFHAND,
       name: "Heart of the Lode",
       value: 200,
-      fibLevel: 7,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -10854,7 +10854,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HANDS,
       name: "Farmhand's Gloves",
       value: 40,
-      fibLevel: 0,
+      fibTier: 0,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10871,7 +10871,7 @@ enum ItemId {
       name: "Sergeant's Shiv",
       value: 60,
       weaponType: WeaponTypeId.DAGGER,
-      fibLevel: 0,
+      fibTier: 0,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.SPEED,
@@ -10887,7 +10887,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WAIST,
       name: "Warband Belt",
       value: 60,
-      fibLevel: 0,
+      fibTier: 0,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10904,7 +10904,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Camp Banner Cloak",
       value: 60,
-      fibLevel: 0,
+      fibTier: 0,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.RECOVERY,
@@ -10922,7 +10922,7 @@ enum ItemId {
       armorSlot: ArmorSlots.LEGS,
       name: "Broodsilk Leggings",
       value: 160,
-      fibLevel: 4,
+      fibTier: 3,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10939,7 +10939,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Murkhide Cuirass",
       value: 160,
-      fibLevel: 4,
+      fibTier: 3,
       statWeights: {SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10956,7 +10956,7 @@ enum ItemId {
       armorSlot: ArmorSlots.LEGS,
       name: "Stormhide Legs",
       value: 220,
-      fibLevel: 5,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -10973,7 +10973,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Queen's Train",
       value: 260,
-      fibLevel: 5,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -10990,7 +10990,7 @@ enum ItemId {
       armorSlot: ArmorSlots.SHOULDER,
       name: "Rivercane Mantle",
       value: 120,
-      fibLevel: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11007,7 +11007,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Siltscale Coif",
       value: 160,
-      fibLevel: 3,
+      fibTier: 3,
       statWeights: {SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11024,7 +11024,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Pearlscale Cuirass",
       value: 220,
-      fibLevel: 5,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 3, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11043,7 +11043,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HANDS,
       name: "Reliquary Gauntlets",
       value: 160,
-      fibLevel: 4,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11064,7 +11064,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Prospector's Duster",
       value: 160,
-      fibLevel: 4,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -11082,7 +11082,7 @@ enum ItemId {
       armorSlot: ArmorSlots.NECK,
       name: "Mother Lode Nugget",
       value: 160,
-      fibLevel: 5,
+      fibTier: 4,
       statWeights: {SkillId.ATTACK: 3, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11106,7 +11106,7 @@ enum ItemId {
       name: "Basilisk Fang",
       value: 300,
       weaponType: WeaponTypeId.DAGGER,
-      fibLevel: 5,
+      fibTier: 5,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.STAMINA,
@@ -11123,7 +11123,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FINGER,
       name: "Gazeglass Ring",
       value: 300,
-      fibLevel: 5,
+      fibTier: 5,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11141,7 +11141,7 @@ enum ItemId {
       armorSlot: ArmorSlots.LEGS,
       name: "Ledgewalker Greaves",
       value: 320,
-      fibLevel: 6,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -11159,7 +11159,7 @@ enum ItemId {
       name: "Chimera's Horn",
       value: 320,
       weaponType: WeaponTypeId.SCEPTER,
-      fibLevel: 6,
+      fibTier: 5,
       catalogSecondaries: [
         SkillId.RECOVERY,
         SkillId.STAMINA,
@@ -11176,7 +11176,7 @@ enum ItemId {
       name: "Redwing's Talon",
       value: 800,
       weaponType: WeaponTypeId.GREATSWORD,
-      fibLevel: 8,
+      fibTier: 5,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.STAMINA,
@@ -11193,7 +11193,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Redwing's Crest",
       value: 800,
-      fibLevel: 6,
+      fibTier: 5,
       statWeights: {SkillId.ATTACK: 3, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -11211,7 +11211,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Eyrie Windcloak",
       value: 320,
-      fibLevel: 5,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11229,7 +11229,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Redwall Cuirass",
       value: 340,
-      fibLevel: 6,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11252,7 +11252,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FEET,
       name: "Troll-Hide Treads",
       value: 800,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11270,7 +11270,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WAIST,
       name: "Tollkeeper's Belt",
       value: 800,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.RECOVERY,
@@ -11288,7 +11288,7 @@ enum ItemId {
       armorSlot: ArmorSlots.OFFHAND,
       name: "Sentinel's Bulwark",
       value: 1000,
-      fibLevel: 8,
+      fibTier: 6,
       statWeights: {SkillId.DEFENCE: 3, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -11306,7 +11306,7 @@ enum ItemId {
       armorSlot: ArmorSlots.NECK,
       name: "Sentinel's Gorget",
       value: 900,
-      fibLevel: 7,
+      fibTier: 6,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11324,7 +11324,7 @@ enum ItemId {
       name: "Drakefang Greatsword",
       value: 1000,
       weaponType: WeaponTypeId.GREATSWORD,
-      fibLevel: 8,
+      fibTier: 6,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STRENGTH,
@@ -11341,7 +11341,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FINGER,
       name: "Wyrmcrest Ring",
       value: 800,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11360,7 +11360,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Archwarden's Helm",
       value: 900,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.ATTACK: 3, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11385,7 +11385,7 @@ enum ItemId {
       name: "Cinderfang",
       value: 800,
       weaponType: WeaponTypeId.DAGGER,
-      fibLevel: 6,
+      fibTier: 6,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.SPEED,
@@ -11402,7 +11402,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Wyvernwing Cloak",
       value: 800,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11420,7 +11420,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WRIST,
       name: "Slagplate Bracers",
       value: 800,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11438,7 +11438,7 @@ enum ItemId {
       armorSlot: ArmorSlots.SHOULDER,
       name: "Slagplate Pauldrons",
       value: 900,
-      fibLevel: 7,
+      fibTier: 6,
       statWeights: {SkillId.DEFENCE: 3, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -11456,7 +11456,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HANDS,
       name: "Ridgeheart Gauntlets",
       value: 800,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11475,7 +11475,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Ashweave Hauberk",
       value: 900,
-      fibLevel: 7,
+      fibTier: 6,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11493,7 +11493,7 @@ enum ItemId {
       armorSlot: ArmorSlots.NECK,
       name: "Emberglass Pendant",
       value: 900,
-      fibLevel: 7,
+      fibTier: 6,
       statWeights: {SkillId.ATTACK: 3, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11517,7 +11517,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Thunderhorn Helm",
       value: 800,
-      fibLevel: 6,
+      fibTier: 5,
       statWeights: {SkillId.ATTACK: 3, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11535,7 +11535,7 @@ enum ItemId {
       armorSlot: ArmorSlots.LEGS,
       name: "Cairnstone Greaves",
       value: 900,
-      fibLevel: 7,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11553,7 +11553,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FINGER,
       name: "Cairnwarden's Signet",
       value: 800,
-      fibLevel: 6,
+      fibTier: 5,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11571,7 +11571,7 @@ enum ItemId {
       name: "Hill King's Cudgel",
       value: 900,
       weaponType: WeaponTypeId.SWORD,
-      fibLevel: 7,
+      fibTier: 5,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STRENGTH,
@@ -11588,7 +11588,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WAIST,
       name: "Giantbone Girdle",
       value: 800,
-      fibLevel: 6,
+      fibTier: 5,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11607,7 +11607,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Ironroot Cuirass",
       value: 900,
-      fibLevel: 7,
+      fibTier: 6,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11625,7 +11625,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Ramhide Mantle",
       value: 800,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.DEFENCE: 3, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.RECOVERY,
@@ -11647,7 +11647,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Tattered Hood",
       value: 20,
-      fibLevel: 2,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.RECOVERY,
@@ -11663,7 +11663,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Tattered Cloak",
       value: 20,
-      fibLevel: 2,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -11679,7 +11679,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HANDS,
       name: "Tattered Wraps",
       value: 20,
-      fibLevel: 2,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11695,7 +11695,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FEET,
       name: "Tattered Shoes",
       value: 20,
-      fibLevel: 2,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,

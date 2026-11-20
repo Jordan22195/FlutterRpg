@@ -155,7 +155,7 @@ void main() {
         name: 'Test',
         value: 1,
         armorSlot: ArmorSlots.HEAD,
-        fibLevel: 9,
+        fibTier: 9,
         statWeights: {SkillId.DEFENCE: 1},
       );
       expect(big.budgetAt(Rarity.COMMON), 89);
@@ -173,7 +173,7 @@ void main() {
         name: 'Test',
         value: 1,
         armorSlot: ArmorSlots.HEAD,
-        fibLevel: 0,
+        fibTier: 0,
         statWeights: {SkillId.DEFENCE: 1},
       );
       expect(tiny.statsAt(Rarity.COMMON), {SkillId.DEFENCE: 1});
@@ -191,14 +191,14 @@ void main() {
       name: 'Test',
       value: 1,
       armorSlot: ArmorSlots.HEAD,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
     );
     const scaled = EquipmentItemDefinition(
       name: 'Test',
       value: 1,
       armorSlot: ArmorSlots.HEAD,
-      fibLevel: 6,
+      fibTier: 6,
       statWeights: {SkillId.ATTACK: 4, SkillId.DEFENCE: 2},
     );
 

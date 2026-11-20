@@ -16,8 +16,8 @@ enum ArmorSlots {
   FINGER,
   FINGER_2,
   WEAPON_1H,
-  WEAPON_2H,
-  OFFHAND(fibOffset: 2),
+  WEAPON_2H(fibOffset: 2),
+  OFFHAND,
   TOOL;
 
   /// How many rungs above its material a piece in this slot sits. Chest,
@@ -27,11 +27,12 @@ enum ArmorSlots {
   /// tiers keep it too — so it belongs to the slot rather than to any one
   /// material.
   ///
-  /// [NECK] carries a rung too, but every amulet in the catalog states its
-  /// own [EquipmentItemDefinition.fibLevel], so nothing reads it today.
+  /// Always added on top of the definition's
+  /// [EquipmentItemDefinition.fibTier] to give its
+  /// [EquipmentItemDefinition.fibLevel]: no definition states a rung
+  /// outright, so a head, chest and pair of gloves at the same tier are
+  /// known to be on the same tier.
   ///
-  /// Only read for a piece that takes its [EquipmentItemDefinition.fibLevel]
-  /// from its material; one that states a rung outright is not offset again.
   /// The weapon and tool slots are flat, because what a weapon is worth is
   /// the weapon's business — a dagger and a greatsword share WEAPON_1H's
   /// neighbours but not its rung.

@@ -216,7 +216,7 @@ class JewelleryDefinition extends EquipmentItemDefinition {
   ArmorSlots get defaultSlot => setting.slot;
 
   @override
-  int get fibLevel => cut.rung + gem.rungOffset + armorSlot.fibOffset;
+  int get fibTier => cut.rung + gem.rungOffset;
 
   /// Jewellery is gated where it is cut, at the bench, not where it is
   /// worn — so it never takes the rung-derived level a unique does.

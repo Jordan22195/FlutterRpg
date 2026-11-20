@@ -8,7 +8,7 @@ Every monster and every piece of gear sits on the same Fibonacci ladder (`Util.f
 
 - **Monster rung** is `CombatEntityDefinition.fibLevel`. Its level is `fib(rung)`: rung 8 = L55, 9 = L89, 10 = L144, 11 = L233, 12 = L377, 13 = L610.
 - **Item rung** is `EquipmentItemDefinition.fibLevel`. A common piece's stat total is about `fib(rung)`.
-- **Item tier** is the rung the piece is *worth*: `fibLevel − fibOffset`, which removes the slot's bonus and the weapon shape's bonus. It's the same scale as the material ladder:
+- **Item tier** is `EquipmentItemDefinition.fibTier`: the base rung a definition declares (or takes from its material), before the slot is counted. A definition never states a final rung. `fibLevel = fibTier + fibOffset`, so a head, chest and gloves at tier 1 are all on the same tier and the slot's bonus is applied when the item is built. Tier is the same scale as the material ladder:
 
 | Tier | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -31,7 +31,13 @@ So a rung-5 legs piece is tier 4.
 
 ## 2. Where a dungeon sits
 
-- **Boss rung → item tier.** A boss's gear tier may be at most **boss rung − 5** (`loot curve`). The usual is rung − 5 for bosses and about rung − 6 for the dungeon's trash material drops.
+- **Monster rung → item tier.** Every unique a monster drops (boss or trash) sits on the tier its rung sets (`ceilingFor` in the `loot curve` group):
+
+| Monster fib | 1–6 | 7–8 | 9 | 10+ |
+|---|---|---|---|---|
+| Unique's `fibTier` | 0 | 3 | 5 | monster fib − 6 (10 → 4, 11 → 5, 12 → 6, 13 → 7) |
+
+  Material gear (iron, steel, mithril, leather) keeps its material's tier. A unique that drops from monsters in more than one of these bands has no single tier; pick by hand.
 - **Bands** set the rarity pair every unique in the dungeon drops at, and how long the grind is:
 
 | Band | Item tiers | Rarity pair | Dungeons today |

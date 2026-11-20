@@ -9,8 +9,9 @@ import 'package:rpg/catalogs/items/model/equipment_item.dart';
 import 'package:rpg/catalogs/items/definition/item_definition.dart';
 import 'package:rpg/utilities/util.dart';
 
-/// A wearable piece. Its stats are never written by hand: [fibLevel] sets
-/// the size of the stat budget and [statWeights] splits that budget across
+/// A wearable piece. Its stats are never written by hand: [fibTier] names
+/// the tier, the slot steps it up to [fibLevel], and that sets the size of
+/// the stat budget and [statWeights] splits that budget across
 /// skills, so every piece sits on the same curve a combat entity does and a
 /// tier reads the same everywhere.
 class EquipmentItemDefinition extends ItemDefinition {
@@ -34,24 +35,30 @@ class EquipmentItemDefinition extends ItemDefinition {
   /// material's rung declares the material and nothing else.
   final EquipmentMaterialId materialId;
 
-  /// Set only when a piece departs from its material's rung — a chestplate
-  /// is worth more than a helmet of the same metal — and read through
-  /// [fibLevel], never directly.
-  final int? _fibLevel;
+  /// Set only when a piece departs from its material's tier — a boss unique
+  /// has no material — and read through [fibTier], never directly. It is a
+  /// BASE tier: the slot's offset is always added on top (see [fibLevel]).
+  final int? _fibTier;
 
   /// Set only when a piece splits its budget differently from its
   /// material, and read through [statWeights], never directly.
   final Map<SkillId, int>? _statWeights;
 
-  /// The rung of [Util.fibonacciCache] a COMMON piece is worth. Rarity no
-  /// longer walks this rung up the ladder — it scales the budget the rung
-  /// buys instead (see [budgetAt]) — so this is the whole of what the base
-  /// item is worth.
+  /// The tier this piece belongs to, before its slot is counted: its
+  /// material's rung unless the definition passed a `fibTier` of its own.
+  /// A helmet, a chestplate and a pair of gloves at tier 1 are all on the
+  /// same tier, whatever each is worth once its slot is applied.
+  int get fibTier => _fibTier ?? materialId.parameters.fibLevel;
+
+  /// The rung of [Util.fibonacciCache] a COMMON piece is worth: [fibTier]
+  /// stepped up by [fibOffset], so a chestplate outranks the helmet of the
+  /// same tier. Rarity no longer walks this rung up the ladder — it scales
+  /// the budget the rung buys instead (see [budgetAt]) — so this is the
+  /// whole of what the base item is worth.
   ///
-  /// Comes from [materialId], stepped up by [ArmorSlots.fibOffset] so a
-  /// chestplate outranks the helmet of the same metal, unless the definition
-  /// passed a `fibLevel` of its own — which wins whole, offset included.
-  int get fibLevel => _fibLevel ?? materialId.parameters.fibLevel + fibOffset;
+  /// Derived only: no definition states it, so the offset is applied
+  /// everywhere and the stat budget is settled when the item is created.
+  int get fibLevel => fibTier + fibOffset;
 
   /// How many rungs over its material this piece sits. The slot's spread for
   /// armour; a weapon adds what its shape is worth on top.
@@ -89,7 +96,7 @@ class EquipmentItemDefinition extends ItemDefinition {
         ungated) {
       return materialId.parameters.skillLevelRequirement;
     }
-    return levelRequirementForRung(fibLevel - fibOffset);
+    return levelRequirementForRung(fibTier);
   }
 
   /// The level the material ladder asks for at [rung]: 0 at copper's rung
@@ -127,7 +134,7 @@ class EquipmentItemDefinition extends ItemDefinition {
     required super.value,
     ArmorSlots? armorSlot,
     this.materialId = EquipmentMaterialId.NULL,
-    int? fibLevel,
+    int? fibTier,
     Map<SkillId, int>? statWeights,
     super.description,
     super.iconAsset,
@@ -137,7 +144,7 @@ class EquipmentItemDefinition extends ItemDefinition {
     this.ungated = false,
     this.catalogSecondaries,
   }) : _armorSlot = armorSlot,
-       _fibLevel = fibLevel,
+       _fibTier = fibTier,
        _statWeights = statWeights;
 
   /// The rung whose fib value is the stat budget. [fibLevel] for anything
@@ -170,7 +177,7 @@ class EquipmentItemDefinition extends ItemDefinition {
   /// ladders in the catalog it takes a handful of steps at most.
   ///
   /// A definition that declares its own [quality] has already had that
-  /// step baked into its [fibLevel] by the catalog, so this takes the
+  /// step baked into its [fibTier] by the catalog, so this takes the
   /// rarity it is asked about and nothing else.
   int budgetAt(Rarity rarity) {
     final base = Util.fib(budgetRung);
@@ -359,7 +366,7 @@ class EquipmentItemDefinition extends ItemDefinition {
     Rarity? quality,
     ArmorSlots? armorSlot,
     EquipmentMaterialId? materialId,
-    int? fibLevel,
+    int? fibTier,
     Map<SkillId, int>? statWeights,
   }) {
     return EquipmentItemDefinition(
@@ -370,7 +377,7 @@ class EquipmentItemDefinition extends ItemDefinition {
       quality: quality ?? this.quality,
       armorSlot: armorSlot ?? _armorSlot,
       materialId: materialId ?? this.materialId,
-      fibLevel: fibLevel ?? _fibLevel,
+      fibTier: fibTier ?? _fibTier,
       statWeights: statWeights ?? _statWeights,
       fixedStats: fixedStats,
       bonusStats: bonusStats,

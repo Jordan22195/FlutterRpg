@@ -49,9 +49,13 @@ class SkillingGearDefinition extends EquipmentItemDefinition {
     super.quality,
   });
 
-  /// The tier's rung whatever the slot: a hat is worth what a tunic is.
+  /// The tier's rung whatever the slot: a hat is worth what a tunic is, so
+  /// the slot adds nothing on top.
   @override
-  int get fibLevel => tier.fibLevel;
+  int get fibTier => tier.fibLevel;
+
+  @override
+  int get fibOffset => 0;
 
   /// The tier's rarity is the piece's, and it pays out like any other
   /// gear's: it scales the skill stat and rolls the core-stat secondaries.
@@ -77,7 +81,7 @@ class SkillingGearDefinition extends EquipmentItemDefinition {
     Rarity? quality,
     ArmorSlots? armorSlot,
     EquipmentMaterialId? materialId,
-    int? fibLevel,
+    int? fibTier,
     Map<SkillId, int>? statWeights,
     SkillId? skill,
     SkillingGearTier? tier,

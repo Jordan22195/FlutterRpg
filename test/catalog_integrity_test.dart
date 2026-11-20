@@ -843,7 +843,7 @@ void main() {
         name: 'Declared',
         value: 1,
         armorSlot: ArmorSlots.HEAD,
-        fibLevel: 0,
+        fibTier: 0,
         statWeights: {SkillId.DEFENCE: 1},
         quality: Rarity.RARE,
       );
@@ -956,9 +956,8 @@ void main() {
 
   // A unique — a piece made of nothing, dropped by a monster — is worth the
   // material whose rung it sits on (its rung less its slot and shape). The
-  // catalog's material drops run about six rungs under the monster, so a
-  // unique may run at most five under: a little ahead of the steel or
-  // mithril dropping beside it, never a dragon piece off an L144 boss.
+  // catalog sets the tier by the monster's fib: 0 up to fib 6, 3 at 7-8, 5
+  // at 9, and six under the monster beyond that (see ceilingFor).
   group('loot curve', () {
     bool isUnique(ItemId id) {
       final def = id.definition;
@@ -974,8 +973,14 @@ void main() {
       return def.fibLevel - def.fibOffset;
     }
 
-    int ceilingFor(int monsterRung) =>
-        monsterRung - 5 < 0 ? 0 : monsterRung - 5;
+    // the tier a monster's uniques sit on: 0 up to fib 6, 3 at 7-8, 5 at 9,
+    // then six under the monster
+    int ceilingFor(int monsterRung) {
+      if (monsterRung <= 6) return 0;
+      if (monsterRung <= 8) return 3;
+      if (monsterRung == 9) return 5;
+      return monsterRung - 6;
+    }
 
     Iterable<ItemDropType> dropsOf(CombatEntityDefinition def) => [
       ...def.itemDrops.flattened,
