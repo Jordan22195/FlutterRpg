@@ -149,6 +149,7 @@ class _GearScreenState extends State<GearScreen> {
 
   void _openSlotPicker(ArmorSlots slot) {
     final equipmentController = context.read<EquipmentController>();
+    context.read<InventoryController>().markGearSeen(slot.name);
     final equipped = _slotItem(equipmentController, slot);
     final isWeapon = slot == ArmorSlots.WEAPON_1H;
     EquipmentPicker.show(
@@ -178,6 +179,7 @@ class _GearScreenState extends State<GearScreen> {
   void _openToolPicker(SkillId skill) {
     final equipmentController = context.read<EquipmentController>();
     final inventoryController = context.read<InventoryController>();
+    inventoryController.markGearSeen('TOOL_${skill.name}');
     final equipped = equipmentController.getToolForSkill(skill);
     EquipmentPicker.show(
       context,
@@ -225,7 +227,7 @@ class _GearScreenState extends State<GearScreen> {
     final equipmentController = context.watch<EquipmentController>();
     // the buff tick is what moves the buff column as a potion runs down
     context.watch<BuffController>();
-    // the bag, so a slot's upgrade dot comes and goes with what is picked up
+    // the bag, so a slot's new-gear dot comes and goes with what is picked up
     context.watch<InventoryController>();
 
     return Scaffold(
@@ -534,11 +536,9 @@ class _GearScreenState extends State<GearScreen> {
                     item: equipmentController.getToolForSkill(skill),
                     selected: _selectedTool == skill,
                     emptyLabel: _toolLabels[skill]!,
-                    upgrade: equipmentController.hasUpgrade(
-                      equipmentController.getToolForSkill(skill),
-                      context
-                          .read<InventoryController>()
-                          .getSlotItemListForSkill(ArmorSlots.TOOL, skill),
+                    upgrade: _tileHasNew(
+                      equipmentController,
+                      'TOOL_${skill.name}',
                     ),
                     onTap: () => _onToolTap(skill),
                   ),
@@ -558,13 +558,17 @@ class _GearScreenState extends State<GearScreen> {
     );
   }
 
-  /// Whether the bag holds something wearable for [slot] that adds up to
-  /// more than what is in it — the same list the slot's picker offers.
   bool _slotHasUpgrade(EquipmentController controller, ArmorSlots slot) =>
-      controller.hasUpgrade(_slotItem(controller, slot), _slotCandidates(slot));
+      _tileHasNew(controller, slot.name);
 
-  /// [upgrade] puts a dot in the corner: something in the bag would do
-  /// better here.
+  /// Whether the bag holds a piece of gear for [tile] that came in at a
+  /// rarity never held before, whether or not the player can wear it yet. Opening
+  /// the tile's picker clears it.
+  bool _tileHasNew(EquipmentController controller, String tile) =>
+      context.read<InventoryController>().hasNewGear(tile: tile);
+
+  /// [upgrade] puts a dot in the corner: a piece of gear new to the player
+  /// is in the bag for this slot.
   Widget _slotTile(
     BuildContext context, {
     Key? key,
@@ -617,7 +621,7 @@ class _GearScreenState extends State<GearScreen> {
     );
 
     return Semantics(
-      label: upgrade ? 'Upgrade available' : null,
+      label: upgrade ? 'New gear' : null,
       child: Stack(
         key: key,
         clipBehavior: Clip.none,

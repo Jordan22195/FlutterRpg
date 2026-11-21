@@ -161,20 +161,6 @@ class EquipmentService {
     return (speed: def.speedAffinity, strength: def.strengthAffinity);
   }
 
-  /// Whether any of [candidates] would be an upgrade on [equipped]: one the
-  /// player can wear right now whose stats add up to more. An empty slot
-  /// counts as nothing, so anything wearable is an upgrade on it.
-  bool hasUpgrade(
-    EquipmentItem? equipped,
-    Iterable<EquipmentItem> candidates,
-    Map<SkillId, int> skillLevels,
-  ) {
-    final current = statTotal(equipped);
-    return candidates.any(
-      (c) => meetsRequirement(c, skillLevels) && statTotal(c) > current,
-    );
-  }
-
   /// Equips [item] into its slot, applying weapon exclusivity rules.
   /// [toSlot] picks between the slots an item accepts (which ring finger
   /// it goes on); without it the first empty one wins. Returns the

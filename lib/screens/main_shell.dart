@@ -15,6 +15,7 @@ import '../catalogs/entities/entities.dart';
 import '../controllers/action_timing_controller.dart';
 import '../controllers/dungeon_controller.dart';
 import '../controllers/encounter_controller.dart';
+import '../controllers/inventory_controller.dart';
 import '../controllers/world_controller.dart';
 import '../game_session.dart';
 import '../services/entity_screen_router_service.dart';
@@ -444,6 +445,8 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    // the Gear button wears a dot while any gear tile does
+    final gearBadge = context.watch<InventoryController>().hasNewGear();
     return WillPopScope(
       onWillPop: _onWillPop,
       child: Scaffold(
@@ -487,11 +490,15 @@ class _MainShellState extends State<MainShell> {
             _captureUiState();
             _syncMapInView();
           },
-          items: const [
+          items: [
             HearthNavItem(icon: Icons.map_outlined, label: 'Map'),
             HearthNavItem(icon: Icons.trending_up, label: 'Skills'),
             HearthNavItem(icon: Icons.backpack_outlined, label: 'Inventory'),
-            HearthNavItem(icon: Icons.shield_outlined, label: 'Gear'),
+            HearthNavItem(
+              icon: Icons.shield_outlined,
+              label: 'Gear',
+              badge: gearBadge,
+            ),
             HearthNavItem(icon: Icons.playlist_play, label: 'Queue'),
             HearthNavItem(icon: Icons.settings_outlined, label: 'Settings'),
           ],

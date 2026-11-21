@@ -62,11 +62,6 @@ class EquipmentController extends ChangeNotifier {
   bool isEquipped(EquipmentItem item) =>
       _equipmentService.isEquipped(item, _playerState.equipmentData);
 
-  /// Whether any of [candidates] — what the bag holds for a slot — is
-  /// something the player can wear that adds up to more than [equipped].
-  bool hasUpgrade(EquipmentItem? equipped, List<EquipmentItem> candidates) =>
-      _equipmentService.hasUpgrade(equipped, candidates, _skillLevels);
-
   EquipmentItem? getItemInSlot(ArmorSlots slot) {
     return _equipmentService.getItemInSlot(slot, _playerState.equipmentData);
   }

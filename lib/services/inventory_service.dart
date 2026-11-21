@@ -94,7 +94,7 @@ class InventoryService {
       }
       return;
     }
-    inventoryState.recordObtained(item.id, item.quality);
+    inventoryState.recordGearObtained(item);
     for (final stack in inventoryState.equipment) {
       if (stack.canStackWith(item)) {
         stack.count += item.count;
@@ -133,7 +133,7 @@ class InventoryService {
     EquipmentItem item,
     int count,
   ) {
-    if (count > 0) inventoryState.recordObtained(item.id, item.quality);
+    if (count > 0) inventoryState.recordGearObtained(item);
     for (final stack in inventoryState.equipment) {
       if (stack.canStackWith(item)) {
         if (count <= 0) {

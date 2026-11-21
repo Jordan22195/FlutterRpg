@@ -72,6 +72,27 @@ class InventoryController extends ChangeNotifier {
   /// were kept.
   Set<Rarity>? obtainedRarities(ItemId id) => _inventoryData.obtained[id];
 
+  /// Whether the bag holds a piece of gear that is new for the gear tile
+  /// [tile], or for any tile when null — worn yet or not.
+  bool hasNewGear({String? tile}) {
+    if (_inventoryData.newGear.isEmpty) return false;
+    return _inventoryData.equipment.any((item) {
+      return [
+        for (final t in InventoryData.gearTilesFor(item))
+          if (tile == null || t == tile) t,
+      ].any(
+        (t) =>
+            _inventoryData.newGear.contains(InventoryData.newGearKey(t, item)),
+      );
+    });
+  }
+
+  /// Opening a gear tile's picker: its indicator is seen.
+  void markGearSeen(String tile) {
+    _inventoryData.clearNewGear(tile);
+    notifyListeners();
+  }
+
   int getItemCount(ItemId id) {
     return _inventoryService.getItemCount(_inventoryData, id);
   }

@@ -5,10 +5,17 @@ import '../theme/hearth_theme.dart';
 
 /// One destination on the [HearthNavBar].
 class HearthNavItem {
-  const HearthNavItem({required this.icon, required this.label});
+  const HearthNavItem({
+    required this.icon,
+    required this.label,
+    this.badge = false,
+  });
 
   final IconData icon;
   final String label;
+
+  /// A dot on the icon: something here wants a look.
+  final bool badge;
 }
 
 /// The bottom navigation: equal-width items over a 1px divider. The active
@@ -97,7 +104,27 @@ class _NavButton extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,
-              child: Icon(item.icon, size: 22, color: color),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(item.icon, size: 22, color: color),
+                  if (item.badge)
+                    Positioned(
+                      top: -2,
+                      right: -4,
+                      child: Container(
+                        key: const ValueKey('nav-badge'),
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: context.gameColors.upgrade,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: palette.bg, width: 2),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 4),
             Text(

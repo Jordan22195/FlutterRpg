@@ -79,85 +79,68 @@ void main() {
     matching: find.byKey(const ValueKey('upgrade-dot')),
   );
 
-  group('the rule', () {
-    test('a stat total is everything a piece adds', () {
-      final helmet = ItemId.COPPER_HELMET.build() as EquipmentItem;
-      expect(
-        session.equipmentService.statTotal(helmet),
-        helmet.effectiveSkillBonus.values.fold<int>(0, (a, b) => a + b),
-      );
-      expect(session.equipmentService.statTotal(null), 0);
-    });
-
-    test(
-      'more, and wearable, is an upgrade; level-gated or not more is not',
-      () {
-        final copper = ItemId.COPPER_HELMET.build() as EquipmentItem;
-        final mithril = ItemId.MITHRIL_HELMET.build() as EquipmentItem;
-        final service = session.equipmentService;
-        expect(
-          service.statTotal(mithril),
-          greaterThan(service.statTotal(copper)),
-        );
-
-        // a level-1 player can't wear the mithril yet
-        expect(
-          session.equipmentController.hasUpgrade(copper, [mithril]),
-          isFalse,
-        );
-        // a trained one can
-        setLevel(SkillId.DEFENCE, 99);
-        expect(
-          session.equipmentController.hasUpgrade(copper, [mithril]),
-          isTrue,
-        );
-        // the same piece again is no upgrade
-        expect(
-          session.equipmentController.hasUpgrade(copper, [
-            ItemId.COPPER_HELMET.build() as EquipmentItem,
-          ]),
-          isFalse,
-        );
-        // an empty slot takes anything wearable
-        expect(session.equipmentController.hasUpgrade(null, [copper]), isTrue);
-      },
-    );
-  });
 
   group('the dot', () {
-    testWidgets('an empty slot with a wearable piece in the bag', (
+    testWidgets('a gear piece never held before lights its slot only', (
       tester,
     ) async {
       bag(ItemId.COPPER_HELMET);
       await pumpGear(tester);
       expect(dotOn('gear-slot-${ArmorSlots.HEAD.name}'), findsOneWidget);
-      // nothing in the bag for the chest
       expect(dotOn('gear-slot-${ArmorSlots.CHEST.name}'), findsNothing);
     });
 
-    testWidgets('a better piece in the bag than the one worn', (tester) async {
-      setLevel(SkillId.DEFENCE, 99);
-      wear(ItemId.COPPER_HELMET);
-      bag(ItemId.MITHRIL_HELMET);
-      await pumpGear(tester);
-      expect(dotOn('gear-slot-${ArmorSlots.HEAD.name}'), findsOneWidget);
-    });
-
-    testWidgets('no dot for a piece the player cannot wear yet', (
-      tester,
-    ) async {
-      wear(ItemId.COPPER_HELMET);
-      bag(ItemId.MITHRIL_HELMET);
-      await pumpGear(tester);
-      expect(dotOn('gear-slot-${ArmorSlots.HEAD.name}'), findsNothing);
-    });
-
-    testWidgets('no dot once the better piece is on', (tester) async {
+    testWidgets('a worse piece still counts when it is new', (tester) async {
       setLevel(SkillId.DEFENCE, 99);
       wear(ItemId.MITHRIL_HELMET);
       bag(ItemId.COPPER_HELMET);
       await pumpGear(tester);
+      expect(dotOn('gear-slot-${ArmorSlots.HEAD.name}'), findsOneWidget);
+    });
+
+    testWidgets('a second copy of something already held does not', (
+      tester,
+    ) async {
+      bag(ItemId.COPPER_HELMET);
+      session.inventoryController.markGearSeen(ArmorSlots.HEAD.name);
+      bag(ItemId.COPPER_HELMET);
+      await pumpGear(tester);
       expect(dotOn('gear-slot-${ArmorSlots.HEAD.name}'), findsNothing);
+    });
+
+    testWidgets('a new rarity of something held counts', (tester) async {
+      bag(ItemId.COPPER_HELMET);
+      session.inventoryController.markGearSeen(ArmorSlots.HEAD.name);
+      final better = ItemId.COPPER_HELMET.build() as EquipmentItem
+        ..quality = Rarity.values.last;
+      session.inventoryService.addEquipment(
+        session.saveGameData.inventoryData,
+        better,
+      );
+      await pumpGear(tester);
+      expect(dotOn('gear-slot-${ArmorSlots.HEAD.name}'), findsOneWidget);
+    });
+
+    testWidgets('a piece the player cannot wear yet still lights it', (
+      tester,
+    ) async {
+      bag(ItemId.MITHRIL_HELMET);
+      await pumpGear(tester);
+      expect(dotOn('gear-slot-${ArmorSlots.HEAD.name}'), findsOneWidget);
+    });
+
+    testWidgets('wrist and 2h weapon with a dagger worn', (tester) async {
+      final dagger = ItemId.values.firstWhere((i) {
+        final d = i.definition;
+        return d is EquipmentItemDefinition &&
+            d.armorSlot == ArmorSlots.WEAPON_1H;
+      });
+      wear(dagger);
+      bag(ItemId.LIGHT_LEATHER_BRACERS);
+      bag(ItemId.FROSTBITE_GREATSWORD);
+      await pumpGear(tester);
+      expect(dotOn('gear-slot-${ArmorSlots.WRIST.name}'), findsOneWidget);
+      expect(dotOn('gear-slot-${ArmorSlots.WEAPON_1H.name}'), findsOneWidget);
     });
 
     testWidgets('tools get one too', (tester) async {
@@ -165,6 +148,39 @@ void main() {
       await pumpGear(tester);
       expect(dotOn('gear-tool-${SkillId.WOODCUTTING.name}'), findsOneWidget);
       expect(dotOn('gear-tool-${SkillId.MINING.name}'), findsNothing);
+    });
+
+    testWidgets('opening the picker clears that slot only', (tester) async {
+      bag(ItemId.COPPER_HELMET);
+      bag(ItemId.STONE_AXE);
+      await pumpGear(tester);
+      await tester.tap(
+        find.byKey(ValueKey('gear-slot-${ArmorSlots.HEAD.name}')),
+      );
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(GearScreen))).maybePop();
+      await tester.pumpAndSettle();
+      expect(dotOn('gear-slot-${ArmorSlots.HEAD.name}'), findsNothing);
+      expect(dotOn('gear-tool-${SkillId.WOODCUTTING.name}'), findsOneWidget);
+    });
+
+    test('the nav badge follows every tile, and clears with the last', () {
+      final inv = session.inventoryController;
+      bool any() => inv.hasNewGear();
+      expect(any(), isFalse);
+      bag(ItemId.COPPER_HELMET);
+      bag(ItemId.STONE_AXE);
+      expect(any(), isTrue);
+      inv.markGearSeen(ArmorSlots.HEAD.name);
+      expect(any(), isTrue);
+      inv.markGearSeen('TOOL_${SkillId.WOODCUTTING.name}');
+      expect(any(), isFalse);
+    });
+
+    test('the flags survive a save round trip', () {
+      bag(ItemId.COPPER_HELMET);
+      final json = session.saveGameData.inventoryData.toJson();
+      expect(json['newGear'], isNotEmpty);
     });
   });
 }

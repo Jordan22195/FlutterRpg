@@ -1,4 +1,6 @@
 import '../catalogs/items/items.dart';
+import 'equipment_data.dart';
+import 'skill_data.dart';
 
 class InventoryData {
   /// Stackable items (materials, food, ...), stored as counts.
@@ -16,19 +18,74 @@ class InventoryData {
   /// (GameSessionFactory.create).
   Map<ItemId, Set<Rarity>> obtained;
 
+  /// The gear indicators still to be seen: one `tile|ITEM|rarity` entry per
+  /// piece that came in at a rarity never held before, for each gear tile it
+  /// can be worn on (see [gearTilesFor]). Opening a tile's picker clears its
+  /// entries ([clearNewGear]). Saves from before it was kept start empty.
+  Set<String> newGear;
+
   InventoryData({
     required this.itemMap,
     List<EquipmentItem>? equipment,
     Map<ItemId, Set<Rarity>>? obtained,
+    Set<String>? newGear,
   }) : equipment = equipment ?? [],
-       obtained = obtained ?? {};
+       obtained = obtained ?? {},
+       newGear = newGear ?? {};
 
-  /// Logs [id] as obtained, at [rarity] when it is gear.
-  void recordObtained(ItemId id, [Rarity? rarity]) {
-    if (id == ItemId.NULL) return;
-    final rarities = obtained[id] ??= {};
-    if (rarity != null) rarities.add(rarity);
+  /// The gathering skills that each have a tool tile on the gear screen.
+  static const List<SkillId> toolSkills = [
+    SkillId.WOODCUTTING,
+    SkillId.MINING,
+    SkillId.FISHING,
+    SkillId.HERBALISM,
+  ];
+
+  /// The gear-screen tiles [item] can be worn on, as keys: the slot's name
+  /// (weapons of either hand share the weapon tile, rings both ring tiles)
+  /// or `TOOL_<skill>` for each tool tile it serves.
+  static List<String> gearTilesFor(EquipmentItem item) {
+    switch (item.armorSlot) {
+      case ArmorSlots.WEAPON_1H || ArmorSlots.WEAPON_2H:
+        return [ArmorSlots.WEAPON_1H.name];
+      case ArmorSlots.FINGER || ArmorSlots.FINGER_2:
+        return [ArmorSlots.FINGER.name, ArmorSlots.FINGER_2.name];
+      case ArmorSlots.TOOL:
+        return [
+          for (final skill in toolSkills)
+            if (item.skillRequirement == skill ||
+                (item.statWeights[skill] ?? 0) > 0)
+              'TOOL_${skill.name}',
+        ];
+      default:
+        return [item.armorSlot.name];
+    }
   }
+
+  /// Logs [id] as obtained, at [rarity] when it is gear. True when that
+  /// rarity of gear had never come in before.
+  bool recordObtained(ItemId id, [Rarity? rarity]) {
+    if (id == ItemId.NULL) return false;
+    final rarities = obtained[id] ??= {};
+    return rarity != null && rarities.add(rarity);
+  }
+
+  /// Logs a piece of gear as obtained, and flags its tiles when it is a
+  /// rarity of it never held before.
+  void recordGearObtained(EquipmentItem item) {
+    if (!recordObtained(item.id, item.quality)) return;
+    for (final tile in gearTilesFor(item)) {
+      newGear.add('$tile|${item.id.name}|${item.quality.name}');
+    }
+  }
+
+  /// The key under which [item] is flagged on [tile].
+  static String newGearKey(String tile, EquipmentItem item) =>
+      '$tile|${item.id.name}|${item.quality.name}';
+
+  /// Clears every indicator on [tile].
+  void clearNewGear(String tile) =>
+      newGear.removeWhere((key) => key.startsWith('$tile|'));
 
   Map<String, dynamic> toJson() {
     return {
@@ -43,6 +100,7 @@ class InventoryData {
         for (final MapEntry(key: id, value: rarities) in obtained.entries)
           id.name: [for (final r in rarities) r.name],
       },
+      'newGear': newGear.toList(),
     };
   }
 
@@ -103,6 +161,11 @@ class InventoryData {
       itemMap: itemMap,
       equipment: equipment,
       obtained: obtained,
+      newGear: {
+        if (json['newGear'] is List)
+          for (final k in json['newGear'] as List)
+            if (k is String) k,
+      },
     );
   }
 }
