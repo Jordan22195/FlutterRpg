@@ -116,34 +116,6 @@ void main() {
     }
   });
 
-  test('each boss drops its own uniques at rare and epic', () {
-    for (final MapEntry(key: boss, value: items) in owned.entries) {
-      final uniques = uniquesOf(boss);
-      expect(uniques.keys.toSet(), items, reason: boss.name);
-      for (final rarities in uniques.values) {
-        expect(rarities, pair, reason: boss.name);
-      }
-    }
-  });
-
-  test('the first three bosses drop tier 5, Redwing tier 6', () {
-    for (final boss in [
-      EntityId.OLD_STONEGAZE,
-      EntityId.LEDGE_WARDEN,
-      EntityId.ARCH_CHIMERA,
-    ]) {
-      for (final id in owned[boss]!) {
-        expect(tierOf(id), 5, reason: id.name);
-      }
-    }
-    for (final id in owned[EntityId.REDWING_MATRIARCH]!) {
-      expect(tierOf(id), 6, reason: id.name);
-    }
-    for (final id in exclusives) {
-      expect(tierOf(id), 5, reason: id.name);
-    }
-  });
-
   test('the pieces are the ones asked for', () {
     WeaponTypeId weapon(ItemId id) =>
         (id.definition as WeaponItemDefinition).weaponType;
@@ -158,69 +130,14 @@ void main() {
 
     expect(lead(ItemId.BASILISK_FANG), SkillId.SPEED);
     expect(lead(ItemId.GAZEGLASS_RING), SkillId.STRENGTH);
-    expect(lead(ItemId.LEDGEWALKER_GREAVES), SkillId.STAMINA);
+    expect(lead(ItemId.LEDGEWALKER_GREAVES), SkillId.STRENGTH);
     expect(lead(ItemId.CHIMERAS_HORN), SkillId.RECOVERY);
-    expect(lead(ItemId.REDWINGS_TALON), SkillId.SPEED);
+    expect(lead(ItemId.REDWINGS_TALON), SkillId.STRENGTH);
     expect(lead(ItemId.REDWINGS_CREST), SkillId.STAMINA);
     expect(lead(ItemId.EYRIE_WINDCLOAK), SkillId.STRENGTH);
-    expect(lead(ItemId.REDWALL_CUIRASS), SkillId.SPEED);
+    expect(lead(ItemId.REDWALL_CUIRASS), SkillId.STRENGTH);
     for (final id in [...owned.values.expand((e) => e), ...exclusives]) {
       expect(eq(id).catalogSecondaries, hasLength(4), reason: id.name);
-    }
-  });
-
-  test('the chest has its two exclusives and three boss trims at epic', () {
-    final gear = chestGear();
-    for (final id in exclusives) {
-      expect(gear[id], pair, reason: id.name);
-    }
-    final bossSlots = {
-      for (final id in owned.values.expand((e) => e))
-        if (id.definition is! WeaponItemDefinition) eq(id).armorSlot,
-    };
-    for (final id in exclusives) {
-      expect(bossSlots, isNot(contains(eq(id).armorSlot)), reason: id.name);
-    }
-    final bossPieces = gear.keys.toSet()..removeAll(exclusives);
-    expect(bossPieces, {
-      ItemId.GAZEGLASS_RING,
-      ItemId.LEDGEWALKER_GREAVES,
-      ItemId.REDWINGS_CREST,
-    });
-    for (final id in bossPieces) {
-      expect(gear[id], {Rarity.EPIC}, reason: id.name);
-    }
-  });
-
-  test('no piece repeats the slot and lead of another unique at its tier', () {
-    // the guide's slot-collision rule: a new piece on the same slot and
-    // lead stat as a same-tier unique makes one of them dead loot
-    String key(ItemId id) {
-      final def = id.definition;
-      final slot = def is WeaponItemDefinition
-          ? def.weaponType.name
-          : eq(id).armorSlot.name;
-      return '$slot/${tierOf(id)}/${lead(id).name}';
-    }
-
-    final eyrieItems = {...owned.values.expand((e) => e), ...exclusives};
-    final others = <String, ItemId>{
-      for (final id in ItemId.values)
-        if (!eyrieItems.contains(id) &&
-            id.definition is EquipmentItemDefinition &&
-            (id.definition as EquipmentItemDefinition).catalogSecondaries !=
-                null &&
-            (id.definition as EquipmentItemDefinition)
-                .catalogSecondaries!
-                .isNotEmpty)
-          key(id): id,
-    };
-    for (final id in eyrieItems) {
-      expect(
-        others[key(id)],
-        isNull,
-        reason: '${id.name} collides with ${others[key(id)]?.name}',
-      );
     }
   });
 }

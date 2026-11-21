@@ -109,14 +109,7 @@ class DungeonDefinition {
     }
 
     for (final entry in entries) {
-      for (final ref in entry.entities) {
-        final def = ref.entityId.definition;
-        if (def is! EncounterEntityDefinition) continue;
-        take(def.itemDrops.flattened);
-        for (final roll in def.bonusDrops) {
-          take(roll.entries.flattened);
-        }
-      }
+      _takeEntryDrops(entry, take);
     }
     for (final roll in chestRolls) {
       take(roll.entries.flattened);
@@ -125,6 +118,36 @@ class DungeonDefinition {
       for (final MapEntry(key: id, value: rarities) in found.entries)
         id: rarities.toList()..sort((a, b) => a.index.compareTo(b.index)),
     };
+  }
+
+  static void _takeEntryDrops(
+    DungeonEntry entry,
+    void Function(Iterable<ItemDropType> lines) take,
+  ) {
+    for (final ref in entry.entities) {
+      final def = ref.entityId.definition;
+      if (def is! EncounterEntityDefinition) continue;
+      take(def.itemDrops.flattened);
+      for (final roll in def.bonusDrops) {
+        take(roll.entries.flattened);
+      }
+    }
+  }
+
+  /// The [uniques] that floor [index]'s own monsters drop, in [uniques]
+  /// order. The chest's pieces belong to no floor.
+  List<ItemId> uniquesOnFloor(int index) {
+    if (index < 0 || index >= entries.length) return const [];
+    final ids = <ItemId>{};
+    _takeEntryDrops(entries[index], (lines) {
+      for (final line in lines) {
+        ids.add(line.id);
+      }
+    });
+    return [
+      for (final id in uniques)
+        if (ids.contains(id)) id,
+    ];
   }
 
   /// A variant of this definition. Definitions are `const` and shared, so a

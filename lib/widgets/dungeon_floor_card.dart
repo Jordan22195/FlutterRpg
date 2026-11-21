@@ -49,7 +49,11 @@ class DungeonFloorCard extends StatelessWidget {
     this.action,
     this.onToggle,
     this.active = false,
+    this.loot,
   });
+
+  /// The floor's collection log, shown beside its title.
+  final Widget? loot;
 
   /// The small caps line over the title, e.g. "FLOOR 2 · 7 + BOSS". Pass it
   /// in plain case; it is uppercased here.
@@ -204,8 +208,8 @@ class DungeonFloorCard extends StatelessWidget {
       );
     }
 
-    final header = SizedBox(
-      height: 40,
+    final header = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
       child: Row(
         children: [
           Expanded(child: _heading(context, titleSize: 17)),
@@ -294,17 +298,24 @@ class DungeonFloorCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
-        Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: HearthText.rowTitle.copyWith(
-            fontSize: titleSize,
-            height: 1.1,
-            color: standing == FloorStanding.locked
-                ? palette.textSubtitle
-                : palette.text,
-          ),
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: HearthText.rowTitle.copyWith(
+                  fontSize: titleSize,
+                  height: 1.1,
+                  color: standing == FloorStanding.locked
+                      ? palette.textSubtitle
+                      : palette.text,
+                ),
+              ),
+            ),
+            if (loot != null) ...[const SizedBox(width: 8), loot!],
+          ],
         ),
       ],
     );

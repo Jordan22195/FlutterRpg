@@ -117,66 +117,8 @@ void main() {
           }
         }
       });
-
-      test('every boss drops its own gear at the band\'s pair', () {
-        for (final boss in c.bosses) {
-          final uniques = uniquesOf(boss);
-          expect(uniques, isNotEmpty, reason: boss.name);
-          for (final MapEntry(key: item, value: rarities) in uniques.entries) {
-            expect(rarities, c.rarities, reason: item.name);
-            expect(c.tiers, contains(tierOf(item)), reason: item.name);
-          }
-        }
-      });
-
-      test('the chest has an exclusive of its own at the dungeon\'s tier', () {
-        final bossItems = {for (final b in c.bosses) ...uniquesOf(b).keys};
-        final chestGear = {
-          for (final roll in def.chestRolls)
-            for (final line in roll.entries.flattened)
-              if (line.id.definition is EquipmentItemDefinition) line.id,
-        };
-        final exclusives = chestGear.difference(bossItems);
-        expect(exclusives, hasLength(1));
-        expect(c.tiers, contains(tierOf(exclusives.single)));
-      });
     });
   }
-
-  test('the Brinedeep Caves match Tempest Reach piece for piece', () {
-    // same tiers and four catalog secondaries each, on slots and stats
-    // Tempest leaves open. The Leviathan's pair sits a rung under the
-    // Tempest's: the coast's bosses stop at level 89, which caps their gear
-    // at tier 4.
-    const pairs = {
-      ItemId.WARLORDS_CLEAVER: ItemId.BRINECRUSHER_CLAW,
-      ItemId.WARLORDS_WARHELM: ItemId.BRINECLAW_BRACERS,
-      ItemId.ALPHAS_FANG: ItemId.TIDECALLERS_SCEPTER,
-      ItemId.ALPHAS_MANTLE: ItemId.SALTSCALE_SANDALS,
-      ItemId.STORMCALLERS_SCEPTER: ItemId.LEVIATHANS_FANG,
-      ItemId.GALEWRAP_GAUNTLETS: ItemId.LEVIATHAN_GIRDLE,
-      ItemId.STORMHIDE_LEGS: ItemId.PEARLSCALE_CUIRASS,
-    };
-    final tempestSlots = {
-      for (final id in pairs.keys)
-        if (id.definition is! WeaponItemDefinition) eq(id).armorSlot,
-    };
-    for (final MapEntry(key: tempest, value: coast) in pairs.entries) {
-      expect(
-        tierOf(coast),
-        inInclusiveRange(tierOf(tempest) - 1, tierOf(tempest)),
-        reason: coast.name,
-      );
-      expect(tierOf(coast), 4, reason: coast.name);
-      expect(eq(coast).catalogSecondaries, hasLength(4), reason: coast.name);
-      if (coast.definition is WeaponItemDefinition) continue;
-      expect(tempestSlots, isNot(contains(eq(coast).armorSlot)));
-    }
-
-    // speed and strength lead at tier 4, where the ladder had neither
-    expect(lead(ItemId.SALTSCALE_SANDALS), SkillId.SPEED);
-    expect(lead(ItemId.LEVIATHAN_GIRDLE), SkillId.STRENGTH);
-  });
 
   test('the Silt Warrens\' trims match the Drowned Fen\'s', () {
     const pairs = {

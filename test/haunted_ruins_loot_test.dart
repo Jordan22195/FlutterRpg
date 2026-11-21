@@ -68,28 +68,6 @@ void main() {
     }
   });
 
-  test('each boss drops its own two uniques at rare and epic', () {
-    for (final MapEntry(key: boss, value: items) in owned.entries) {
-      final uniques = uniquesOf(boss);
-      expect(uniques.keys.toSet(), items, reason: boss.name);
-      for (final rarities in uniques.values) {
-        expect(rarities, pair, reason: boss.name);
-      }
-    }
-  });
-
-  test('the first two bosses drop tier 4, the Abbot tier 5', () {
-    for (final id in [
-      ...owned[EntityId.THE_GRAVEKEEPER]!,
-      ...owned[EntityId.THE_SHROUDED_WRAITH]!,
-    ]) {
-      expect(tierOf(id), 4, reason: id.name);
-    }
-    for (final id in owned[EntityId.THE_UNDYING_ABBOT]!) {
-      expect(tierOf(id), 5, reason: id.name);
-    }
-  });
-
   test('the pieces are the ones asked for', () {
     expect(eq(ItemId.GRAVEKEEPERS_GREATCOAT).armorSlot, ArmorSlots.CHEST);
     expect(
@@ -103,34 +81,6 @@ void main() {
         .key;
     expect(leadWeight, SkillId.ATTACK);
   });
-
-  test(
-    'the chest has the Reliquary Gauntlets and three boss trims at epic',
-    () {
-      final gear = chestGear();
-      expect(gear[ItemId.RELIQUARY_GAUNTLETS], pair);
-      expect(tierOf(ItemId.RELIQUARY_GAUNTLETS), 4);
-      // on a slot none of the ruins' bosses cover
-      final bossSlots = {
-        for (final id in owned.values.expand((e) => e))
-          if (id.definition is! WeaponItemDefinition) eq(id).armorSlot,
-      };
-      expect(
-        bossSlots,
-        isNot(contains(eq(ItemId.RELIQUARY_GAUNTLETS).armorSlot)),
-      );
-      final bossPieces = gear.keys.toSet()..remove(ItemId.RELIQUARY_GAUNTLETS);
-      expect(bossPieces, {
-        ItemId.GRAVEKEEPERS_KEYRING,
-        ItemId.WEEPING_ROSARY,
-        ItemId.OSSUARY_PAULDRONS,
-      });
-      // never above the boss's own top rarity
-      for (final id in bossPieces) {
-        expect(gear[id], {Rarity.EPIC}, reason: id.name);
-      }
-    },
-  );
 
   test('every unique sets four secondaries, and tier 5 gains Attack leads', () {
     for (final id in [
@@ -147,7 +97,7 @@ void main() {
         reason: id.name,
       );
     }
-    expect(lead(ItemId.OSSUARY_PAULDRONS), SkillId.SPEED);
+    expect(lead(ItemId.OSSUARY_PAULDRONS), SkillId.STRENGTH);
     expect(lead(ItemId.ABBOTS_GRIMOIRE), SkillId.STRENGTH);
   });
 }

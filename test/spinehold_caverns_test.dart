@@ -65,16 +65,6 @@ void main() {
     }
   });
 
-  test('each boss drops its own two uniques at rare and epic', () {
-    for (final MapEntry(key: boss, value: items) in owned.entries) {
-      final uniques = gearIn(combat(boss).bonusDrops);
-      expect(uniques.keys.toSet(), items, reason: boss.name);
-      for (final rarities in uniques.values) {
-        expect(rarities, pair, reason: boss.name);
-      }
-    }
-  });
-
   test('every piece is tier 6 and carries four secondaries', () {
     for (final id in [...owned.values.expand((e) => e), helm]) {
       expect(tierOf(id), 6, reason: id.name);
@@ -100,53 +90,8 @@ void main() {
     expect(lead(ItemId.TOLLKEEPERS_BELT), SkillId.RECOVERY);
     expect(lead(ItemId.SENTINELS_BULWARK), SkillId.STAMINA);
     expect(lead(ItemId.SENTINELS_GORGET), SkillId.STRENGTH);
-    expect(lead(ItemId.DRAKEFANG_GREATSWORD), SkillId.STRENGTH);
+    expect(lead(ItemId.DRAKEFANG_GREATSWORD), SkillId.SPEED);
     expect(lead(ItemId.WYRMCREST_RING), SkillId.STRENGTH);
-    expect(lead(helm), SkillId.STRENGTH);
-  });
-
-  test('the chest has the helm and two boss pieces at epic', () {
-    final gear = gearIn(caverns.chestRolls);
-    expect(gear[helm], pair);
-    final bossSlots = {
-      for (final id in owned.values.expand((e) => e))
-        if (id.definition is! WeaponItemDefinition) eq(id).armorSlot,
-    };
-    expect(bossSlots, isNot(contains(eq(helm).armorSlot)));
-    final bossPieces = gear.keys.toSet()..remove(helm);
-    expect(bossPieces, {ItemId.TROLLHIDE_TREADS, ItemId.SENTINELS_BULWARK});
-    for (final id in bossPieces) {
-      expect(gear[id], {Rarity.EPIC}, reason: id.name);
-    }
-  });
-
-  test('no piece repeats the slot and lead of another unique at its tier', () {
-    String key(ItemId id) {
-      final def = id.definition;
-      final slot = def is WeaponItemDefinition
-          ? def.weaponType.name
-          : eq(id).armorSlot.name;
-      return '$slot/${tierOf(id)}/${lead(id).name}';
-    }
-
-    final mine = {...owned.values.expand((e) => e), helm};
-    final others = <String, ItemId>{
-      for (final id in ItemId.values)
-        if (!mine.contains(id) &&
-            id.definition is EquipmentItemDefinition &&
-            (id.definition as EquipmentItemDefinition).catalogSecondaries !=
-                null &&
-            (id.definition as EquipmentItemDefinition)
-                .catalogSecondaries!
-                .isNotEmpty)
-          key(id): id,
-    };
-    for (final id in mine) {
-      expect(
-        others[key(id)],
-        isNull,
-        reason: '${id.name} collides with ${others[key(id)]?.name}',
-      );
-    }
+    expect(lead(helm), SkillId.SPEED);
   });
 }

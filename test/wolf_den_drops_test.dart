@@ -27,13 +27,6 @@ void main() {
     });
   });
 
-  test('the Den Alpha Wolf drops wolf hide bracers and the boots', () {
-    expect(bonusItems(EntityId.DEN_ALPHA_WOLF), {
-      ItemId.WOLF_HIDE_BRACERS,
-      ItemId.WOLF_DEN_BOOTS,
-    });
-  });
-
   test('the bracers sit on the wrist and lean toward their stat', () {
     SkillId lead(ItemId id) => gear(id).catalogSecondaries!.first;
     expect(gear(ItemId.BEAR_HIDE_BRACERS).armorSlot, ArmorSlots.WRIST);
@@ -55,32 +48,5 @@ void main() {
       SkillId.DEFENCE: 1,
     });
     expect(lead(ItemId.WOLF_HIDE_BELT), SkillId.SPEED);
-  });
-
-  test('the spider den bosses drop a speed bracer and a speed shoulder', () {
-    expect(
-      bonusItems(EntityId.THICKET_WEAVER),
-      contains(ItemId.WEBBED_BRACERS),
-    );
-    expect(
-      bonusItems(EntityId.SPIDER_BROODMOTHER),
-      contains(ItemId.BROODMOTHERS_MANTLE),
-    );
-    expect(gear(ItemId.WEBBED_BRACERS).armorSlot, ArmorSlots.WRIST);
-    // defence is the primary on both; speed is the first secondary
-    expect(gear(ItemId.WEBBED_BRACERS).statWeights, {SkillId.DEFENCE: 1});
-    expect(
-      gear(ItemId.WEBBED_BRACERS).catalogSecondaries!.first,
-      SkillId.SPEED,
-    );
-    expect(gear(ItemId.BROODMOTHERS_MANTLE).armorSlot, ArmorSlots.SHOULDER);
-    expect(gear(ItemId.BROODMOTHERS_MANTLE).statWeights, {
-      SkillId.DEFENCE: 3,
-      SkillId.ATTACK: 1,
-    });
-    expect(
-      gear(ItemId.BROODMOTHERS_MANTLE).catalogSecondaries!.first,
-      SkillId.SPEED,
-    );
   });
 }

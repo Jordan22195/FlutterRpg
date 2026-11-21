@@ -146,7 +146,6 @@ class GameColors extends ThemeExtension<GameColors> {
   /// box the glyph sits in follow the palette — see [DungeonSurfaces].
   static const Color chestColor = Color(0xFFE8C766);
 
-
   static const standard = GameColors(
     exploration: Color(0xFFE0A93E),
     stamina: Color(0xFF4A8FE7),

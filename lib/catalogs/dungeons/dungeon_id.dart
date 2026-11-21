@@ -103,13 +103,17 @@ enum DungeonId {
       name: "Spider Den",
       iconAsset: "assets/images/dungeons/spider_den.png",
       palette: ZonePalette.spiderDen,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
+        ItemId.WEAVERS_HOOD,
         ItemId.WEBBED_CLOAK,
-        ItemId.WEBBED_BRACERS,
+        ItemId.COCOONMAIL,
         ItemId.VENOMFANG_RING,
-        ItemId.SPIDER_SILK_NECKLACE,
-        ItemId.BROODMOTHERS_MANTLE,
         ItemId.BROODSILK_LEGGINGS,
+        ItemId.WEBBED_BRACERS,
+        ItemId.BROODMOTHERS_MANTLE,
+        ItemId.VENOMFANG_DAGGER,
       ],
       type: DungeonType.ZONE,
       // a bulk haul of everything the darkwood gives, a roll apiece, and the
@@ -145,14 +149,14 @@ enum DungeonId {
             ItemDropType(id: ItemId.ROTTEN_FLESH, lowCount: 20, highCount: 80),
           ],
         ),
-        // the chest's exclusive at the band's two rarities, and some of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.5,
           entries: [
             ItemDropType(
-              id: ItemId.BROODSILK_LEGGINGS,
+              id: ItemId.BROODMOTHERS_MANTLE,
               rarity: Rarity.UNCOMMON,
             ),
           ],
@@ -160,14 +164,30 @@ enum DungeonId {
         DropRoll(
           chance: 0.15,
           entries: [
-            ItemDropType(id: ItemId.BROODSILK_LEGGINGS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.BROODMOTHERS_MANTLE, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.5,
+          entries: [
+            ItemDropType(id: ItemId.VENOMFANG_DAGGER, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.15,
+          entries: [
+            ItemDropType(id: ItemId.VENOMFANG_DAGGER, rarity: Rarity.RARE),
           ],
         ),
         DropRoll(
           chance: 0.3,
           entries: [
+            ItemDropType(id: ItemId.WEAVERS_HOOD, rarity: Rarity.RARE),
             ItemDropType(id: ItemId.WEBBED_CLOAK, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.SPIDER_SILK_NECKLACE, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.COCOONMAIL, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.VENOMFANG_RING, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.BROODSILK_LEGGINGS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.WEBBED_BRACERS, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -206,12 +226,17 @@ enum DungeonId {
       name: "Grainery",
       iconAsset: "assets/images/dungeons/grainery.png",
       palette: ZonePalette.grainery,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
+        ItemId.ROOSTER_CREST_CAP,
         ItemId.CHICKEN_CHARM,
+        ItemId.COWHIDE_JERKIN,
         ItemId.MOOD_RING,
-        ItemId.PITCHFORK,
-        ItemId.WOOD_SHIELD,
+        ItemId.SCARECROW_LEGGINGS,
         ItemId.FARMHAND_GLOVES,
+        ItemId.HAYBALE_PAULDRONS,
+        ItemId.WOOD_SHIELD,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -231,26 +256,45 @@ enum DungeonId {
             ItemDropType(id: ItemId.COOKED_BEEF, lowCount: 20, highCount: 50),
           ],
         ),
-        // the chest's exclusive at the band's two rarities, and some of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.2,
           entries: [
-            ItemDropType(id: ItemId.FARMHAND_GLOVES, rarity: Rarity.COMMON),
+            ItemDropType(id: ItemId.HAYBALE_PAULDRONS, rarity: Rarity.COMMON),
           ],
         ),
         DropRoll(
           chance: 0.05,
           entries: [
-            ItemDropType(id: ItemId.FARMHAND_GLOVES, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.HAYBALE_PAULDRONS, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.2,
+          entries: [
+            ItemDropType(id: ItemId.WOOD_SHIELD, rarity: Rarity.COMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.05,
+          entries: [
+            ItemDropType(id: ItemId.WOOD_SHIELD, rarity: Rarity.UNCOMMON),
           ],
         ),
         DropRoll(
           chance: 0.1,
           entries: [
+            ItemDropType(id: ItemId.ROOSTER_CREST_CAP, rarity: Rarity.UNCOMMON),
             ItemDropType(id: ItemId.CHICKEN_CHARM, rarity: Rarity.UNCOMMON),
-            ItemDropType(id: ItemId.PITCHFORK, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.COWHIDE_JERKIN, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.MOOD_RING, rarity: Rarity.UNCOMMON),
+            ItemDropType(
+              id: ItemId.SCARECROW_LEGGINGS,
+              rarity: Rarity.UNCOMMON,
+            ),
+            ItemDropType(id: ItemId.FARMHAND_GLOVES, rarity: Rarity.UNCOMMON),
           ],
         ),
       ],
@@ -289,19 +333,19 @@ enum DungeonId {
       name: "Wolf Den",
       iconAsset: "assets/images/dungeons/wolf_den.png",
       palette: ZonePalette.wolfDen,
-      // what the den is farmed for: each boss's two pieces, floor by
-      // floor, the two its trash carry, then the chest's own
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
-        ItemId.BEAR_HIDE_BRACERS,
         ItemId.WOLF_DEN_HELM,
-        ItemId.WOLF_HIDE_BRACERS,
+        ItemId.BEAR_HIDE_BRACERS,
+        ItemId.WOLF_DEN_CHESTGUARD,
         ItemId.WOLF_DEN_BOOTS,
+        ItemId.WOLF_DEN_LEGGUARDS,
         ItemId.REDCAP_RING,
-        ItemId.WOLF_DEN_GLOVES,
         ItemId.WOLF_DEN_CLOAK,
         ItemId.WOLF_HIDE_BELT,
-        ItemId.WOLF_DEN_CHESTGUARD,
-        ItemId.WOLF_DEN_LEGGUARDS,
+        ItemId.WOLF_DEN_MANTLE,
+        ItemId.DEN_FANG,
       ],
       type: DungeonType.ZONE,
       // a bulk haul of everything the forest gives, a roll apiece, and the
@@ -351,35 +395,44 @@ enum DungeonId {
             ItemDropType(id: ItemId.BEAR_HIDE, lowCount: 20, highCount: 80),
           ],
         ),
-        // the chest's exclusive at the band's two rarities, and some of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.5,
           entries: [
-            ItemDropType(
-              id: ItemId.WOLF_DEN_CHESTGUARD,
-              rarity: Rarity.UNCOMMON,
-            ),
-            ItemDropType(
-              id: ItemId.WOLF_DEN_LEGGUARDS,
-              rarity: Rarity.UNCOMMON,
-            ),
+            ItemDropType(id: ItemId.WOLF_DEN_MANTLE, rarity: Rarity.COMMON),
           ],
         ),
         DropRoll(
           chance: 0.15,
           entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_CHESTGUARD, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.WOLF_DEN_LEGGUARDS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.WOLF_DEN_MANTLE, rarity: Rarity.UNCOMMON),
           ],
+        ),
+        DropRoll(
+          chance: 0.5,
+          entries: [ItemDropType(id: ItemId.DEN_FANG, rarity: Rarity.COMMON)],
+        ),
+        DropRoll(
+          chance: 0.15,
+          entries: [ItemDropType(id: ItemId.DEN_FANG, rarity: Rarity.UNCOMMON)],
         ),
         DropRoll(
           chance: 0.3,
           entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_HELM, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.WOLF_DEN_BOOTS, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.WOLF_DEN_GLOVES, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.WOLF_DEN_HELM, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.BEAR_HIDE_BRACERS, rarity: Rarity.UNCOMMON),
+            ItemDropType(
+              id: ItemId.WOLF_DEN_CHESTGUARD,
+              rarity: Rarity.UNCOMMON,
+            ),
+            ItemDropType(id: ItemId.WOLF_DEN_BOOTS, rarity: Rarity.UNCOMMON),
+            ItemDropType(
+              id: ItemId.WOLF_DEN_LEGGUARDS,
+              rarity: Rarity.UNCOMMON,
+            ),
+            ItemDropType(id: ItemId.REDCAP_RING, rarity: Rarity.UNCOMMON),
           ],
         ),
       ],
@@ -422,10 +475,15 @@ enum DungeonId {
       name: "The Reedmaze",
       iconAsset: "assets/images/dungeons/reedmaze.png",
       palette: ZonePalette.reedmaze,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
+        ItemId.CROAKERS_HIDE_VEST,
         ItemId.CROAKERS_CHARM,
-        ItemId.SNAPJAW_SHELL,
+        ItemId.SNAPJAW_GREAVES,
+        ItemId.TURTLESHELL_CLOAK,
         ItemId.RIVERCANE_MANTLE,
+        ItemId.SNAPJAW_SHELL,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -470,25 +528,43 @@ enum DungeonId {
             ItemDropType(id: ItemId.STURDY_SHELL, lowCount: 5, highCount: 13),
           ],
         ),
-        // the chest's exclusive at the band's two rarities, and some of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.5,
           entries: [
-            ItemDropType(id: ItemId.RIVERCANE_MANTLE, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.RIVERCANE_MANTLE, rarity: Rarity.COMMON),
           ],
         ),
         DropRoll(
           chance: 0.15,
           entries: [
-            ItemDropType(id: ItemId.RIVERCANE_MANTLE, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.RIVERCANE_MANTLE, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.5,
+          entries: [
+            ItemDropType(id: ItemId.SNAPJAW_SHELL, rarity: Rarity.COMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.15,
+          entries: [
+            ItemDropType(id: ItemId.SNAPJAW_SHELL, rarity: Rarity.UNCOMMON),
           ],
         ),
         DropRoll(
           chance: 0.3,
           entries: [
-            ItemDropType(id: ItemId.CROAKERS_CHARM, rarity: Rarity.RARE),
+            ItemDropType(
+              id: ItemId.CROAKERS_HIDE_VEST,
+              rarity: Rarity.UNCOMMON,
+            ),
+            ItemDropType(id: ItemId.CROAKERS_CHARM, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.SNAPJAW_GREAVES, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.TURTLESHELL_CLOAK, rarity: Rarity.UNCOMMON),
           ],
         ),
       ],
@@ -522,11 +598,17 @@ enum DungeonId {
       name: "Drowned Fen",
       iconAsset: "assets/images/dungeons/drowned_fen.png",
       palette: ZonePalette.drownedFen,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
+        ItemId.CROWQUILL_CROWN,
         ItemId.CROWQUILL_BRACERS,
-        ItemId.OOZE_SLICK_BELT,
-        ItemId.MURKJAW_PAULDRONS,
         ItemId.MURKHIDE_CUIRASS,
+        ItemId.OOZE_SLICK_GLOVES,
+        ItemId.MURKJAW_LEGGUARDS,
+        ItemId.MURKJAW_FANG_CHARM,
+        ItemId.MURKJAW_PAULDRONS,
+        ItemId.FENREAVER,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -566,26 +648,40 @@ enum DungeonId {
             ItemDropType(id: ItemId.THICK_FANG, lowCount: 5, highCount: 13),
           ],
         ),
-        // the chest's exclusive at the band's two rarities, and some of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.5,
           entries: [
-            ItemDropType(id: ItemId.MURKHIDE_CUIRASS, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.MURKJAW_PAULDRONS, rarity: Rarity.UNCOMMON),
           ],
         ),
         DropRoll(
           chance: 0.15,
           entries: [
-            ItemDropType(id: ItemId.MURKHIDE_CUIRASS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.MURKJAW_PAULDRONS, rarity: Rarity.RARE),
           ],
+        ),
+        DropRoll(
+          chance: 0.5,
+          entries: [
+            ItemDropType(id: ItemId.FENREAVER, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.15,
+          entries: [ItemDropType(id: ItemId.FENREAVER, rarity: Rarity.RARE)],
         ),
         DropRoll(
           chance: 0.3,
           entries: [
+            ItemDropType(id: ItemId.CROWQUILL_CROWN, rarity: Rarity.RARE),
             ItemDropType(id: ItemId.CROWQUILL_BRACERS, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.MURKJAW_PAULDRONS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.MURKHIDE_CUIRASS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.OOZE_SLICK_GLOVES, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.MURKJAW_LEGGUARDS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.MURKJAW_FANG_CHARM, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -632,11 +728,17 @@ enum DungeonId {
       name: "The Silt Warrens",
       iconAsset: "assets/images/dungeons/silt_warrens.png",
       palette: ZonePalette.siltWarrens,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
-        ItemId.MUDCLAW_GRIPS,
-        ItemId.WALLOWHIDE_TREADS,
-        ItemId.MUDMAW_JAWBLADE,
         ItemId.SILTSCALE_COIF,
+        ItemId.MUDCLAW_GRIPS,
+        ItemId.WALLOWHIDE_HAUBERK,
+        ItemId.WALLOWHIDE_TREADS,
+        ItemId.MUDMAW_HIDE_LEGGINGS,
+        ItemId.CROCSKIN_CLOAK,
+        ItemId.MUDFLAT_PAULDRONS,
+        ItemId.MUDMAW_JAWBLADE,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -687,26 +789,42 @@ enum DungeonId {
             ItemDropType(id: ItemId.THICK_FANG, lowCount: 5, highCount: 13),
           ],
         ),
-        // the chest's exclusive at the band's two rarities, and some of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.5,
           entries: [
-            ItemDropType(id: ItemId.SILTSCALE_COIF, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.MUDFLAT_PAULDRONS, rarity: Rarity.UNCOMMON),
           ],
         ),
         DropRoll(
           chance: 0.15,
           entries: [
-            ItemDropType(id: ItemId.SILTSCALE_COIF, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.MUDFLAT_PAULDRONS, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.5,
+          entries: [
+            ItemDropType(id: ItemId.MUDMAW_JAWBLADE, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.15,
+          entries: [
+            ItemDropType(id: ItemId.MUDMAW_JAWBLADE, rarity: Rarity.RARE),
           ],
         ),
         DropRoll(
           chance: 0.3,
           entries: [
+            ItemDropType(id: ItemId.SILTSCALE_COIF, rarity: Rarity.RARE),
             ItemDropType(id: ItemId.MUDCLAW_GRIPS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.WALLOWHIDE_HAUBERK, rarity: Rarity.RARE),
             ItemDropType(id: ItemId.WALLOWHIDE_TREADS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.MUDMAW_HIDE_LEGGINGS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.CROCSKIN_CLOAK, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -749,14 +867,17 @@ enum DungeonId {
       name: "Tempest Reach",
       iconAsset: "assets/images/dungeons/tempest_reach.png",
       palette: ZonePalette.tempestReach,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
-        ItemId.WARLORDS_CLEAVER,
         ItemId.WARLORDS_WARHELM,
-        ItemId.ALPHAS_FANG,
+        ItemId.WARLORDS_COLLAR,
+        ItemId.SABERTOOTH_HIDE_JERKIN,
         ItemId.ALPHAS_MANTLE,
-        ItemId.STORMCALLERS_SCEPTER,
-        ItemId.GALEWRAP_GAUNTLETS,
         ItemId.STORMHIDE_LEGS,
+        ItemId.GALEWRAP_GAUNTLETS,
+        ItemId.STORMCALLER_PAULDRONS,
+        ItemId.STORMCALLERS_SCEPTER,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -801,27 +922,51 @@ enum DungeonId {
             ItemDropType(id: ItemId.HEAVY_FANG, lowCount: 5, highCount: 13),
           ],
         ),
-        // the chest's exclusive at the band's two rarities, and some of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.25,
           entries: [
-            ItemDropType(id: ItemId.STORMHIDE_LEGS, rarity: Rarity.RARE),
+            ItemDropType(
+              id: ItemId.STORMCALLER_PAULDRONS,
+              rarity: Rarity.UNCOMMON,
+            ),
           ],
         ),
         DropRoll(
           chance: 0.06,
           entries: [
-            ItemDropType(id: ItemId.STORMHIDE_LEGS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.STORMCALLER_PAULDRONS, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(
+              id: ItemId.STORMCALLERS_SCEPTER,
+              rarity: Rarity.UNCOMMON,
+            ),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.STORMCALLERS_SCEPTER, rarity: Rarity.RARE),
           ],
         ),
         DropRoll(
           chance: 0.17,
           entries: [
-            ItemDropType(id: ItemId.WARLORDS_WARHELM, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.ALPHAS_MANTLE, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.GALEWRAP_GAUNTLETS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.WARLORDS_WARHELM, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.WARLORDS_COLLAR, rarity: Rarity.RARE),
+            ItemDropType(
+              id: ItemId.SABERTOOTH_HIDE_JERKIN,
+              rarity: Rarity.RARE,
+            ),
+            ItemDropType(id: ItemId.ALPHAS_MANTLE, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.STORMHIDE_LEGS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.GALEWRAP_GAUNTLETS, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -866,14 +1011,17 @@ enum DungeonId {
       name: "Haunted Ruins",
       iconAsset: "assets/images/dungeons/haunted_ruins.png",
       palette: ZonePalette.hauntedRuins,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
-        ItemId.GRAVEKEEPERS_GREATCOAT,
+        ItemId.GRAVEKEEPERS_COWL,
         ItemId.GRAVEKEEPERS_KEYRING,
-        ItemId.SHROUDREAVER,
+        ItemId.WRAITHCLOTH_ROBE,
         ItemId.WEEPING_ROSARY,
-        ItemId.ABBOTS_GRIMOIRE,
-        ItemId.OSSUARY_PAULDRONS,
+        ItemId.OSSUARY_GREAVES,
         ItemId.RELIQUARY_GAUNTLETS,
+        ItemId.OSSUARY_PAULDRONS,
+        ItemId.SHROUDREAVER,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -918,27 +1066,40 @@ enum DungeonId {
           ],
         ),
         DropRoll(chance: 0.03, entries: [ItemDropType(id: ItemId.SOUL_SHARD)]),
-        // the chest's exclusive at the band's two rarities, and the bosses'
-        // trims at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.25,
           entries: [
-            ItemDropType(id: ItemId.RELIQUARY_GAUNTLETS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.OSSUARY_PAULDRONS, rarity: Rarity.UNCOMMON),
           ],
         ),
         DropRoll(
           chance: 0.06,
           entries: [
-            ItemDropType(id: ItemId.RELIQUARY_GAUNTLETS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.OSSUARY_PAULDRONS, rarity: Rarity.RARE),
           ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.SHROUDREAVER, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [ItemDropType(id: ItemId.SHROUDREAVER, rarity: Rarity.RARE)],
         ),
         DropRoll(
           chance: 0.17,
           entries: [
-            ItemDropType(id: ItemId.GRAVEKEEPERS_KEYRING, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.WEEPING_ROSARY, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.OSSUARY_PAULDRONS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.GRAVEKEEPERS_COWL, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.GRAVEKEEPERS_KEYRING, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.WRAITHCLOTH_ROBE, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.WEEPING_ROSARY, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.OSSUARY_GREAVES, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.RELIQUARY_GAUNTLETS, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -984,15 +1145,19 @@ enum DungeonId {
       name: "Old Sorrow Mine",
       iconAsset: "assets/images/dungeons/old_sorrow_mine.png",
       palette: ZonePalette.oldSorrowMine,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
+        ItemId.PROSPECTORS_HARDHAT,
         ItemId.PACKRATS_TRINKET,
+        ItemId.DUSKWING_JERKIN,
         ItemId.DUSKWING_CUFFS,
-        ItemId.BORERS_MANDIBLE,
+        ItemId.BORER_SHELL_GREAVES,
+        ItemId.BORER_SHELL_BOOTS,
+        ItemId.HEART_OF_THE_LODE,
+        ItemId.MOTHER_LODE_NUGGET,
         ItemId.BORERS_SHELL_PAULDRONS,
         ItemId.LODESTONE_MAUL,
-        ItemId.HEART_OF_THE_LODE,
-        ItemId.PROSPECTORS_DUSTER,
-        ItemId.MOTHER_LODE_NUGGET,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -1027,32 +1192,48 @@ enum DungeonId {
             ItemDropType(id: ItemId.CRYSTAL_GEODE, lowCount: 5, highCount: 13),
           ],
         ),
-        // the chest's two exclusives at the band's two rarities, and three
-        // of the bosses' trims at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.25,
           entries: [
-            ItemDropType(id: ItemId.PROSPECTORS_DUSTER, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.MOTHER_LODE_NUGGET, rarity: Rarity.RARE),
+            ItemDropType(
+              id: ItemId.BORERS_SHELL_PAULDRONS,
+              rarity: Rarity.UNCOMMON,
+            ),
           ],
         ),
         DropRoll(
           chance: 0.06,
           entries: [
-            ItemDropType(id: ItemId.PROSPECTORS_DUSTER, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.MOTHER_LODE_NUGGET, rarity: Rarity.EPIC),
+            ItemDropType(
+              id: ItemId.BORERS_SHELL_PAULDRONS,
+              rarity: Rarity.RARE,
+            ),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.LODESTONE_MAUL, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.LODESTONE_MAUL, rarity: Rarity.RARE),
           ],
         ),
         DropRoll(
           chance: 0.17,
           entries: [
-            ItemDropType(id: ItemId.PACKRATS_TRINKET, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.DUSKWING_CUFFS, rarity: Rarity.EPIC),
-            ItemDropType(
-              id: ItemId.BORERS_SHELL_PAULDRONS,
-              rarity: Rarity.EPIC,
-            ),
+            ItemDropType(id: ItemId.PROSPECTORS_HARDHAT, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.PACKRATS_TRINKET, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.DUSKWING_JERKIN, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.DUSKWING_CUFFS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.BORER_SHELL_GREAVES, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.BORER_SHELL_BOOTS, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -1104,15 +1285,19 @@ enum DungeonId {
     DungeonDefinition(
       name: "The Redwall Eyrie",
       iconAsset: "assets/images/dungeons/redwall_eyrie.png",
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
-        ItemId.BASILISK_FANG,
-        ItemId.GAZEGLASS_RING,
-        ItemId.LEDGEWALKER_GREAVES,
-        ItemId.CHIMERAS_HORN,
-        ItemId.REDWINGS_TALON,
-        ItemId.REDWINGS_CREST,
-        ItemId.EYRIE_WINDCLOAK,
+        ItemId.GAZEGLASS_HELM,
+        ItemId.GAZEGLASS_PENDANT,
         ItemId.REDWALL_CUIRASS,
+        ItemId.EYRIE_WINDCLOAK,
+        ItemId.LEDGEWALKER_GREAVES,
+        ItemId.CHIMERA_CLAW_BOOTS,
+        ItemId.REDWINGS_CREST,
+        ItemId.MATRIARCHS_BROOCH,
+        ItemId.EAGLE_PINION_PAULDRONS,
+        ItemId.REDWINGS_TALON,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -1150,26 +1335,48 @@ enum DungeonId {
             ItemDropType(id: ItemId.CRYSTAL_GEODE, lowCount: 5, highCount: 13),
           ],
         ),
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.25,
           entries: [
-            ItemDropType(id: ItemId.EYRIE_WINDCLOAK, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.REDWALL_CUIRASS, rarity: Rarity.RARE),
+            ItemDropType(
+              id: ItemId.EAGLE_PINION_PAULDRONS,
+              rarity: Rarity.RARE,
+            ),
           ],
         ),
         DropRoll(
           chance: 0.06,
           entries: [
-            ItemDropType(id: ItemId.EYRIE_WINDCLOAK, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.REDWALL_CUIRASS, rarity: Rarity.EPIC),
+            ItemDropType(
+              id: ItemId.EAGLE_PINION_PAULDRONS,
+              rarity: Rarity.EPIC,
+            ),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.REDWINGS_TALON, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.REDWINGS_TALON, rarity: Rarity.EPIC),
           ],
         ),
         DropRoll(
           chance: 0.17,
           entries: [
-            ItemDropType(id: ItemId.GAZEGLASS_RING, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.GAZEGLASS_HELM, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.GAZEGLASS_PENDANT, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.REDWALL_CUIRASS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.EYRIE_WINDCLOAK, rarity: Rarity.EPIC),
             ItemDropType(id: ItemId.LEDGEWALKER_GREAVES, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.REDWINGS_CREST, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.CHIMERA_CLAW_BOOTS, rarity: Rarity.EPIC),
           ],
         ),
       ],
@@ -1223,14 +1430,17 @@ enum DungeonId {
       name: "Brinedeep Caves",
       iconAsset: "assets/images/dungeons/brinedeep_caves.png",
       palette: ZonePalette.brinedeepCaves,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
-        ItemId.BRINECRUSHER_CLAW,
+        ItemId.BRINECRUSHER_HELM,
         ItemId.BRINECLAW_BRACERS,
-        ItemId.TIDECALLERS_SCEPTER,
-        ItemId.SALTSCALE_SANDALS,
-        ItemId.LEVIATHANS_FANG,
-        ItemId.LEVIATHAN_GIRDLE,
         ItemId.PEARLSCALE_CUIRASS,
+        ItemId.SALTSCALE_SANDALS,
+        ItemId.LEVIATHAN_SCALE_GREAVES,
+        ItemId.LEVIATHAN_TOOTH_RING,
+        ItemId.CORALPLATE_PAULDRONS,
+        ItemId.BRINECRUSHER_CLAW,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -1277,27 +1487,48 @@ enum DungeonId {
             ItemDropType(id: ItemId.HEAVY_FANG, lowCount: 5, highCount: 13),
           ],
         ),
-        // the chest's exclusive at the band's two rarities, and some of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.25,
           entries: [
-            ItemDropType(id: ItemId.PEARLSCALE_CUIRASS, rarity: Rarity.RARE),
+            ItemDropType(
+              id: ItemId.CORALPLATE_PAULDRONS,
+              rarity: Rarity.UNCOMMON,
+            ),
           ],
         ),
         DropRoll(
           chance: 0.06,
           entries: [
-            ItemDropType(id: ItemId.PEARLSCALE_CUIRASS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.CORALPLATE_PAULDRONS, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.BRINECRUSHER_CLAW, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.BRINECRUSHER_CLAW, rarity: Rarity.RARE),
           ],
         ),
         DropRoll(
           chance: 0.17,
           entries: [
-            ItemDropType(id: ItemId.BRINECLAW_BRACERS, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.SALTSCALE_SANDALS, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.LEVIATHAN_GIRDLE, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.BRINECRUSHER_HELM, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.BRINECLAW_BRACERS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.PEARLSCALE_CUIRASS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.SALTSCALE_SANDALS, rarity: Rarity.RARE),
+            ItemDropType(
+              id: ItemId.LEVIATHAN_SCALE_GREAVES,
+              rarity: Rarity.RARE,
+            ),
+            ItemDropType(id: ItemId.LEVIATHAN_TOOTH_RING, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -1339,14 +1570,17 @@ enum DungeonId {
       name: "Spinehold Caverns",
       iconAsset: "assets/images/dungeons/spinehold_caverns.png",
       palette: ZonePalette.spineholdCaverns,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
-        ItemId.TROLLHIDE_TREADS,
-        ItemId.TOLLKEEPERS_BELT,
-        ItemId.SENTINELS_BULWARK,
-        ItemId.SENTINELS_GORGET,
-        ItemId.DRAKEFANG_GREATSWORD,
-        ItemId.WYRMCREST_RING,
         ItemId.ARCHWARDENS_HELM,
+        ItemId.TROLLHIDE_TREADS,
+        ItemId.SENTINELS_PLATE,
+        ItemId.SENTINELS_GORGET,
+        ItemId.DRAKESCALE_GREAVES,
+        ItemId.WYRMCREST_RING,
+        ItemId.RIDGEWATCH_PAULDRONS,
+        ItemId.DRAKEFANG_GREATSWORD,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -1375,26 +1609,42 @@ enum DungeonId {
             ItemDropType(id: ItemId.COINS, lowCount: 2000, highCount: 8000),
           ],
         ),
-        // the chest's exclusive at the band's two rarities, and two of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.25,
           entries: [
-            ItemDropType(id: ItemId.ARCHWARDENS_HELM, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.RIDGEWATCH_PAULDRONS, rarity: Rarity.RARE),
           ],
         ),
         DropRoll(
           chance: 0.06,
           entries: [
-            ItemDropType(id: ItemId.ARCHWARDENS_HELM, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.RIDGEWATCH_PAULDRONS, rarity: Rarity.EPIC),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.DRAKEFANG_GREATSWORD, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.DRAKEFANG_GREATSWORD, rarity: Rarity.EPIC),
           ],
         ),
         DropRoll(
           chance: 0.17,
           entries: [
+            ItemDropType(id: ItemId.ARCHWARDENS_HELM, rarity: Rarity.EPIC),
             ItemDropType(id: ItemId.TROLLHIDE_TREADS, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.SENTINELS_BULWARK, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.SENTINELS_PLATE, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.SENTINELS_GORGET, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.DRAKESCALE_GREAVES, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.WYRMCREST_RING, rarity: Rarity.EPIC),
           ],
         ),
       ],
@@ -1435,14 +1685,17 @@ enum DungeonId {
       name: "The Ashen Vaults",
       iconAsset: "assets/images/dungeons/ashen_vaults.png",
       palette: ZonePalette.ashenVaults,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
-        ItemId.CINDERFANG,
+        ItemId.WYVERN_SKULL_HELM,
         ItemId.WYVERNWING_CLOAK,
-        ItemId.SLAGPLATE_BRACERS,
-        ItemId.SLAGPLATE_PAULDRONS,
-        ItemId.RIDGEHEART_GAUNTLETS,
         ItemId.ASHWEAVE_HAUBERK,
-        ItemId.EMBERGLASS_PENDANT,
+        ItemId.SLAGPLATE_BRACERS,
+        ItemId.RIDGEHEART_GREAVES,
+        ItemId.RIDGEHEART_GAUNTLETS,
+        ItemId.SLAGPLATE_PAULDRONS,
+        ItemId.EMBERFORGED_BULWARK,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -1471,28 +1724,42 @@ enum DungeonId {
             ItemDropType(id: ItemId.COINS, lowCount: 2000, highCount: 8000),
           ],
         ),
-        // the chest's exclusives at the band's two rarities, and two of the
-        // bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.25,
           entries: [
-            ItemDropType(id: ItemId.ASHWEAVE_HAUBERK, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.EMBERGLASS_PENDANT, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.SLAGPLATE_PAULDRONS, rarity: Rarity.RARE),
           ],
         ),
         DropRoll(
           chance: 0.06,
           entries: [
-            ItemDropType(id: ItemId.ASHWEAVE_HAUBERK, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.EMBERGLASS_PENDANT, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.SLAGPLATE_PAULDRONS, rarity: Rarity.EPIC),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.EMBERFORGED_BULWARK, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.EMBERFORGED_BULWARK, rarity: Rarity.EPIC),
           ],
         ),
         DropRoll(
           chance: 0.17,
           entries: [
+            ItemDropType(id: ItemId.WYVERN_SKULL_HELM, rarity: Rarity.EPIC),
             ItemDropType(id: ItemId.WYVERNWING_CLOAK, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.SLAGPLATE_PAULDRONS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.ASHWEAVE_HAUBERK, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.SLAGPLATE_BRACERS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.RIDGEHEART_GREAVES, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.RIDGEHEART_GAUNTLETS, rarity: Rarity.EPIC),
           ],
         ),
       ],
@@ -1534,14 +1801,17 @@ enum DungeonId {
     DungeonDefinition(
       name: "Gaunt Tor",
       iconAsset: "assets/images/dungeons/gaunt_tor.png",
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
         ItemId.THUNDERHORN_HELM,
-        ItemId.CAIRNSTONE_GREAVES,
-        ItemId.CAIRNWARDENS_SIGNET,
-        ItemId.HILL_KINGS_CUDGEL,
-        ItemId.GIANTBONE_GIRDLE,
-        ItemId.IRONROOT_CUIRASS,
         ItemId.RAMHIDE_MANTLE,
+        ItemId.IRONROOT_CUIRASS,
+        ItemId.CAIRNWARDENS_SIGNET,
+        ItemId.CAIRNSTONE_GREAVES,
+        ItemId.GIANTBONE_BRACERS,
+        ItemId.HILLSTONE_PAULDRONS,
+        ItemId.HILL_KINGS_CUDGEL,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -1571,29 +1841,42 @@ enum DungeonId {
             ItemDropType(id: ItemId.COINS, lowCount: 2000, highCount: 8000),
           ],
         ),
-        // the chest's exclusives at the band's two rarities, and three of
-        // the bosses' pieces at their top rarity, never above
-        // (design/DUNGEON_LOOT_GUIDE.md)
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
         DropRoll(
           chance: 0.25,
           entries: [
-            ItemDropType(id: ItemId.IRONROOT_CUIRASS, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.RAMHIDE_MANTLE, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.HILLSTONE_PAULDRONS, rarity: Rarity.RARE),
           ],
         ),
         DropRoll(
           chance: 0.06,
           entries: [
-            ItemDropType(id: ItemId.IRONROOT_CUIRASS, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.RAMHIDE_MANTLE, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.HILLSTONE_PAULDRONS, rarity: Rarity.EPIC),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.HILL_KINGS_CUDGEL, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.HILL_KINGS_CUDGEL, rarity: Rarity.EPIC),
           ],
         ),
         DropRoll(
           chance: 0.17,
           entries: [
             ItemDropType(id: ItemId.THUNDERHORN_HELM, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.RAMHIDE_MANTLE, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.IRONROOT_CUIRASS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.CAIRNWARDENS_SIGNET, rarity: Rarity.EPIC),
             ItemDropType(id: ItemId.CAIRNSTONE_GREAVES, rarity: Rarity.EPIC),
-            ItemDropType(id: ItemId.GIANTBONE_GIRDLE, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.GIANTBONE_BRACERS, rarity: Rarity.EPIC),
           ],
         ),
       ],
@@ -1634,6 +1917,18 @@ enum DungeonId {
       name: "Hoarfrost Hollow",
       iconAsset: "assets/images/dungeons/hoarfrost_hollow.png",
       palette: ZonePalette.hoarfrostHollow,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
+      uniques: [
+        ItemId.YETI_HIDE_HELM,
+        ItemId.YETI_CLAW_CHARM,
+        ItemId.FROSTGIANT_CUIRASS,
+        ItemId.FROSTGIANT_BOOTS,
+        ItemId.WYRMSCALE_GREAVES,
+        ItemId.WYRMSCALE_GAUNTLETS,
+        ItemId.RIMEPLATE_PAULDRONS,
+        ItemId.FROSTBITE_GREATSWORD,
+      ],
       type: DungeonType.ZONE,
       chestRolls: [
         DropRoll(
@@ -1651,6 +1946,44 @@ enum DungeonId {
         DropRoll(
           entries: [
             ItemDropType(id: ItemId.COINS, lowCount: 5000, highCount: 20000),
+          ],
+        ),
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.RIMEPLATE_PAULDRONS, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.RIMEPLATE_PAULDRONS, rarity: Rarity.EPIC),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.FROSTBITE_GREATSWORD, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.FROSTBITE_GREATSWORD, rarity: Rarity.EPIC),
+          ],
+        ),
+        DropRoll(
+          chance: 0.17,
+          entries: [
+            ItemDropType(id: ItemId.YETI_HIDE_HELM, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.YETI_CLAW_CHARM, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.FROSTGIANT_CUIRASS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.FROSTGIANT_BOOTS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.WYRMSCALE_GREAVES, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.WYRMSCALE_GAUNTLETS, rarity: Rarity.EPIC),
           ],
         ),
       ],
@@ -1691,6 +2024,18 @@ enum DungeonId {
       name: "Thunderhall",
       iconAsset: "assets/images/dungeons/thunderhall.png",
       palette: ZonePalette.thunderhall,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
+      uniques: [
+        ItemId.ROCFEATHER_HELM,
+        ItemId.ROCPLUME_CLOAK,
+        ItemId.STORMFEATHER_CUIRASS,
+        ItemId.THUNDERBIRD_TALON_GAUNTLETS,
+        ItemId.STORMGIANT_GREAVES,
+        ItemId.STORMGIANT_BOOTS,
+        ItemId.THUNDERHALL_PAULDRONS,
+        ItemId.STORMSPIKE,
+      ],
       type: DungeonType.ZONE,
       chestRolls: [
         DropRoll(
@@ -1708,6 +2053,43 @@ enum DungeonId {
         DropRoll(
           entries: [
             ItemDropType(id: ItemId.COINS, lowCount: 5000, highCount: 20000),
+          ],
+        ),
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.THUNDERHALL_PAULDRONS, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.THUNDERHALL_PAULDRONS, rarity: Rarity.EPIC),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [ItemDropType(id: ItemId.STORMSPIKE, rarity: Rarity.RARE)],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [ItemDropType(id: ItemId.STORMSPIKE, rarity: Rarity.EPIC)],
+        ),
+        DropRoll(
+          chance: 0.17,
+          entries: [
+            ItemDropType(id: ItemId.ROCFEATHER_HELM, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.ROCPLUME_CLOAK, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.STORMFEATHER_CUIRASS, rarity: Rarity.EPIC),
+            ItemDropType(
+              id: ItemId.THUNDERBIRD_TALON_GAUNTLETS,
+              rarity: Rarity.EPIC,
+            ),
+            ItemDropType(id: ItemId.STORMGIANT_GREAVES, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.STORMGIANT_BOOTS, rarity: Rarity.EPIC),
           ],
         ),
       ],
@@ -1748,6 +2130,18 @@ enum DungeonId {
       name: "The Caldera",
       iconAsset: "assets/images/dungeons/the_caldera.png",
       palette: ZonePalette.caldera,
+      // what this dungeon is farmed for: each boss's core and flavor piece,
+      // floor by floor, then the chest's own shoulders and weapon or offhand
+      uniques: [
+        ItemId.IMP_HORN_HELM,
+        ItemId.EMBER_SIGNET,
+        ItemId.HELLPLATE_CUIRASS,
+        ItemId.DEMONHIDE_BRACERS,
+        ItemId.DRAGONSCALE_GREAVES,
+        ItemId.DRAGONCLAW_GAUNTLETS,
+        ItemId.CINDERPLATE_PAULDRONS,
+        ItemId.DRAGONWARD_BULWARK,
+      ],
       type: DungeonType.ZONE,
       chestRolls: [
         DropRoll(
@@ -1765,6 +2159,44 @@ enum DungeonId {
         DropRoll(
           entries: [
             ItemDropType(id: ItemId.COINS, lowCount: 5000, highCount: 20000),
+          ],
+        ),
+        // the chest's own pieces at the chest rarity and the one below, and
+        // every boss piece again at the chest rarity
+        // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.CINDERPLATE_PAULDRONS, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.CINDERPLATE_PAULDRONS, rarity: Rarity.EPIC),
+          ],
+        ),
+        DropRoll(
+          chance: 0.25,
+          entries: [
+            ItemDropType(id: ItemId.DRAGONWARD_BULWARK, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.06,
+          entries: [
+            ItemDropType(id: ItemId.DRAGONWARD_BULWARK, rarity: Rarity.EPIC),
+          ],
+        ),
+        DropRoll(
+          chance: 0.17,
+          entries: [
+            ItemDropType(id: ItemId.IMP_HORN_HELM, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.EMBER_SIGNET, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.HELLPLATE_CUIRASS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.DEMONHIDE_BRACERS, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.DRAGONSCALE_GREAVES, rarity: Rarity.EPIC),
+            ItemDropType(id: ItemId.DRAGONCLAW_GAUNTLETS, rarity: Rarity.EPIC),
           ],
         ),
       ],

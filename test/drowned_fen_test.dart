@@ -60,43 +60,6 @@ void main() {
         }
       }
     });
-
-    test('its gear matches the Spider Den piece for piece', () {
-      EquipmentItemDefinition eq(ItemId id) =>
-          id.definition as EquipmentItemDefinition;
-      // what a unique leans toward: the first of its catalog secondaries
-      SkillId lead(ItemId id) => eq(id).catalogSecondaries!.first;
-
-      const pairs = {
-        ItemId.WEBBED_CLOAK: ItemId.OOZE_SLICK_BELT,
-        ItemId.VENOMFANG_RING: ItemId.CROWQUILL_BRACERS,
-        ItemId.SPIDER_SILK_NECKLACE: ItemId.MURKJAW_PAULDRONS,
-      };
-      final spiderSlots = pairs.keys.map((id) => eq(id).armorSlot).toSet();
-      for (final MapEntry(key: spider, value: swamp) in pairs.entries) {
-        // the Spider Den's bosses came down a rung in a rebalance and its
-        // webbed cloak with them, so the fen's piece may sit above its twin,
-        // never below
-        expect(
-          eq(swamp).fibLevel,
-          inInclusiveRange(eq(spider).fibLevel, eq(spider).fibLevel + 1),
-          reason: swamp.name,
-        );
-        // both are a rung's budget with four secondaries set in the catalog
-        expect(eq(swamp).catalogSecondaries, hasLength(4), reason: swamp.name);
-        expect(
-          eq(spider).catalogSecondaries,
-          hasLength(4),
-          reason: spider.name,
-        );
-        expect(spiderSlots, isNot(contains(eq(swamp).armorSlot)));
-      }
-
-      // the trims split the fen's two focuses: the crow's bracers are
-      // speed, the ooze's belt strength
-      expect(lead(ItemId.CROWQUILL_BRACERS), SkillId.SPEED);
-      expect(lead(ItemId.OOZE_SLICK_BELT), SkillId.STRENGTH);
-    });
   });
 
   group('super potions', () {

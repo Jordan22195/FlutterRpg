@@ -79,7 +79,6 @@ void main() {
     matching: find.byKey(const ValueKey('upgrade-dot')),
   );
 
-
   group('the dot', () {
     testWidgets('a gear piece never held before lights its slot only', (
       tester,

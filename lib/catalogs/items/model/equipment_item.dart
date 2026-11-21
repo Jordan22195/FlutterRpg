@@ -130,6 +130,13 @@ class EquipmentItem extends Item {
   /// left here in case the ladder is worth going back to.
   int get fibLevel => definition.fibLevel + quality.rung;
 
+  /// How strong this piece reads at a glance: its BASE tier counted from 1
+  /// ([fibTier] + 1, so a copper chestplate and copper boots are both 1) times the budget
+  /// multiplier its quality buys ([Rarity.primaryMultiplier]) — a rare
+  /// copper piece is 1.2, a rare iron one 3 × 1.2 = 3.6. Rounded to a tenth.
+  double get itemLevel =>
+      ((definition.fibTier + 1) * quality.primaryMultiplier * 10).round() / 10;
+
   /// Rolled by crafting, drops and shop stock; falls back to whatever the
   /// definition declares for a piece that was never rolled.
   ///

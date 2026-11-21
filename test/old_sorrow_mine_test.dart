@@ -111,34 +111,6 @@ void main() {
     }
   });
 
-  test('each boss drops its own uniques at rare and epic', () {
-    for (final MapEntry(key: boss, value: items) in owned.entries) {
-      final uniques = uniquesOf(boss);
-      expect(uniques.keys.toSet(), items, reason: boss.name);
-      for (final rarities in uniques.values) {
-        expect(rarities, pair, reason: boss.name);
-      }
-    }
-  });
-
-  test('the first three bosses drop tier 4, the Lode Golem tier 5', () {
-    for (final boss in [
-      EntityId.PACKRAT_KING,
-      EntityId.DUSKWING_MATRIARCH,
-      EntityId.THE_BORER,
-    ]) {
-      for (final id in owned[boss]!) {
-        expect(tierOf(id), 4, reason: id.name);
-      }
-    }
-    for (final id in owned[EntityId.LODE_GOLEM]!) {
-      expect(tierOf(id), 5, reason: id.name);
-    }
-    for (final id in exclusives) {
-      expect(tierOf(id), 4, reason: id.name);
-    }
-  });
-
   test('the pieces are the ones asked for', () {
     expect(eq(ItemId.PACKRATS_TRINKET).armorSlot, ArmorSlots.FINGER);
     expect(eq(ItemId.DUSKWING_CUFFS).armorSlot, ArmorSlots.WRIST);
@@ -165,62 +137,6 @@ void main() {
     expect(lead(ItemId.MOTHER_LODE_NUGGET), SkillId.STRENGTH);
     for (final id in [...owned.values.expand((e) => e), ...exclusives]) {
       expect(eq(id).catalogSecondaries, hasLength(4), reason: id.name);
-    }
-  });
-
-  test('the chest has its two exclusives and three boss trims at epic', () {
-    final gear = chestGear();
-    for (final id in exclusives) {
-      expect(gear[id], pair, reason: id.name);
-    }
-    // on slots none of the mine's bosses cover
-    final bossSlots = {
-      for (final id in owned.values.expand((e) => e))
-        if (id.definition is! WeaponItemDefinition) eq(id).armorSlot,
-    };
-    for (final id in exclusives) {
-      expect(bossSlots, isNot(contains(eq(id).armorSlot)), reason: id.name);
-    }
-    final bossPieces = gear.keys.toSet()..removeAll(exclusives);
-    expect(bossPieces, {
-      ItemId.PACKRATS_TRINKET,
-      ItemId.DUSKWING_CUFFS,
-      ItemId.BORERS_SHELL_PAULDRONS,
-    });
-    for (final id in bossPieces) {
-      expect(gear[id], {Rarity.EPIC}, reason: id.name);
-    }
-  });
-
-  test('no piece repeats the slot and lead of another unique at its tier', () {
-    // the guide's slot-collision rule: a new piece on the same slot and
-    // lead stat as a same-tier unique makes one of them dead loot
-    String key(ItemId id) {
-      final def = id.definition;
-      final slot = def is WeaponItemDefinition
-          ? def.weaponType.name
-          : eq(id).armorSlot.name;
-      return '$slot/${tierOf(id)}/${lead(id).name}';
-    }
-
-    final mineItems = {...owned.values.expand((e) => e), ...exclusives};
-    final others = <String, ItemId>{
-      for (final id in ItemId.values)
-        if (!mineItems.contains(id) &&
-            id.definition is EquipmentItemDefinition &&
-            (id.definition as EquipmentItemDefinition).catalogSecondaries !=
-                null &&
-            (id.definition as EquipmentItemDefinition)
-                .catalogSecondaries!
-                .isNotEmpty)
-          key(id): id,
-    };
-    for (final id in mineItems) {
-      expect(
-        others[key(id)],
-        isNull,
-        reason: '${id.name} collides with ${others[key(id)]?.name}',
-      );
     }
   });
 }

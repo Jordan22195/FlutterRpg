@@ -25,55 +25,7 @@ import 'package:rpg/data/equipment_data.dart';
 /// Art that is referenced but not drawn yet. This is the backlog, and it
 /// should only ever shrink: `python3 tools/generate_assets_rd.py --list`
 /// prints the same set. Adding to it is a deliberate act.
-const knownMissingArt = <String>{
-  // The Redwall Eyrie, Redwall Bluffs' dungeon
-  'assets/images/dungeons/redwall_eyrie.png',
-  'assets/images/entities/redwall_eyrie.png',
-  'assets/icons/items/basilisk_fang.png',
-  'assets/icons/items/gazeglass_ring.png',
-  'assets/icons/items/ledgewalker_greaves.png',
-  'assets/icons/items/chimeras_horn.png',
-  'assets/icons/items/redwings_talon.png',
-  'assets/icons/items/redwings_crest.png',
-  'assets/icons/items/eyrie_windcloak.png',
-  'assets/icons/items/redwall_cuirass.png',
-  // Gaunt Tor, Ironroot Hills' dungeon
-  'assets/images/dungeons/gaunt_tor.png',
-  'assets/images/entities/gaunt_tor.png',
-  'assets/icons/items/thunderhorn_helm.png',
-  'assets/icons/items/cairnstone_greaves.png',
-  'assets/icons/items/cairnwardens_signet.png',
-  'assets/icons/items/hill_kings_cudgel.png',
-  'assets/icons/items/giantbone_girdle.png',
-  'assets/icons/items/ironroot_cuirass.png',
-  'assets/icons/items/ramhide_mantle.png',
-  // the Rock Ram, Ironroot Hills' level 55 beast
-  'assets/images/entities/rock_ram.png',
-  // the Haunted Ruins' uniques
-  'assets/icons/items/gravekeepers_greatcoat.png',
-  'assets/icons/items/gravekeepers_keyring.png',
-  'assets/icons/items/shroudreaver.png',
-  'assets/icons/items/weeping_rosary.png',
-  'assets/icons/items/abbots_grimoire.png',
-  'assets/icons/items/ossuary_pauldrons.png',
-  'assets/icons/items/reliquary_gauntlets.png',
-  // Spinehold Caverns' uniques
-  'assets/icons/items/trollhide_treads.png',
-  'assets/icons/items/tollkeepers_belt.png',
-  'assets/icons/items/sentinels_bulwark.png',
-  'assets/icons/items/sentinels_gorget.png',
-  'assets/icons/items/drakefang_greatsword.png',
-  'assets/icons/items/wyrmcrest_ring.png',
-  'assets/icons/items/archwardens_helm.png',
-  // The Ashen Vaults' uniques
-  'assets/icons/items/cinderfang.png',
-  'assets/icons/items/wyvernwing_cloak.png',
-  'assets/icons/items/slagplate_bracers.png',
-  'assets/icons/items/slagplate_pauldrons.png',
-  'assets/icons/items/ridgeheart_gauntlets.png',
-  'assets/icons/items/ashweave_hauberk.png',
-  'assets/icons/items/emberglass_pendant.png',
-};
+const knownMissingArt = <String>{};
 
 /// Asset directories referenced by content but not declared in pubspec.yaml,
 /// so nothing in them ships even once the art exists. Declaring a directory
@@ -956,8 +908,8 @@ void main() {
 
   // A unique — a piece made of nothing, dropped by a monster — is worth the
   // material whose rung it sits on (its rung less its slot and shape). The
-  // catalog sets the tier by the monster's fib: 0 up to fib 6, 3 at 7-8, 5
-  // at 9, and six under the monster beyond that (see ceilingFor).
+  // catalog sets the tier by the monster's fib: 0 up to fib 6, 3 at 7-9, and
+  // six under the monster beyond that (see ceilingFor).
   group('loot curve', () {
     bool isUnique(ItemId id) {
       final def = id.definition;
@@ -973,18 +925,18 @@ void main() {
       return def.fibLevel - def.fibOffset;
     }
 
-    // the tier a monster's uniques sit on: 0 up to fib 6, 3 at 7-8, 5 at 9,
-    // then six under the monster
+    // the tier a monster's uniques sit on: 0 up to fib 6, 3 at 7-9, then six
+    // under the monster
     int ceilingFor(int monsterRung) {
       if (monsterRung <= 6) return 0;
-      if (monsterRung <= 8) return 3;
-      if (monsterRung == 9) return 5;
+      if (monsterRung <= 9) return 3;
       return monsterRung - 6;
     }
 
     Iterable<ItemDropType> dropsOf(CombatEntityDefinition def) => [
       ...def.itemDrops.flattened,
       for (final roll in def.bonusDrops) ...roll.entries.flattened,
+      for (final roll in def.extraBonusDrops) ...roll.entries.flattened,
     ];
 
     test('no monster drops a unique above its rung', () {
@@ -1178,18 +1130,30 @@ void main() {
       expect(wrong, isEmpty);
     });
 
-    test('every chest has its own pieces, and only some of the bosses\', '
-        'at no better than the bosses drop them', () {
+    // the standardized loot (design/DUNGEON_LOOT_STANDARD_DRAFT.md): the
+    // chest has one or two exclusives at the chest rarity and the one below,
+    // and re-rolls every piece of the first three bosses at the chest rarity
+    test('every chest has its own pieces, and every boss piece again at the '
+        'chest rarity', () {
       final wrong = <String>[];
-      for (final id in dungeons.where(hasGear)) {
+      for (final id in dungeons.where(
+        // the goblins' dungeons keep their own, smaller loot tables
+        (d) =>
+            hasGear(d) &&
+            d != DungeonId.GOBLIN_CAMP &&
+            d != DungeonId.GOBLIN_QUEEN_LAIR,
+      )) {
+        final bosses = bossesOf(id);
         final bossTop = <ItemId, int>{};
-        final bands = <String?>{};
-        for (final boss in bossesOf(id)) {
+        for (final boss in bosses) {
           for (final MapEntry(key: item, value: r) in uniquesOf(boss).entries) {
             bossTop[item] = r.map((x) => x.index).reduce(max);
-            bands.add(pairOf(r));
           }
         }
+        // a fourth boss's extras stay off the chest
+        final inSet = <ItemId>{
+          for (final boss in bosses.take(3)) ...uniquesOf(boss).keys,
+        };
         final chest = <ItemId, Set<Rarity>>{};
         for (final roll in id.definition.chestRolls) {
           for (final line in roll.entries.flattened) {
@@ -1208,21 +1172,26 @@ void main() {
         if (exclusives.isEmpty || exclusives.length > 2) {
           wrong.add('${id.name} chest has ${exclusives.length} exclusives');
         }
+        final rolled = {for (final r in pieces.values) ...r};
+        if (rolled.length != 1) {
+          wrong.add('${id.name} chest rolls its boss pieces at $rolled');
+          continue;
+        }
+        final top = rolled.single.index;
+        if (pieces.keys.toSet().difference(inSet).isNotEmpty ||
+            inSet.difference(pieces.keys.toSet()).isNotEmpty) {
+          wrong.add('${id.name} chest does not re-roll exactly its bosses');
+        }
         for (final MapEntry(key: item, value: r) in exclusives.entries) {
-          if (!bands.contains(pairOf(r))) {
-            wrong.add('${id.name} chest → ${item.name} off the band');
+          final i = r.map((x) => x.index).toList()..sort();
+          if (i.length != 2 || i[1] != top || i[0] != top - 1) {
+            wrong.add('${id.name} chest → ${item.name} off the pair');
           }
         }
-        // a few of the bosses' pieces, never the whole set
-        final allOfThem = bossTop.length > 1 && pieces.length >= bossTop.length;
-        if (pieces.length > 3 || allOfThem) {
-          wrong.add(
-            '${id.name} chest gives ${pieces.length} of ${bossTop.length}',
-          );
-        }
-        for (final MapEntry(key: item, value: r) in pieces.entries) {
-          if (r.any((x) => x.index > bossTop[item]!)) {
-            wrong.add('${id.name} chest → ${item.name} above its boss');
+        for (final item in inSet) {
+          // the chest never drops a piece below the boss's top rarity
+          if (top < bossTop[item]!) {
+            wrong.add('${id.name} chest → ${item.name} below its boss');
           }
         }
       }

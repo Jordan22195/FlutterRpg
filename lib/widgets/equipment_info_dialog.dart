@@ -347,3 +347,7 @@ class _StatRowLayout extends StatelessWidget {
     );
   }
 }
+
+/// An item level without a trailing ".0": 1, 1.2, 3.6.
+String formatItemLevel(double level) =>
+    level == level.roundToDouble() ? '${level.toInt()}' : '$level';

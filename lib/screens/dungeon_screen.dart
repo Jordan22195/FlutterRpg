@@ -10,6 +10,7 @@ import '../controllers/action_timing_controller.dart';
 import '../controllers/dungeon_controller.dart';
 import '../controllers/encounter_controller.dart';
 import '../controllers/equipment_controller.dart';
+import '../controllers/inventory_controller.dart';
 import '../controllers/world_controller.dart';
 import '../data/entity_queue.dart';
 import '../data/player_data.dart';
@@ -22,6 +23,7 @@ import '../widgets/action_dock.dart';
 import '../widgets/chest_info_dialog.dart';
 import '../widgets/chest_loot_dialog.dart';
 import '../widgets/discovery_tile.dart';
+import '../widgets/dungeon_banner.dart';
 import '../widgets/dungeon_floor_card.dart';
 import '../widgets/eat_food_button.dart';
 import '../widgets/entity_info_dialog.dart';
@@ -232,6 +234,10 @@ class _DungeonScreenState extends State<DungeonScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (def.uniques.isNotEmpty) ...[
+                    _collectionLog(context, def),
+                    const SizedBox(height: 12),
+                  ],
                   if (slots.isNotEmpty) ...[
                     _progress(
                       context,
@@ -280,6 +286,46 @@ class _DungeonScreenState extends State<DungeonScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Every unique the dungeon drops, as the explore banner's loot row.
+  Widget _collectionLog(BuildContext context, DungeonDefinition def) {
+    final palette = context.palette;
+    final inventory = context.watch<InventoryController>();
+    return Container(
+      key: const ValueKey('dungeon-collection-log'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'COLLECTION LOG',
+            style: HearthText.sectionLabel.copyWith(
+              fontSize: 11,
+              letterSpacing: 11 * 0.12,
+              color: palette.textMuted,
+            ),
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DungeonLootRow(
+              dungeonId: dungeonId,
+              name: def.name,
+              uniques: def.uniques,
+              obtainedRarities: inventory.obtainedRarities,
+              maxSlots: 9,
+              keyPrefix: 'dungeon-log',
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -594,6 +640,7 @@ class _DungeonScreenState extends State<DungeonScreen> {
     final card = DungeonFloorCard(
       label: 'Floor ${i + 1} · ${queue.length}${boss == null ? '' : ' + boss'}',
       title: floor.name,
+      loot: _floorLoot(context, i),
       standing: standing,
       expanded: expanded,
       active: active,
@@ -665,6 +712,21 @@ class _DungeonScreenState extends State<DungeonScreen> {
       line: cleared ? GameColors.clearedColor : palette.borderStrong,
       nextNodeTop: isLast ? _chestNodeTop : _nodeTop,
       child: card,
+    );
+  }
+
+  /// Floor [index]'s own uniques as a loot row, or null when it drops none.
+  Widget? _floorLoot(BuildContext context, int index) {
+    final def = dungeonId.definition;
+    final uniques = def.uniquesOnFloor(index);
+    if (uniques.isEmpty) return null;
+    return DungeonLootRow(
+      dungeonId: dungeonId,
+      name: '${def.name} floor ${index + 1}',
+      uniques: uniques,
+      obtainedRarities: context.watch<InventoryController>().obtainedRarities,
+      maxSlots: 3,
+      keyPrefix: 'dungeon-floor-$index-loot',
     );
   }
 

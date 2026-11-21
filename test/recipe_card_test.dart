@@ -194,7 +194,11 @@ void main() {
     // in the picker, where it locks, and as the station's own card, where
     // it does not: the level is what stands in the way, so no input is red
     for (final lock in [true, false]) {
-      await pumpCard(tester, recipeId: 'bonfire_speed', lockWhenUnderLevel: lock);
+      await pumpCard(
+        tester,
+        recipeId: 'bonfire_speed',
+        lockWhenUnderLevel: lock,
+      );
       final flagged = tester
           .widgetList<RecipeTile>(find.byType(RecipeTile))
           .where((tile) => tile.borderColor != null);

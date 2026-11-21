@@ -214,6 +214,16 @@ class EquipmentSortKey {
     }.toList()..sort(compareStatOrder);
 
     final keys = <EquipmentSortKey>[];
+    if (list.isNotEmpty) {
+      keys.add(
+        EquipmentSortKey(
+          id: 'itemLevel',
+          label: 'Item level',
+          icon: const Icon(Icons.military_tech, size: 14, color: Colors.grey),
+          valueOf: (item) => item.itemLevel,
+        ),
+      );
+    }
     bool swings(EquipmentItem item) =>
         item is WeaponItem && item.definition.usesDamage;
     if (list.any(swings)) {
@@ -688,10 +698,7 @@ class EquipmentPickerCard extends StatelessWidget {
                     ],
                   ),
                 ],
-                if (trailing != null) ...[
-                  const SizedBox(width: 8),
-                  trailing!,
-                ],
+                if (trailing != null) ...[const SizedBox(width: 8), trailing!],
               ],
             ),
           ),
@@ -774,6 +781,26 @@ List<EquipmentStatLine> equipmentStatLines(
   bool showDeltas = true,
 }) {
   final lines = <EquipmentStatLine>[];
+
+  // item level leads, ahead of the swing figures: the one number that
+  // reads the same across slots and weapons
+  final levelDiff = baseline == null
+      ? null
+      : ((item.itemLevel - baseline.itemLevel) * 10).round() / 10;
+  lines.add(
+    EquipmentStatLine(
+      key: const ValueKey('stat-chip-item-level'),
+      icon: (size) => Icon(Icons.military_tech, size: size, color: Colors.grey),
+      value: 'iLvl ${formatItemLevel(item.itemLevel)}',
+      delta: (!showDeltas || levelDiff == null || levelDiff == 0)
+          ? null
+          : (levelDiff > 0
+                ? '+${formatItemLevel(levelDiff)}'
+                : '−${formatItemLevel(-levelDiff)}'),
+      gain: (levelDiff ?? 0) > 0,
+      weapon: true,
+    ),
+  );
 
   final baselineItem = baseline;
   final swinging = item;

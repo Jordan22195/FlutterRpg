@@ -571,7 +571,7 @@ void main() {
       obtainedRarities: session.inventoryController.obtainedRarities,
     );
     await tester.pumpAndSettle();
-    final row = find.byKey(ValueKey('dungeon-unique-${last.name}-RARE'));
+    final row = find.byKey(ValueKey('dungeon-unique-${last.name}'));
     await tester.scrollUntilVisible(
       row,
       40,
@@ -581,7 +581,9 @@ void main() {
       ),
     );
     // the card's middle, not its icon, which opens the same
-    await tester.tap(find.descendant(of: row, matching: find.text('Not yet')));
+    await tester.tap(
+      find.descendant(of: row, matching: find.text(last.definition.name)),
+    );
     await tester.pumpAndSettle();
 
     final dialog = find.byType(Dialog);

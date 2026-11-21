@@ -43,8 +43,9 @@ void main() {
 
     save.playerData.currentEntityViewId = EntityId.ALCHEMY_STATION;
     if (savedSelection != null) {
-      save.craftingState.selectedRecipeByEntity[EntityId.ALCHEMY_STATION] =
-          {SkillId.ALCHEMY: savedSelection};
+      save.craftingState.selectedRecipeByEntity[EntityId.ALCHEMY_STATION] = {
+        SkillId.ALCHEMY: savedSelection,
+      };
       save.craftingState.activeRecipeId = savedSelection;
     }
 

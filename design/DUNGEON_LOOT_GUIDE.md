@@ -33,9 +33,9 @@ So a rung-5 legs piece is tier 4.
 
 - **Monster rung → item tier.** Every unique a monster drops (boss or trash) sits on the tier its rung sets (`ceilingFor` in the `loot curve` group):
 
-| Monster fib | 1–6 | 7–8 | 9 | 10+ |
-|---|---|---|---|---|
-| Unique's `fibTier` | 0 | 3 | 5 | monster fib − 6 (10 → 4, 11 → 5, 12 → 6, 13 → 7) |
+| Monster fib | 1–6 | 7–9 | 10+ |
+|---|---|---|---|
+| Unique's `fibTier` | 0 | 3 | monster fib − 6 (10 → 4, 11 → 5, 12 → 6, 13 → 7) |
 
   Material gear (iron, steel, mithril, leather) keeps its material's tier. A unique that drops from monsters in more than one of these bands has no single tier; pick by hand.
 - **Bands** set the rarity pair every unique in the dungeon drops at, and how long the grind is:
@@ -158,7 +158,7 @@ If it follows this guide, **existing dungeons need no rebalancing**. Every rule 
 **When existing content does need touching:**
 - **Tier 7+ has no smithing.** Metal stops at dragon (tier 6). Either add a metal tier (material ladder, `blacksmithing_recipes.dart`, ore and veins), or accept dragon plate as the endgame Defence lane.
 - **Tier 8 is the ceiling.** Wear levels run out at 99. A rung-14+ dungeon needs the ladder extended first.
-- **Slot collision.** If a new piece takes the same slot and lead stat as a same-tier unique, change one of them, or the older one becomes dead loot.
+- **Slot collision is allowed.** Under the standardized loot (design/DUNGEON_LOOT_STANDARD_DRAFT.md) several dungeons share a stat focus, so two same-tier pieces can share a slot and lead. The old per-dungeon collision tests are retired.
 
 ## 8. Current loot (keep this up to date)
 

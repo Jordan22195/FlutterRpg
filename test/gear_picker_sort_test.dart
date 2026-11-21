@@ -200,6 +200,7 @@ void main() {
         for (final k in EquipmentSortKey.forItems([sword])) k.id,
       ],
       [
+        'itemLevel',
         'damage',
         'dps',
         'speed',
@@ -229,5 +230,22 @@ void main() {
     for (var i = 1; i < sorted.length; i++) {
       expect(sorted[i - 1].actionInterval <= sorted[i].actionInterval, isTrue);
     }
+  });
+
+  test('item level is base tier times the rarity budget multiplier', () {
+    double level(ItemId id, Rarity q) =>
+        EquipmentItem(id: id, quality: q).itemLevel;
+    expect(level(ItemId.COPPER_BOOTS, Rarity.COMMON), 1);
+    expect(level(ItemId.COPPER_BOOTS, Rarity.RARE), 1.2);
+    // slot never counts: chest and boots of one material match
+    expect(
+      level(ItemId.COPPER_CHESTPLATE, Rarity.COMMON),
+      level(ItemId.COPPER_BOOTS, Rarity.COMMON),
+    );
+    final iron = ItemId.IRON_CHESTPLATE.build() as EquipmentItem;
+    expect(
+      EquipmentItem(id: ItemId.IRON_CHESTPLATE, quality: Rarity.RARE).itemLevel,
+      closeTo(3 * 1.2, 0.05),
+    );
   });
 }

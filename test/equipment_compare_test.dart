@@ -235,6 +235,19 @@ void main() {
       expect(find.text('Equipped'), findsNothing);
     });
 
+    testWidgets('item level shows its change against the worn piece', (
+      tester,
+    ) async {
+      wear(ItemId.COPPER_HELMET);
+      await open(tester, piece(ItemId.IRON_HELMET));
+      final line = rows(tester).firstWhere(
+        (l) => (l.key as ValueKey<String>).value == 'stat-chip-item-level',
+      );
+      expect(line.value, 'iLvl 3');
+      expect(line.delta, '+2');
+      expect(line.gain, isTrue);
+    });
+
     testWidgets('over an empty slot there is nothing to compare', (
       tester,
     ) async {
@@ -257,36 +270,40 @@ void main() {
       expect(find.byKey(const ValueKey('stat-chip-dps')), findsOneWidget);
     });
 
-    test('lines run damage, dps, swing, then atk def str spd stam rec', () {
-      final sword = WeaponItem(
-        id: ItemId.COPPER_GREATSWORD,
-        enchantBonus: {
-          SkillId.RECOVERY: 1,
-          SkillId.STAMINA: 1,
-          SkillId.SPEED: 1,
-          SkillId.STRENGTH: 1,
-          SkillId.DEFENCE: 1,
-          SkillId.ATTACK: 1,
-        },
-      );
-      expect(
-        [
-          for (final line in equipmentStatLines(sword, null))
-            (line.key as ValueKey<String>).value,
-        ],
-        [
-          'stat-chip-damage',
-          'stat-chip-dps',
-          'stat-chip-speed',
-          'stat-ATTACK',
-          'stat-DEFENCE',
-          'stat-STRENGTH',
-          'stat-SPEED',
-          'stat-STAMINA',
-          'stat-RECOVERY',
-        ],
-      );
-    });
+    test(
+      'lines run item level, damage, dps, swing, then atk def str spd stam rec',
+      () {
+        final sword = WeaponItem(
+          id: ItemId.COPPER_GREATSWORD,
+          enchantBonus: {
+            SkillId.RECOVERY: 1,
+            SkillId.STAMINA: 1,
+            SkillId.SPEED: 1,
+            SkillId.STRENGTH: 1,
+            SkillId.DEFENCE: 1,
+            SkillId.ATTACK: 1,
+          },
+        );
+        expect(
+          [
+            for (final line in equipmentStatLines(sword, null))
+              (line.key as ValueKey<String>).value,
+          ],
+          [
+            'stat-chip-item-level',
+            'stat-chip-damage',
+            'stat-chip-dps',
+            'stat-chip-speed',
+            'stat-ATTACK',
+            'stat-DEFENCE',
+            'stat-STRENGTH',
+            'stat-SPEED',
+            'stat-STAMINA',
+            'stat-RECOVERY',
+          ],
+        );
+      },
+    );
 
     testWidgets('the header names the slot, one hand, two or off-hand', (
       tester,

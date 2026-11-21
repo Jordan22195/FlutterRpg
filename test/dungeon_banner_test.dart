@@ -63,7 +63,7 @@ void main() {
         wolfDen.dropRaritiesOf(id),
         id == ItemId.WOLF_DEN_CLOAK || id == ItemId.WOLF_HIDE_BELT
             ? [Rarity.UNCOMMON]
-            : [Rarity.UNCOMMON, Rarity.RARE],
+            : [Rarity.COMMON, Rarity.UNCOMMON],
         reason: id.name,
       );
     }
@@ -87,8 +87,8 @@ void main() {
       tester,
       dungeonId: DungeonId.WOLF_DEN,
       obtained: {
-        low: {Rarity.UNCOMMON},
-        best: {Rarity.UNCOMMON, Rarity.RARE},
+        low: {Rarity.COMMON},
+        best: {Rarity.COMMON, Rarity.UNCOMMON},
       },
     );
 
@@ -116,10 +116,10 @@ void main() {
     expect(within(low, grey), findsNothing);
     expect(within(low, find.byType(ColorFiltered)), findsNothing);
     expect(within(low, check), findsNothing);
-    expect(edge(low), rarityBorderColor(Rarity.UNCOMMON));
+    expect(edge(low), rarityBorderColor(Rarity.COMMON));
 
     // had at its best: edged in it, and checked as a cleared floor is
-    expect(edge(best), rarityBorderColor(Rarity.RARE));
+    expect(edge(best), rarityBorderColor(Rarity.UNCOMMON));
     final mark = find.descendant(
       of: within(best, check),
       matching: find.byIcon(Icons.check),
@@ -165,7 +165,7 @@ void main() {
       tester,
       dungeonId: DungeonId.WOLF_DEN,
       obtained: {
-        id: {Rarity.RARE},
+        id: {Rarity.UNCOMMON},
       },
     );
     final box = tester.getRect(slot(id));
@@ -181,9 +181,10 @@ void main() {
   testWidgets('five uniques fit; past five the last slot is +N', (
     tester,
   ) async {
-    expect(grainery, hasLength(5));
-    await pumpBanner(tester);
-    for (final id in grainery) {
+    final camp = DungeonId.GOBLIN_CAMP.definition.uniques;
+    expect(camp.length, lessThanOrEqualTo(5));
+    await pumpBanner(tester, dungeonId: DungeonId.GOBLIN_CAMP);
+    for (final id in camp) {
       expect(slot(id), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('dungeon-loot-more')), findsNothing);
@@ -193,7 +194,7 @@ void main() {
       tester,
       dungeonId: DungeonId.WOLF_DEN,
       obtained: {
-        ten[9]: {Rarity.RARE},
+        ten[9]: {Rarity.UNCOMMON},
       },
     );
     for (final id in ten.take(4)) {
@@ -210,13 +211,13 @@ void main() {
     expect(find.text('1/10'), findsOneWidget);
   });
 
-  testWidgets('+N lists a gear card for every rarity of every unique', (
+  testWidgets('+N lists one gear card per unique with a pip per rarity', (
     tester,
   ) async {
     final ids = wolfDen.uniques;
     final had = {
-      ids[1]: {Rarity.UNCOMMON},
-      ids[8]: {Rarity.UNCOMMON, Rarity.RARE},
+      ids[1]: {Rarity.COMMON},
+      ids[8]: {Rarity.COMMON, Rarity.UNCOMMON},
     };
     final taps = await pumpBanner(
       tester,
@@ -230,14 +231,15 @@ void main() {
 
     final sheet = find.byType(DungeonUniquesList);
     expect(sheet, findsOneWidget);
-    // a card per rarity each drops at (two for most, one for the trash
-    // pieces), three of them had
-    final total = ids.fold(0, (n, id) => n + wolfDen.dropRaritiesOf(id).length);
-    expect(total, 18);
+    // titled with how many are had at their best rarity
+    final done = ids.where((id) {
+      final best = wolfDen.dropRaritiesOf(id).last;
+      return (had[id] ?? {}).any((r) => r.index >= best.index);
+    }).length;
     expect(
       find.descendant(
         of: sheet,
-        matching: find.text('The Grainery uniques · 3/$total'),
+        matching: find.text('The Grainery uniques · $done/${ids.length}'),
       ),
       findsOneWidget,
     );
@@ -246,41 +248,42 @@ void main() {
       matching: find.byType(Scrollable),
     );
     for (final id in ids) {
-      for (final rarity in wolfDen.dropRaritiesOf(id)) {
-        final card = find.byKey(
-          ValueKey('dungeon-unique-${id.name}-${rarity.name}'),
+      final drops = wolfDen.dropRaritiesOf(id);
+      final card = find.byKey(ValueKey('dungeon-unique-${id.name}'));
+      await tester.scrollUntilVisible(card, 60, scrollable: scrollable);
+      final got = had[id] ?? <Rarity>{};
+      Finder inCard(Finder f) => find.descendant(of: card, matching: f);
+      EquipmentPickerCard picker() => tester.widget<EquipmentPickerCard>(
+        find.descendant(of: card, matching: find.byType(EquipmentPickerCard)),
+      );
+      // starts on the best rarity had, else the lowest it drops at
+      expect(picker().item.id, id);
+      expect(
+        picker().item.quality,
+        got.isEmpty
+            ? drops.first
+            : got.reduce((a, b) => a.index > b.index ? a : b),
+      );
+      expect(inCard(find.text(id.definition.name)), findsOneWidget);
+      expect(
+        inCard(find.byKey(const ValueKey('equipment-card-slot'))),
+        findsOneWidget,
+      );
+      // an icon per rarity it drops at, checked when had
+      expect(
+        inCard(find.byKey(const ValueKey('dungeon-unique-check'))),
+        findsNWidgets(got.length),
+        reason: id.name,
+      );
+      // tapping one previews the piece at that rarity
+      for (final rarity in drops) {
+        final icon = inCard(
+          find.byKey(ValueKey('dungeon-unique-${id.name}-${rarity.name}')),
         );
-        await tester.scrollUntilVisible(card, 60, scrollable: scrollable);
-        final picker = tester.widget<EquipmentPickerCard>(card);
-        // the piece as it drops at that rarity
-        expect(picker.item.id, id);
-        expect(picker.item.quality, rarity);
-        Finder inCard(Finder f) => find.descendant(of: card, matching: f);
-        // its icon, name, slot and stats, as the gear picker shows them
-        expect(inCard(find.text(id.definition.name)), findsOneWidget);
-        expect(
-          inCard(find.byKey(const ValueKey('equipment-card-slot'))),
-          findsOneWidget,
-        );
-        expect(
-          tester
-              .widget<Text>(
-                inCard(find.byKey(const ValueKey('dungeon-unique-rarity'))),
-              )
-              .data,
-          rarity.label,
-        );
-        final got = had[id]?.contains(rarity) ?? false;
-        expect(
-          inCard(find.byKey(const ValueKey('dungeon-unique-check'))),
-          got ? findsOneWidget : findsNothing,
-          reason: '${id.name} ${rarity.name}',
-        );
-        expect(
-          inCard(find.text('Not yet')),
-          got ? findsNothing : findsOneWidget,
-          reason: '${id.name} ${rarity.name}',
-        );
+        expect(icon, findsOneWidget, reason: '${id.name} ${rarity.name}');
+        await tester.tap(icon);
+        await tester.pump();
+        expect(picker().item.quality, rarity, reason: id.name);
       }
     }
   });
@@ -318,8 +321,8 @@ void main() {
       dungeonId: DungeonId.WOLF_DEN,
       uniques: uniques,
       obtained: {
-        uniques[0]: {Rarity.RARE},
-        uniques[1]: {Rarity.UNCOMMON},
+        uniques[0]: {Rarity.UNCOMMON},
+        uniques[1]: {Rarity.COMMON},
       },
     );
 
@@ -342,7 +345,7 @@ void main() {
     );
     expect(
       find.bySemanticsLabel(
-        '${uniques[1].definition.name}, collected, Rare still to find',
+        '${uniques[1].definition.name}, collected, Uncommon still to find',
       ),
       findsOneWidget,
     );

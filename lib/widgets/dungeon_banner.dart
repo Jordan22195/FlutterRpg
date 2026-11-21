@@ -13,6 +13,85 @@ import 'icon_renderer.dart';
 import 'item_stack_tile.dart';
 import 'place_tile.dart';
 
+/// A row of a dungeon's [uniques] as loot slots, each lit once collected and
+/// checked once had at its best rarity, then a done/total count. More than
+/// [maxSlots] end in a "+N" that opens the full list. The banner's row, and
+/// the dungeon screen's collection logs.
+class DungeonLootRow extends StatelessWidget {
+  const DungeonLootRow({
+    super.key,
+    required this.dungeonId,
+    required this.name,
+    required this.uniques,
+    required this.obtainedRarities,
+    this.maxSlots = DungeonBanner.maxSlots,
+    this.keyPrefix = 'dungeon-loot',
+  });
+
+  final DungeonId dungeonId;
+  final String name;
+  final List<ItemId> uniques;
+  final Set<Rarity>? Function(ItemId id) obtainedRarities;
+  final int maxSlots;
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = [
+      for (final id in uniques)
+        UniqueProgress(
+          id: id,
+          drops: dungeonId.definition.dropRaritiesOf(id),
+          had: obtainedRarities(id),
+        ),
+    ];
+    final complete = progress.where((p) => p.complete).length;
+    final overflow = progress.length > maxSlots;
+    // any icon opens the full collection log, as the "+N" does
+    void openLog() => showDungeonUniquesSheet(
+      context,
+      name: name,
+      dungeonId: dungeonId,
+      uniques: uniques,
+      obtainedRarities: obtainedRarities,
+    );
+    final shown = overflow ? progress.take(maxSlots - 1) : progress;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final p in shown) ...[
+          _LootSlot(
+            key: ValueKey('$keyPrefix-${p.id.name}'),
+            progress: p,
+            onTap: openLog,
+          ),
+          const SizedBox(width: 4),
+        ],
+        if (overflow) ...[
+          _MoreSlot(
+            key: ValueKey('$keyPrefix-more'),
+            count: progress.length - (maxSlots - 1),
+            onTap: openLog,
+          ),
+          const SizedBox(width: 4),
+        ],
+        const SizedBox(width: 2),
+        ExcludeSemantics(
+          child: Text(
+            '$complete/${uniques.length}',
+            style: HearthText.rowMeta.copyWith(
+              fontSize: 11,
+              height: 1.1,
+              fontWeight: FontWeight.w800,
+              color: context.palette.textMuted,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// A zone's dungeon, drawn full width over the zone's tiles so it reads as
 /// a place to go into rather than one more thing to fight: its scene art
 /// filling the card behind a scrim, as the map's zone preview wears its
@@ -153,7 +232,7 @@ class DungeonBanner extends StatelessWidget {
                         ),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: _info(context, progress, complete),
+                          child: _info(context),
                         ),
                       ),
                     ),
@@ -176,11 +255,7 @@ class DungeonBanner extends StatelessWidget {
     );
   }
 
-  Widget _info(
-    BuildContext context,
-    List<UniqueProgress> progress,
-    int complete,
-  ) {
+  Widget _info(BuildContext context) {
     final level = this.level;
     final colors = context.gameColors;
     final palette = context.palette;
@@ -232,51 +307,13 @@ class DungeonBanner extends StatelessWidget {
         ),
         if (uniques.isNotEmpty) ...[
           const SizedBox(height: 6),
-          _lootRow(context, progress, complete),
-        ],
-      ],
-    );
-  }
-
-  Widget _lootRow(
-    BuildContext context,
-    List<UniqueProgress> progress,
-    int complete,
-  ) {
-    final overflow = progress.length > maxSlots;
-    final shown = overflow ? progress.take(maxSlots - 1) : progress;
-    return Row(
-      children: [
-        for (final p in shown) ...[
-          _LootSlot(key: ValueKey('dungeon-loot-${p.id.name}'), progress: p),
-          const SizedBox(width: 4),
-        ],
-        if (overflow) ...[
-          _MoreSlot(
-            key: const ValueKey('dungeon-loot-more'),
-            count: progress.length - (maxSlots - 1),
-            onTap: () => showDungeonUniquesSheet(
-              context,
-              name: name,
-              dungeonId: dungeonId,
-              uniques: uniques,
-              obtainedRarities: obtainedRarities,
-            ),
+          DungeonLootRow(
+            dungeonId: dungeonId,
+            name: name,
+            uniques: uniques,
+            obtainedRarities: obtainedRarities,
           ),
-          const SizedBox(width: 4),
         ],
-        const SizedBox(width: 2),
-        ExcludeSemantics(
-          child: Text(
-            '$complete/${uniques.length}',
-            style: HearthText.rowMeta.copyWith(
-              fontSize: 11,
-              height: 1.1,
-              fontWeight: FontWeight.w800,
-              color: context.palette.textMuted,
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -354,6 +391,11 @@ class UniqueProgress {
     return had.any((r) => r.index >= best.index);
   }
 
+  /// Every rarity worth an icon: the ones it drops at, plus any the player
+  /// has it at from before the tables changed, lowest first.
+  List<Rarity> get rarities =>
+      {...drops, ...?had}.toList()..sort((a, b) => a.index.compareTo(b.index));
+
   /// The rarity its details open at: the best one had, or the lowest one
   /// it drops at when nothing is known.
   Rarity get shownAt =>
@@ -366,16 +408,6 @@ EquipmentItem? _pieceAt(ItemId id, Rarity rarity) {
   if (item is! EquipmentItem) return null;
   item.quality = rarity;
   return item;
-}
-
-/// Opens [id]'s details at [rarity].
-void _showDetails(BuildContext context, ItemId id, Rarity rarity) {
-  final piece = _pieceAt(id, rarity);
-  if (piece == null) {
-    showItemInfoDialog(context, id);
-  } else {
-    showEquipmentInfoDialog(context, piece);
-  }
 }
 
 /// The dark square a loot icon sits in, edged in [borderColor] when given.
@@ -429,13 +461,13 @@ class CollectedCheck extends StatelessWidget {
 
 /// One unique: greyed out until it's been collected; then in full colour,
 /// edged in the best rarity had; and with a check on its corner once that
-/// is the best rarity it drops at. A tap opens the piece's details at that
-/// rarity, collected or not, so the player can see what they're farming
-/// for.
+/// is the best rarity it drops at. A tap opens the collection log, so the
+/// player can see everything they're farming for.
 class _LootSlot extends StatelessWidget {
-  const _LootSlot({super.key, required this.progress});
+  const _LootSlot({super.key, required this.progress, required this.onTap});
 
   final UniqueProgress progress;
+  final VoidCallback onTap;
 
   /// Luminance weights on each channel: the icon in greys.
   static const _grayscale = ColorFilter.matrix([
@@ -460,7 +492,7 @@ class _LootSlot extends StatelessWidget {
       child: ExcludeSemantics(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => _showDetails(context, p.id, p.shownAt),
+          onTap: onTap,
           child: _slot(context),
         ),
       ),
@@ -552,7 +584,11 @@ Future<void> showDungeonUniquesSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: context.palette.surface,
+    // opaque: the palette's surface lets the zone art through
+    backgroundColor: Color.alphaBlend(
+      context.palette.surface,
+      context.palette.bg,
+    ),
     showDragHandle: true,
     isScrollControlled: true,
     builder: (_) => SafeArea(
@@ -566,10 +602,11 @@ Future<void> showDungeonUniquesSheet(
   );
 }
 
-/// Every unique a dungeon drops, a card for each rarity it drops at — the
-/// gear picker's card, with the piece's icon, name, slot and stats at that
-/// rarity — checked once had at it and dimmed until then. A tap on a card
-/// opens the piece's details at that rarity.
+/// Every unique a dungeon drops, one gear-picker card each, with a small icon
+/// per rarity it drops at, lowest first, edged in that rarity's colour and
+/// checked once had. A tap on one previews the piece at that rarity in the
+/// card (it starts on the best had, or the lowest); a tap on the card opens
+/// the piece's details at the rarity previewed.
 class DungeonUniquesList extends StatelessWidget {
   const DungeonUniquesList({
     super.key,
@@ -589,14 +626,13 @@ class DungeonUniquesList extends StatelessWidget {
     final palette = context.palette;
     final entries = [
       for (final id in uniques)
-        for (final rarity in _raritiesOf(id))
-          (
-            id: id,
-            rarity: rarity,
-            had: obtainedRarities(id)?.contains(rarity) ?? false,
-          ),
+        UniqueProgress(
+          id: id,
+          drops: _raritiesOf(id),
+          had: obtainedRarities(id),
+        ),
     ];
-    final had = entries.where((e) => e.had).length;
+    final complete = entries.where((e) => e.complete).length;
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.7,
@@ -606,27 +642,15 @@ class DungeonUniquesList extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
           Text(
-            '$name uniques · $had/${entries.length}',
+            '$name uniques · $complete/${entries.length}',
             style: HearthText.rowTitle.copyWith(color: palette.text),
           ),
           const SizedBox(height: 8),
           for (final e in entries)
-            if (_pieceAt(e.id, e.rarity) case final piece?)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Opacity(
-                  opacity: e.had ? 1 : 0.6,
-                  child: EquipmentPickerCard(
-                    key: ValueKey(
-                      'dungeon-unique-${e.id.name}-${e.rarity.name}',
-                    ),
-                    item: piece,
-                    baseline: null,
-                    onTap: () => showEquipmentInfoDialog(context, piece),
-                    trailing: _UniqueStatus(rarity: e.rarity, had: e.had),
-                  ),
-                ),
-              ),
+            _UniqueCard(
+              key: ValueKey('dungeon-unique-${e.id.name}'),
+              progress: e,
+            ),
         ],
       ),
     );
@@ -642,43 +666,124 @@ class DungeonUniquesList extends StatelessWidget {
   }
 }
 
-/// A card's right edge in the uniques list: the rarity it's at, in that
-/// rarity's colour, over a check once had or "Not yet".
-class _UniqueStatus extends StatelessWidget {
-  const _UniqueStatus({required this.rarity, required this.had});
+/// One unique's card in the uniques list, previewing the piece at the rarity
+/// last tapped among its [_RarityIcon]s.
+class _UniqueCard extends StatefulWidget {
+  const _UniqueCard({super.key, required this.progress});
 
-  final Rarity rarity;
-  final bool had;
+  final UniqueProgress progress;
+
+  @override
+  State<_UniqueCard> createState() => _UniqueCardState();
+}
+
+class _UniqueCardState extends State<_UniqueCard> {
+  late Rarity _shown = widget.progress.shownAt;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          _rarityName(rarity),
-          key: const ValueKey('dungeon-unique-rarity'),
-          style: HearthText.rowMeta.copyWith(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: rarityTextColor(rarity) ?? palette.text,
-          ),
+    final p = widget.progress;
+    final piece = _pieceAt(p.id, _shown);
+    if (piece == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      // solid backing: dimming a card with Opacity alone lets the sheet
+      // behind it show through and makes the text hard to read
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(palette.surface, palette.bg),
+          borderRadius: BorderRadius.circular(13),
         ),
-        const SizedBox(height: 6),
-        if (had)
-          const CollectedCheck(key: ValueKey('dungeon-unique-check'))
-        else
-          Text(
-            'Not yet',
-            style: HearthText.rowMeta.copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: palette.textMuted,
+        child: Opacity(
+          opacity: p.collected ? 1 : 0.6,
+          child: EquipmentPickerCard(
+            item: piece,
+            baseline: null,
+            onTap: () => showEquipmentInfoDialog(context, piece),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final rarity in p.rarities)
+                  _RarityIcon(
+                    id: p.id,
+                    rarity: rarity,
+                    had: p.had?.contains(rarity) ?? false,
+                    selected: rarity == _shown,
+                    onTap: () => setState(() => _shown = rarity),
+                  ),
+              ],
             ),
           ),
-      ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One rarity a unique drops at: its icon in a box edged in the rarity's
+/// colour — bolder while it's the one previewed — with a check once had.
+class _RarityIcon extends StatelessWidget {
+  const _RarityIcon({
+    required this.id,
+    required this.rarity,
+    required this.had,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ItemId id;
+  final Rarity rarity;
+  final bool had;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = rarityBorderColor(rarity) ?? context.palette.textMuted;
+    final box = Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: selected ? 0.5 : 0.33),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color, width: selected ? 2.5 : 1.5),
+      ),
+      child: Opacity(
+        opacity: had ? 1 : 0.55,
+        child: IconRenderer(id: id, size: 20),
+      ),
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: '${_rarityName(rarity)}, ${had ? 'collected' : 'not yet'}',
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          key: ValueKey('dungeon-unique-${id.name}-${rarity.name}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 6, right: 2),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                box,
+                if (had)
+                  const Positioned(
+                    right: -5,
+                    bottom: -5,
+                    child: CollectedCheck(
+                      key: ValueKey('dungeon-unique-check'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

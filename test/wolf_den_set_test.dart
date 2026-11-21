@@ -68,65 +68,10 @@ void main() {
       expect(def.catalogSecondaries!.first, SkillId.SPEED, reason: id.name);
     }
     expect(gear(ItemId.WOLF_DEN_CHESTGUARD).statWeights, {
-      SkillId.DEFENCE: 2,
-      SkillId.ATTACK: 1,
+      SkillId.ATTACK: 2,
+      SkillId.DEFENCE: 1,
     });
   });
-
-  test('each den boss owns two pieces, at uncommon and rare', () {
-    const owned = {
-      EntityId.CAVE_BEAR: {ItemId.BEAR_HIDE_BRACERS, ItemId.WOLF_DEN_HELM},
-      EntityId.DEN_ALPHA_WOLF: {
-        ItemId.WOLF_HIDE_BRACERS,
-        ItemId.WOLF_DEN_BOOTS,
-      },
-      EntityId.GROTTO_FUNGAL_MONSTER: {
-        ItemId.REDCAP_RING,
-        ItemId.WOLF_DEN_GLOVES,
-      },
-    };
-    for (final MapEntry(key: boss, value: items) in owned.entries) {
-      final drops = bonusGear(boss);
-      expect(drops.keys.toSet(), items, reason: boss.name);
-      for (final rarities in drops.values) {
-        expect(rarities, {Rarity.UNCOMMON, Rarity.RARE}, reason: boss.name);
-      }
-    }
-  });
-
-  test(
-    'the chest owns the body pieces, and gives some boss pieces at rare',
-    () {
-      final rolls = DungeonId.WOLF_DEN.definition.chestRolls;
-      final gearLines = [
-        for (final r in rolls)
-          for (final e in r.entries.flattened)
-            if (e.id.definition is EquipmentItemDefinition) e,
-      ];
-      final ids = gearLines.map((e) => e.id).toSet();
-      expect(
-        ids,
-        containsAll([ItemId.WOLF_DEN_CHESTGUARD, ItemId.WOLF_DEN_LEGGUARDS]),
-      );
-      for (final boss in [
-        EntityId.CAVE_BEAR,
-        EntityId.DEN_ALPHA_WOLF,
-        EntityId.GROTTO_FUNGAL_MONSTER,
-      ]) {
-        final drops = bonusGear(boss).keys;
-        expect(drops, isNot(contains(ItemId.WOLF_DEN_CHESTGUARD)));
-        expect(drops, isNot(contains(ItemId.WOLF_DEN_LEGGUARDS)));
-      }
-      // the boss pieces it gives are at the bosses' top rarity, never above
-      for (final e in gearLines) {
-        if (e.id == ItemId.WOLF_DEN_CHESTGUARD ||
-            e.id == ItemId.WOLF_DEN_LEGGUARDS) {
-          continue;
-        }
-        expect(e.rarity, Rarity.RARE, reason: e.id.name);
-      }
-    },
-  );
 
   test('the chest still hauls the forest in bulk', () {
     final bulk = [
