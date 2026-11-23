@@ -21,6 +21,11 @@ import '../catalogs/entities/entities.dart';
 import '../services/entity_screen_router_service.dart';
 import '../systems/encounter_system.dart';
 import '../systems/exploration_system.dart';
+import '../systems/birds_nest_system.dart';
+import '../systems/hidden_cache_system.dart';
+import '../services/inventory_service.dart';
+import '../services/weighted_drop_table_service.dart';
+import '../data/chest_loot.dart';
 import '../data/zone_details.dart';
 
 class WorldController extends ChangeNotifier {
@@ -48,6 +53,7 @@ class WorldController extends ChangeNotifier {
   // systems
   final EncounterSystem _encounterSystem;
   final ExplorationSystem _explorationSystem;
+  final HiddenCacheSystem _hiddenCacheSystem;
 
   WorldController({
     required WorldData worldState,
@@ -64,7 +70,17 @@ class WorldController extends ChangeNotifier {
     required EnchantingController enchantingController,
     required OfflineProgressData offlineProgressData,
     required OfflineProgressService offlineProgressService,
-  }) : _playerDataService = playerDataService,
+    HiddenCacheSystem? hiddenCacheSystem,
+  }) : _hiddenCacheSystem =
+           hiddenCacheSystem ??
+           HiddenCacheSystem(
+             explorationService: explorationService,
+             payout: BirdsNestSystem(
+               inventoryService: InventoryService(),
+               dropTableService: WeightedDropTableService(),
+             ),
+           ),
+       _playerDataService = playerDataService,
        _offlineProgressData = offlineProgressData,
        _offlineProgressService = offlineProgressService,
        _inventoryState = inventoryState,
@@ -91,6 +107,26 @@ class WorldController extends ChangeNotifier {
   /// make the trip, and the list has to show that place's things.
   List<Entity> viewedZoneEntities() {
     return _explorationService.getZoneEntities(viewedZoneId, _worldState);
+  }
+
+  // ---- hidden caches ----
+
+  /// How many [cache]s wait in the zone on screen.
+  int hiddenCachesWaiting(EntityId cache) =>
+      _hiddenCacheSystem.waiting(cache, viewedZoneId, _worldState);
+
+  /// Opens up to [max] of the [cache]s waiting in the zone on screen (all
+  /// when null) into the bag and returns the haul.
+  List<ChestLoot> openHiddenCaches(EntityId cache, {int? max}) {
+    final loot = _hiddenCacheSystem.open(
+      cache: cache,
+      zoneId: viewedZoneId,
+      worldState: _worldState,
+      playerInventory: _inventoryState,
+      max: max,
+    );
+    notifyListeners();
+    return loot;
   }
 
   // ---- explore find flash ----

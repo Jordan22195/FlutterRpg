@@ -12,36 +12,36 @@ enum EquipmentMaterialId {
   RUNE(MetalEquipmentParameters(fibLevel: 6, skillLevelRequirement: 80)),
   DRAGON(MetalEquipmentParameters(fibLevel: 7, skillLevelRequirement: 90)),
 
-  // The hides. A hide splits its rung between attack and defence, so it has
-  // to sit a rung above the plate it wants to match on defence — which is
-  // why the ladder starts at 1 where copper starts at 0, and why the level
-  // each tier asks for is the one the plate a rung below it asks for. The
-  // top two run past the end of the metal ladder, so they run up to the cap.
-  LIGHT_LEATHER(
+  // The leathers, tanned at the Tannery from the hide each beast drops for
+  // its level and stitched by Leatherworking. A leather piece splits its
+  // rung two to one between attack and defence where plate puts all of it
+  // into defence, so it leans on the offence rather than matching plate.
+  // The names are a thickness ladder rather than a beast's: any beast high
+  // enough drops the same hide. The top two run past the end of the metal
+  // ladder, so they run up to the cap.
+  ROUGH_LEATHER(
     LeatherEquipmentParameters(fibLevel: 0, skillLevelRequirement: 1),
   ),
-  MEDIUM_LEATHER(
+  TANNED_LEATHER(
     LeatherEquipmentParameters(fibLevel: 1, skillLevelRequirement: 20),
   ),
-  HEAVY_LEATHER(
+  THICK_LEATHER(
     LeatherEquipmentParameters(fibLevel: 2, skillLevelRequirement: 40),
   ),
-  LIGHT_DRAGONHIDE(
+  RUGGED_LEATHER(
     LeatherEquipmentParameters(fibLevel: 3, skillLevelRequirement: 60),
   ),
-  MEDIUM_DRAGONHIDE(
+  HARDENED_LEATHER(
     LeatherEquipmentParameters(fibLevel: 4, skillLevelRequirement: 70),
   ),
-  HEAVY_DRAGONHIDE(
-    LeatherEquipmentParameters(fibLevel: 5, skillLevelRequirement: 80),
-  ),
-  LIGHT_DEMONHIDE(
+  WILDHIDE(LeatherEquipmentParameters(fibLevel: 5, skillLevelRequirement: 80)),
+  ANCIENT_HIDE(
     LeatherEquipmentParameters(fibLevel: 6, skillLevelRequirement: 90),
   ),
-  MEDIUM_DEMONHIDE(
+  PRIMAL_HIDE(
     LeatherEquipmentParameters(fibLevel: 7, skillLevelRequirement: 95),
   ),
-  HEAVY_DEMONHIDE(
+  MYTHIC_HIDE(
     LeatherEquipmentParameters(fibLevel: 8, skillLevelRequirement: 99),
   );
 
@@ -83,6 +83,6 @@ class LeatherEquipmentParameters extends EquipmentParameters {
     required super.fibLevel,
     super.skillRequirement = SkillId.DEFENCE,
     required super.skillLevelRequirement,
-    super.statWeight = const {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
+    super.statWeight = const {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
   });
 }

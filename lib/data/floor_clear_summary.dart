@@ -1,5 +1,6 @@
 import '../catalogs/dungeons/dungeons.dart';
 import '../catalogs/entities/entities.dart';
+import '../catalogs/items/items.dart';
 import 'ObjectStack.dart';
 
 /// A floor just cleared, as the pause before the next one reports it: what
@@ -42,6 +43,10 @@ class FloorClearSummary {
   final List<ObjectStack> loot;
   final List<ObjectStack> bossLoot;
 
+  /// The equipment among those drops, one instance per piece.
+  final List<EquipmentItem> equipment;
+  final List<EquipmentItem> bossEquipment;
+
   /// When the pause ends and the next floor starts on its own.
   final DateTime endsAt;
 
@@ -61,6 +66,8 @@ class FloorClearSummary {
     required this.sessionClears,
     required this.loot,
     this.bossLoot = const [],
+    this.equipment = const [],
+    this.bossEquipment = const [],
     required this.endsAt,
   });
 

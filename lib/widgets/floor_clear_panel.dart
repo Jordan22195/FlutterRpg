@@ -7,6 +7,8 @@ import '../data/floor_clear_summary.dart';
 import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
+import '../catalogs/items/items.dart';
+import 'equipment_info_dialog.dart';
 import 'item_stack_tile.dart';
 import 'loot_pop.dart';
 import 'primary_button.dart';
@@ -225,6 +227,7 @@ class FloorClearPanel extends StatelessWidget {
             label: 'BOSS LOOT',
             labelColor: GameColors.bossLabel,
             loot: summary.bossLoot,
+            equipment: summary.bossEquipment,
             empty: '${summary.lastMemberName} dropped nothing',
             reveal: true,
           ),
@@ -235,6 +238,7 @@ class FloorClearPanel extends StatelessWidget {
           label: 'FLOOR LOOT',
           labelColor: context.palette.bossMuted,
           loot: summary.loot,
+          equipment: summary.equipment,
           empty: 'Nothing else dropped this lap',
         ),
       ],
@@ -246,10 +250,12 @@ class FloorClearPanel extends StatelessWidget {
     required String label,
     required Color labelColor,
     required List<ObjectStack> loot,
+    required List<EquipmentItem> equipment,
     required String empty,
     bool reveal = false,
   }) {
-    final total = loot.fold<int>(0, (sum, stack) => sum + stack.count);
+    final total =
+        loot.fold<int>(0, (sum, stack) => sum + stack.count) + equipment.length;
     final tiles = [
       for (final stack in loot)
         ItemStackTile(
@@ -257,6 +263,15 @@ class FloorClearPanel extends StatelessWidget {
           id: stack.id as Enum,
           count: stack.count,
           alwaysShowCount: true,
+        ),
+      for (final piece in equipment)
+        ItemStackTile(
+          size: _lootTile,
+          id: piece.id,
+          count: 1,
+          quality: piece.quality,
+          showInfoDialogOnTap: false,
+          onTap: () => showEquipmentInfoDialog(context, piece),
         ),
     ];
 
@@ -290,7 +305,7 @@ class FloorClearPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          if (loot.isEmpty)
+          if (tiles.isEmpty)
             Text(
               empty,
               style: HearthText.rowMeta.copyWith(

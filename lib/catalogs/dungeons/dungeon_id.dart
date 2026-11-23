@@ -391,8 +391,7 @@ enum DungeonId {
         DropRoll(
           entries: [
             ItemDropType(id: ItemId.STURDY_FANG, lowCount: 20, highCount: 80),
-            ItemDropType(id: ItemId.WOLF_PELT, lowCount: 20, highCount: 80),
-            ItemDropType(id: ItemId.BEAR_HIDE, lowCount: 20, highCount: 80),
+            ItemDropType(id: ItemId.COARSE_HIDE, lowCount: 20, highCount: 80),
           ],
         ),
         // the chest's own pieces at the chest rarity and the one below, and
@@ -639,7 +638,7 @@ enum DungeonId {
         DropRoll(
           entries: [
             ItemDropType(id: ItemId.THICK_FEATHER, lowCount: 20, highCount: 80),
-            ItemDropType(id: ItemId.MURKJAW_HIDE, lowCount: 20, highCount: 80),
+            ItemDropType(id: ItemId.RUGGED_PELT, lowCount: 20, highCount: 80),
           ],
         ),
         // the zone's rare reagent, kept to a handful
@@ -750,12 +749,7 @@ enum DungeonId {
         ),
         DropRoll(
           entries: [
-            ItemDropType(id: ItemId.HIPPO_HIDE, lowCount: 20, highCount: 80),
-            ItemDropType(
-              id: ItemId.CROCODILE_HIDE,
-              lowCount: 20,
-              highCount: 80,
-            ),
+            ItemDropType(id: ItemId.RUGGED_PELT, lowCount: 20, highCount: 80),
             ItemDropType(id: ItemId.THICK_SHELL, lowCount: 20, highCount: 80),
           ],
         ),
@@ -909,11 +903,7 @@ enum DungeonId {
               lowCount: 20,
               highCount: 80,
             ),
-            ItemDropType(
-              id: ItemId.SABERTOOTH_PELT,
-              lowCount: 20,
-              highCount: 80,
-            ),
+            ItemDropType(id: ItemId.WILD_PELT, lowCount: 20, highCount: 80),
           ],
         ),
         // the zone's rare reagent, kept to a handful
@@ -1462,7 +1452,7 @@ enum DungeonId {
         ),
         DropRoll(
           entries: [
-            ItemDropType(id: ItemId.SERPENT_SCALE, lowCount: 20, highCount: 80),
+            ItemDropType(id: ItemId.TOUGH_PELT, lowCount: 20, highCount: 80),
             ItemDropType(id: ItemId.HEAVY_SHELL, lowCount: 20, highCount: 80),
           ],
         ),
@@ -1833,7 +1823,6 @@ enum DungeonId {
           entries: [
             ItemDropType(id: ItemId.COAL, lowCount: 20, highCount: 80),
             ItemDropType(id: ItemId.GOLD_ORE, lowCount: 20, highCount: 80),
-            ItemDropType(id: ItemId.ANIMAL_PELT, lowCount: 20, highCount: 80),
           ],
         ),
         DropRoll(

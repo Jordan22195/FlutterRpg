@@ -6,27 +6,27 @@ import 'package:rpg/data/equipment_data.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/services/equipment_service.dart';
 
-/// The leather ladder: nine tiers across eight slots, every piece splitting
-/// its budget evenly between attack and defence.
+/// The leather ladder: nine tiers across nine slots, every piece splitting
+/// its budget two attack to one defence.
 ///
 /// The split is what makes leather a choice rather than a downgrade. A metal
 /// piece puts its whole rung into defence; a leather piece at the same rung
-/// splits that same budget exactly between the two, so it matches plate on
+/// splits that same budget exactly, two to one, so it matches plate on
 /// total stats — and buys the attack by giving up some of the defence.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // tiers in ascending order; the tier-1 chest carries a frozen misspelling
   const tiers = [
-    'LIGHT_LEATHER',
-    'MEDIUM_LEATHER',
-    'HEAVY_LEATHER',
-    'LIGHT_DRAGONHIDE',
-    'MEDIUM_DRAGONHIDE',
-    'HEAVY_DRAGONHIDE',
-    'LIGHT_DEMONHIDE',
-    'MEDIUM_DEMONHIDE',
-    'HEAVY_DEMONHIDE',
+    'ROUGH_LEATHER',
+    'TANNED_LEATHER',
+    'THICK_LEATHER',
+    'RUGGED_LEATHER',
+    'HARDENED_LEATHER',
+    'WILDHIDE',
+    'ANCIENT_HIDE',
+    'PRIMAL_HIDE',
+    'MYTHIC_HIDE',
   ];
 
   // piece suffix -> the slot it fills and the rung tier 1 starts on. Chest,
@@ -41,12 +41,13 @@ void main() {
     'PANTS': (ArmorSlots.LEGS, 1),
     'BOOTS': (ArmorSlots.FEET, 0),
     'GLOVES': (ArmorSlots.HANDS, 0),
+    'CLOAK': (ArmorSlots.BACK, 0),
   };
 
   ItemId idFor(int tier, String piece) {
-    // LIGHT_LETHER_CHEST shipped misspelled and the name is the save format
+    // ROUGH_LEATHER_CHEST shipped misspelled and the name is the save format
     final name = tier == 0 && piece == 'CHEST'
-        ? 'LIGHT_LETHER_CHEST'
+        ? 'ROUGH_LEATHER_CHEST'
         : '${tiers[tier]}_$piece';
     return ItemId.values.firstWhere(
       (i) => i.name == name,
@@ -100,13 +101,13 @@ void main() {
     // from iron (iron 2 .. dragon 7) and the hides stayed where they were,
     // so from iron up a hide sits one rung under its plate
     const plateBelow = {
-      'LIGHT_LEATHER': EquipmentMaterialId.COPPER,
-      'MEDIUM_LEATHER': EquipmentMaterialId.IRON,
-      'HEAVY_LEATHER': EquipmentMaterialId.STEEL,
-      'LIGHT_DRAGONHIDE': EquipmentMaterialId.MITHRIL,
-      'MEDIUM_DRAGONHIDE': EquipmentMaterialId.ADAMANT,
-      'HEAVY_DRAGONHIDE': EquipmentMaterialId.RUNE,
-      'LIGHT_DEMONHIDE': EquipmentMaterialId.DRAGON,
+      'ROUGH_LEATHER': EquipmentMaterialId.COPPER,
+      'TANNED_LEATHER': EquipmentMaterialId.IRON,
+      'THICK_LEATHER': EquipmentMaterialId.STEEL,
+      'RUGGED_LEATHER': EquipmentMaterialId.MITHRIL,
+      'HARDENED_LEATHER': EquipmentMaterialId.ADAMANT,
+      'WILDHIDE': EquipmentMaterialId.RUNE,
+      'ANCIENT_HIDE': EquipmentMaterialId.DRAGON,
     };
     for (final entry in plateBelow.entries) {
       final hide = EquipmentMaterialId.values.byName(entry.key);
@@ -125,21 +126,21 @@ void main() {
     // the last two hides run past the end of the metal ladder, so they run
     // up to the level cap instead of alongside a plate tier
     expect(
-      EquipmentMaterialId.MEDIUM_DEMONHIDE.parameters.skillLevelRequirement,
+      EquipmentMaterialId.PRIMAL_HIDE.parameters.skillLevelRequirement,
       95,
     );
     expect(
-      EquipmentMaterialId.HEAVY_DEMONHIDE.parameters.skillLevelRequirement,
+      EquipmentMaterialId.MYTHIC_HIDE.parameters.skillLevelRequirement,
       99,
     );
   });
 
-  test('every piece splits its budget evenly between attack and defence', () {
+  test('every piece splits its budget two attack to one defence', () {
     for (var tier = 0; tier < tiers.length; tier++) {
       for (final piece in pieces.keys) {
         final def = defFor(tier, piece);
         expect(def.statWeights, {
-          SkillId.ATTACK: 1,
+          SkillId.ATTACK: 2,
           SkillId.DEFENCE: 1,
         }, reason: '${tiers[tier]}_$piece is not a hybrid');
         // the split is exact, so the budget is the total and a rarity that
@@ -217,9 +218,9 @@ void main() {
     }
   });
 
-  test('a piece\'s stats add up to its budget, the odd point to attack', () {
+  test('a piece\'s stats add up to its budget, two thirds to attack', () {
     // the rung's fib value split exactly: nothing rounds up on both sides,
-    // and an odd budget gives its spare point to attack
+    // and attack takes two thirds of it to the nearest point
     for (var tier = 0; tier < tiers.length; tier++) {
       for (final piece in pieces.keys) {
         final def = defFor(tier, piece);
@@ -229,7 +230,11 @@ void main() {
           final defence = stats[SkillId.DEFENCE]!;
           final name = '${tiers[tier]}_$piece at ${rarity.name}';
           expect(attack + defence, def.budgetAt(rarity), reason: name);
-          expect(attack - defence, anyOf(0, 1), reason: name);
+          expect(
+            (attack - def.budgetAt(rarity) * 2 / 3).abs(),
+            lessThanOrEqualTo(2 / 3),
+            reason: name,
+          );
         }
       }
     }
@@ -241,11 +246,11 @@ void main() {
         (id.build() as EquipmentItem).effectiveSkillBonus;
 
     // light leather: a minor piece at rung 0, a major one at rung 1
-    expect(common(ItemId.LIGHT_LEATHER_BOOTS), {
+    expect(common(ItemId.ROUGH_LEATHER_BOOTS), {
       SkillId.ATTACK: 1,
       SkillId.DEFENCE: 0,
     });
-    expect(common(ItemId.LIGHT_LETHER_CHEST), {
+    expect(common(ItemId.ROUGH_LEATHER_CHEST), {
       SkillId.ATTACK: 1,
       SkillId.DEFENCE: 1,
     });
@@ -309,7 +314,7 @@ void main() {
       expect(displaced, isEmpty);
       expect(
         equipment.armorEquipment[ArmorSlots.SHOULDER]?.name,
-        'Heavy Demonhide Spaulders',
+        'Mythic Hide Spaulders',
       );
       final totals = service.getStatTotals(equipment);
       expect(
@@ -331,7 +336,7 @@ void main() {
       expect(displaced?.map((item) => item.instanceId), [worn.instanceId]);
       expect(
         equipment.armorEquipment[ArmorSlots.SHOULDER]?.name,
-        'Heavy Demonhide Spaulders',
+        'Mythic Hide Spaulders',
       );
     });
 
@@ -345,7 +350,7 @@ void main() {
 
       expect(
         restored.armorEquipment[ArmorSlots.SHOULDER]?.name,
-        'Medium Dragonhide Spaulders',
+        'Hardened Leather Spaulders',
       );
     });
   });

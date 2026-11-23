@@ -166,14 +166,17 @@ void main() {
     });
 
     test('inherits bonus rolls at the same chance, entries scaled', () {
-      // a bare definition on the archetype: the catalog's wraiths sit below
-      // its loot rung and write their own
-      const on = CombatEntityDefinition(wraith, fibLevel: 10, name: 'Wraith');
+      // a bare definition on the archetype, standing on its loot rung
+      const on = CombatEntityDefinition(
+        crocodile,
+        fibLevel: 8,
+        name: 'Crocodile',
+      );
       final common = on.bonusDrops.single;
-      final two = on.copyWith(fibLevel: 12).bonusDrops.single;
+      final two = on.copyWith(fibLevel: 10).bonusDrops.single;
       expect(two.chance, common.chance);
-      // the wraith's rags are uncommon; two rungs up is epic
-      expect(two.entries.map((e) => e.rarity).toSet(), {Rarity.EPIC});
+      // the crocodile's heavy leather is common; two rungs up is rare
+      expect(two.entries.map((e) => e.rarity).toSet(), {Rarity.RARE});
     });
 
     test('a stub archetype hands down a stub table', () {
@@ -183,11 +186,17 @@ void main() {
   });
 
   group('a monster that writes drops', () {
+    const croc = CombatEntityDefinition(
+      crocodile,
+      fibLevel: 8,
+      name: 'Crocodile',
+    );
+
     test('replaces the inherited table with itemDrops', () {
       // a hand-written monster keeps exactly what it wrote
       final elder = combat(EntityId.FOREST_WOLF_UNCOMMON).itemDrops;
-      expect(elder.map((d) => d.id), [ItemId.WOLF_PELT]);
-      expect(only(elder, ItemId.WOLF_PELT).highCount, 5);
+      expect(elder.map((d) => d.id), [ItemId.THIN_HIDE]);
+      expect(only(elder, ItemId.THIN_HIDE).highCount, 5);
     });
 
     test('adds extraItemDrops on top of the inherited table', () {
@@ -211,21 +220,23 @@ void main() {
       expect(combat(EntityId.GOBLIN).bonusDrops, isNotEmpty);
       expect(combat(EntityId.GOBLIN_UNCOMMON).bonusDrops, isEmpty);
       expect(
-        raised(EntityId.WRAITH, 2).copyWith(bonusDrops: const []).bonusDrops,
+        croc.copyWith(fibLevel: 10).copyWith(bonusDrops: const []).bonusDrops,
         isEmpty,
       );
     });
 
     test('adds extraBonusDrops to the inherited rolls', () {
-      final def = raised(EntityId.WRAITH, 1).copyWith(
-        extraBonusDrops: const [
-          DropRoll(
-            chance: 0.5,
-            entries: [ItemDropType(id: ItemId.SMALL_FEATHER)],
-          ),
-        ],
-      );
-      expect(def.bonusDrops.map((r) => r.chance), [0.15, 0.5]);
+      final def = croc
+          .copyWith(fibLevel: 9)
+          .copyWith(
+            extraBonusDrops: const [
+              DropRoll(
+                chance: 0.5,
+                entries: [ItemDropType(id: ItemId.SMALL_FEATHER)],
+              ),
+            ],
+          );
+      expect(def.bonusDrops.map((r) => r.chance), [0.05, 0.5]);
     });
 
     test('a copy on another rung re-scales what it inherits', () {
@@ -250,8 +261,8 @@ void main() {
           expect(partDef.family, family, reason: id.name);
           expect(partDef.grade, ReagentGrade.forRung(def.fibLevel));
           expect(
-            def.rolledBonusDrops.last.entries.single.id,
-            part,
+            def.rolledBonusDrops.any((r) => r.entries.any((e) => e.id == part)),
+            isTrue,
             reason: id.name,
           );
           expect(roll.chance, def.isDungeonBoss ? 1.0 : 0.5, reason: id.name);

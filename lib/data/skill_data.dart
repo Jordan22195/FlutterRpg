@@ -26,7 +26,7 @@ enum SkillId {
   HERBALISM, // gather herbs for alchemy - entity encounter - one pick per action, roll vs difficulty sets yield
   // Crafting
   FIREMAKING, // build fires for buffs and cooking - crafting without location
-  LEATHERWORKING, // make leather armor for ranging - crafting at leatherworking station
+  LEATHERWORKING, // tan hides and stitch attack-leaning leather armor - crafting at the tannery
   BLACKSMITHING, // make metal armor and weapons for melee - crafting at blacksmith station
   TAILORING, // make cloth armor for magic - crafting at loom
   ENCHANTING, // enhance gear - crafting at enchanting station with gear and enchantment materials

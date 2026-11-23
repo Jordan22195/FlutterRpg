@@ -24,7 +24,12 @@ class ChestLootDialog extends StatefulWidget {
     required this.title,
     required this.remaining,
     required this.open,
+    this.startWithAll = false,
   });
+
+  /// Opens on "Open all" rather than "Open one" — hidden caches, which are
+  /// meant to be emptied in one go.
+  final bool startWithAll;
 
   /// "Wolf Den Chest" — the dungeon's name for what it is opening.
   final String title;
@@ -56,7 +61,7 @@ class _ChestLootDialogState extends State<ChestLootDialog>
         });
 
   _View _view = _View.select;
-  bool _all = false;
+  late bool _all = widget.startWithAll;
 
   /// How many chests the sitting's latest open took.
   int _openedNow = 0;

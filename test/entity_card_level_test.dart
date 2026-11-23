@@ -677,6 +677,7 @@ void main() {
       'light-fire-tile',
       EntityId.TRANQUIL_POND,
       EntityId.ANVIL,
+      EntityId.TANNERY,
       EntityId.FARMER,
     ];
 

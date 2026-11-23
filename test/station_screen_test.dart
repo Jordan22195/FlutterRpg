@@ -50,11 +50,17 @@ void main() {
     await settle(tester);
     // a cold fire slot has no tile of its own: the way in is the tile that
     // offers to light one
-    await tester.tap(
-      find.text(
-        station == EntityId.FIREPIT ? 'Light a fire' : station.definition.name,
-      ),
+    final tile = find.text(
+      station == EntityId.FIREPIT ? 'Light a fire' : station.definition.name,
     );
+    // the places grid can run under the dock, so bring the tile up first
+    await tester.dragUntilVisible(
+      tile,
+      find.byType(Scrollable).first,
+      const Offset(0, -120),
+    );
+    await settle(tester);
+    await tester.tap(tile);
     await settle(tester);
   }
 

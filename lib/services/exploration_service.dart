@@ -184,10 +184,15 @@ class ExplorationService {
 
       if (newEnt is EncounterEntity) {
         newEnt.count = entityCount;
+      } else if (newEnt is HiddenCacheEntity) {
+        newEnt.count = entityCount;
       }
 
       zone.discoveredEntities.add(newEnt);
     } else if (e is EncounterEntity) {
+      e.count += entityCount;
+    } else if (e is HiddenCacheEntity) {
+      // caches stack on one tile however many are found
       e.count += entityCount;
     }
   }

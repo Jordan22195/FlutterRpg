@@ -287,7 +287,24 @@ const Map<SkillId, String> kSkillDescriptions = {
       'cookfire, and for a bonfire 40 for plain logs, about three times as '
       'much for each wood tier up, plus its reagent\'s level.',
   SkillId.LEATHERWORKING:
-      'Lets you craft leather armor for ranged combat at a leatherworking station. Trains from crafting leather gear.',
+      'Leatherworking is the tannery\'s trade - curing the hides beasts '
+      'leave behind into leather, and stitching leather into armour that '
+      'hits as well as it guards.\n\n'
+      'What it does: Every beast drops a hide on every kill, and the hide is '
+      'set by how strong the beast is, not what it is: an L55 crocodile and '
+      'an L55 murkjaw both drop Thick Hide, and a dungeon boss drops a tier '
+      'higher, two to four at a time. Tan a hide at a Tannery into its '
+      'leather, then stitch the leather into a coif, bracers, jerkin, '
+      'gloves, belt, pants, boots, spaulders and cloak. Each tier opens at '
+      'its own level: Rough 1, Tanned 20, Thick 40, Rugged 60, Hardened 70, '
+      'Wildhide 80, Ancient 90, Primal 95 and Mythic 99.\n\n'
+      'How it plays: Leather splits its stats two attack to one defence, '
+      'where plate is all defence. Every stitched piece rolls a rarity the '
+      'way forged gear does; leather has none, so a good tan pays out extra '
+      'leather instead.\n\n'
+      'How xp is gained: A tan pays its tier\'s rate (3 for Rough up to '
+      '22.5 for Mythic). Stitching pays that rate for every leather used, '
+      'rising to 1.5x on the last pieces of a tier.',
   SkillId.BLACKSMITHING:
       'Blacksmithing is the forge and the anvil - turning raw ore into '
       'metal, and metal into the tools, weapons and armour every other trade '

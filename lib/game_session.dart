@@ -48,6 +48,7 @@ import 'package:rpg/systems/crafting_system.dart';
 import 'package:rpg/systems/firemaking_system.dart';
 import 'package:rpg/systems/potion_system.dart';
 import 'package:rpg/systems/birds_nest_system.dart';
+import 'package:rpg/systems/hidden_cache_system.dart';
 import 'package:rpg/systems/encounter_system.dart';
 import 'package:rpg/systems/exploration_system.dart';
 import 'package:rpg/systems/equipment_system.dart';
@@ -667,6 +668,10 @@ class GameSessionFactory {
       enchantingController: enchantingController,
       offlineProgressData: offlineProgressData,
       offlineProgressService: offlineProgressService,
+      hiddenCacheSystem: HiddenCacheSystem(
+        explorationService: explorationService,
+        payout: birdsNestSystem,
+      ),
     );
     final dungeonController = DungeonController(
       dungeonRun: save.dungeonRun,

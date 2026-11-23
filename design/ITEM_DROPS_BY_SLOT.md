@@ -11,23 +11,23 @@ Generated 2026-11-19 from resolved drop tables: every monster (main + bonus roll
 
 | Item | Rarity | Total stats | Prim + Sec | Fib level | Dmg | Dropped by |
 |---|---|---|---|---|---|---|
-| Medium Leather Coif | Common | 2 | 2 + 0 | 1.00 |  | Goblin [Goblin Queen's Lair/Goblin Camp/Dev Transient Dungeon], Mire Hippo [The Silt Warrens] |
-| Heavy Leather Coif | Common | 3 | 3 + 0 | 2.00 |  | Crocodile [The Silt Warrens] |
+| Tanned Leather Coif | Common | 2 | 2 + 0 | 1.00 |  | Goblin [Goblin Queen's Lair/Goblin Camp/Dev Transient Dungeon], Mire Hippo [The Silt Warrens] |
+| Thick Leather Coif | Common | 3 | 3 + 0 | 2.00 |  | Crocodile [The Silt Warrens] |
 | Iron Helmet | Common | 3 | 3 + 0 | 2.00 |  | River Toad [The Reedmaze] |
-| Medium Leather Coif | Uncommon | 3 | 2 + 1 | 2.00 |  | Goblin Scout [Wolf Den] |
+| Tanned Leather Coif | Uncommon | 3 | 2 + 1 | 2.00 |  | Goblin Scout [Wolf Den] |
 | Tattered Hood | Common | 3 | 3 + 0 | 2.00 |  | Zombie [Haunted Ruins], Zombie [Spider Den] |
 | Tattered Hood | Uncommon | 4 | 3 + 1 | 2.50 |  | Grave Ghoul [Haunted Ruins], Mist Wraith [Haunted Ruins], Wraith |
 | Wolf Den Helm | Uncommon | 4 | 3 + 1 | 2.50 |  | Cave Bear (boss) [Wolf Den] |
-| Medium Leather Coif | Rare | 5 | 3 + 2 | 3.00 |  | Goblin Warrior [Wolf Den] |
+| Tanned Leather Coif | Rare | 5 | 3 + 2 | 3.00 |  | Goblin Warrior [Wolf Den] |
 | Steel Helmet | Common | 5 | 5 + 0 | 3.00 |  | Skeleton, Snapping Turtle [The Reedmaze] |
 | Siltscale Coif | Uncommon | 6 | 5 + 1 | 3.33 |  | The Silt Warrens chest |
 | Steel Helmet | Uncommon | 6 | 5 + 1 | 3.33 |  | Restless Skeleton [Haunted Ruins], Skeleton [Spider Den] |
 | Wolf Den Helm | Rare | 6 | 4 + 2 | 3.33 |  | Cave Bear (boss) [Wolf Den], Wolf Den chest |
-| Medium Leather Coif | Epic | 7 | 4 + 3 | 3.67 |  | Goblin General |
+| Tanned Leather Coif | Epic | 7 | 4 + 3 | 3.67 |  | Goblin General |
 | Mithril Helmet | Common | 8 | 8 + 0 | 4.00 |  | Moss Golem, Rock Crawler [Old Sorrow Mine], Sea Serpent [Brinedeep Caves] |
 | Siltscale Coif | Rare | 8 | 6 + 2 | 4.00 |  | The Silt Warrens chest |
 | Steel Helmet | Rare | 8 | 6 + 2 | 4.00 |  | The Gravekeeper (boss) [Haunted Ruins] |
-| Medium Leather Coif | Legendary | 9 | 5 + 4 | 4.20 |  | Goblin Queen |
+| Tanned Leather Coif | Legendary | 9 | 5 + 4 | 4.20 |  | Goblin Queen |
 | Warlord's Warhelm | Rare | 14 | 10 + 4 | 5.13 |  | Orc Warlord (boss) [Tempest Reach] |
 | Warlord's Warhelm | Epic | 17 | 11 + 6 | 5.50 |  | Orc Warlord (boss) [Tempest Reach], Tempest Reach chest |
 | Goblin Crown | Rare | 22 | 16 + 6 | 6.08 |  | Goblin Queen (boss) [Goblin Queen's Lair] |
@@ -43,7 +43,7 @@ Generated 2026-11-19 from resolved drop tables: every monster (main + bonus roll
 
 | Item | Rarity | Total stats | Prim + Sec | Fib level | Dmg | Dropped by |
 |---|---|---|---|---|---|---|
-| Heavy Leather Spaulders | Common | 5 | 5 + 0 | 3.00 |  | Crocodile [The Silt Warrens] |
+| Thick Leather Spaulders | Common | 5 | 5 + 0 | 3.00 |  | Crocodile [The Silt Warrens] |
 | Rivercane Mantle | Uncommon | 6 | 5 + 1 | 3.33 |  | The Reedmaze chest |
 | Rivercane Mantle | Rare | 8 | 6 + 2 | 4.00 |  | The Reedmaze chest |
 | Broodmother's Mantle | Uncommon | 10 | 8 + 2 | 4.40 |  | Spider Broodmother (boss) [Spider Den/Dev Transient Dungeon] |
@@ -89,7 +89,7 @@ Generated 2026-11-19 from resolved drop tables: every monster (main + bonus roll
 
 | Item | Rarity | Total stats | Prim + Sec | Fib level | Dmg | Dropped by |
 |---|---|---|---|---|---|---|
-| Heavy Leather Jerkin | Common | 5 | 5 + 0 | 3.00 |  | Crocodile [The Silt Warrens] |
+| Thick Leather Jerkin | Common | 5 | 5 + 0 | 3.00 |  | Crocodile [The Silt Warrens] |
 | Wolf Den Chestguard | Uncommon | 6 | 5 + 1 | 3.33 |  | Wolf Den chest |
 | Steel Chestplate | Common | 8 | 8 + 0 | 4.00 |  | Orc [Tempest Reach], Skeleton |
 | Wolf Den Chestguard | Rare | 8 | 6 + 2 | 4.00 |  | Wolf Den chest |
@@ -113,10 +113,10 @@ Generated 2026-11-19 from resolved drop tables: every monster (main + bonus roll
 
 | Item | Rarity | Total stats | Prim + Sec | Fib level | Dmg | Dropped by |
 |---|---|---|---|---|---|---|
-| Medium Leather Belt | Common | 2 | 2 + 0 | 1.00 |  | Mudlurc [Drowned Fen] |
+| Tanned Leather Belt | Common | 2 | 2 + 0 | 1.00 |  | Mudlurc [Drowned Fen] |
 | Warband Belt | Common | 2 | 2 + 0 | 1.00 |  | Goblin Seargent (boss) [Goblin Camp] |
-| Heavy Leather Belt | Common | 3 | 3 + 0 | 2.00 |  | Crocodile [The Silt Warrens] |
-| Medium Leather Belt | Uncommon | 3 | 2 + 1 | 2.00 |  | Mudlurc [Drowned Fen] |
+| Thick Leather Belt | Common | 3 | 3 + 0 | 2.00 |  | Crocodile [The Silt Warrens] |
+| Tanned Leather Belt | Uncommon | 3 | 2 + 1 | 2.00 |  | Mudlurc [Drowned Fen] |
 | Warband Belt | Uncommon | 3 | 2 + 1 | 2.00 |  | Goblin Seargent (boss) [Goblin Camp] |
 | Wolf Hide Belt | Uncommon | 4 | 3 + 1 | 2.50 |  | Bear [Wolf Den] |
 | Ooze-Slick Belt | Uncommon | 6 | 5 + 1 | 3.33 |  | Primordial Ooze (boss) [Drowned Fen] |
@@ -133,7 +133,7 @@ Generated 2026-11-19 from resolved drop tables: every monster (main + bonus roll
 
 | Item | Rarity | Total stats | Prim + Sec | Fib level | Dmg | Dropped by |
 |---|---|---|---|---|---|---|
-| Heavy Leather Pants | Common | 5 | 5 + 0 | 3.00 |  | Crocodile [The Silt Warrens] |
+| Thick Leather Pants | Common | 5 | 5 + 0 | 3.00 |  | Crocodile [The Silt Warrens] |
 | Wolf Den Legguards | Uncommon | 6 | 5 + 1 | 3.33 |  | Wolf Den chest |
 | Steel Leggings | Common | 8 | 8 + 0 | 4.00 |  | Orc [Tempest Reach], Skeleton |
 | Wolf Den Legguards | Rare | 8 | 6 + 2 | 4.00 |  | Wolf Den chest |
@@ -153,9 +153,9 @@ Generated 2026-11-19 from resolved drop tables: every monster (main + bonus roll
 
 | Item | Rarity | Total stats | Prim + Sec | Fib level | Dmg | Dropped by |
 |---|---|---|---|---|---|---|
-| Medium Leather Bracers | Common | 2 | 2 + 0 | 1.00 |  | Mudlurc [Drowned Fen] |
-| Heavy Leather Bracers | Common | 3 | 3 + 0 | 2.00 |  | Crocodile [The Silt Warrens] |
-| Medium Leather Bracers | Uncommon | 3 | 2 + 1 | 2.00 |  | Mudlurc [Drowned Fen] |
+| Tanned Leather Bracers | Common | 2 | 2 + 0 | 1.00 |  | Mudlurc [Drowned Fen] |
+| Thick Leather Bracers | Common | 3 | 3 + 0 | 2.00 |  | Crocodile [The Silt Warrens] |
+| Tanned Leather Bracers | Uncommon | 3 | 2 + 1 | 2.00 |  | Mudlurc [Drowned Fen] |
 | Bear Hide Bracers | Uncommon | 4 | 3 + 1 | 2.50 |  | Cave Bear (boss) [Wolf Den] |
 | Webbed Bracers | Uncommon | 4 | 3 + 1 | 2.50 |  | Thicket Weaver (boss) [Spider Den] |
 | Wolf Hide Bracers | Uncommon | 4 | 3 + 1 | 2.50 |  | Den Alpha Wolf (boss) [Wolf Den] |
@@ -177,23 +177,23 @@ Generated 2026-11-19 from resolved drop tables: every monster (main + bonus roll
 | Item | Rarity | Total stats | Prim + Sec | Fib level | Dmg | Dropped by |
 |---|---|---|---|---|---|---|
 | Farmhand's Gloves | Common | 2 | 2 + 0 | 1.00 |  | Grainery chest |
-| Medium Leather Gloves | Common | 2 | 2 + 0 | 1.00 |  | Goblin [Goblin Queen's Lair/Goblin Camp/Dev Transient Dungeon], Mire Hippo [The Silt Warrens], Mudlurc [Drowned Fen] |
+| Tanned Leather Gloves | Common | 2 | 2 + 0 | 1.00 |  | Goblin [Goblin Queen's Lair/Goblin Camp/Dev Transient Dungeon], Mire Hippo [The Silt Warrens], Mudlurc [Drowned Fen] |
 | Farmhand's Gloves | Uncommon | 3 | 2 + 1 | 2.00 |  | Grainery chest |
-| Heavy Leather Gloves | Common | 3 | 3 + 0 | 2.00 |  | Crocodile [The Silt Warrens] |
+| Thick Leather Gloves | Common | 3 | 3 + 0 | 2.00 |  | Crocodile [The Silt Warrens] |
 | Iron Gloves | Common | 3 | 3 + 0 | 2.00 |  | River Toad [The Reedmaze] |
-| Medium Leather Gloves | Uncommon | 3 | 2 + 1 | 2.00 |  | Goblin Scout [Wolf Den], Mudlurc [Drowned Fen] |
+| Tanned Leather Gloves | Uncommon | 3 | 2 + 1 | 2.00 |  | Goblin Scout [Wolf Den], Mudlurc [Drowned Fen] |
 | Tattered Wraps | Common | 3 | 3 + 0 | 2.00 |  | Zombie [Haunted Ruins], Zombie [Spider Den] |
 | Tattered Wraps | Uncommon | 4 | 3 + 1 | 2.50 |  | Grave Ghoul [Haunted Ruins], Mist Wraith [Haunted Ruins], Wraith |
 | Wolf Den Gloves | Uncommon | 4 | 3 + 1 | 2.50 |  | Grotto Fungal Monster (boss) [Wolf Den] |
-| Medium Leather Gloves | Rare | 5 | 3 + 2 | 3.00 |  | Goblin Warrior [Wolf Den] |
+| Tanned Leather Gloves | Rare | 5 | 3 + 2 | 3.00 |  | Goblin Warrior [Wolf Den] |
 | Steel Gloves | Common | 5 | 5 + 0 | 3.00 |  | Skeleton, Snapping Turtle [The Reedmaze] |
 | Mudclaw Grips | Uncommon | 6 | 5 + 1 | 3.33 |  | Old Mudclaw (boss) [The Silt Warrens] |
 | Steel Gloves | Uncommon | 6 | 5 + 1 | 3.33 |  | Restless Skeleton [Haunted Ruins], Skeleton [Spider Den] |
 | Wolf Den Gloves | Rare | 6 | 4 + 2 | 3.33 |  | Grotto Fungal Monster (boss) [Wolf Den], Wolf Den chest |
-| Medium Leather Gloves | Epic | 7 | 4 + 3 | 3.67 |  | Goblin General |
+| Tanned Leather Gloves | Epic | 7 | 4 + 3 | 3.67 |  | Goblin General |
 | Mithril Gloves | Common | 8 | 8 + 0 | 4.00 |  | Moss Golem, Rock Crawler [Old Sorrow Mine], Sea Serpent [Brinedeep Caves] |
 | Steel Gloves | Rare | 8 | 6 + 2 | 4.00 |  | The Gravekeeper (boss) [Haunted Ruins] |
-| Medium Leather Gloves | Legendary | 9 | 5 + 4 | 4.20 |  | Goblin Queen |
+| Tanned Leather Gloves | Legendary | 9 | 5 + 4 | 4.20 |  | Goblin Queen |
 | Mudclaw Grips | Rare | 9 | 7 + 2 | 4.20 |  | Old Mudclaw (boss) [The Silt Warrens], The Silt Warrens chest |
 | Reliquary Gauntlets | Rare | 14 | 10 + 4 | 5.13 |  | Haunted Ruins chest |
 | Reliquary Gauntlets | Epic | 17 | 11 + 6 | 5.50 |  | Haunted Ruins chest |
@@ -206,23 +206,23 @@ Generated 2026-11-19 from resolved drop tables: every monster (main + bonus roll
 
 | Item | Rarity | Total stats | Prim + Sec | Fib level | Dmg | Dropped by |
 |---|---|---|---|---|---|---|
-| Light Leather Boots | Common | 1 | 1 + 0 | 0.00 |  | Goblin Seargent (boss) [Goblin Camp] |
-| Medium Leather Boots | Common | 2 | 2 + 0 | 1.00 |  | Goblin [Goblin Queen's Lair/Goblin Camp/Dev Transient Dungeon], Mire Hippo [The Silt Warrens], Mudlurc [Drowned Fen] |
+| Rough Leather Boots | Common | 1 | 1 + 0 | 0.00 |  | Goblin Seargent (boss) [Goblin Camp] |
+| Tanned Leather Boots | Common | 2 | 2 + 0 | 1.00 |  | Goblin [Goblin Queen's Lair/Goblin Camp/Dev Transient Dungeon], Mire Hippo [The Silt Warrens], Mudlurc [Drowned Fen] |
 | Iron Boots | Common | 3 | 3 + 0 | 2.00 |  | River Toad [The Reedmaze] |
-| Medium Leather Boots | Uncommon | 3 | 2 + 1 | 2.00 |  | Goblin Scout [Wolf Den], Mudlurc [Drowned Fen] |
+| Tanned Leather Boots | Uncommon | 3 | 2 + 1 | 2.00 |  | Goblin Scout [Wolf Den], Mudlurc [Drowned Fen] |
 | Tattered Shoes | Common | 3 | 3 + 0 | 2.00 |  | Zombie [Haunted Ruins], Zombie [Spider Den] |
 | Tattered Shoes | Uncommon | 4 | 3 + 1 | 2.50 |  | Grave Ghoul [Haunted Ruins], Mist Wraith [Haunted Ruins], Wraith |
 | Wolf Den Boots | Uncommon | 4 | 3 + 1 | 2.50 |  | Den Alpha Wolf (boss) [Wolf Den] |
-| Medium Leather Boots | Rare | 5 | 3 + 2 | 3.00 |  | Goblin Warrior [Wolf Den] |
+| Tanned Leather Boots | Rare | 5 | 3 + 2 | 3.00 |  | Goblin Warrior [Wolf Den] |
 | Steel Boots | Common | 5 | 5 + 0 | 3.00 |  | Skeleton, Snapping Turtle [The Reedmaze] |
 | Steel Boots | Uncommon | 6 | 5 + 1 | 3.33 |  | Restless Skeleton [Haunted Ruins], Skeleton [Spider Den] |
 | Wallowhide Treads | Uncommon | 6 | 5 + 1 | 3.33 |  | Wallow Bull (boss) [The Silt Warrens] |
 | Wolf Den Boots | Rare | 6 | 4 + 2 | 3.33 |  | Den Alpha Wolf (boss) [Wolf Den], Wolf Den chest |
-| Medium Leather Boots | Epic | 7 | 4 + 3 | 3.67 |  | Goblin General |
+| Tanned Leather Boots | Epic | 7 | 4 + 3 | 3.67 |  | Goblin General |
 | Mithril Boots | Common | 8 | 8 + 0 | 4.00 |  | Moss Golem, Rock Crawler [Old Sorrow Mine], Sea Serpent [Brinedeep Caves] |
 | Steel Boots | Rare | 8 | 6 + 2 | 4.00 |  | The Gravekeeper (boss) [Haunted Ruins] |
 | Wallowhide Treads | Rare | 8 | 6 + 2 | 4.00 |  | The Silt Warrens chest, Wallow Bull (boss) [The Silt Warrens] |
-| Medium Leather Boots | Legendary | 9 | 5 + 4 | 4.20 |  | Goblin Queen |
+| Tanned Leather Boots | Legendary | 9 | 5 + 4 | 4.20 |  | Goblin Queen |
 | Saltscale Sandals | Rare | 14 | 10 + 4 | 5.13 |  | Naga Tidecaller (boss) [Brinedeep Caves] |
 | Saltscale Sandals | Epic | 18 | 12 + 6 | 5.63 |  | Brinedeep Caves chest, Naga Tidecaller (boss) [Brinedeep Caves] |
 | Troll-Hide Treads | Rare | 33 | 25 + 8 | 6.92 |  | Bridge Troll (boss) [Spinehold Caverns] |

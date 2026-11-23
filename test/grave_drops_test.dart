@@ -31,16 +31,16 @@ void main() {
     }
   });
 
-  test('the skeleton drops common steel and an uncommon steel shield', () {
+  test('the skeleton drops common copper and an uncommon copper shield', () {
     final drops = combat(EntityId.SKELETON).itemDrops;
     expect(
       drops.whereType<NestedDrop>().map((d) => d.rarityOverride).toSet(),
       {null},
-      reason: 'no rare steel',
+      reason: 'no rare copper',
     );
     expect(
       drops.any(
-        (d) => d.id == ItemId.STEEL_SHIELD && d.rarity == Rarity.UNCOMMON,
+        (d) => d.id == ItemId.COPPER_SHIELD && d.rarity == Rarity.UNCOMMON,
       ),
       isTrue,
     );
@@ -83,21 +83,15 @@ void main() {
     }, hasLength(4));
   });
 
-  test('the wraith haunts the darkwood and sheds ichor and rags', () {
+  test('the wraith haunts the darkwood and sheds ichor, not rags', () {
     expect(
       (combat(EntityId.WRAITH) as CombatEntityDefinition)
           .archetype
           .reagentFamily,
       ReagentFamily.ICHOR,
     );
-    expect(
-      combat(EntityId.WRAITH).bonusDrops.single.chance,
-      greaterThan(combat(EntityId.ZOMBIE).bonusDrops.single.chance),
-    );
-    expect(
-      combat(EntityId.WRAITH).bonusDrops.single.entries.map((e) => e.rarity),
-      everyElement(Rarity.UNCOMMON),
-    );
+    // the zombie's rags are tier 2, a rung under what a level-89 wraith drops
+    expect(combat(EntityId.WRAITH).bonusDrops, isEmpty);
     final found = ZoneId.DARKWOOD_FOREST.definition.discoverableEntities.any(
       (e) => e.id == EntityId.WRAITH,
     );
@@ -107,8 +101,15 @@ void main() {
   test('the uncommon bear drops what a bear does, and more of it', () {
     final base = combat(EntityId.BEAR).itemDrops;
     final uncommon = combat(EntityId.BEAR_UNCOMMON).itemDrops;
-    expect(idsIn(uncommon), idsIn(base));
-    for (final drop in uncommon) {
+    // every bear drops its tier's hide on the kill (hideDrop); the uncommon
+    // writes a bulk stack of it on top, which a plain bear has no line for
+    final hide = (EntityId.BEAR_UNCOMMON.definition as CombatEntityDefinition)
+        .hideDrop!
+        .entries
+        .single
+        .id;
+    expect(idsIn(uncommon), {...idsIn(base), hide});
+    for (final drop in uncommon.where((d) => d.id != hide)) {
       final plain = base.firstWhere((d) => d.id == drop.id);
       expect(drop.lowCount, greaterThan(plain.lowCount), reason: '${drop.id}');
     }
@@ -135,15 +136,15 @@ void main() {
     );
   });
 
-  test('black weapons match mithril, and a wraith can drop the greatsword', () {
+  test('black weapons match steel, and a wraith can drop the greatsword', () {
     const pairs = {
-      ItemId.BLACK_DAGGER: ItemId.MITHRIL_DAGGER,
-      ItemId.BLACK_SWORD: ItemId.MITHRIL_SWORD,
-      ItemId.BLACK_GREATSWORD: ItemId.MITHRIL_GREATSWORD,
+      ItemId.BLACK_DAGGER: ItemId.STEEL_DAGGER,
+      ItemId.BLACK_SWORD: ItemId.STEEL_SWORD,
+      ItemId.BLACK_GREATSWORD: ItemId.STEEL_GREATSWORD,
     };
-    pairs.forEach((black, mithril) {
+    pairs.forEach((black, steel) {
       final b = black.definition as WeaponItemDefinition;
-      final m = mithril.definition as WeaponItemDefinition;
+      final m = steel.definition as WeaponItemDefinition;
       expect(b.materialRung, m.materialRung, reason: black.name);
       expect(b.weaponType, m.weaponType, reason: black.name);
       for (final r in Rarity.values) {

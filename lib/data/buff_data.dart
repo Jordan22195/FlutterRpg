@@ -64,7 +64,13 @@ class BuffData {
           DateTime.now(),
         );
         if (migrated == null) continue;
-        final buff = ZoneBuffItem.fromJson(migrated);
+        // a buff whose item the catalog no longer has is dropped, not fatal
+        final ZoneBuffItem buff;
+        try {
+          buff = ZoneBuffItem.fromJson(migrated);
+        } on FormatException {
+          continue;
+        }
 
         // migration: these were keyed by ItemId and owned by a campfire
         // entity that no longer exists. the only zone buff that ever shipped
@@ -79,12 +85,22 @@ class BuffData {
       parsedZoneBuffs[zoneId] = zoneMap;
     }
 
-    final parsedGlobalBuffs = JsonUtils.parseMap<ItemId, BuffItem>(
-      globalBuffsJson,
-      fieldName: 'globalBuffs',
-      parseKey: (key) => JsonUtils.parseItemId(key),
-      parseValue: (value) => BuffItem.fromJson(value),
-    );
+    // an unrecognised buff item is skipped rather than failing the load
+    final parsedGlobalBuffs = <ItemId, BuffItem>{};
+    for (final entry in globalBuffsJson.entries) {
+      final key = entry.key;
+      final value = entry.value;
+      if (value is! Map) continue;
+      final id = ItemId.byName(key);
+      if (id == null) continue;
+      try {
+        parsedGlobalBuffs[id] = BuffItem.fromJson(
+          Map<String, dynamic>.from(value),
+        );
+      } on FormatException {
+        continue;
+      }
+    }
 
     return BuffData(zoneBuffs: parsedZoneBuffs, globalBuffs: parsedGlobalBuffs);
   }

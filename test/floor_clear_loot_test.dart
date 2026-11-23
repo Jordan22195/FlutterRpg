@@ -33,7 +33,22 @@ void main() {
     expect(counts(run.lapLoot), {ItemId.LOGS: 2, ItemId.COINS: 1});
     expect(counts(run.lapBossLoot), {ItemId.COINS: 8});
 
+    run.addLapLoot(
+      const [],
+      equipment: [
+        EquipmentItem(
+          id: ItemId.values.firstWhere(
+            (i) => i.definition is EquipmentItemDefinition,
+          ),
+        ),
+      ],
+      boss: true,
+    );
+    expect(run.lapBossEquipment, hasLength(1));
+    expect(run.lapEquipment, isEmpty);
+
     run.beginLap(watched: true);
+    expect(run.lapBossEquipment, isEmpty);
     expect(run.lapLoot, isEmpty);
     expect(run.lapBossLoot, isEmpty);
   });

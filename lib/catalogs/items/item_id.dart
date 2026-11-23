@@ -51,7 +51,7 @@ enum ItemId {
   ),
 
   // ── JUNK ────────────────────────────────────────────────────────
-  // byproducts nobody wants and hides nobody has tanned yet
+  // byproducts nobody wants
   BURNT_FOOD(
     ItemDefinition(
       quality: Rarity.JUNK,
@@ -60,9 +60,12 @@ enum ItemId {
       iconAsset: "assets/icons/items/burnt_food.png",
     ),
   ),
+  // ── LEGACY HIDES ────────────────────────────────────────────────
+  // the named hides beasts dropped before hides went generic by tier. No
+  // longer dropped; a stack a save still holds tans into the leather of the
+  // tier it used to sit at (see leatherworking_recipes.dart)
   COW_HIDE(
     ItemDefinition(
-      quality: Rarity.JUNK,
       name: "Cow Hide",
       value: 1,
       iconAsset: "assets/icons/items/cow_hide.png",
@@ -70,7 +73,6 @@ enum ItemId {
   ),
   ANIMAL_PELT(
     ItemDefinition(
-      quality: Rarity.JUNK,
       name: "Fur Pelt",
       value: 1,
       iconAsset: "assets/icons/items/fur_pelt.png",
@@ -78,7 +80,6 @@ enum ItemId {
   ),
   WOLF_PELT(
     ItemDefinition(
-      quality: Rarity.JUNK,
       name: "Wolf Pelt",
       value: 1,
       iconAsset: "assets/icons/items/wolf_pelt.png",
@@ -86,16 +87,13 @@ enum ItemId {
   ),
   BEAR_HIDE(
     ItemDefinition(
-      quality: Rarity.JUNK,
       name: "Bear Hide",
       value: 1,
       iconAsset: "assets/icons/items/bear_hide.png",
     ),
   ),
-  // the Murkjaw's hide: tough, scaled and held for a crafting use to come
   MURKJAW_HIDE(
     ItemDefinition(
-      quality: Rarity.JUNK,
       name: "Murkjaw Hide",
       value: 30,
       description: "Thick, scaled and still smelling of the bog.",
@@ -106,7 +104,6 @@ enum ItemId {
   // Saltwind sea serpent's scale
   HIPPO_HIDE(
     ItemDefinition(
-      quality: Rarity.JUNK,
       name: "Hippo Hide",
       value: 20,
       description: "Grey, hairless and an inch thick.",
@@ -115,7 +112,6 @@ enum ItemId {
   ),
   CROCODILE_HIDE(
     ItemDefinition(
-      quality: Rarity.JUNK,
       name: "Crocodile Hide",
       value: 35,
       description: "Ridged armour plates, still caked in delta silt.",
@@ -341,6 +337,149 @@ enum ItemId {
       name: "Dragon Bar",
       value: 256,
       iconAsset: "assets/icons/items/dragon_bar.png",
+    ),
+  ),
+
+  // ── HIDES ───────────────────────────────────────────────────────
+  // tier ascending. Generic by tier, not by beast: every beast drops the
+  // hide its level reaches (CombatEntityDefinition.hideDrop)
+  THIN_HIDE(
+    ItemDefinition(
+      name: "Thin Hide",
+      value: 2,
+      description: "A papery hide off a small beast.",
+      iconAsset: "assets/icons/items/thin_hide.png",
+    ),
+  ),
+  COARSE_HIDE(
+    ItemDefinition(
+      name: "Coarse Hide",
+      value: 6,
+      description: "Stiff, bristled and worth tanning.",
+      iconAsset: "assets/icons/items/coarse_hide.png",
+    ),
+  ),
+  THICK_HIDE(
+    ItemDefinition(
+      name: "Thick Hide",
+      value: 12,
+      description: "A heavy hide, slow to cure.",
+      iconAsset: "assets/icons/items/thick_hide.png",
+    ),
+  ),
+  RUGGED_PELT(
+    ItemDefinition(
+      name: "Rugged Pelt",
+      value: 24,
+      description: "Scarred by a long life in the wild.",
+      iconAsset: "assets/icons/items/rugged_pelt.png",
+    ),
+  ),
+  TOUGH_PELT(
+    ItemDefinition(
+      name: "Tough Pelt",
+      value: 48,
+      description: "A blade has to work to part it.",
+      iconAsset: "assets/icons/items/tough_pelt.png",
+    ),
+  ),
+  WILD_PELT(
+    ItemDefinition(
+      name: "Wild Pelt",
+      value: 96,
+      description: "Still bristling with something untamed.",
+      iconAsset: "assets/icons/items/wild_pelt.png",
+    ),
+  ),
+  ANCIENT_PELT(
+    ItemDefinition(
+      name: "Ancient Pelt",
+      value: 192,
+      description: "Off a beast older than the roads.",
+      iconAsset: "assets/icons/items/ancient_pelt.png",
+    ),
+  ),
+  PRIMAL_PELT(
+    ItemDefinition(
+      name: "Primal Pelt",
+      value: 384,
+      description: "It looks like the first of its kind.",
+      iconAsset: "assets/icons/items/primal_pelt.png",
+    ),
+  ),
+  MYTHIC_PELT(
+    ItemDefinition(
+      name: "Mythic Pelt",
+      value: 768,
+      description: "The stuff of stories, and heavy with it.",
+      iconAsset: "assets/icons/items/mythic_pelt.png",
+    ),
+  ),
+
+  // ── LEATHER ─────────────────────────────────────────────────────
+  // tier ascending: a hide tanned at the Tannery, stitched into leather
+  // gear. Each is named for its EquipmentMaterialId
+  ROUGH_LEATHER(
+    ItemDefinition(
+      name: "Rough Leather",
+      value: 6,
+      iconAsset: "assets/icons/items/rough_leather.png",
+    ),
+  ),
+  TANNED_LEATHER(
+    ItemDefinition(
+      name: "Tanned Leather",
+      value: 12,
+      iconAsset: "assets/icons/items/tanned_leather.png",
+    ),
+  ),
+  THICK_LEATHER(
+    ItemDefinition(
+      name: "Thick Leather",
+      value: 24,
+      iconAsset: "assets/icons/items/thick_leather.png",
+    ),
+  ),
+  RUGGED_LEATHER(
+    ItemDefinition(
+      name: "Rugged Leather",
+      value: 48,
+      iconAsset: "assets/icons/items/rugged_leather.png",
+    ),
+  ),
+  HARDENED_LEATHER(
+    ItemDefinition(
+      name: "Hardened Leather",
+      value: 96,
+      iconAsset: "assets/icons/items/hardened_leather.png",
+    ),
+  ),
+  WILDHIDE(
+    ItemDefinition(
+      name: "Wildhide",
+      value: 192,
+      iconAsset: "assets/icons/items/wildhide.png",
+    ),
+  ),
+  ANCIENT_HIDE(
+    ItemDefinition(
+      name: "Ancient Hide",
+      value: 384,
+      iconAsset: "assets/icons/items/ancient_hide.png",
+    ),
+  ),
+  PRIMAL_HIDE(
+    ItemDefinition(
+      name: "Primal Hide",
+      value: 768,
+      iconAsset: "assets/icons/items/primal_hide.png",
+    ),
+  ),
+  MYTHIC_HIDE(
+    ItemDefinition(
+      name: "Mythic Hide",
+      value: 1536,
+      iconAsset: "assets/icons/items/mythic_hide.png",
     ),
   ),
 
@@ -1280,7 +1419,7 @@ enum ItemId {
       iconAsset: "assets/icons/items/heavy_fang.png",
     ),
   ),
-  // held for leatherworking and fletching, which have no recipes yet
+  // a legacy hide (see LEGACY HIDES); still held for fletching to come
   SABERTOOTH_PELT(
     ItemDefinition(
       name: "Sabertooth Pelt",
@@ -4729,84 +4868,84 @@ enum ItemId {
 
   // ── ARMOR · HELMET ─────────────────────────────────────────────
   // tier ascending
-  LIGHT_LEATHER_COIF(
+  ROUGH_LEATHER_COIF(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HEAD,
-      name: "Light Leather Coif",
+      name: "Rough Leather Coif",
       value: 50,
-      materialId: EquipmentMaterialId.LIGHT_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/light_leather_coif.png",
     ),
   ),
-  MEDIUM_LEATHER_COIF(
+  TANNED_LEATHER_COIF(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HEAD,
-      name: "Medium Leather Coif",
+      name: "Tanned Leather Coif",
       value: 100,
-      materialId: EquipmentMaterialId.MEDIUM_LEATHER,
+      materialId: EquipmentMaterialId.TANNED_LEATHER,
       iconAsset: "assets/icons/items/medium_leather_coif.png",
     ),
   ),
-  HEAVY_LEATHER_COIF(
+  THICK_LEATHER_COIF(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HEAD,
-      name: "Heavy Leather Coif",
+      name: "Thick Leather Coif",
       value: 200,
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_coif.png",
     ),
   ),
-  LIGHT_DRAGONHIDE_COIF(
+  RUGGED_LEATHER_COIF(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HEAD,
-      name: "Light Dragonhide Coif",
+      name: "Rugged Leather Coif",
       value: 400,
-      materialId: EquipmentMaterialId.LIGHT_DRAGONHIDE,
+      materialId: EquipmentMaterialId.RUGGED_LEATHER,
       iconAsset: "assets/icons/items/light_dragonhide_coif.png",
     ),
   ),
-  MEDIUM_DRAGONHIDE_COIF(
+  HARDENED_LEATHER_COIF(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HEAD,
-      name: "Medium Dragonhide Coif",
+      name: "Hardened Leather Coif",
       value: 800,
-      materialId: EquipmentMaterialId.MEDIUM_DRAGONHIDE,
+      materialId: EquipmentMaterialId.HARDENED_LEATHER,
       iconAsset: "assets/icons/items/medium_dragonhide_coif.png",
     ),
   ),
-  HEAVY_DRAGONHIDE_COIF(
+  WILDHIDE_COIF(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HEAD,
-      name: "Heavy Dragonhide Coif",
+      name: "Wildhide Coif",
       value: 1600,
-      materialId: EquipmentMaterialId.HEAVY_DRAGONHIDE,
+      materialId: EquipmentMaterialId.WILDHIDE,
       iconAsset: "assets/icons/items/heavy_dragonhide_coif.png",
     ),
   ),
-  LIGHT_DEMONHIDE_COIF(
+  ANCIENT_HIDE_COIF(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HEAD,
-      name: "Light Demonhide Coif",
+      name: "Ancient Hide Coif",
       value: 3200,
-      materialId: EquipmentMaterialId.LIGHT_DEMONHIDE,
+      materialId: EquipmentMaterialId.ANCIENT_HIDE,
       iconAsset: "assets/icons/items/light_demonhide_coif.png",
     ),
   ),
-  MEDIUM_DEMONHIDE_COIF(
+  PRIMAL_HIDE_COIF(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HEAD,
-      name: "Medium Demonhide Coif",
+      name: "Primal Hide Coif",
       value: 6400,
-      materialId: EquipmentMaterialId.MEDIUM_DEMONHIDE,
+      materialId: EquipmentMaterialId.PRIMAL_HIDE,
       iconAsset: "assets/icons/items/medium_demonhide_coif.png",
     ),
   ),
-  HEAVY_DEMONHIDE_COIF(
+  MYTHIC_HIDE_COIF(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HEAD,
-      name: "Heavy Demonhide Coif",
+      name: "Mythic Hide Coif",
       value: 12800,
-      materialId: EquipmentMaterialId.HEAVY_DEMONHIDE,
+      materialId: EquipmentMaterialId.MYTHIC_HIDE,
       iconAsset: "assets/icons/items/heavy_demonhide_coif.png",
     ),
   ),
@@ -4876,84 +5015,84 @@ enum ItemId {
 
   // ── ARMOUR · SHOULDER ───────────────────────────────────────────
   // tier ascending
-  LIGHT_LEATHER_SPAULDERS(
+  ROUGH_LEATHER_SPAULDERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.SHOULDER,
-      name: "Light Leather Spaulders",
+      name: "Rough Leather Spaulders",
       value: 100,
-      materialId: EquipmentMaterialId.LIGHT_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/light_leather_spaulders.png",
     ),
   ),
-  MEDIUM_LEATHER_SPAULDERS(
+  TANNED_LEATHER_SPAULDERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.SHOULDER,
-      name: "Medium Leather Spaulders",
+      name: "Tanned Leather Spaulders",
       value: 200,
-      materialId: EquipmentMaterialId.MEDIUM_LEATHER,
+      materialId: EquipmentMaterialId.TANNED_LEATHER,
       iconAsset: "assets/icons/items/medium_leather_spaulders.png",
     ),
   ),
-  HEAVY_LEATHER_SPAULDERS(
+  THICK_LEATHER_SPAULDERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.SHOULDER,
-      name: "Heavy Leather Spaulders",
+      name: "Thick Leather Spaulders",
       value: 400,
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_spaulders.png",
     ),
   ),
-  LIGHT_DRAGONHIDE_SPAULDERS(
+  RUGGED_LEATHER_SPAULDERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.SHOULDER,
-      name: "Light Dragonhide Spaulders",
+      name: "Rugged Leather Spaulders",
       value: 800,
-      materialId: EquipmentMaterialId.LIGHT_DRAGONHIDE,
+      materialId: EquipmentMaterialId.RUGGED_LEATHER,
       iconAsset: "assets/icons/items/light_dragonhide_spaulders.png",
     ),
   ),
-  MEDIUM_DRAGONHIDE_SPAULDERS(
+  HARDENED_LEATHER_SPAULDERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.SHOULDER,
-      name: "Medium Dragonhide Spaulders",
+      name: "Hardened Leather Spaulders",
       value: 1600,
-      materialId: EquipmentMaterialId.MEDIUM_DRAGONHIDE,
+      materialId: EquipmentMaterialId.HARDENED_LEATHER,
       iconAsset: "assets/icons/items/medium_dragonhide_spaulders.png",
     ),
   ),
-  HEAVY_DRAGONHIDE_SPAULDERS(
+  WILDHIDE_SPAULDERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.SHOULDER,
-      name: "Heavy Dragonhide Spaulders",
+      name: "Wildhide Spaulders",
       value: 3200,
-      materialId: EquipmentMaterialId.HEAVY_DRAGONHIDE,
+      materialId: EquipmentMaterialId.WILDHIDE,
       iconAsset: "assets/icons/items/heavy_dragonhide_spaulders.png",
     ),
   ),
-  LIGHT_DEMONHIDE_SPAULDERS(
+  ANCIENT_HIDE_SPAULDERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.SHOULDER,
-      name: "Light Demonhide Spaulders",
+      name: "Ancient Hide Spaulders",
       value: 6400,
-      materialId: EquipmentMaterialId.LIGHT_DEMONHIDE,
+      materialId: EquipmentMaterialId.ANCIENT_HIDE,
       iconAsset: "assets/icons/items/light_demonhide_spaulders.png",
     ),
   ),
-  MEDIUM_DEMONHIDE_SPAULDERS(
+  PRIMAL_HIDE_SPAULDERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.SHOULDER,
-      name: "Medium Demonhide Spaulders",
+      name: "Primal Hide Spaulders",
       value: 12800,
-      materialId: EquipmentMaterialId.MEDIUM_DEMONHIDE,
+      materialId: EquipmentMaterialId.PRIMAL_HIDE,
       iconAsset: "assets/icons/items/medium_demonhide_spaulders.png",
     ),
   ),
-  HEAVY_DEMONHIDE_SPAULDERS(
+  MYTHIC_HIDE_SPAULDERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.SHOULDER,
-      name: "Heavy Demonhide Spaulders",
+      name: "Mythic Hide Spaulders",
       value: 25600,
-      materialId: EquipmentMaterialId.HEAVY_DEMONHIDE,
+      materialId: EquipmentMaterialId.MYTHIC_HIDE,
       iconAsset: "assets/icons/items/heavy_demonhide_spaulders.png",
     ),
   ),
@@ -5023,86 +5162,84 @@ enum ItemId {
 
   // ── ARMOUR · CHESTPLATE ─────────────────────────────────────────
   // tier ascending
-  // the misspelling is this item's save format and cannot be corrected;
-  // every tier above it spells leather properly
-  LIGHT_LETHER_CHEST(
+  ROUGH_LEATHER_CHEST(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.CHEST,
-      name: "Light Leather Jerkin",
+      name: "Rough Leather Jerkin",
       value: 150,
-      materialId: EquipmentMaterialId.LIGHT_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/light_leather_chest.png",
     ),
   ),
-  MEDIUM_LEATHER_CHEST(
+  TANNED_LEATHER_CHEST(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.CHEST,
-      name: "Medium Leather Jerkin",
+      name: "Tanned Leather Jerkin",
       value: 300,
-      materialId: EquipmentMaterialId.MEDIUM_LEATHER,
+      materialId: EquipmentMaterialId.TANNED_LEATHER,
       iconAsset: "assets/icons/items/medium_leather_chest.png",
     ),
   ),
-  HEAVY_LEATHER_CHEST(
+  THICK_LEATHER_CHEST(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.CHEST,
-      name: "Heavy Leather Jerkin",
+      name: "Thick Leather Jerkin",
       value: 600,
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_chest.png",
     ),
   ),
-  LIGHT_DRAGONHIDE_CHEST(
+  RUGGED_LEATHER_CHEST(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.CHEST,
-      name: "Light Dragonhide Jerkin",
+      name: "Rugged Leather Jerkin",
       value: 1200,
-      materialId: EquipmentMaterialId.LIGHT_DRAGONHIDE,
+      materialId: EquipmentMaterialId.RUGGED_LEATHER,
       iconAsset: "assets/icons/items/light_dragonhide_chest.png",
     ),
   ),
-  MEDIUM_DRAGONHIDE_CHEST(
+  HARDENED_LEATHER_CHEST(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.CHEST,
-      name: "Medium Dragonhide Jerkin",
+      name: "Hardened Leather Jerkin",
       value: 2400,
-      materialId: EquipmentMaterialId.MEDIUM_DRAGONHIDE,
+      materialId: EquipmentMaterialId.HARDENED_LEATHER,
       iconAsset: "assets/icons/items/medium_dragonhide_chest.png",
     ),
   ),
-  HEAVY_DRAGONHIDE_CHEST(
+  WILDHIDE_CHEST(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.CHEST,
-      name: "Heavy Dragonhide Jerkin",
+      name: "Wildhide Jerkin",
       value: 4800,
-      materialId: EquipmentMaterialId.HEAVY_DRAGONHIDE,
+      materialId: EquipmentMaterialId.WILDHIDE,
       iconAsset: "assets/icons/items/heavy_dragonhide_chest.png",
     ),
   ),
-  LIGHT_DEMONHIDE_CHEST(
+  ANCIENT_HIDE_CHEST(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.CHEST,
-      name: "Light Demonhide Jerkin",
+      name: "Ancient Hide Jerkin",
       value: 9600,
-      materialId: EquipmentMaterialId.LIGHT_DEMONHIDE,
+      materialId: EquipmentMaterialId.ANCIENT_HIDE,
       iconAsset: "assets/icons/items/light_demonhide_chest.png",
     ),
   ),
-  MEDIUM_DEMONHIDE_CHEST(
+  PRIMAL_HIDE_CHEST(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.CHEST,
-      name: "Medium Demonhide Jerkin",
+      name: "Primal Hide Jerkin",
       value: 19200,
-      materialId: EquipmentMaterialId.MEDIUM_DEMONHIDE,
+      materialId: EquipmentMaterialId.PRIMAL_HIDE,
       iconAsset: "assets/icons/items/medium_demonhide_chest.png",
     ),
   ),
-  HEAVY_DEMONHIDE_CHEST(
+  MYTHIC_HIDE_CHEST(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.CHEST,
-      name: "Heavy Demonhide Jerkin",
+      name: "Mythic Hide Jerkin",
       value: 38400,
-      materialId: EquipmentMaterialId.HEAVY_DEMONHIDE,
+      materialId: EquipmentMaterialId.MYTHIC_HIDE,
       iconAsset: "assets/icons/items/heavy_demonhide_chest.png",
     ),
   ),
@@ -5172,84 +5309,84 @@ enum ItemId {
 
   // ── ARMOR · WAIST ───────────────────────────────────────────────
   // tier ascending
-  LIGHT_LEATHER_BELT(
+  ROUGH_LEATHER_BELT(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WAIST,
-      name: "Light Leather Belt",
+      name: "Rough Leather Belt",
       value: 100,
-      materialId: EquipmentMaterialId.LIGHT_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/light_leather_belt.png",
     ),
   ),
-  MEDIUM_LEATHER_BELT(
+  TANNED_LEATHER_BELT(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WAIST,
-      name: "Medium Leather Belt",
+      name: "Tanned Leather Belt",
       value: 200,
-      materialId: EquipmentMaterialId.MEDIUM_LEATHER,
+      materialId: EquipmentMaterialId.TANNED_LEATHER,
       iconAsset: "assets/icons/items/medium_leather_belt.png",
     ),
   ),
-  HEAVY_LEATHER_BELT(
+  THICK_LEATHER_BELT(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WAIST,
-      name: "Heavy Leather Belt",
+      name: "Thick Leather Belt",
       value: 400,
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_belt.png",
     ),
   ),
-  LIGHT_DRAGONHIDE_BELT(
+  RUGGED_LEATHER_BELT(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WAIST,
-      name: "Light Dragonhide Belt",
+      name: "Rugged Leather Belt",
       value: 800,
-      materialId: EquipmentMaterialId.LIGHT_DRAGONHIDE,
+      materialId: EquipmentMaterialId.RUGGED_LEATHER,
       iconAsset: "assets/icons/items/light_dragonhide_belt.png",
     ),
   ),
-  MEDIUM_DRAGONHIDE_BELT(
+  HARDENED_LEATHER_BELT(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WAIST,
-      name: "Medium Dragonhide Belt",
+      name: "Hardened Leather Belt",
       value: 1600,
-      materialId: EquipmentMaterialId.MEDIUM_DRAGONHIDE,
+      materialId: EquipmentMaterialId.HARDENED_LEATHER,
       iconAsset: "assets/icons/items/medium_dragonhide_belt.png",
     ),
   ),
-  HEAVY_DRAGONHIDE_BELT(
+  WILDHIDE_BELT(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WAIST,
-      name: "Heavy Dragonhide Belt",
+      name: "Wildhide Belt",
       value: 3200,
-      materialId: EquipmentMaterialId.HEAVY_DRAGONHIDE,
+      materialId: EquipmentMaterialId.WILDHIDE,
       iconAsset: "assets/icons/items/heavy_dragonhide_belt.png",
     ),
   ),
-  LIGHT_DEMONHIDE_BELT(
+  ANCIENT_HIDE_BELT(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WAIST,
-      name: "Light Demonhide Belt",
+      name: "Ancient Hide Belt",
       value: 6400,
-      materialId: EquipmentMaterialId.LIGHT_DEMONHIDE,
+      materialId: EquipmentMaterialId.ANCIENT_HIDE,
       iconAsset: "assets/icons/items/light_demonhide_belt.png",
     ),
   ),
-  MEDIUM_DEMONHIDE_BELT(
+  PRIMAL_HIDE_BELT(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WAIST,
-      name: "Medium Demonhide Belt",
+      name: "Primal Hide Belt",
       value: 12800,
-      materialId: EquipmentMaterialId.MEDIUM_DEMONHIDE,
+      materialId: EquipmentMaterialId.PRIMAL_HIDE,
       iconAsset: "assets/icons/items/medium_demonhide_belt.png",
     ),
   ),
-  HEAVY_DEMONHIDE_BELT(
+  MYTHIC_HIDE_BELT(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WAIST,
-      name: "Heavy Demonhide Belt",
+      name: "Mythic Hide Belt",
       value: 25600,
-      materialId: EquipmentMaterialId.HEAVY_DEMONHIDE,
+      materialId: EquipmentMaterialId.MYTHIC_HIDE,
       iconAsset: "assets/icons/items/heavy_demonhide_belt.png",
     ),
   ),
@@ -5319,84 +5456,84 @@ enum ItemId {
 
   // ── ARMOR · WRIST ───────────────────────────────────────────────
   // tier ascending
-  LIGHT_LEATHER_BRACERS(
+  ROUGH_LEATHER_BRACERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WRIST,
-      name: "Light Leather Bracers",
+      name: "Rough Leather Bracers",
       value: 100,
-      materialId: EquipmentMaterialId.LIGHT_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/light_leather_bracers.png",
     ),
   ),
-  MEDIUM_LEATHER_BRACERS(
+  TANNED_LEATHER_BRACERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WRIST,
-      name: "Medium Leather Bracers",
+      name: "Tanned Leather Bracers",
       value: 200,
-      materialId: EquipmentMaterialId.MEDIUM_LEATHER,
+      materialId: EquipmentMaterialId.TANNED_LEATHER,
       iconAsset: "assets/icons/items/medium_leather_bracers.png",
     ),
   ),
-  HEAVY_LEATHER_BRACERS(
+  THICK_LEATHER_BRACERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WRIST,
-      name: "Heavy Leather Bracers",
+      name: "Thick Leather Bracers",
       value: 400,
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_bracers.png",
     ),
   ),
-  LIGHT_DRAGONHIDE_BRACERS(
+  RUGGED_LEATHER_BRACERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WRIST,
-      name: "Light Dragonhide Bracers",
+      name: "Rugged Leather Bracers",
       value: 800,
-      materialId: EquipmentMaterialId.LIGHT_DRAGONHIDE,
+      materialId: EquipmentMaterialId.RUGGED_LEATHER,
       iconAsset: "assets/icons/items/light_dragonhide_bracers.png",
     ),
   ),
-  MEDIUM_DRAGONHIDE_BRACERS(
+  HARDENED_LEATHER_BRACERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WRIST,
-      name: "Medium Dragonhide Bracers",
+      name: "Hardened Leather Bracers",
       value: 1600,
-      materialId: EquipmentMaterialId.MEDIUM_DRAGONHIDE,
+      materialId: EquipmentMaterialId.HARDENED_LEATHER,
       iconAsset: "assets/icons/items/medium_dragonhide_bracers.png",
     ),
   ),
-  HEAVY_DRAGONHIDE_BRACERS(
+  WILDHIDE_BRACERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WRIST,
-      name: "Heavy Dragonhide Bracers",
+      name: "Wildhide Bracers",
       value: 3200,
-      materialId: EquipmentMaterialId.HEAVY_DRAGONHIDE,
+      materialId: EquipmentMaterialId.WILDHIDE,
       iconAsset: "assets/icons/items/heavy_dragonhide_bracers.png",
     ),
   ),
-  LIGHT_DEMONHIDE_BRACERS(
+  ANCIENT_HIDE_BRACERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WRIST,
-      name: "Light Demonhide Bracers",
+      name: "Ancient Hide Bracers",
       value: 6400,
-      materialId: EquipmentMaterialId.LIGHT_DEMONHIDE,
+      materialId: EquipmentMaterialId.ANCIENT_HIDE,
       iconAsset: "assets/icons/items/light_demonhide_bracers.png",
     ),
   ),
-  MEDIUM_DEMONHIDE_BRACERS(
+  PRIMAL_HIDE_BRACERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WRIST,
-      name: "Medium Demonhide Bracers",
+      name: "Primal Hide Bracers",
       value: 12800,
-      materialId: EquipmentMaterialId.MEDIUM_DEMONHIDE,
+      materialId: EquipmentMaterialId.PRIMAL_HIDE,
       iconAsset: "assets/icons/items/medium_demonhide_bracers.png",
     ),
   ),
-  HEAVY_DEMONHIDE_BRACERS(
+  MYTHIC_HIDE_BRACERS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.WRIST,
-      name: "Heavy Demonhide Bracers",
+      name: "Mythic Hide Bracers",
       value: 25600,
-      materialId: EquipmentMaterialId.HEAVY_DEMONHIDE,
+      materialId: EquipmentMaterialId.MYTHIC_HIDE,
       iconAsset: "assets/icons/items/heavy_demonhide_bracers.png",
     ),
   ),
@@ -5477,6 +5614,88 @@ enum ItemId {
   ),
 
   // ── ARMOUR · BACK ───────────────────────────────────────────────
+  // the stitched leather cloaks, tier ascending
+  ROUGH_LEATHER_CLOAK(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.BACK,
+      name: "Rough Leather Cloak",
+      value: 50,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
+      iconAsset: "assets/icons/items/rough_leather_cloak.png",
+    ),
+  ),
+  TANNED_LEATHER_CLOAK(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.BACK,
+      name: "Tanned Leather Cloak",
+      value: 100,
+      materialId: EquipmentMaterialId.TANNED_LEATHER,
+      iconAsset: "assets/icons/items/tanned_leather_cloak.png",
+    ),
+  ),
+  THICK_LEATHER_CLOAK(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.BACK,
+      name: "Thick Leather Cloak",
+      value: 200,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
+      iconAsset: "assets/icons/items/thick_leather_cloak.png",
+    ),
+  ),
+  RUGGED_LEATHER_CLOAK(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.BACK,
+      name: "Rugged Leather Cloak",
+      value: 400,
+      materialId: EquipmentMaterialId.RUGGED_LEATHER,
+      iconAsset: "assets/icons/items/rugged_leather_cloak.png",
+    ),
+  ),
+  HARDENED_LEATHER_CLOAK(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.BACK,
+      name: "Hardened Leather Cloak",
+      value: 800,
+      materialId: EquipmentMaterialId.HARDENED_LEATHER,
+      iconAsset: "assets/icons/items/hardened_leather_cloak.png",
+    ),
+  ),
+  WILDHIDE_CLOAK(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.BACK,
+      name: "Wildhide Cloak",
+      value: 1600,
+      materialId: EquipmentMaterialId.WILDHIDE,
+      iconAsset: "assets/icons/items/wildhide_cloak.png",
+    ),
+  ),
+  ANCIENT_HIDE_CLOAK(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.BACK,
+      name: "Ancient Hide Cloak",
+      value: 3200,
+      materialId: EquipmentMaterialId.ANCIENT_HIDE,
+      iconAsset: "assets/icons/items/ancient_hide_cloak.png",
+    ),
+  ),
+  PRIMAL_HIDE_CLOAK(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.BACK,
+      name: "Primal Hide Cloak",
+      value: 6400,
+      materialId: EquipmentMaterialId.PRIMAL_HIDE,
+      iconAsset: "assets/icons/items/primal_hide_cloak.png",
+    ),
+  ),
+  MYTHIC_HIDE_CLOAK(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.BACK,
+      name: "Mythic Hide Cloak",
+      value: 12800,
+      materialId: EquipmentMaterialId.MYTHIC_HIDE,
+      iconAsset: "assets/icons/items/mythic_hide_cloak.png",
+    ),
+  ),
   // tier ascending
   WOOL_CLOAK(
     EquipmentItemDefinition(
@@ -8819,84 +9038,84 @@ enum ItemId {
 
   // ── ARMOUR · LEGS ───────────────────────────────────────────────
   // tier ascending
-  LIGHT_LEATHER_PANTS(
+  ROUGH_LEATHER_PANTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
-      name: "Light Leather Pants",
+      name: "Rough Leather Pants",
       value: 100,
-      materialId: EquipmentMaterialId.LIGHT_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/light_leather_pants.png",
     ),
   ),
-  MEDIUM_LEATHER_PANTS(
+  TANNED_LEATHER_PANTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
-      name: "Medium Leather Pants",
+      name: "Tanned Leather Pants",
       value: 200,
-      materialId: EquipmentMaterialId.MEDIUM_LEATHER,
+      materialId: EquipmentMaterialId.TANNED_LEATHER,
       iconAsset: "assets/icons/items/medium_leather_pants.png",
     ),
   ),
-  HEAVY_LEATHER_PANTS(
+  THICK_LEATHER_PANTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
-      name: "Heavy Leather Pants",
+      name: "Thick Leather Pants",
       value: 400,
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_pants.png",
     ),
   ),
-  LIGHT_DRAGONHIDE_PANTS(
+  RUGGED_LEATHER_PANTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
-      name: "Light Dragonhide Pants",
+      name: "Rugged Leather Pants",
       value: 800,
-      materialId: EquipmentMaterialId.LIGHT_DRAGONHIDE,
+      materialId: EquipmentMaterialId.RUGGED_LEATHER,
       iconAsset: "assets/icons/items/light_dragonhide_pants.png",
     ),
   ),
-  MEDIUM_DRAGONHIDE_PANTS(
+  HARDENED_LEATHER_PANTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
-      name: "Medium Dragonhide Pants",
+      name: "Hardened Leather Pants",
       value: 1600,
-      materialId: EquipmentMaterialId.MEDIUM_DRAGONHIDE,
+      materialId: EquipmentMaterialId.HARDENED_LEATHER,
       iconAsset: "assets/icons/items/medium_dragonhide_pants.png",
     ),
   ),
-  HEAVY_DRAGONHIDE_PANTS(
+  WILDHIDE_PANTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
-      name: "Heavy Dragonhide Pants",
+      name: "Wildhide Pants",
       value: 3200,
-      materialId: EquipmentMaterialId.HEAVY_DRAGONHIDE,
+      materialId: EquipmentMaterialId.WILDHIDE,
       iconAsset: "assets/icons/items/heavy_dragonhide_pants.png",
     ),
   ),
-  LIGHT_DEMONHIDE_PANTS(
+  ANCIENT_HIDE_PANTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
-      name: "Light Demonhide Pants",
+      name: "Ancient Hide Pants",
       value: 6400,
-      materialId: EquipmentMaterialId.LIGHT_DEMONHIDE,
+      materialId: EquipmentMaterialId.ANCIENT_HIDE,
       iconAsset: "assets/icons/items/light_demonhide_pants.png",
     ),
   ),
-  MEDIUM_DEMONHIDE_PANTS(
+  PRIMAL_HIDE_PANTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
-      name: "Medium Demonhide Pants",
+      name: "Primal Hide Pants",
       value: 12800,
-      materialId: EquipmentMaterialId.MEDIUM_DEMONHIDE,
+      materialId: EquipmentMaterialId.PRIMAL_HIDE,
       iconAsset: "assets/icons/items/medium_demonhide_pants.png",
     ),
   ),
-  HEAVY_DEMONHIDE_PANTS(
+  MYTHIC_HIDE_PANTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
-      name: "Heavy Demonhide Pants",
+      name: "Mythic Hide Pants",
       value: 25600,
-      materialId: EquipmentMaterialId.HEAVY_DEMONHIDE,
+      materialId: EquipmentMaterialId.MYTHIC_HIDE,
       iconAsset: "assets/icons/items/heavy_demonhide_pants.png",
     ),
   ),
@@ -8966,84 +9185,84 @@ enum ItemId {
 
   // ── ARMOUR · BOOTS ──────────────────────────────────────────────
   // tier ascending
-  LIGHT_LEATHER_BOOTS(
+  ROUGH_LEATHER_BOOTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.FEET,
-      name: "Light Leather Boots",
+      name: "Rough Leather Boots",
       value: 50,
-      materialId: EquipmentMaterialId.LIGHT_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/light_leather_boots.png",
     ),
   ),
-  MEDIUM_LEATHER_BOOTS(
+  TANNED_LEATHER_BOOTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.FEET,
-      name: "Medium Leather Boots",
+      name: "Tanned Leather Boots",
       value: 100,
-      materialId: EquipmentMaterialId.MEDIUM_LEATHER,
+      materialId: EquipmentMaterialId.TANNED_LEATHER,
       iconAsset: "assets/icons/items/medium_leather_boots.png",
     ),
   ),
-  HEAVY_LEATHER_BOOTS(
+  THICK_LEATHER_BOOTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.FEET,
-      name: "Heavy Leather Boots",
+      name: "Thick Leather Boots",
       value: 200,
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_boots.png",
     ),
   ),
-  LIGHT_DRAGONHIDE_BOOTS(
+  RUGGED_LEATHER_BOOTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.FEET,
-      name: "Light Dragonhide Boots",
+      name: "Rugged Leather Boots",
       value: 400,
-      materialId: EquipmentMaterialId.LIGHT_DRAGONHIDE,
+      materialId: EquipmentMaterialId.RUGGED_LEATHER,
       iconAsset: "assets/icons/items/light_dragonhide_boots.png",
     ),
   ),
-  MEDIUM_DRAGONHIDE_BOOTS(
+  HARDENED_LEATHER_BOOTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.FEET,
-      name: "Medium Dragonhide Boots",
+      name: "Hardened Leather Boots",
       value: 800,
-      materialId: EquipmentMaterialId.MEDIUM_DRAGONHIDE,
+      materialId: EquipmentMaterialId.HARDENED_LEATHER,
       iconAsset: "assets/icons/items/medium_dragonhide_boots.png",
     ),
   ),
-  HEAVY_DRAGONHIDE_BOOTS(
+  WILDHIDE_BOOTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.FEET,
-      name: "Heavy Dragonhide Boots",
+      name: "Wildhide Boots",
       value: 1600,
-      materialId: EquipmentMaterialId.HEAVY_DRAGONHIDE,
+      materialId: EquipmentMaterialId.WILDHIDE,
       iconAsset: "assets/icons/items/heavy_dragonhide_boots.png",
     ),
   ),
-  LIGHT_DEMONHIDE_BOOTS(
+  ANCIENT_HIDE_BOOTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.FEET,
-      name: "Light Demonhide Boots",
+      name: "Ancient Hide Boots",
       value: 3200,
-      materialId: EquipmentMaterialId.LIGHT_DEMONHIDE,
+      materialId: EquipmentMaterialId.ANCIENT_HIDE,
       iconAsset: "assets/icons/items/light_demonhide_boots.png",
     ),
   ),
-  MEDIUM_DEMONHIDE_BOOTS(
+  PRIMAL_HIDE_BOOTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.FEET,
-      name: "Medium Demonhide Boots",
+      name: "Primal Hide Boots",
       value: 6400,
-      materialId: EquipmentMaterialId.MEDIUM_DEMONHIDE,
+      materialId: EquipmentMaterialId.PRIMAL_HIDE,
       iconAsset: "assets/icons/items/medium_demonhide_boots.png",
     ),
   ),
-  HEAVY_DEMONHIDE_BOOTS(
+  MYTHIC_HIDE_BOOTS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.FEET,
-      name: "Heavy Demonhide Boots",
+      name: "Mythic Hide Boots",
       value: 12800,
-      materialId: EquipmentMaterialId.HEAVY_DEMONHIDE,
+      materialId: EquipmentMaterialId.MYTHIC_HIDE,
       iconAsset: "assets/icons/items/heavy_demonhide_boots.png",
     ),
   ),
@@ -9113,21 +9332,21 @@ enum ItemId {
 
   // ── ARMOUR · GLOVES ─────────────────────────────────────────────
   // tier ascending
-  LIGHT_LEATHER_GLOVES(
+  ROUGH_LEATHER_GLOVES(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HANDS,
-      name: "Light Leather Gloves",
+      name: "Rough Leather Gloves",
       value: 50,
-      materialId: EquipmentMaterialId.LIGHT_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/light_leather_gloves.png",
     ),
   ),
-  MEDIUM_LEATHER_GLOVES(
+  TANNED_LEATHER_GLOVES(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HANDS,
-      name: "Medium Leather Gloves",
+      name: "Tanned Leather Gloves",
       value: 100,
-      materialId: EquipmentMaterialId.MEDIUM_LEATHER,
+      materialId: EquipmentMaterialId.TANNED_LEATHER,
       iconAsset: "assets/icons/items/medium_leather_gloves.png",
     ),
   ),
@@ -9211,7 +9430,7 @@ enum ItemId {
       armorSlot: ArmorSlots.SHOULDER,
       name: "Wolf Den Mantle",
       value: 220,
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -9228,7 +9447,7 @@ enum ItemId {
       name: "Den Fang",
       value: 220,
       weaponType: WeaponTypeId.DAGGER,
-      materialId: EquipmentMaterialId.STEEL,
+      materialId: EquipmentMaterialId.COPPER,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.RECOVERY,
@@ -9245,7 +9464,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Croaker's Hide Vest",
       value: 180,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -9263,7 +9482,7 @@ enum ItemId {
       armorSlot: ArmorSlots.LEGS,
       name: "Snapjaw Greaves",
       value: 150,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -9280,7 +9499,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Turtleshell Cloak",
       value: 120,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -9298,7 +9517,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Weaver's Hood",
       value: 120,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -9315,7 +9534,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Cocoonmail",
       value: 180,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -9332,7 +9551,7 @@ enum ItemId {
       name: "Venomfang Dagger",
       value: 130,
       weaponType: WeaponTypeId.DAGGER,
-      fibTier: 3,
+      fibTier: 2,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.STAMINA,
@@ -9349,7 +9568,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Wallowhide Hauberk",
       value: 180,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -9366,7 +9585,7 @@ enum ItemId {
       armorSlot: ArmorSlots.LEGS,
       name: "Mudmaw Hide Leggings",
       value: 150,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -9384,7 +9603,7 @@ enum ItemId {
       armorSlot: ArmorSlots.SHOULDER,
       name: "Mudflat Pauldrons",
       value: 130,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -9401,7 +9620,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Crocskin Cloak",
       value: 120,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.RECOVERY,
@@ -9419,7 +9638,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Crowquill Crown",
       value: 120,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -9470,7 +9689,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HANDS,
       name: "Ooze-Slick Gloves",
       value: 120,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -10399,7 +10618,7 @@ enum ItemId {
         SkillId.SPEED,
         SkillId.STAMINA,
       ],
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_coif.png",
     ),
   ),
@@ -10415,7 +10634,7 @@ enum ItemId {
         SkillId.SPEED,
         SkillId.RECOVERY,
       ],
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/wool_cloak.png",
     ),
   ),
@@ -10431,7 +10650,7 @@ enum ItemId {
         SkillId.STAMINA,
         SkillId.SPEED,
       ],
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_gloves.png",
     ),
   ),
@@ -10447,7 +10666,7 @@ enum ItemId {
         SkillId.STAMINA,
         SkillId.SPEED,
       ],
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_boots.png",
     ),
   ),
@@ -10463,7 +10682,7 @@ enum ItemId {
         SkillId.RECOVERY,
         SkillId.SPEED,
       ],
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_chest.png",
     ),
   ),
@@ -10479,7 +10698,7 @@ enum ItemId {
         SkillId.SPEED,
         SkillId.STAMINA,
       ],
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_pants.png",
     ),
   ),
@@ -10497,7 +10716,7 @@ enum ItemId {
         SkillId.STRENGTH,
         SkillId.STAMINA,
       ],
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       description: "Cave bear hide, cured stiff and laced to the elbow.",
       iconAsset: "assets/icons/items/heavy_leather_bracers.png",
     ),
@@ -10514,7 +10733,7 @@ enum ItemId {
         SkillId.SPEED,
         SkillId.SPEED,
       ],
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
       description: "Alpha wolf hide, supple enough to run in.",
       iconAsset: "assets/icons/items/heavy_leather_bracers.png",
     ),
@@ -10531,71 +10750,71 @@ enum ItemId {
         SkillId.SPEED,
         SkillId.STAMINA,
       ],
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.ROUGH_LEATHER,
       description: "A strip of wolf hide, pulled tight for the chase.",
       iconAsset: "assets/icons/items/heavy_leather_belt.png",
     ),
   ),
-  HEAVY_LEATHER_GLOVES(
+  THICK_LEATHER_GLOVES(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HANDS,
-      name: "Heavy Leather Gloves",
+      name: "Thick Leather Gloves",
       value: 200,
-      materialId: EquipmentMaterialId.HEAVY_LEATHER,
+      materialId: EquipmentMaterialId.THICK_LEATHER,
       iconAsset: "assets/icons/items/heavy_leather_gloves.png",
     ),
   ),
-  LIGHT_DRAGONHIDE_GLOVES(
+  RUGGED_LEATHER_GLOVES(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HANDS,
-      name: "Light Dragonhide Gloves",
+      name: "Rugged Leather Gloves",
       value: 400,
-      materialId: EquipmentMaterialId.LIGHT_DRAGONHIDE,
+      materialId: EquipmentMaterialId.RUGGED_LEATHER,
       iconAsset: "assets/icons/items/light_dragonhide_gloves.png",
     ),
   ),
-  MEDIUM_DRAGONHIDE_GLOVES(
+  HARDENED_LEATHER_GLOVES(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HANDS,
-      name: "Medium Dragonhide Gloves",
+      name: "Hardened Leather Gloves",
       value: 800,
-      materialId: EquipmentMaterialId.MEDIUM_DRAGONHIDE,
+      materialId: EquipmentMaterialId.HARDENED_LEATHER,
       iconAsset: "assets/icons/items/medium_dragonhide_gloves.png",
     ),
   ),
-  HEAVY_DRAGONHIDE_GLOVES(
+  WILDHIDE_GLOVES(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HANDS,
-      name: "Heavy Dragonhide Gloves",
+      name: "Wildhide Gloves",
       value: 1600,
-      materialId: EquipmentMaterialId.HEAVY_DRAGONHIDE,
+      materialId: EquipmentMaterialId.WILDHIDE,
       iconAsset: "assets/icons/items/heavy_dragonhide_gloves.png",
     ),
   ),
-  LIGHT_DEMONHIDE_GLOVES(
+  ANCIENT_HIDE_GLOVES(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HANDS,
-      name: "Light Demonhide Gloves",
+      name: "Ancient Hide Gloves",
       value: 3200,
-      materialId: EquipmentMaterialId.LIGHT_DEMONHIDE,
+      materialId: EquipmentMaterialId.ANCIENT_HIDE,
       iconAsset: "assets/icons/items/light_demonhide_gloves.png",
     ),
   ),
-  MEDIUM_DEMONHIDE_GLOVES(
+  PRIMAL_HIDE_GLOVES(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HANDS,
-      name: "Medium Demonhide Gloves",
+      name: "Primal Hide Gloves",
       value: 6400,
-      materialId: EquipmentMaterialId.MEDIUM_DEMONHIDE,
+      materialId: EquipmentMaterialId.PRIMAL_HIDE,
       iconAsset: "assets/icons/items/medium_demonhide_gloves.png",
     ),
   ),
-  HEAVY_DEMONHIDE_GLOVES(
+  MYTHIC_HIDE_GLOVES(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.HANDS,
-      name: "Heavy Demonhide Gloves",
+      name: "Mythic Hide Gloves",
       value: 12800,
-      materialId: EquipmentMaterialId.HEAVY_DEMONHIDE,
+      materialId: EquipmentMaterialId.MYTHIC_HIDE,
       iconAsset: "assets/icons/items/heavy_demonhide_gloves.png",
     ),
   ),
@@ -10788,7 +11007,7 @@ enum ItemId {
     WeaponItemDefinition(
       name: "Black Greatsword",
       value: 240,
-      materialId: EquipmentMaterialId.MITHRIL,
+      materialId: EquipmentMaterialId.STEEL,
       weaponType: WeaponTypeId.GREATSWORD,
       description: "Mithril's equal, blackened and cold to hold.",
       iconAsset: "assets/icons/items/black_greatsword.png",
@@ -10863,7 +11082,7 @@ enum ItemId {
     WeaponItemDefinition(
       name: "Black Sword",
       value: 160,
-      materialId: EquipmentMaterialId.MITHRIL,
+      materialId: EquipmentMaterialId.STEEL,
       weaponType: WeaponTypeId.SWORD,
       description: "Mithril's equal, blackened and cold to hold.",
       iconAsset: "assets/icons/items/black_sword.png",
@@ -10921,7 +11140,7 @@ enum ItemId {
       name: "Fishbone Dagger",
       value: 25,
       weaponType: WeaponTypeId.DAGGER,
-      fibTier: 3,
+      fibTier: 2,
       catalogSecondaries: [
         SkillId.SPEED,
         SkillId.SPEED,
@@ -10953,7 +11172,7 @@ enum ItemId {
     WeaponItemDefinition(
       name: "Black Dagger",
       value: 150,
-      materialId: EquipmentMaterialId.MITHRIL,
+      materialId: EquipmentMaterialId.STEEL,
       weaponType: WeaponTypeId.DAGGER,
       description: "Mithril's equal, blackened and cold to hold.",
       iconAsset: "assets/icons/items/black_dagger.png",
@@ -11462,7 +11681,7 @@ enum ItemId {
       armorSlot: ArmorSlots.BACK,
       name: "Webbed Cloak",
       value: 100,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.RECOVERY,
@@ -11481,7 +11700,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WRIST,
       name: "Webbed Bracers",
       value: 100,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11498,7 +11717,7 @@ enum ItemId {
       armorSlot: ArmorSlots.SHOULDER,
       name: "Broodmother's Mantle",
       value: 120,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11515,7 +11734,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FINGER,
       name: "Venomfang Ring",
       value: 100,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11536,7 +11755,7 @@ enum ItemId {
       armorSlot: ArmorSlots.WRIST,
       name: "Crowquill Bracers",
       value: 100,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11693,7 +11912,7 @@ enum ItemId {
       armorSlot: ArmorSlots.NECK,
       name: "Croaker's Charm",
       value: 100,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11710,7 +11929,7 @@ enum ItemId {
       armorSlot: ArmorSlots.OFFHAND,
       name: "Snapjaw Shell",
       value: 110,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11731,7 +11950,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HANDS,
       name: "Mudclaw Grips",
       value: 100,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 3, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -11748,7 +11967,7 @@ enum ItemId {
       armorSlot: ArmorSlots.FEET,
       name: "Wallowhide Treads",
       value: 100,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11765,7 +11984,7 @@ enum ItemId {
       name: "Mudmaw Jawblade",
       value: 140,
       weaponType: WeaponTypeId.SWORD,
-      fibTier: 3,
+      fibTier: 2,
       catalogSecondaries: [
         SkillId.STRENGTH,
         SkillId.STRENGTH,
@@ -12175,7 +12394,7 @@ enum ItemId {
       armorSlot: ArmorSlots.LEGS,
       name: "Broodsilk Leggings",
       value: 160,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.SPEED,
@@ -12192,7 +12411,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Murkhide Cuirass",
       value: 160,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -12260,7 +12479,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Siltscale Coif",
       value: 160,
-      fibTier: 3,
+      fibTier: 2,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -13065,6 +13284,81 @@ enum ItemId {
     'GREATER_MAGIC_POTION': GREATER_EXPLORATION_POTION,
     'GRAND_MAGIC_POTION': GRAND_EXPLORATION_POTION,
     'SUPREME_MAGIC_POTION': SUPREME_EXPLORATION_POTION,
+    // the leather tiers were renamed (Light Leather became Rough Leather,
+    // and so on up to Heavy Demonhide → Mythic Hide); a saved piece comes
+    // back as its renamed self, rolls and all
+    'LIGHT_LEATHER_COIF': ROUGH_LEATHER_COIF,
+    'LIGHT_LEATHER_SPAULDERS': ROUGH_LEATHER_SPAULDERS,
+    'LIGHT_LETHER_CHEST': ROUGH_LEATHER_CHEST,
+    'LIGHT_LEATHER_BELT': ROUGH_LEATHER_BELT,
+    'LIGHT_LEATHER_BRACERS': ROUGH_LEATHER_BRACERS,
+    'LIGHT_LEATHER_PANTS': ROUGH_LEATHER_PANTS,
+    'LIGHT_LEATHER_BOOTS': ROUGH_LEATHER_BOOTS,
+    'LIGHT_LEATHER_GLOVES': ROUGH_LEATHER_GLOVES,
+    'MEDIUM_LEATHER_COIF': TANNED_LEATHER_COIF,
+    'MEDIUM_LEATHER_SPAULDERS': TANNED_LEATHER_SPAULDERS,
+    'MEDIUM_LEATHER_CHEST': TANNED_LEATHER_CHEST,
+    'MEDIUM_LEATHER_BELT': TANNED_LEATHER_BELT,
+    'MEDIUM_LEATHER_BRACERS': TANNED_LEATHER_BRACERS,
+    'MEDIUM_LEATHER_PANTS': TANNED_LEATHER_PANTS,
+    'MEDIUM_LEATHER_BOOTS': TANNED_LEATHER_BOOTS,
+    'MEDIUM_LEATHER_GLOVES': TANNED_LEATHER_GLOVES,
+    'HEAVY_LEATHER_COIF': THICK_LEATHER_COIF,
+    'HEAVY_LEATHER_SPAULDERS': THICK_LEATHER_SPAULDERS,
+    'HEAVY_LEATHER_CHEST': THICK_LEATHER_CHEST,
+    'HEAVY_LEATHER_BELT': THICK_LEATHER_BELT,
+    'HEAVY_LEATHER_BRACERS': THICK_LEATHER_BRACERS,
+    'HEAVY_LEATHER_PANTS': THICK_LEATHER_PANTS,
+    'HEAVY_LEATHER_BOOTS': THICK_LEATHER_BOOTS,
+    'HEAVY_LEATHER_GLOVES': THICK_LEATHER_GLOVES,
+    'LIGHT_DRAGONHIDE_COIF': RUGGED_LEATHER_COIF,
+    'LIGHT_DRAGONHIDE_SPAULDERS': RUGGED_LEATHER_SPAULDERS,
+    'LIGHT_DRAGONHIDE_CHEST': RUGGED_LEATHER_CHEST,
+    'LIGHT_DRAGONHIDE_BELT': RUGGED_LEATHER_BELT,
+    'LIGHT_DRAGONHIDE_BRACERS': RUGGED_LEATHER_BRACERS,
+    'LIGHT_DRAGONHIDE_PANTS': RUGGED_LEATHER_PANTS,
+    'LIGHT_DRAGONHIDE_BOOTS': RUGGED_LEATHER_BOOTS,
+    'LIGHT_DRAGONHIDE_GLOVES': RUGGED_LEATHER_GLOVES,
+    'MEDIUM_DRAGONHIDE_COIF': HARDENED_LEATHER_COIF,
+    'MEDIUM_DRAGONHIDE_SPAULDERS': HARDENED_LEATHER_SPAULDERS,
+    'MEDIUM_DRAGONHIDE_CHEST': HARDENED_LEATHER_CHEST,
+    'MEDIUM_DRAGONHIDE_BELT': HARDENED_LEATHER_BELT,
+    'MEDIUM_DRAGONHIDE_BRACERS': HARDENED_LEATHER_BRACERS,
+    'MEDIUM_DRAGONHIDE_PANTS': HARDENED_LEATHER_PANTS,
+    'MEDIUM_DRAGONHIDE_BOOTS': HARDENED_LEATHER_BOOTS,
+    'MEDIUM_DRAGONHIDE_GLOVES': HARDENED_LEATHER_GLOVES,
+    'HEAVY_DRAGONHIDE_COIF': WILDHIDE_COIF,
+    'HEAVY_DRAGONHIDE_SPAULDERS': WILDHIDE_SPAULDERS,
+    'HEAVY_DRAGONHIDE_CHEST': WILDHIDE_CHEST,
+    'HEAVY_DRAGONHIDE_BELT': WILDHIDE_BELT,
+    'HEAVY_DRAGONHIDE_BRACERS': WILDHIDE_BRACERS,
+    'HEAVY_DRAGONHIDE_PANTS': WILDHIDE_PANTS,
+    'HEAVY_DRAGONHIDE_BOOTS': WILDHIDE_BOOTS,
+    'HEAVY_DRAGONHIDE_GLOVES': WILDHIDE_GLOVES,
+    'LIGHT_DEMONHIDE_COIF': ANCIENT_HIDE_COIF,
+    'LIGHT_DEMONHIDE_SPAULDERS': ANCIENT_HIDE_SPAULDERS,
+    'LIGHT_DEMONHIDE_CHEST': ANCIENT_HIDE_CHEST,
+    'LIGHT_DEMONHIDE_BELT': ANCIENT_HIDE_BELT,
+    'LIGHT_DEMONHIDE_BRACERS': ANCIENT_HIDE_BRACERS,
+    'LIGHT_DEMONHIDE_PANTS': ANCIENT_HIDE_PANTS,
+    'LIGHT_DEMONHIDE_BOOTS': ANCIENT_HIDE_BOOTS,
+    'LIGHT_DEMONHIDE_GLOVES': ANCIENT_HIDE_GLOVES,
+    'MEDIUM_DEMONHIDE_COIF': PRIMAL_HIDE_COIF,
+    'MEDIUM_DEMONHIDE_SPAULDERS': PRIMAL_HIDE_SPAULDERS,
+    'MEDIUM_DEMONHIDE_CHEST': PRIMAL_HIDE_CHEST,
+    'MEDIUM_DEMONHIDE_BELT': PRIMAL_HIDE_BELT,
+    'MEDIUM_DEMONHIDE_BRACERS': PRIMAL_HIDE_BRACERS,
+    'MEDIUM_DEMONHIDE_PANTS': PRIMAL_HIDE_PANTS,
+    'MEDIUM_DEMONHIDE_BOOTS': PRIMAL_HIDE_BOOTS,
+    'MEDIUM_DEMONHIDE_GLOVES': PRIMAL_HIDE_GLOVES,
+    'HEAVY_DEMONHIDE_COIF': MYTHIC_HIDE_COIF,
+    'HEAVY_DEMONHIDE_SPAULDERS': MYTHIC_HIDE_SPAULDERS,
+    'HEAVY_DEMONHIDE_CHEST': MYTHIC_HIDE_CHEST,
+    'HEAVY_DEMONHIDE_BELT': MYTHIC_HIDE_BELT,
+    'HEAVY_DEMONHIDE_BRACERS': MYTHIC_HIDE_BRACERS,
+    'HEAVY_DEMONHIDE_PANTS': MYTHIC_HIDE_PANTS,
+    'HEAVY_DEMONHIDE_BOOTS': MYTHIC_HIDE_BOOTS,
+    'HEAVY_DEMONHIDE_GLOVES': MYTHIC_HIDE_GLOVES,
   };
 
   static final Map<String, ItemId> _byName = values.asNameMap();

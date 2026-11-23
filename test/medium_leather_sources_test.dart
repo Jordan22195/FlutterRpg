@@ -1,61 +1,45 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rpg/catalogs/drop_tables.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/data/item_drop_type.dart';
 
-// Medium leather comes from two places: the goblins drop its extremities,
-// at their own rarity, and the trading post rotates the body pieces.
+// Medium leather is tier 1, a tier no monster rung drops (rungs 0-6 drop
+// tier 0, 7-8 tier 2: test/monster_drop_rung_test.dart), so the trading post
+// rotates every piece of it.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final mediumLeather = {
     for (final id in ItemId.values)
-      if (id.name.startsWith('MEDIUM_LEATHER_')) id,
-  };
-  final dropped = {for (final e in mediumLeatherMinorArmorDropTable) e.id};
-  final shop = EntityId.TRADING_POST.definition as ShopEntityDefinition;
-  final sold = {
-    for (final e in shop.shopStockPool)
-      if (mediumLeather.contains(e.itemId)) e.itemId,
+      // the cloak is stitched, never sold or dropped
+      if (id.name.startsWith('TANNED_LEATHER_') &&
+          id != ItemId.TANNED_LEATHER_CLOAK)
+        id,
   };
 
-  test('the extremities drop and the body pieces are sold', () {
-    expect(dropped, {
-      ItemId.MEDIUM_LEATHER_COIF,
-      ItemId.MEDIUM_LEATHER_GLOVES,
-      ItemId.MEDIUM_LEATHER_BOOTS,
-    });
-    expect(sold, {
-      ItemId.MEDIUM_LEATHER_SPAULDERS,
-      ItemId.MEDIUM_LEATHER_CHEST,
-      ItemId.MEDIUM_LEATHER_BELT,
-      ItemId.MEDIUM_LEATHER_BRACERS,
-      ItemId.MEDIUM_LEATHER_PANTS,
-    });
-    // between them, every piece and none twice
-    expect(dropped.intersection(sold), isEmpty);
-    expect(dropped.union(sold), mediumLeather);
+  test('the trading post sells every medium leather piece', () {
+    final shop = EntityId.TRADING_POST.definition as ShopEntityDefinition;
+    final sold = {
+      for (final e in shop.shopStockPool)
+        if (mediumLeather.contains(e.itemId)) e.itemId,
+    };
+    expect(sold, mediumLeather);
   });
 
-  test('every goblin variant drops the leather at its own rarity', () {
-    const goblins = [
-      EntityId.GOBLIN,
-      EntityId.GOBLIN_UNCOMMON,
-      EntityId.GOBLIN_RARE,
-      EntityId.GOBLIN_EPIC,
-      EntityId.GOBLIN_LEGENDARY,
-    ];
-    for (final id in goblins) {
-      final def = id.definition as CombatEntityDefinition;
-      final leather = def.itemDrops.flattened
-          .where((e) => dropped.contains(e.id))
-          .toList();
-      expect(leather.map((e) => e.id).toSet(), dropped, reason: id.name);
-      expect(leather.map((e) => e.rarity).toSet(), {
-        def.rarity,
-      }, reason: id.name);
+  test('no monster drops medium leather', () {
+    for (final id in EntityId.values) {
+      final def = id.definition;
+      if (def is! CombatEntityDefinition) continue;
+      final drops = [
+        ...def.itemDrops.flattened,
+        for (final roll in def.rolledBonusDrops) ...roll.entries.flattened,
+      ];
+      expect(
+        drops.where((d) => mediumLeather.contains(d.id)),
+        isEmpty,
+        reason: id.name,
+      );
     }
   });
 }

@@ -71,8 +71,8 @@ class EquipmentItemDefinition extends ItemDefinition {
   /// [statsAt] — or read [EquipmentItem.effectiveSkillBonus], which adds
   /// the enchant on top.
   ///
-  /// Comes from [materialId] — metal defends, leather splits attack and
-  /// defence — unless the definition passed `statWeights` of its own.
+  /// Comes from [materialId] — metal defends, leather splits two attack
+  /// to one defence — unless the definition passed `statWeights` of its own.
   Map<SkillId, int> get statWeights => _statWeights ?? defaultStatWeights;
 
   /// The split a piece that states none falls back to. Its material's, for
@@ -323,7 +323,7 @@ class EquipmentItemDefinition extends ItemDefinition {
   /// [budget] shared out by [weights] so the shares add up to exactly
   /// [budget]: each stat takes its whole share, and the points left over
   /// go one at a time to the largest remainders. A tie goes to attack,
-  /// then to the order the weights are listed in — so leather's even
+  /// then to the order the weights are listed in — so an even
   /// split of 3 is attack 2, defence 1.
   static Map<SkillId, int> exactSplit(int budget, Map<SkillId, int> weights) {
     final total = weights.values.fold(0, (sum, weight) => sum + weight);

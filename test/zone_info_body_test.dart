@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/controllers/world_controller.dart';
@@ -106,12 +107,28 @@ void main() {
     // the baseline nodes are live, each showing its share of the table and
     // the xp that share is worth. The meadow's baseline is evenly weighted,
     // so they all read the same number — assert that rather than the number
-    final unlocked = details.entities.where((d) => !d.locked).toList();
+    // the zone's hidden cache is the one rare among them, read on its own
+    bool isCache(ZoneDiscovery d) =>
+        d.id is EntityId &&
+        (d.id as EntityId).definition is HiddenCacheEntityDefinition;
+    final unlocked = details.entities
+        .where((d) => !d.locked && !isCache(d))
+        .toList();
     expect(unlocked, isNotEmpty);
     final shares = unlocked.map(odds).toSet();
     expect(shares, hasLength(1), reason: 'the meadow baseline is not uniform');
     expect(find.text(shares.single), findsNWidgets(unlocked.length));
-    expect(find.text('$pool xp'), findsNWidgets(unlocked.length));
+    final cache = details.entities.singleWhere(isCache);
+    expect(cache.locked, isFalse, reason: 'a cache opens with its zone');
+    expect(find.text(cache.name), findsWidgets);
+    expect(find.text(odds(cache)), findsWidgets);
+    // rarer than the nodes, so worth more xp
+    expect(cache.xp, greaterThan(unlocked.first.xp));
+    // the nodes split what the cache leaves of the pool evenly between them
+    final nodeXp = unlocked.map((d) => trim(d.xp)).toSet();
+    expect(nodeXp, hasLength(1));
+    expect(find.text('${nodeXp.single} xp'), findsNWidgets(unlocked.length));
+    expect(find.text('${trim(cache.xp)} xp'), findsOneWidget);
     for (final d in unlocked) {
       expect(find.text(d.name), findsWidgets, reason: '${d.name} is missing');
     }

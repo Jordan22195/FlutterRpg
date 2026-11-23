@@ -424,6 +424,7 @@ class EncounterController extends ChangeNotifier {
     if (offline) _dungeonRun.lapWatched = false;
     _dungeonRun.addLapLoot(
       latestActionResult.items,
+      equipment: latestActionResult.equipment,
       boss: running is CombatEntity && running.definition.isDungeonBoss,
     );
   }
@@ -531,6 +532,8 @@ class EncounterController extends ChangeNotifier {
       boss: last is CombatEntity && last.definition.isDungeonBoss,
       loot: List.of(_dungeonRun.lapLoot),
       bossLoot: List.of(_dungeonRun.lapBossLoot),
+      equipment: List.of(_dungeonRun.lapEquipment),
+      bossEquipment: List.of(_dungeonRun.lapBossEquipment),
       endsAt: DateTime.now().add(summaryDelay + floorIntermission),
     );
   }

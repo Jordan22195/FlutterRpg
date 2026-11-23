@@ -8,18 +8,21 @@ import 'package:rpg/data/equipment_data.dart';
 import 'package:rpg/data/item_drop_type.dart';
 import 'package:rpg/data/skill_data.dart';
 
-// The Wolf Den set is heavy leather turned to speed: the same rung and the
-// same budget as the hide it is cut from, split speed-first rather than
+// The Wolf Den set is light leather turned to speed: its bosses stand under
+// rung 7, so it sits on tier 0 (test/monster_drop_rung_test.dart), with the
+// same rung and the same budget as the hide it is cut from, split speed-first rather than
 // attack and defence evenly. Each den boss owns two pieces; the chest owns
 // the body pieces. See design/DUNGEON_LOOT_GUIDE.md.
 void main() {
-  final heavy = {
-    ArmorSlots.HEAD: ItemId.HEAVY_LEATHER_COIF,
-    ArmorSlots.BACK: ItemId.HEAVY_LEATHER_COIF,
-    ArmorSlots.HANDS: ItemId.HEAVY_LEATHER_GLOVES,
-    ArmorSlots.FEET: ItemId.HEAVY_LEATHER_BOOTS,
-    ArmorSlots.CHEST: ItemId.HEAVY_LEATHER_CHEST,
-    ArmorSlots.LEGS: ItemId.HEAVY_LEATHER_PANTS,
+  // light leather has no chest piece, so the chestguard is held to the
+  // pants: the same +1 slot offset, so the same rung and budget
+  final light = {
+    ArmorSlots.HEAD: ItemId.ROUGH_LEATHER_COIF,
+    ArmorSlots.BACK: ItemId.ROUGH_LEATHER_COIF,
+    ArmorSlots.HANDS: ItemId.ROUGH_LEATHER_GLOVES,
+    ArmorSlots.FEET: ItemId.ROUGH_LEATHER_BOOTS,
+    ArmorSlots.CHEST: ItemId.ROUGH_LEATHER_PANTS,
+    ArmorSlots.LEGS: ItemId.ROUGH_LEATHER_PANTS,
   };
   const set = [
     ItemId.WOLF_DEN_HELM,
@@ -46,11 +49,12 @@ void main() {
     return out;
   }
 
-  test('each piece is worth its heavy counterpart, leaning on speed', () {
+  test('each piece is worth its light counterpart, leaning on speed', () {
     for (final id in set) {
       final def = gear(id);
-      final base = gear(heavy[def.armorSlot]!);
-      expect(def.materialId, EquipmentMaterialId.HEAVY_LEATHER);
+      final base = gear(light[def.armorSlot]!);
+      expect(def.materialId, EquipmentMaterialId.ROUGH_LEATHER);
+      expect(def.fibLevel, base.fibLevel, reason: id.name);
       expect(def.bonusStats, isNull, reason: id.name);
       for (final rarity in Rarity.values) {
         expect(

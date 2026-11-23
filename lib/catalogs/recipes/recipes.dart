@@ -9,3 +9,4 @@ export 'data/blacksmithing_recipes.dart';
 export 'data/cooking_recipes.dart';
 export 'data/firemaking_recipes.dart';
 export 'data/jewelcrafting_recipes.dart';
+export 'data/leatherworking_recipes.dart';

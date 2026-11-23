@@ -63,6 +63,12 @@ class CombatArchetype {
   /// nothing a potion wants. See design/ALCHEMY_POTIONS.md.
   final ReagentFamily? reagentFamily;
 
+  /// Whether this is a beast with a hide worth tanning: every monster on it
+  /// drops the generic hide its rung reaches, every kill
+  /// (`CombatEntityDefinition.hideDrop`). Off for people — an orc or a
+  /// troll leaves nothing a tannery wants.
+  final bool dropsHide;
+
   const CombatArchetype({
     required this.iconAsset,
     required this.lootFibLevel,
@@ -71,6 +77,7 @@ class CombatArchetype {
     this.itemDrops = const [],
     this.bonusDrops = const [],
     this.reagentFamily,
+    this.dropsHide = false,
   });
 }
 
@@ -94,14 +101,12 @@ const chicken = CombatArchetype(
 // Cow · roster tier 1 · farm
 const cow = CombatArchetype(
   iconAsset: 'assets/images/entities/cow.png',
+  dropsHide: true,
   lootFibLevel: 3,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.HORN,
   attackInterval: 2.0,
-  itemDrops: [
-    ItemDropType(id: ItemId.COW_MEAT, weight: 1),
-    ItemDropType(id: ItemId.COW_HIDE, weight: 1),
-  ],
+  itemDrops: [ItemDropType(id: ItemId.COW_MEAT, weight: 1)],
 );
 
 // ── Tier 5 · level 8 ──
@@ -142,7 +147,7 @@ const riverToad = CombatArchetype(
   attackInterval: 2.0,
   itemDrops: [
     ItemDropType(id: ItemId.TOAD_LEGS, weight: 2),
-    NestedDrop(ironMinorArmorDropTable, weight: 0.3),
+    NestedDrop(copperMinorArmorDropTable, weight: 0.3),
   ],
   bonusDrops: [DropRoll(chance: 0.05, entries: riverReagentDropTable)],
 );
@@ -169,11 +174,11 @@ const spider = CombatArchetype(
 // Forest Wolf · roster tier 2 · forest
 const wolf = CombatArchetype(
   iconAsset: 'assets/images/entities/wolf.png',
+  dropsHide: true,
   lootFibLevel: 6,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FANG,
   attackInterval: 1.0,
-  itemDrops: [ItemDropType(id: ItemId.WOLF_PELT, weight: 1)],
 );
 // Giant Bat · roster tier 2 · mine
 const giantBat = CombatArchetype(
@@ -229,7 +234,7 @@ const goblin = CombatArchetype(
   attackInterval: 2.0,
   itemDrops: [
     NestedDrop(cookedFishDropTable, weight: 2),
-    NestedDrop(mediumLeatherMinorArmorDropTable, weight: 1),
+    NestedDrop(lightLeatherMinorArmorDropTable, weight: 1),
     ...goblinSupplyDrops,
   ],
   bonusDrops: [
@@ -242,14 +247,12 @@ const goblin = CombatArchetype(
 // Bear · roster tier 2 · forest
 const bear = CombatArchetype(
   iconAsset: 'assets/images/entities/bear.png',
+  dropsHide: true,
   lootFibLevel: 6,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.FANG,
   attackInterval: 2.5,
-  itemDrops: [
-    ItemDropType(id: ItemId.BEAR_HIDE, weight: 1),
-    ItemDropType(id: ItemId.BEAR_RUMP, weight: 1),
-  ],
+  itemDrops: [ItemDropType(id: ItemId.BEAR_RUMP, weight: 1)],
 );
 // Mudlurc · roster tier 2 · swamp
 const mudlurc = CombatArchetype(
@@ -264,10 +267,10 @@ const mudlurc = CombatArchetype(
     // the uncommon mudlurc's dagger, now that only the Drowned Fen
     // fields that variant
     ItemDropType(id: ItemId.FISHBONE_DAGGER, weight: 0.1),
-    ItemDropType(id: ItemId.MEDIUM_LEATHER_BELT, weight: 1),
-    ItemDropType(id: ItemId.MEDIUM_LEATHER_BOOTS, weight: 1),
-    ItemDropType(id: ItemId.MEDIUM_LEATHER_BRACERS, weight: 1),
-    ItemDropType(id: ItemId.MEDIUM_LEATHER_GLOVES, weight: 1),
+    ItemDropType(id: ItemId.THICK_LEATHER_BELT, weight: 1),
+    ItemDropType(id: ItemId.THICK_LEATHER_BOOTS, weight: 1),
+    ItemDropType(id: ItemId.THICK_LEATHER_BRACERS, weight: 1),
+    ItemDropType(id: ItemId.THICK_LEATHER_GLOVES, weight: 1),
   ],
 );
 // Fungal Monster · roster tier 2 · swamp
@@ -297,11 +300,11 @@ const ooze = CombatArchetype(
 // Murkjaw · swamp. The bog's rare ambusher, a slow and tanky crocodilian.
 const murkjaw = CombatArchetype(
   iconAsset: 'assets/images/entities/murkjaw.png',
+  dropsHide: true,
   lootFibLevel: 8,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.FANG,
   attackInterval: 2.5,
-  itemDrops: [ItemDropType(id: ItemId.MURKJAW_HIDE, weight: 1)],
 );
 // Kobold · roster tier 2 · mine
 const kobold = CombatArchetype(
@@ -323,22 +326,22 @@ const snappingTurtle = CombatArchetype(
   attackInterval: 2.5,
   itemDrops: [
     ItemDropType(id: ItemId.TURTLE_MEAT, weight: 2),
-    NestedDrop(steelMinorArmorDropTable, weight: 0.4),
-    ItemDropType(id: ItemId.STEEL_SHIELD, weight: 0.1),
+    NestedDrop(ironMinorArmorDropTable, weight: 0.4),
+    ItemDropType(id: ItemId.IRON_SHIELD, weight: 0.1),
   ],
   bonusDrops: [DropRoll(chance: 0.03, entries: riverReagentDropTable)],
 );
 // Mire Hippo · mudmouth delta. Slow, huge and very hard to put down.
 const mireHippo = CombatArchetype(
   iconAsset: 'assets/images/entities/mire_hippo.png',
+  dropsHide: true,
   lootFibLevel: 7,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.HORN,
   attackInterval: 2.5,
   itemDrops: [
     ItemDropType(id: ItemId.HIPPO_RUMP, weight: 1),
-    ItemDropType(id: ItemId.HIPPO_HIDE, weight: 1),
-    NestedDrop(mediumLeatherMinorArmorDropTable, weight: 0.4),
+    NestedDrop(heavyLeatherMinorArmorDropTable, weight: 0.4),
   ],
 );
 
@@ -352,10 +355,10 @@ const skeleton = CombatArchetype(
   attackInterval: 2.0,
   itemDrops: [
     NestedDrop(graveScrapDropTable, weight: 3),
-    NestedDrop(steelMinorArmorDropTable, weight: 1),
-    NestedDrop(steelToolsDropTable, weight: 0.6),
-    NestedDrop(steelMajorArmorDropTable, weight: 0.4),
-    ItemDropType(id: ItemId.STEEL_SHIELD, weight: 0.2, rarity: Rarity.UNCOMMON),
+    NestedDrop(ironMinorArmorDropTable, weight: 1),
+    NestedDrop(ironToolsDropTable, weight: 0.6),
+    NestedDrop(ironMajorArmorDropTable, weight: 0.4),
+    ItemDropType(id: ItemId.IRON_SHIELD, weight: 0.2, rarity: Rarity.UNCOMMON),
   ],
 );
 // Zombie · roster tier 3 · dark forest
@@ -381,13 +384,11 @@ const harpy = CombatArchetype(
 // slow, heavy hits, a pelt for the leatherworker
 const rockRam = CombatArchetype(
   iconAsset: 'assets/images/entities/rock_ram.png',
+  dropsHide: true,
   lootFibLevel: 8,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.HORN,
   attackInterval: 2.0,
-  itemDrops: [
-    ItemDropType(id: ItemId.ANIMAL_PELT, lowCount: 2, highCount: 4, weight: 1),
-  ],
 );
 // Naga · roster tier 3 · coast
 const naga = CombatArchetype(
@@ -404,17 +405,17 @@ const naga = CombatArchetype(
       weight: 1,
     ),
     NestedDrop(oceanReagentDropTable, weight: 1),
-    NestedDrop(mithrilWeaponsDropTable, weight: 0.2),
+    NestedDrop(ironWeaponsDropTable, weight: 0.2),
   ],
 );
 // Crocodile · mudmouth delta. The delta's top end, and its biggest bite.
 const crocodile = CombatArchetype(
   iconAsset: 'assets/images/entities/crocodile.png',
+  dropsHide: true,
   lootFibLevel: 8,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.FANG,
   attackInterval: 2.5,
-  itemDrops: [ItemDropType(id: ItemId.CROCODILE_HIDE, weight: 1)],
   bonusDrops: [DropRoll(chance: 0.05, entries: heavyLeatherDropTable)],
 );
 // Orc · roster tier 3 · stormgrass prairie. One archetype for every orc:
@@ -426,8 +427,7 @@ const orc = CombatArchetype(
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.HORN,
   attackInterval: 2.0,
-  itemDrops: [ItemDropType(id: ItemId.ANIMAL_PELT, weight: 1)],
-  bonusDrops: [DropRoll(entries: orcSteelDropTable, chance: 0.1)],
+  bonusDrops: [DropRoll(entries: orcIronDropTable, chance: 0.1)],
 );
 // Rattlesnake · roster tier 3 · stormgrass prairie
 const rattlesnake = CombatArchetype(
@@ -468,11 +468,11 @@ const imp = CombatArchetype(
 // Sabertooth · roster tier 3 · stormgrass prairie
 const sabertooth = CombatArchetype(
   iconAsset: 'assets/images/entities/sabertooth.png',
+  dropsHide: true,
   lootFibLevel: 9,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FANG,
   attackInterval: 1.5,
-  itemDrops: [ItemDropType(id: ItemId.SABERTOOTH_PELT, weight: 1)],
 );
 // Centaur · roster tier 3 · stormgrass prairie
 const centaur = CombatArchetype(
@@ -504,16 +504,13 @@ const dustDevil = CombatArchetype(
 // Sea Serpent · saltwind coast. The coast's top end.
 const seaSerpent = CombatArchetype(
   iconAsset: 'assets/images/entities/sea_serpent.png',
+  dropsHide: true,
   lootFibLevel: 9,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FANG,
   attackInterval: 1.5,
-  itemDrops: [
-    ItemDropType(id: ItemId.SERPENT_SCALE, weight: 2),
-    NestedDrop(oceanCookedFishDropTable, weight: 1),
-  ],
-  // no adamant table exists yet, so mithril stands in
-  bonusDrops: [DropRoll(chance: 0.03, entries: mithrilArmorDropTable)],
+  itemDrops: [NestedDrop(oceanCookedFishDropTable, weight: 1)],
+  bonusDrops: [DropRoll(chance: 0.03, entries: steelArmorDropTable)],
 );
 
 // ── Tier 11 · level 144 ──
@@ -528,8 +525,6 @@ const wraith = CombatArchetype(
     ItemDropType(id: ItemId.ENCHANTING_RUNE, weight: 1),
     ItemDropType(id: ItemId.BLACK_GREATSWORD, weight: 0.2),
   ],
-  // it wears the same rags a zombie does, better cut and far more often
-  bonusDrops: [DropRoll(entries: tatteredClothUncommonDropTable, chance: 0.15)],
 );
 // Banshee · roster tier 4 · dark forest
 const banshee = CombatArchetype(
@@ -547,9 +542,6 @@ const troll = CombatArchetype(
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.HORN,
   attackInterval: 2.5,
-  itemDrops: [
-    ItemDropType(id: ItemId.ANIMAL_PELT, lowCount: 2, highCount: 5, weight: 1),
-  ],
 );
 // Minotaur · roster tier 4 · mine
 const minotaur = CombatArchetype(
@@ -562,6 +554,7 @@ const minotaur = CombatArchetype(
 // Basilisk · roster tier 4 · redwall bluffs
 const basilisk = CombatArchetype(
   iconAsset: 'assets/images/entities/basilisk.png',
+  dropsHide: true,
   lootFibLevel: 10,
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.FANG,
@@ -587,6 +580,7 @@ const gargoyle = CombatArchetype(
 // Cliff Chimera · roster tier 4 · redwall bluffs
 const cliffChimera = CombatArchetype(
   iconAsset: 'assets/images/entities/cliff_chimera.png',
+  dropsHide: true,
   lootFibLevel: 10,
   combatType: CombatType.SHELL,
   reagentFamily: ReagentFamily.FANG,
@@ -733,6 +727,7 @@ const roc = CombatArchetype(
 // Wyvern · roster tier 6 · volcanic
 const wyvern = CombatArchetype(
   iconAsset: 'assets/images/entities/wyvern.png',
+  dropsHide: true,
   lootFibLevel: 12,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FANG,
@@ -741,6 +736,7 @@ const wyvern = CombatArchetype(
 // Drake · roster tier 6 · volcanic
 const drake = CombatArchetype(
   iconAsset: 'assets/images/entities/drake.png',
+  dropsHide: true,
   lootFibLevel: 12,
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.FANG,
@@ -759,6 +755,7 @@ const kraken = CombatArchetype(
 // Dragon · roster tier 7 · dragon's lair
 const dragon = CombatArchetype(
   iconAsset: 'assets/images/entities/dragon.png',
+  dropsHide: true,
   lootFibLevel: 13,
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.FANG,
@@ -791,6 +788,7 @@ const frostGiant = CombatArchetype(
 // Frost Wyrm · roster tier 7 · frostcrown peaks
 const frostWyrm = CombatArchetype(
   iconAsset: 'assets/images/entities/frost_wyrm.png',
+  dropsHide: true,
   lootFibLevel: 13,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.FANG,

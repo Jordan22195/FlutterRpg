@@ -69,14 +69,14 @@ Generated 2026-11-19 from resolved drop tables (main + bonus + reagent). Levels 
 | Wolf Hide Bracers | Den Alpha Wolf (boss) | L21–21 | 200 | Equip / sell — Alpha wolf hide, supple enough to run in. |
 | Wolf Den Boots | Den Alpha Wolf (boss) | L21–21 | 200 | Equip / sell |
 | Crowquill Bracers | Murder King (boss) | L55–55 | 100 | Equip / sell — Black quills bound edge-on along the forearm. |
-| Medium Leather Coif | Goblin, Goblin Scout, Goblin Warrior, Goblin General (+2 more) | L5–34 | 100 | Equip / sell |
-| Medium Leather Gloves | Goblin, Goblin Scout, Goblin Warrior, Goblin General (+3 more) | L5–55 | 100 | Equip / sell |
-| Medium Leather Boots | Goblin, Goblin Scout, Goblin Warrior, Goblin General (+3 more) | L5–55 | 100 | Equip / sell |
+| Tanned Leather Coif | Goblin, Goblin Scout, Goblin Warrior, Goblin General (+2 more) | L5–34 | 100 | Equip / sell |
+| Tanned Leather Gloves | Goblin, Goblin Scout, Goblin Warrior, Goblin General (+3 more) | L5–55 | 100 | Equip / sell |
+| Tanned Leather Boots | Goblin, Goblin Scout, Goblin Warrior, Goblin General (+3 more) | L5–55 | 100 | Equip / sell |
 | Wolf Hide Belt | Bear | L13–13 | 200 | Equip / sell — A strip of wolf hide, pulled tight for the chase. |
 | Bear Hide Bracers | Cave Bear (boss) | L21–21 | 200 | Equip / sell — Cave bear hide, cured stiff and laced to the elbow. |
 | Wolf Den Helm | Cave Bear (boss) | L21–21 | 200 | Equip / sell |
-| Medium Leather Belt | Mudlurc | L34–55 | 200 | Equip / sell |
-| Medium Leather Bracers | Mudlurc | L34–55 | 200 | Equip / sell |
+| Tanned Leather Belt | Mudlurc | L34–55 | 200 | Equip / sell |
+| Tanned Leather Bracers | Mudlurc | L34–55 | 200 | Equip / sell |
 | Redcap Ring | Grotto Fungal Monster (boss) | L21–21 | 150 | Equip / sell — A band of hardened fungus, warm to the touch. |
 | Wolf Den Gloves | Grotto Fungal Monster (boss) | L21–21 | 200 | Equip / sell |
 | Ooze-Slick Belt | Primordial Ooze (boss) | L55–55 | 100 | Equip / sell — Hardened slime, cinched tight. Blows slide off it. |
@@ -105,13 +105,13 @@ Generated 2026-11-19 from resolved drop tables (main + bonus + reagent). Levels 
 | Iron Helmet | River Toad | L13–13 | 30 | Equip / sell |
 | Iron Gloves | River Toad | L13–13 | 20 | Equip / sell |
 | Iron Boots | River Toad | L13–13 | 20 | Equip / sell |
-| Heavy Leather Belt | Crocodile | L55–55 | 400 | Equip / sell |
-| Heavy Leather Bracers | Crocodile | L55–55 | 400 | Equip / sell |
-| Heavy Leather Jerkin | Crocodile | L55–55 | 600 | Equip / sell |
-| Heavy Leather Coif | Crocodile | L55–55 | 200 | Equip / sell |
-| Heavy Leather Gloves | Crocodile | L55–55 | 200 | Equip / sell |
-| Heavy Leather Pants | Crocodile | L55–55 | 400 | Equip / sell |
-| Heavy Leather Spaulders | Crocodile | L55–55 | 400 | Equip / sell |
+| Thick Leather Belt | Crocodile | L55–55 | 400 | Equip / sell |
+| Thick Leather Bracers | Crocodile | L55–55 | 400 | Equip / sell |
+| Thick Leather Jerkin | Crocodile | L55–55 | 600 | Equip / sell |
+| Thick Leather Coif | Crocodile | L55–55 | 200 | Equip / sell |
+| Thick Leather Gloves | Crocodile | L55–55 | 200 | Equip / sell |
+| Thick Leather Pants | Crocodile | L55–55 | 400 | Equip / sell |
+| Thick Leather Spaulders | Crocodile | L55–55 | 400 | Equip / sell |
 | Croaker's Charm | Old Croaker (boss) | L34–34 | 100 | Equip / sell — A polished toad stone on a reed cord. It hums in rain. |
 | Snapjaw Shell | Old Snapjaw (boss) | L34–34 | 110 | Equip / sell — Old Snapjaw's shell, strapped for the arm. Still mossy. |
 | Mudclaw Grips | Old Mudclaw (boss) | L55–55 | 100 | Equip / sell — Crab-shell plates over the knuckles, quick to close. |
@@ -120,7 +120,7 @@ Generated 2026-11-19 from resolved drop tables (main + bonus + reagent). Levels 
 | Saltscale Sandals | Naga Tidecaller (boss) | L89–89 | 130 | Equip / sell — Naga scale over cork. They never slip on wet stone. |
 | Leviathan Girdle | Leviathan (boss) | L89–89 | 180 | Equip / sell — A band of serpent scale that tightens when you brace. |
 | Chicken Charm | Big Red (boss) | L8–8 | 150 | Equip / sell |
-| Light Leather Boots | Goblin Seargent (boss) | L8–8 | 50 | Equip / sell |
+| Rough Leather Boots | Goblin Seargent (boss) | L8–8 | 50 | Equip / sell |
 | Warband Belt | Goblin Seargent (boss) | L8–8 | 60 | Equip / sell — Hung with the trophies of a dozen raids. |
 | Spider Silk Necklace | Spider Broodmother (boss) | L55–55 | 120 | Equip / sell |
 | Broodmother's Mantle | Spider Broodmother (boss) | L55–55 | 120 | Equip / sell — Silk spun over the shoulders of a thousand hatchlings. |

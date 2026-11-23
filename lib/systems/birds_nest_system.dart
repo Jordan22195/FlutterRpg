@@ -35,7 +35,19 @@ class BirdsNestSystem {
     final count = max == null || max > held ? held : max;
     if (count <= 0) return const [];
     _inventoryService.removeItems(inventoryState, nest, count);
+    return payOut(count, rolls, inventoryState);
+  }
 
+  /// Rolls [rolls] [count] times into [inventoryState] and returns what came
+  /// out, totalled by item and quality. Equipment arrives at the quality its
+  /// line names. Shared by everything that opens like a chest — hidden
+  /// caches too, whose rolls are read off their zone rather than an item.
+  List<ChestLoot> payOut(
+    int count,
+    List<DropRoll> rolls,
+    InventoryData inventoryState,
+  ) {
+    if (count <= 0 || rolls.isEmpty) return const [];
     final totals = <(ItemId, Rarity), int>{};
     for (final drop in _dropTableService.rollBonusMulitpleTimes(count, rolls)) {
       final item = drop.id.id;

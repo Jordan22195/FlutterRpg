@@ -301,7 +301,7 @@ void main() {
       equipment,
     );
     session.equipmentService.equipItem(
-      ItemId.LIGHT_LEATHER_GLOVES.build() as EquipmentItem,
+      ItemId.ROUGH_LEATHER_GLOVES.build() as EquipmentItem,
       equipment,
     );
     session.saveGameData.inventoryData.itemMap[ItemId.MINOR_ATTACK_POTION] = 1;

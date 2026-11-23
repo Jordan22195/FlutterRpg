@@ -83,6 +83,94 @@ const List<ItemDropType> cookedFishDropTable = [
   ItemDropType(id: ItemId.COOKED_BLUEGILL, weight: 1),
 ];
 
+// The gear tables a monster drops from are picked by its rung, never by
+// theme alone: rungs 0-6 drop tier-0 gear, 7-8 tier 2, and from 9 up six
+// tiers under the monster (test/monster_drop_rung_test.dart).
+
+/// The copper tool set: [ironToolsDropTable] for a monster under rung 7.
+const List<ItemDropType> copperToolsDropTable = [
+  ItemDropType(id: ItemId.COPPER_DAGGER, weight: 1),
+  ItemDropType(id: ItemId.COPPER_AXE, weight: 1),
+  ItemDropType(id: ItemId.COPPER_PICKAXE, weight: 1),
+  ItemDropType(id: ItemId.COPPER_SICKLE, weight: 1),
+];
+
+/// The small copper pieces, the way [ironMinorArmorDropTable] is the iron ones.
+const List<ItemDropType> copperMinorArmorDropTable = [
+  ItemDropType(id: ItemId.COPPER_HELMET, weight: 1),
+  ItemDropType(id: ItemId.COPPER_GLOVES, weight: 1),
+  ItemDropType(id: ItemId.COPPER_BOOTS, weight: 1),
+];
+
+const List<ItemDropType> copperMajorArmorDropTable = [
+  ItemDropType(id: ItemId.COPPER_CHESTPLATE, weight: 1),
+  ItemDropType(id: ItemId.COPPER_LEGS, weight: 1),
+];
+
+/// The light leather extremities: what a goblin under rung 7 wears.
+const List<ItemDropType> lightLeatherMinorArmorDropTable = [
+  ItemDropType(id: ItemId.ROUGH_LEATHER_COIF, weight: 1),
+  ItemDropType(id: ItemId.ROUGH_LEATHER_GLOVES, weight: 1),
+  ItemDropType(id: ItemId.ROUGH_LEATHER_BOOTS, weight: 1),
+];
+
+/// The heavy leather extremities, for the rung 7-8 leather wearers.
+const List<ItemDropType> heavyLeatherMinorArmorDropTable = [
+  ItemDropType(id: ItemId.THICK_LEATHER_COIF, weight: 1),
+  ItemDropType(id: ItemId.THICK_LEATHER_GLOVES, weight: 1),
+  ItemDropType(id: ItemId.THICK_LEATHER_BOOTS, weight: 1),
+];
+
+const List<ItemDropType> ironWeaponsDropTable = [
+  ItemDropType(id: ItemId.IRON_AXE, weight: 1),
+  ItemDropType(id: ItemId.IRON_PICKAXE, weight: 1),
+  ItemDropType(id: ItemId.IRON_SICKLE, weight: 1),
+  ItemDropType(id: ItemId.IRON_SHIELD, weight: 1),
+  ItemDropType(id: ItemId.IRON_DAGGER, weight: 1),
+  ItemDropType(id: ItemId.IRON_SWORD, weight: 1),
+  ItemDropType(id: ItemId.IRON_GREATSWORD, weight: 1),
+];
+
+const List<ItemDropType> steelWeaponsDropTable = [
+  ItemDropType(id: ItemId.STEEL_AXE, weight: 1),
+  ItemDropType(id: ItemId.STEEL_PICKAXE, weight: 1),
+  ItemDropType(id: ItemId.STEEL_SICKLE, weight: 1),
+  ItemDropType(id: ItemId.STEEL_SHIELD, weight: 1),
+  ItemDropType(id: ItemId.STEEL_DAGGER, weight: 1),
+  ItemDropType(id: ItemId.STEEL_SWORD, weight: 1),
+  ItemDropType(id: ItemId.STEEL_GREATSWORD, weight: 1),
+];
+
+/// Every steel armor piece, evenly.
+const List<ItemDropType> steelArmorDropTable = [
+  ItemDropType(id: ItemId.STEEL_HELMET, weight: 1),
+  ItemDropType(id: ItemId.STEEL_PAULDRONS, weight: 1),
+  ItemDropType(id: ItemId.STEEL_CHESTPLATE, weight: 1),
+  ItemDropType(id: ItemId.STEEL_BELT, weight: 1),
+  ItemDropType(id: ItemId.STEEL_BRACERS, weight: 1),
+  ItemDropType(id: ItemId.STEEL_LEGS, weight: 1),
+  ItemDropType(id: ItemId.STEEL_BOOTS, weight: 1),
+  ItemDropType(id: ItemId.STEEL_GLOVES, weight: 1),
+];
+
+const List<ItemDropType> mithrilMinorArmorDropTable = [
+  ItemDropType(id: ItemId.MITHRIL_HELMET, weight: 1),
+  ItemDropType(id: ItemId.MITHRIL_GLOVES, weight: 1),
+  ItemDropType(id: ItemId.MITHRIL_BOOTS, weight: 1),
+];
+
+const List<ItemDropType> mithrilMajorArmorDropTable = [
+  ItemDropType(id: ItemId.MITHRIL_CHESTPLATE, weight: 1),
+  ItemDropType(id: ItemId.MITHRIL_LEGS, weight: 1),
+];
+
+/// What an orc raider carries off: the iron tools and the two heavy body
+/// pieces. The level-89 warband carries [orcSteelDropTable] instead.
+const List<ItemDropType> orcIronDropTable = [
+  ...ironToolsDropTable,
+  ...ironMajorArmorDropTable,
+];
+
 /// The iron tool set, evenly weighted. Written at COMMON: a nested
 /// reference stamps the quality it wants on top, so this one table serves
 /// every rarity variant of the monsters that drop it.
@@ -101,19 +189,25 @@ const List<ItemDropType> ironMinorArmorDropTable = [
   ItemDropType(id: ItemId.IRON_BOOTS, weight: 1),
 ];
 
-/// The medium leather extremities, the way [ironMinorArmorDropTable] is the
-/// iron ones: the goblins wear both. The body pieces are the trading post's.
-const List<ItemDropType> mediumLeatherMinorArmorDropTable = [
-  ItemDropType(id: ItemId.MEDIUM_LEATHER_COIF, weight: 1),
-  ItemDropType(id: ItemId.MEDIUM_LEATHER_GLOVES, weight: 1),
-  ItemDropType(id: ItemId.MEDIUM_LEATHER_BOOTS, weight: 1),
-];
-
 /// What a goblin carries besides its leather and its lunch, the same at
 /// every rarity: a little iron bar, oak and guam leaf as the steady lines,
-/// the low gems rarely, and iron daggers rarer still — mostly plain, now and
-/// then a better one. The quality is fixed here, not the variant's.
+/// the low gems rarely, and copper daggers rarer still — mostly plain, now
+/// and then a better one. The quality is fixed here, not the variant's.
+/// Copper, since every goblin but the queen stands under rung 7.
 const List<ItemDropType> goblinSupplyDrops = [
+  ItemDropType(id: ItemId.IRON_BAR, lowCount: 1, highCount: 2, weight: 1),
+  ItemDropType(id: ItemId.OAK_LOGS, lowCount: 1, highCount: 3, weight: 1),
+  ItemDropType(id: ItemId.MEADOWSWEET, lowCount: 1, highCount: 2, weight: 1),
+  ItemDropType(id: ItemId.TOPAZ, weight: 0.3),
+  ItemDropType(id: ItemId.SAPPHIRE, weight: 0.1),
+  ItemDropType(id: ItemId.COPPER_DAGGER, rarity: Rarity.COMMON, weight: 0.3),
+  ItemDropType(id: ItemId.COPPER_DAGGER, rarity: Rarity.UNCOMMON, weight: 0.15),
+  ItemDropType(id: ItemId.COPPER_DAGGER, rarity: Rarity.RARE, weight: 0.05),
+];
+
+/// [goblinSupplyDrops] for the Goblin Queen: on rung 7, so her daggers are
+/// iron where the rest of the camp carries copper.
+const List<ItemDropType> goblinQueenSupplyDrops = [
   ItemDropType(id: ItemId.IRON_BAR, lowCount: 1, highCount: 2, weight: 1),
   ItemDropType(id: ItemId.OAK_LOGS, lowCount: 1, highCount: 3, weight: 1),
   ItemDropType(id: ItemId.MEADOWSWEET, lowCount: 1, highCount: 2, weight: 1),
@@ -150,8 +244,7 @@ const List<ItemDropType> steelMajorArmorDropTable = [
 ];
 
 /// What an orc raider carries off: the steel tools and the two heavy body
-/// pieces. Steel is a tier under the prairie, so this is kit worth selling
-/// or smelting rather than wearing.
+/// pieces, for the level-89 orc warband.
 const List<ItemDropType> orcSteelDropTable = [
   ...steelToolsDropTable,
   ...steelMajorArmorDropTable,
@@ -180,13 +273,13 @@ const List<ItemDropType> mithrilArmorDropTable = [
 ];
 
 const List<ItemDropType> heavyLeatherDropTable = [
-  ItemDropType(id: ItemId.HEAVY_LEATHER_BELT, weight: 1),
-  ItemDropType(id: ItemId.HEAVY_LEATHER_BRACERS, weight: 1),
-  ItemDropType(id: ItemId.HEAVY_LEATHER_CHEST, weight: 1),
-  ItemDropType(id: ItemId.HEAVY_LEATHER_COIF, weight: 1),
-  ItemDropType(id: ItemId.HEAVY_LEATHER_GLOVES, weight: 1),
-  ItemDropType(id: ItemId.HEAVY_LEATHER_PANTS, weight: 1),
-  ItemDropType(id: ItemId.HEAVY_LEATHER_SPAULDERS, weight: 1),
+  ItemDropType(id: ItemId.THICK_LEATHER_BELT, weight: 1),
+  ItemDropType(id: ItemId.THICK_LEATHER_BRACERS, weight: 1),
+  ItemDropType(id: ItemId.THICK_LEATHER_CHEST, weight: 1),
+  ItemDropType(id: ItemId.THICK_LEATHER_COIF, weight: 1),
+  ItemDropType(id: ItemId.THICK_LEATHER_GLOVES, weight: 1),
+  ItemDropType(id: ItemId.THICK_LEATHER_PANTS, weight: 1),
+  ItemDropType(id: ItemId.THICK_LEATHER_SPAULDERS, weight: 1),
 ];
 
 /// The dark forest's dead leave the same two scraps behind, a skeleton as

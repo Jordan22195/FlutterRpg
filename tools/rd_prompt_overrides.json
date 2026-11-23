@@ -1226,5 +1226,10 @@
   "assets/icons/items/yeti_hide_helm.png": "a hood of shaggy white fur over a ring of curved horn",
   "assets/images/entities/rock_ram.png": "a burly wild mountain ram with thick shaggy grey-brown fleece and massive curled horns, head lowered to charge",
   "assets/images/entities/gaunt_tor.png": "a bleak bare rocky hilltop crag of rust-red stone stacked with grey cairns, a dark cleft leading into the hill",
-  "assets/images/dungeons/gaunt_tor.png": "a gaunt windswept rocky tor of iron-red stone crowned with stacked grey cairns and a crumbling stone arch, twisted ironroot trees, stormy sky, a narrow ledge path climbing to the summit"
+  "assets/images/dungeons/gaunt_tor.png": "a gaunt windswept rocky tor of iron-red stone crowned with stacked grey cairns and a crumbling stone arch, twisted ironroot trees, stormy sky, a narrow ledge path climbing to the summit",
+  "assets/images/entities/hidden_cache.png": "a small worn leather satchel half hidden under ferns and a mossy rock, buckled shut, on a plain background",
+  "assets/images/entities/buried_cache.png": "a small iron-banded wooden chest half buried in dirt with a rope handle and a shovel leaning on it, on a plain background",
+  "assets/images/entities/sealed_cache.png": "a sturdy wooden chest sealed with wax and chains, a rolled map tucked under the strap, on a plain background",
+  "assets/images/entities/ancient_cache.png": "an ancient carved stone coffer with faded runes and a bronze clasp, vines creeping over it, on a plain background",
+  "assets/images/entities/lost_hoard.png": "a legendary explorer's treasure chest overflowing with glowing relics, a compass and an old map, gilded trim, on a plain background"
 }

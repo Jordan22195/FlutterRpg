@@ -30,6 +30,7 @@ enum ZoneId {
       permanentEntities: [
         EntityId.TRANQUIL_POND,
         EntityId.ANVIL,
+        EntityId.TANNERY,
         EntityId.FIREPIT,
         EntityId.FARMER,
         EntityId.GRAINERY_ENTRANCE,
@@ -68,6 +69,13 @@ enum ZoneId {
           id: EntityId.ROTWOOD_SCARECROW,
           weight: 1,
           unlockLevel: 4,
+        ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.HIDDEN_CACHE,
+          weight: 0.05,
+          unlockLevel: 1,
         ),
       ],
       discoverableItems: [WeightedDropTableEntry(id: ItemId.NULL, weight: 1)],
@@ -124,6 +132,13 @@ enum ZoneId {
           count: 3,
           unlockLevel: 6,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.HIDDEN_CACHE,
+          weight: 0.05,
+          unlockLevel: 5,
+        ),
       ],
       discoverableItems: [
         WeightedDropTableEntry(
@@ -146,6 +161,7 @@ enum ZoneId {
       name: "South Haven",
       permanentEntities: [
         EntityId.ANVIL,
+        EntityId.TANNERY,
         EntityId.FIREPIT,
         EntityId.TRADING_POST,
         EntityId.MINING_SHOP,
@@ -195,6 +211,13 @@ enum ZoneId {
           unlockLevel: 12,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.IRON, weight: .5),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.HIDDEN_CACHE,
+          weight: 0.05,
+          unlockLevel: 10,
+        ),
       ],
     ),
   ),
@@ -228,6 +251,13 @@ enum ZoneId {
           id: EntityId.CROCODILE,
           weight: .5,
           unlockLevel: 17,
+        ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.HIDDEN_CACHE,
+          weight: 0.05,
+          unlockLevel: 15,
         ),
       ],
     ),
@@ -267,6 +297,13 @@ enum ZoneId {
           id: EntityId.SEA_SERPENT,
           weight: .3,
           unlockLevel: 23,
+        ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BURIED_CACHE,
+          weight: 0.05,
+          unlockLevel: 20,
         ),
       ],
     ),
@@ -325,6 +362,13 @@ enum ZoneId {
           id: EntityId.ZOMBIE,
           weight: 1,
           unlockLevel: 24,
+        ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BURIED_CACHE,
+          weight: 0.05,
+          unlockLevel: 20,
         ),
       ],
       discoverableItems: [
@@ -406,6 +450,13 @@ enum ZoneId {
           weight: .3,
           unlockLevel: 29,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BURIED_CACHE,
+          weight: 0.05,
+          unlockLevel: 25,
+        ),
       ],
     ),
   ),
@@ -443,6 +494,13 @@ enum ZoneId {
           weight: .4,
           unlockLevel: 30,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BURIED_CACHE,
+          weight: 0.05,
+          unlockLevel: 30,
+        ),
       ],
     ),
   ),
@@ -471,6 +529,13 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MAPLE_TREE,
           weight: .5,
+          unlockLevel: 40,
+        ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.SEALED_CACHE,
+          weight: 0.05,
           unlockLevel: 40,
         ),
       ],
@@ -506,6 +571,13 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.YEW_TREE,
           weight: .5,
+          unlockLevel: 55,
+        ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.SEALED_CACHE,
+          weight: 0.05,
           unlockLevel: 55,
         ),
       ],
@@ -560,6 +632,13 @@ enum ZoneId {
           weight: .08,
           unlockLevel: 19,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.HIDDEN_CACHE,
+          weight: 0.05,
+          unlockLevel: 15,
+        ),
       ],
       discoverableItems: [
         // a lost miner's purse, kept off the ore/gem axis so it doesn't
@@ -607,6 +686,13 @@ enum ZoneId {
           weight: .15,
           unlockLevel: 30,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BURIED_CACHE,
+          weight: 0.05,
+          unlockLevel: 25,
+        ),
       ],
       discoverableItems: [
         WeightedDropTableEntry(
@@ -641,6 +727,13 @@ enum ZoneId {
           unlockLevel: 33,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.COPPER, weight: 1),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BURIED_CACHE,
+          weight: 0.05,
+          unlockLevel: 30,
+        ),
       ],
     ),
   ),
@@ -701,6 +794,13 @@ enum ZoneId {
           id: EntityId.ADAMANTITE_VEIN,
           weight: .3,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BURIED_CACHE,
+          weight: 0.05,
+          unlockLevel: 35,
+        ),
       ],
     ),
   ),
@@ -742,6 +842,13 @@ enum ZoneId {
           id: EntityId.GEM_VEIN,
           weight: .2,
           unlockLevel: 37,
+        ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BURIED_CACHE,
+          weight: 0.05,
+          unlockLevel: 35,
         ),
       ],
     ),
@@ -791,6 +898,13 @@ enum ZoneId {
           weight: .6,
           unlockLevel: 38,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BURIED_CACHE,
+          weight: 0.05,
+          unlockLevel: 35,
+        ),
       ],
     ),
   ),
@@ -810,6 +924,7 @@ enum ZoneId {
       permanentEntities: [
         EntityId.FIREPIT,
         EntityId.ANVIL,
+        EntityId.TANNERY,
         EntityId.ENCHANTING_BENCH,
         EntityId.JEWELCRAFTING_BENCH,
         EntityId.ALCHEMY_STATION,
@@ -864,6 +979,13 @@ enum ZoneId {
           id: EntityId.ADAMANTITE_VEIN,
           weight: .8,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.SEALED_CACHE,
+          weight: 0.05,
+          unlockLevel: 50,
+        ),
       ],
     ),
   ),
@@ -891,6 +1013,13 @@ enum ZoneId {
         ),
         // tier 6, rare; opens where rune smelts
         WeightedDropTableEntry<EntityId>(id: EntityId.RUNITE_VEIN, weight: .15),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.SEALED_CACHE,
+          weight: 0.05,
+          unlockLevel: 50,
+        ),
       ],
       discoverableItems: [
         WeightedDropTableEntry(
@@ -954,6 +1083,13 @@ enum ZoneId {
           id: EntityId.ADAMANTITE_VEIN,
           weight: .6,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.SEALED_CACHE,
+          weight: 0.05,
+          unlockLevel: 50,
+        ),
       ],
     ),
   ),
@@ -1009,6 +1145,13 @@ enum ZoneId {
         ),
         // tier 6; opens where rune smelts
         WeightedDropTableEntry<EntityId>(id: EntityId.RUNITE_VEIN, weight: .8),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.ANCIENT_CACHE,
+          weight: 0.05,
+          unlockLevel: 70,
+        ),
       ],
     ),
   ),
@@ -1052,6 +1195,13 @@ enum ZoneId {
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.MITHRIL_VEIN, weight: .6),
         WeightedDropTableEntry<EntityId>(id: EntityId.RUNITE_VEIN, weight: .8),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.ANCIENT_CACHE,
+          weight: 0.05,
+          unlockLevel: 70,
+        ),
       ],
     ),
   ),
@@ -1070,6 +1220,7 @@ enum ZoneId {
       permanentEntities: [
         EntityId.FIREPIT,
         EntityId.ANVIL,
+        EntityId.TANNERY,
         EntityId.ENCHANTING_BENCH,
         EntityId.ALCHEMY_STATION,
       ],
@@ -1122,6 +1273,13 @@ enum ZoneId {
           id: EntityId.DRAGONITE_VEIN,
           weight: .3,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.LOST_HOARD,
+          weight: 0.05,
+          unlockLevel: 90,
+        ),
       ],
     ),
   ),
@@ -1158,6 +1316,13 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.DRAGONITE_VEIN,
           weight: .3,
+        ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.LOST_HOARD,
+          weight: 0.05,
+          unlockLevel: 90,
         ),
       ],
     ),
@@ -1204,6 +1369,13 @@ enum ZoneId {
           id: EntityId.DRAGONITE_VEIN,
           weight: .8,
         ),
+        // exploring's treasure chest: the zone's own resources and a
+        // long shot at the Explorer's set of its tier
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.LOST_HOARD,
+          weight: 0.05,
+          unlockLevel: 90,
+        ),
       ],
     ),
   ),
@@ -1218,6 +1390,7 @@ enum ZoneId {
       permanentEntities: [
         EntityId.FIREPIT,
         EntityId.ANVIL,
+        EntityId.TANNERY,
         EntityId.ENCHANTING_BENCH,
         EntityId.JEWELCRAFTING_BENCH,
         EntityId.ALCHEMY_STATION,

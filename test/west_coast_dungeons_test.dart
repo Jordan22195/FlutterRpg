@@ -126,7 +126,13 @@ void main() {
       ItemId.OOZE_SLICK_BELT: ItemId.WALLOWHIDE_TREADS,
     };
     for (final MapEntry(key: fen, value: delta) in pairs.entries) {
-      expect(eq(delta).fibLevel, eq(fen).fibLevel, reason: delta.name);
+      // the Warrens' bosses stop at rung 8 (tier 2) where the Fen's last
+      // stands on 9 (tier 3), so a trim may sit one rung under its twin
+      expect(
+        eq(fen).fibLevel - eq(delta).fibLevel,
+        inInclusiveRange(0, 1),
+        reason: delta.name,
+      );
       expect(lead(delta), lead(fen), reason: delta.name);
     }
   });

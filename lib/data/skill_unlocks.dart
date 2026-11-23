@@ -181,7 +181,7 @@ String? _recipeDetail(CraftingRecipe recipe) {
 }
 
 /// Every set of gear that [skill] gates, one row a set: a skilling tier
-/// (Novice, Apprentice…) or a material (Iron, Heavy Leather…). A tool is
+/// (Novice, Apprentice…) or a material (Iron, Thick Leather…). A tool is
 /// gated by its metal, so a set that is only one piece, like a pickaxe,
 /// reads as that piece's own name.
 List<SkillUnlock> _gearUnlocks(SkillId skill) {

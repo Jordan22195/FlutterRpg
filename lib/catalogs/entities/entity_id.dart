@@ -5,6 +5,7 @@ import 'package:rpg/services/weighted_drop_table_service.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/catalogs/dungeons/dungeon_id.dart';
 import 'package:rpg/catalogs/items/item_id.dart';
+import 'package:rpg/catalogs/items/definition/skilling_gear_definition.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:flutter/widgets.dart';
 import 'package:rpg/catalogs/rarity.dart';
@@ -59,6 +60,14 @@ enum EntityId {
       name: "Anvil",
       craftingSkill: SkillId.BLACKSMITHING,
       iconAsset: "assets/icons/anvil.png",
+    ),
+  ),
+  // where hides are tanned into leather and leather stitched into armour
+  TANNERY(
+    CraftingEntityDefinition(
+      name: "Tannery",
+      craftingSkill: SkillId.LEATHERWORKING,
+      iconAsset: "assets/icons/tannery.png",
     ),
   ),
   ENCHANTING_BENCH(
@@ -977,7 +986,7 @@ enum EntityId {
           highCount: 50,
         ),
         ItemDropType(
-          id: ItemId.COW_HIDE,
+          id: ItemId.THIN_HIDE,
           weight: 1,
           lowCount: 20,
           highCount: 50,
@@ -1177,7 +1186,7 @@ enum EntityId {
       name: "Forest Wolf",
       // below the archetype's loot rung, so it writes its own tables: the
       // archetype's lines as written, nothing scaled up
-      itemDrops: [ItemDropType(id: ItemId.WOLF_PELT, weight: 1)],
+      itemDrops: [],
     ),
   ),
   FOREST_WOLF_UNCOMMON(
@@ -1188,7 +1197,7 @@ enum EntityId {
       rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
-          id: ItemId.WOLF_PELT,
+          id: ItemId.THIN_HIDE,
           lowCount: 2,
           highCount: 5,
           weight: 1,
@@ -1231,7 +1240,7 @@ enum EntityId {
       name: "Den Alpha Wolf",
       isDungeonBoss: true,
       rarity: Rarity.RARE,
-      itemDrops: [ItemDropType(id: ItemId.WOLF_PELT, weight: 1)],
+      itemDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1365,7 +1374,7 @@ enum EntityId {
       // archetype's lines as written, nothing scaled up
       itemDrops: [
         NestedDrop(cookedFishDropTable, weight: 2),
-        NestedDrop(mediumLeatherMinorArmorDropTable, weight: 1),
+        NestedDrop(lightLeatherMinorArmorDropTable, weight: 1),
         ...goblinSupplyDrops,
       ],
       bonusDrops: [
@@ -1385,7 +1394,7 @@ enum EntityId {
       itemDrops: [
         NestedDrop(cookedFishDropTable, weight: 2),
         NestedDrop(
-          mediumLeatherMinorArmorDropTable,
+          lightLeatherMinorArmorDropTable,
           weight: 1,
           rarity: Rarity.UNCOMMON,
         ),
@@ -1404,7 +1413,7 @@ enum EntityId {
       itemDrops: [
         NestedDrop(cookedFishDropTable, weight: 2),
         NestedDrop(
-          mediumLeatherMinorArmorDropTable,
+          lightLeatherMinorArmorDropTable,
           weight: 1,
           rarity: Rarity.RARE,
         ),
@@ -1423,7 +1432,7 @@ enum EntityId {
       itemDrops: [
         NestedDrop(cookedFishDropTable, weight: 2),
         NestedDrop(
-          mediumLeatherMinorArmorDropTable,
+          lightLeatherMinorArmorDropTable,
           weight: 1,
           rarity: Rarity.EPIC,
         ),
@@ -1442,11 +1451,11 @@ enum EntityId {
       itemDrops: [
         NestedDrop(cookedFishDropTable, weight: 2),
         NestedDrop(
-          mediumLeatherMinorArmorDropTable,
+          heavyLeatherMinorArmorDropTable,
           weight: 1,
           rarity: Rarity.LEGENDARY,
         ),
-        ...goblinSupplyDrops,
+        ...goblinQueenSupplyDrops,
       ],
       // written in full, so the common's bonus rolls stay its own
       bonusDrops: const [],
@@ -1460,10 +1469,7 @@ enum EntityId {
       name: "Bear",
       // below the archetype's loot rung, so it writes its own tables: the
       // archetype's lines as written, nothing scaled up
-      itemDrops: [
-        ItemDropType(id: ItemId.BEAR_HIDE, weight: 1),
-        ItemDropType(id: ItemId.BEAR_RUMP, weight: 1),
-      ],
+      itemDrops: [ItemDropType(id: ItemId.BEAR_RUMP, weight: 1)],
     ),
   ),
   BEAR_UNCOMMON(
@@ -1474,7 +1480,7 @@ enum EntityId {
       rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
-          id: ItemId.BEAR_HIDE,
+          id: ItemId.THIN_HIDE,
           lowCount: 2,
           highCount: 5,
           weight: 1,
@@ -1506,10 +1512,7 @@ enum EntityId {
       name: "Cave Bear",
       isDungeonBoss: true,
       rarity: Rarity.RARE,
-      itemDrops: [
-        ItemDropType(id: ItemId.BEAR_HIDE, weight: 1),
-        ItemDropType(id: ItemId.BEAR_RUMP, weight: 1),
-      ],
+      itemDrops: [ItemDropType(id: ItemId.BEAR_RUMP, weight: 1)],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1563,22 +1566,22 @@ enum EntityId {
           weight: 0.05,
         ),
         ItemDropType(
-          id: ItemId.MEDIUM_LEATHER_BELT,
+          id: ItemId.THICK_LEATHER_BELT,
           rarity: Rarity.UNCOMMON,
           weight: 1,
         ),
         ItemDropType(
-          id: ItemId.MEDIUM_LEATHER_BOOTS,
+          id: ItemId.THICK_LEATHER_BOOTS,
           rarity: Rarity.UNCOMMON,
           weight: 1,
         ),
         ItemDropType(
-          id: ItemId.MEDIUM_LEATHER_BRACERS,
+          id: ItemId.THICK_LEATHER_BRACERS,
           rarity: Rarity.UNCOMMON,
           weight: 1,
         ),
         ItemDropType(
-          id: ItemId.MEDIUM_LEATHER_GLOVES,
+          id: ItemId.THICK_LEATHER_GLOVES,
           rarity: Rarity.UNCOMMON,
           weight: 1,
         ),
@@ -1705,7 +1708,7 @@ enum EntityId {
       rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
-          id: ItemId.MURKJAW_HIDE,
+          id: ItemId.TOUGH_PELT,
           lowCount: 3,
           highCount: 8,
           weight: 0.5,
@@ -1766,11 +1769,11 @@ enum EntityId {
       // archetype's lines as written, nothing scaled up
       itemDrops: [
         NestedDrop(graveScrapDropTable, weight: 3),
-        NestedDrop(steelMinorArmorDropTable, weight: 1),
-        NestedDrop(steelToolsDropTable, weight: 0.6),
-        NestedDrop(steelMajorArmorDropTable, weight: 0.4),
+        NestedDrop(copperMinorArmorDropTable, weight: 1),
+        NestedDrop(copperToolsDropTable, weight: 0.6),
+        NestedDrop(copperMajorArmorDropTable, weight: 0.4),
         ItemDropType(
-          id: ItemId.STEEL_SHIELD,
+          id: ItemId.COPPER_SHIELD,
           weight: 0.2,
           rarity: Rarity.UNCOMMON,
         ),
@@ -1785,18 +1788,14 @@ enum EntityId {
       rarity: Rarity.UNCOMMON,
       itemDrops: [
         NestedDrop(graveScrapDropTable, weight: 3, countMultiplier: 2),
+        NestedDrop(ironMinorArmorDropTable, weight: 1, rarity: Rarity.UNCOMMON),
         NestedDrop(
-          steelMinorArmorDropTable,
-          weight: 1,
-          rarity: Rarity.UNCOMMON,
-        ),
-        NestedDrop(
-          steelMajorArmorDropTable,
+          ironMajorArmorDropTable,
           weight: 0.4,
           rarity: Rarity.UNCOMMON,
         ),
         ItemDropType(
-          id: ItemId.STEEL_SHIELD,
+          id: ItemId.IRON_SHIELD,
           weight: 0.4,
           rarity: Rarity.UNCOMMON,
         ),
@@ -1906,6 +1905,14 @@ enum EntityId {
       fibLevel: 9,
       name: "Orc",
       rarity: Rarity.UNCOMMON,
+      // a rung over the orc archetype's iron, so it carries steel instead,
+      // at the quality the inherited roll would have raised it to
+      bonusDrops: [
+        DropRoll(
+          entries: [NestedDrop(orcSteelDropTable, rarity: Rarity.UNCOMMON)],
+          chance: 0.1,
+        ),
+      ],
     ),
   ),
   // Rattlesnake · stormgrass prairie, level 55. Its skin and its venom are
@@ -1939,11 +1946,7 @@ enum EntityId {
         DropRoll(
           chance: 0.1,
           entries: [
-            ItemDropType(
-              id: ItemId.SABERTOOTH_PELT,
-              lowCount: 5,
-              highCount: 13,
-            ),
+            ItemDropType(id: ItemId.WILD_PELT, lowCount: 5, highCount: 13),
           ],
         ),
       ],
@@ -2007,9 +2010,6 @@ enum EntityId {
       itemDrops: [
         ItemDropType(id: ItemId.ENCHANTING_RUNE, weight: 1),
         ItemDropType(id: ItemId.BLACK_GREATSWORD, weight: 0.2),
-      ],
-      bonusDrops: [
-        DropRoll(entries: tatteredClothUncommonDropTable, chance: 0.15),
       ],
     ),
   ),
@@ -2075,8 +2075,8 @@ enum EntityId {
           highCount: 2,
           weight: 1,
         ),
-        NestedDrop(mithrilArmorDropTable, weight: 1),
-        NestedDrop(mithrilWeaponsDropTable, weight: 1),
+        NestedDrop(steelArmorDropTable, weight: 1),
+        NestedDrop(steelWeaponsDropTable, weight: 1),
       ],
       bonusDrops: [DropRoll(entries: gemDropTable, chance: 0.3)],
     ),
@@ -2196,7 +2196,7 @@ enum EntityId {
       name: "Mudlurc Fisher",
       itemDrops: [
         NestedDrop(riverCookedFishDropTable, weight: 2),
-        NestedDrop(ironToolsDropTable, weight: 0.3),
+        NestedDrop(copperToolsDropTable, weight: 0.3),
       ],
       bonusDrops: [
         DropRoll(
@@ -2399,7 +2399,7 @@ enum EntityId {
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
       itemDrops: [
-        ItemDropType(id: ItemId.HIPPO_HIDE, lowCount: 5, highCount: 13),
+        ItemDropType(id: ItemId.RUGGED_PELT, lowCount: 5, highCount: 13),
         ItemDropType(id: ItemId.HEAVY_HORN, lowCount: 3, highCount: 8),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
@@ -2444,7 +2444,7 @@ enum EntityId {
       rarity: Rarity.RARE,
       itemDrops: [
         ItemDropType(
-          id: ItemId.CROCODILE_HIDE,
+          id: ItemId.RUGGED_PELT,
           lowCount: 3,
           highCount: 8,
           weight: 0.5,
@@ -2619,7 +2619,7 @@ enum EntityId {
       rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
-          id: ItemId.SERPENT_SCALE,
+          id: ItemId.TOUGH_PELT,
           lowCount: 3,
           highCount: 5,
           weight: 0.5,
@@ -2741,7 +2741,7 @@ enum EntityId {
       name: "Goblin",
       rarity: Rarity.UNCOMMON,
       itemDrops: [
-        ItemDropType(id: ItemId.IRON_DAGGER, weight: 1),
+        ItemDropType(id: ItemId.COPPER_DAGGER, weight: 1),
         ItemDropType(
           id: ItemId.COOKED_BLUEGILL,
           lowCount: 1,
@@ -2767,15 +2767,19 @@ enum EntityId {
       isDungeonBoss: true,
       rarity: Rarity.RARE,
       itemDrops: [
-        ItemDropType(id: ItemId.IRON_DAGGER, weight: 1),
+        ItemDropType(id: ItemId.COPPER_DAGGER, weight: 1),
         ItemDropType(
-          id: ItemId.IRON_DAGGER,
+          id: ItemId.COPPER_DAGGER,
           rarity: Rarity.UNCOMMON,
           weight: .1,
         ),
-        ItemDropType(id: ItemId.IRON_DAGGER, rarity: Rarity.RARE, weight: .01),
+        ItemDropType(
+          id: ItemId.COPPER_DAGGER,
+          rarity: Rarity.RARE,
+          weight: .01,
+        ),
         ItemDropType(id: ItemId.MEADOWSWEET, weight: 1),
-        ItemDropType(id: ItemId.LIGHT_LEATHER_BOOTS, weight: 1),
+        ItemDropType(id: ItemId.ROUGH_LEATHER_BOOTS, weight: 1),
         ItemDropType(
           id: ItemId.COOKED_BLUEGILL,
           lowCount: 1,
@@ -3761,7 +3765,15 @@ enum EntityId {
     CombatEntityDefinition(skeleton, fibLevel: 8, name: "Restless Skeleton"),
   ),
   // level 89, the zombie's loot a rung up
-  GRAVE_GHOUL(CombatEntityDefinition(zombie, fibLevel: 9, name: "Grave Ghoul")),
+  GRAVE_GHOUL(
+    CombatEntityDefinition(
+      zombie,
+      fibLevel: 9,
+      name: "Grave Ghoul",
+      // the zombie's rags are a rung under a level-89 drop
+      bonusDrops: [],
+    ),
+  ),
   // level 89
   WAILING_BANSHEE(
     CombatEntityDefinition(
@@ -3786,9 +3798,6 @@ enum EntityId {
       fibLevel: 9,
       name: "Mist Wraith",
       itemDrops: [ItemDropType(id: ItemId.ENCHANTING_RUNE, weight: 1)],
-      bonusDrops: [
-        DropRoll(entries: tatteredClothUncommonDropTable, chance: 0.15),
-      ],
     ),
   ),
   // level 89, the ruins' own: the brothers who stayed
@@ -3829,8 +3838,8 @@ enum EntityId {
           highCount: 5,
           weight: 1,
         ),
-        NestedDrop(steelMinorArmorDropTable, rarity: Rarity.RARE, weight: .5),
-        NestedDrop(steelMajorArmorDropTable, rarity: Rarity.RARE, weight: .3),
+        NestedDrop(mithrilMinorArmorDropTable, rarity: Rarity.RARE, weight: .5),
+        NestedDrop(mithrilMajorArmorDropTable, rarity: Rarity.RARE, weight: .3),
       ],
       bonusDrops: [
         DropRoll(
@@ -4053,7 +4062,7 @@ enum EntityId {
         ItemDropType(id: ItemId.GOLD_ORE, lowCount: 1, highCount: 3, weight: 1),
         ItemDropType(id: ItemId.COAL, lowCount: 1, highCount: 3, weight: 1),
       ],
-      bonusDrops: [DropRoll(entries: mithrilArmorDropTable, chance: 0.02)],
+      bonusDrops: [DropRoll(entries: steelArmorDropTable, chance: 0.02)],
     ),
   ),
   // level 89, the mill's stone come alive. Below the golem archetype's loot
@@ -4067,7 +4076,7 @@ enum EntityId {
       itemDrops: [
         ItemDropType(id: ItemId.GOLD_ORE, lowCount: 2, highCount: 5, weight: 1),
       ],
-      bonusDrops: [DropRoll(entries: mithrilWeaponsDropTable, chance: 0.02)],
+      bonusDrops: [DropRoll(entries: steelWeaponsDropTable, chance: 0.02)],
     ),
   ),
   // level 89, the Mother Lode's crawler, crusted in raw gems
@@ -4601,10 +4610,10 @@ enum EntityId {
         ShopStockEntry(itemId: ItemId.LOGS, count: 1000),
         ShopStockEntry(itemId: ItemId.CHICKEN_MEAT, count: 1000),
         ShopStockEntry(itemId: ItemId.SMALL_FEATHER, count: 20),
-        ShopStockEntry(itemId: ItemId.LIGHT_LEATHER_BOOTS, count: 1),
-        ShopStockEntry(itemId: ItemId.LIGHT_LEATHER_GLOVES, count: 1),
-        ShopStockEntry(itemId: ItemId.LIGHT_LEATHER_PANTS, count: 1),
-        ShopStockEntry(itemId: ItemId.LIGHT_LETHER_CHEST, count: 1),
+        ShopStockEntry(itemId: ItemId.ROUGH_LEATHER_BOOTS, count: 1),
+        ShopStockEntry(itemId: ItemId.ROUGH_LEATHER_GLOVES, count: 1),
+        ShopStockEntry(itemId: ItemId.ROUGH_LEATHER_PANTS, count: 1),
+        ShopStockEntry(itemId: ItemId.ROUGH_LEATHER_CHEST, count: 1),
         ShopStockEntry(itemId: ItemId.PITCHFORK, count: 1),
         ShopStockEntry(itemId: ItemId.SIMPLE_FISHING_ROD, count: 1),
         ShopStockEntry(itemId: ItemId.STONE_AXE, count: 1),
@@ -4651,11 +4660,16 @@ enum EntityId {
         ShopStockEntry(itemId: ItemId.IRON_AXE, count: 1),
         ShopStockEntry(itemId: ItemId.IRON_PICKAXE, count: 1),
         ShopStockEntry(itemId: ItemId.IRON_SICKLE, count: 1),
-        ShopStockEntry(itemId: ItemId.MEDIUM_LEATHER_SPAULDERS, count: 1),
-        ShopStockEntry(itemId: ItemId.MEDIUM_LEATHER_CHEST, count: 1),
-        ShopStockEntry(itemId: ItemId.MEDIUM_LEATHER_BELT, count: 1),
-        ShopStockEntry(itemId: ItemId.MEDIUM_LEATHER_BRACERS, count: 1),
-        ShopStockEntry(itemId: ItemId.MEDIUM_LEATHER_PANTS, count: 1),
+        ShopStockEntry(itemId: ItemId.TANNED_LEATHER_SPAULDERS, count: 1),
+        ShopStockEntry(itemId: ItemId.TANNED_LEATHER_CHEST, count: 1),
+        ShopStockEntry(itemId: ItemId.TANNED_LEATHER_BELT, count: 1),
+        ShopStockEntry(itemId: ItemId.TANNED_LEATHER_BRACERS, count: 1),
+        ShopStockEntry(itemId: ItemId.TANNED_LEATHER_PANTS, count: 1),
+        // no monster rung drops tier 1, so the shop is medium leather's one
+        // source: the extremities rotate here with the body pieces
+        ShopStockEntry(itemId: ItemId.TANNED_LEATHER_COIF, count: 1),
+        ShopStockEntry(itemId: ItemId.TANNED_LEATHER_GLOVES, count: 1),
+        ShopStockEntry(itemId: ItemId.TANNED_LEATHER_BOOTS, count: 1),
         ShopStockEntry(itemId: ItemId.BASIC_MINERS_GLOVES, count: 1),
         ShopStockEntry(itemId: ItemId.BASIC_HERBALISTS_GLOVES, count: 1),
         ShopStockEntry(itemId: ItemId.BASIC_FIREMAKERS_GLOVES, count: 1),
@@ -4953,6 +4967,50 @@ enum EntityId {
       iconAsset: "assets/images/entities/spider_den.png",
       rarity: Rarity.LEGENDARY,
       dungeonId: DungeonId.DEV_TRANSIENT_DUNGEON,
+    ),
+  ),
+
+  // ── HIDDEN CACHES ───────────────────────────────────────────────
+  // HiddenCacheEntityDefinition, one per Explorer's set tier. Each zone
+  // holds the one its Exploration level falls in.
+  HIDDEN_CACHE(
+    HiddenCacheEntityDefinition(
+      name: "Hidden Cache",
+      iconAsset: "assets/images/entities/hidden_cache.png",
+      rarity: Rarity.COMMON,
+      tier: SkillingGearTier.BASIC,
+    ),
+  ),
+  BURIED_CACHE(
+    HiddenCacheEntityDefinition(
+      name: "Buried Cache",
+      iconAsset: "assets/images/entities/buried_cache.png",
+      rarity: Rarity.UNCOMMON,
+      tier: SkillingGearTier.NOVICE,
+    ),
+  ),
+  SEALED_CACHE(
+    HiddenCacheEntityDefinition(
+      name: "Sealed Cache",
+      iconAsset: "assets/images/entities/sealed_cache.png",
+      rarity: Rarity.RARE,
+      tier: SkillingGearTier.APPRENTICE,
+    ),
+  ),
+  ANCIENT_CACHE(
+    HiddenCacheEntityDefinition(
+      name: "Ancient Cache",
+      iconAsset: "assets/images/entities/ancient_cache.png",
+      rarity: Rarity.EPIC,
+      tier: SkillingGearTier.ADVANCED,
+    ),
+  ),
+  LOST_HOARD(
+    HiddenCacheEntityDefinition(
+      name: "Lost Hoard",
+      iconAsset: "assets/images/entities/lost_hoard.png",
+      rarity: Rarity.LEGENDARY,
+      tier: SkillingGearTier.MASTER,
     ),
   );
 

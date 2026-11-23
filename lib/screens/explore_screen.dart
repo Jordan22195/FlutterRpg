@@ -35,6 +35,9 @@ import '../widgets/segmented_tabs.dart';
 import '../widgets/sprite_frame.dart';
 import '../widgets/travel_row.dart';
 import '../widgets/entity_info_dialog.dart';
+import '../widgets/chest_info_dialog.dart';
+import '../widgets/chest_loot_dialog.dart';
+import '../catalogs/hidden_cache_loot.dart';
 import '../widgets/discovery_tile.dart';
 import '../widgets/dungeon_banner.dart';
 import '../widgets/find_flash.dart';
@@ -216,6 +219,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
         onTap: open,
       );
     }
+    if (e is HiddenCacheEntity) {
+      return _hiddenCacheTile(worldController, e);
+    }
     if (e is CraftingEntity) {
       return PlaceTile(
         key: ValueKey(e.id),
@@ -278,6 +284,50 @@ class _ExploreScreenState extends State<ExploreScreen> {
       );
     }
     return const SizedBox.shrink();
+  }
+
+  /// The zone's hidden caches: one tile however many are stacked on it.
+  /// Tapping it opens them in the chest dialog, as a dungeon's waiting
+  /// chests open; holding it shows what one can hold here. It flashes when
+  /// exploring turns up another, as a discovery does.
+  Widget _hiddenCacheTile(
+    WorldController worldController,
+    HiddenCacheEntity e,
+  ) {
+    final zoneId = worldController.viewedZoneId;
+    return FindFlash(
+      key: ValueKey('find-flash-${e.id.name}'),
+      sequence: worldController.exploreFindSequence,
+      hit: worldController.lastFoundEntityIds.contains(e.id),
+      foundAt: worldController.lastFoundAt,
+      child: PlaceTile(
+        key: ValueKey(e.id),
+        id: e.id,
+        name: e.name,
+        subtitle: 'Exploration · ${e.count}',
+        subtitleRow: PlaceLine(
+          skills: const [SkillId.EXPLORATION],
+          count: e.count,
+        ),
+        kind: SpriteKind.gathering,
+        fallbackIcon: Icons.inventory_2,
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (_) => ChestLootDialog(
+            title: e.name,
+            startWithAll: true,
+            remaining: () => worldController.hiddenCachesWaiting(e.id),
+            open: ({int? max}) =>
+                worldController.openHiddenCaches(e.id, max: max),
+          ),
+        ),
+        onLongPress: () => showChestInfoDialog(
+          context,
+          title: '${e.name} · ${zoneId.definition.name}',
+          rolls: hiddenCacheRolls(e.id, zoneId),
+        ),
+      ),
+    );
   }
 
   /// A found dungeon, drawn as a banner over the grid rather than a tile in

@@ -617,8 +617,7 @@ void main() {
         await pumpInfo(tester, EntityId.GOBLIN_LEGENDARY);
 
         // the goblin queen stamps LEGENDARY on the gear it drops
-        final dagger =
-            mediumLeatherMinorArmorDropTable.first.id.definition.name;
+        final dagger = heavyLeatherMinorArmorDropTable.first.id.definition.name;
         final border = frameFor(tester, dagger).border as Border;
         expect(border.top.color, rarityBorderColor(Rarity.LEGENDARY));
         // a coloured tier is drawn thicker, so it reads across a list
@@ -676,7 +675,7 @@ void main() {
 
         // the frame is the tile's own business - what this row owes it is
         // the right quality to draw
-        final dagger = mediumLeatherMinorArmorDropTable.first.id;
+        final dagger = heavyLeatherMinorArmorDropTable.first.id;
         final tile = tester.widget<ItemStackTile<ItemId>>(
           find.byWidgetPredicate(
             (w) => w is ItemStackTile<ItemId> && w.id == dagger,

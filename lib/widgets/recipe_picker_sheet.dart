@@ -76,8 +76,13 @@ Future<void> showRecipePickerSheet(
 /// burns for, or, read from its id, the metal of a blacksmithing recipe
 /// (`smelt_copper_bar`, `forge_iron_helmet`) or the gem of a jewelcrafting
 /// one (`jc_ruby_radiant_ring`) — null for recipes with none of these, which
-/// is every other station's.
+/// is every other station's. A leatherworking recipe goes under the leather
+/// tier it tans into or stitches from.
 String? _metalOf(CraftingRecipe recipe) {
+  if (recipe.skill == SkillId.LEATHERWORKING) {
+    final tier = _leatherTierOf(recipe);
+    return tier == null ? null : leatherTierLabel(tier);
+  }
   if (recipe.skill == SkillId.FIREMAKING || recipe.skill == SkillId.ALCHEMY) {
     final out = recipe.output.first.id.definition;
     final skill = switch (out) {
@@ -93,6 +98,23 @@ String? _metalOf(CraftingRecipe recipe) {
   final name = m.group(1)!;
   return name[0].toUpperCase() + name.substring(1);
 }
+
+/// The leather tier a tanning recipe makes or a stitching recipe eats.
+LeatherTier? _leatherTierOf(CraftingRecipe recipe) {
+  for (final tier in LeatherTier.values) {
+    if (recipe.inputs.containsKey(tier.leather) ||
+        recipe.output.any((o) => o.id == tier.leather)) {
+      return tier;
+    }
+  }
+  return null;
+}
+
+/// A leather tier's tab name: its leather without the trailing "Leather" or
+/// "Hide" (Rough, Tanned … Wildhide, Ancient, Mythic).
+@visibleForTesting
+String leatherTierLabel(LeatherTier tier) => tier.leather.definition.name
+    .replaceFirst(RegExp(r' (Leather|Hide)$'), '');
 
 class RecipePickerSheet extends StatefulWidget {
   const RecipePickerSheet({

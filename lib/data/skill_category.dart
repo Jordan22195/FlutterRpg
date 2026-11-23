@@ -29,6 +29,7 @@ const Map<SkillCategory, List<SkillId>> kSkillsByCategory = {
     SkillId.FIREMAKING,
     SkillId.COOKING,
     SkillId.BLACKSMITHING,
+    SkillId.LEATHERWORKING,
     SkillId.ENCHANTING,
     SkillId.JEWELCRAFTING,
     SkillId.ALCHEMY,

@@ -23,13 +23,16 @@ void main() {
     );
   }
 
-  int discovered(GameSession session, ZoneId zone) => session
-      .saveGameData
-      .worldData
-      .zones[zone]!
-      .discoveredEntities
-      .whereType<EncounterEntity>()
-      .fold<int>(0, (sum, e) => sum + e.count);
+  int discovered(GameSession session, ZoneId zone) =>
+      session.saveGameData.worldData.zones[zone]!.discoveredEntities.fold<int>(
+        0,
+        (sum, e) => switch (e) {
+          // a map can turn up a hidden cache too, one per find
+          EncounterEntity() => sum + e.count,
+          HiddenCacheEntity() => sum + e.count,
+          _ => sum,
+        },
+      );
 
   test('a mining node unlocks at the level its ore is smelted at', () {
     // the level is the vein's own, and no zone entry repeats it

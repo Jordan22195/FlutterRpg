@@ -1,4 +1,5 @@
 import 'ObjectStack.dart';
+import '../catalogs/items/items.dart';
 import 'entity_queue.dart';
 import '../catalogs/dungeons/dungeons.dart';
 
@@ -49,6 +50,12 @@ class DungeonRun {
   List<ObjectStack> lapLoot = [];
   List<ObjectStack> lapBossLoot = [];
 
+  /// The equipment the lap dropped, kept apart from the stacks because each
+  /// piece is its own instance: [lapEquipment] from the floor's ordinary
+  /// members, [lapBossEquipment] from its boss.
+  List<EquipmentItem> lapEquipment = [];
+  List<EquipmentItem> lapBossEquipment = [];
+
   /// Starts a fresh lap. [watched] is false for a lap that begins with the
   /// app closed.
   void beginLap({required bool watched}) {
@@ -57,10 +64,17 @@ class DungeonRun {
     lapDamageTaken = 0;
     lapLoot = [];
     lapBossLoot = [];
+    lapEquipment = [];
+    lapBossEquipment = [];
   }
 
   /// Adds [items] to the current lap's loot — the boss's, when [boss].
-  void addLapLoot(List<ObjectStack> items, {bool boss = false}) {
+  void addLapLoot(
+    List<ObjectStack> items, {
+    List<EquipmentItem> equipment = const [],
+    bool boss = false,
+  }) {
+    (boss ? lapBossEquipment : lapEquipment).addAll(equipment);
     final into = boss ? lapBossLoot : lapLoot;
     for (final item in items) {
       if (item.count <= 0) continue;

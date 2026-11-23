@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:rpg/catalogs/entities/entity_id.dart';
 import 'package:rpg/catalogs/entities/definition/entity_definition.dart';
 import 'package:rpg/catalogs/entities/model/encounter_entity.dart';
+import 'package:rpg/catalogs/entities/model/hidden_cache_entity.dart';
 import 'package:rpg/catalogs/entities/model/shop_entity.dart';
 import 'package:rpg/catalogs/json_codec.dart';
 import 'package:rpg/catalogs/rarity.dart';
@@ -69,6 +70,9 @@ class Entity {
     }
     if (entity is ShopEntity) {
       entity.readShopStateFromJson(json);
+    }
+    if (entity is HiddenCacheEntity) {
+      entity.readCacheStateFromJson(json);
     }
 
     return entity;

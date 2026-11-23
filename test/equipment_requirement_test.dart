@@ -50,11 +50,11 @@ void main() {
     });
 
     test('a hide asks for defence at the tier it sits on', () {
-      expect(service.requirementFor(item(ItemId.LIGHT_LEATHER_COIF)), (
+      expect(service.requirementFor(item(ItemId.ROUGH_LEATHER_COIF)), (
         skill: SkillId.DEFENCE,
         level: 1,
       ));
-      expect(service.requirementFor(item(ItemId.HEAVY_DEMONHIDE_CHEST)), (
+      expect(service.requirementFor(item(ItemId.MYTHIC_HIDE_CHEST)), (
         skill: SkillId.DEFENCE,
         level: 99,
       ));

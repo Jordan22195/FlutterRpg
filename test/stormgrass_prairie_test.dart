@@ -191,14 +191,19 @@ void main() {
       expect(dropsOf(EntityId.RATTLESNAKE), contains(ItemId.VENOM_GLAND));
     });
 
-    test('an orc can carry steel kit, on a tenth of kills', () {
-      final rolls = combat(EntityId.ORC).bonusDrops;
-      expect(rolls, hasLength(1));
-      expect(rolls.single.chance, 0.1);
-      final steel = rolls.single.entries.flattened.map((d) => d.id);
-      expect(steel, isNotEmpty);
-      for (final id in steel) {
-        expect(id.name, startsWith('STEEL_'));
+    test('an orc carries iron kit, the warband steel, on a tenth of kills', () {
+      for (final (id, metal) in [
+        (EntityId.ORC, 'IRON_'),
+        (EntityId.ORC_UNCOMMON, 'STEEL_'),
+      ]) {
+        final rolls = combat(id).bonusDrops;
+        expect(rolls, hasLength(1), reason: id.name);
+        expect(rolls.single.chance, 0.1, reason: id.name);
+        final kit = rolls.single.entries.flattened.map((d) => d.id);
+        expect(kit, isNotEmpty, reason: id.name);
+        for (final item in kit) {
+          expect(item.name, startsWith(metal), reason: id.name);
+        }
       }
     });
 

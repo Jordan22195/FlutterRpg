@@ -135,7 +135,7 @@ void main() {
             d.armorSlot == ArmorSlots.WEAPON_1H;
       });
       wear(dagger);
-      bag(ItemId.LIGHT_LEATHER_BRACERS);
+      bag(ItemId.ROUGH_LEATHER_BRACERS);
       bag(ItemId.FROSTBITE_GREATSWORD);
       await pumpGear(tester);
       expect(dotOn('gear-slot-${ArmorSlots.WRIST.name}'), findsOneWidget);

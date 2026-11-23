@@ -12,7 +12,7 @@ Every monster and every piece of gear sits on the same Fibonacci ladder (`Util.f
 
 | Tier | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
-| Metal / hide | copper / light leather | iron / medium | steel / heavy | mithril / light dragonhide | adamant / medium dragonhide | rune / heavy dragonhide | dragon / light demonhide | medium demonhide | heavy demonhide |
+| Metal / leather | copper / rough leather | iron / tanned leather | steel / thick leather | mithril / rugged leather | adamant / hardened leather | rune / wildhide | dragon / ancient hide | primal hide | mythic hide |
 | Wear level | 0–1 | 20 | 40 | 60 | 70 | 80 | 90 | 95 | 99 |
 
 Slot offsets:
@@ -31,19 +31,19 @@ So a rung-5 legs piece is tier 4.
 
 ## 2. Where a dungeon sits
 
-- **Monster rung → item tier.** Every unique a monster drops (boss or trash) sits on the tier its rung sets (`ceilingFor` in the `loot curve` group):
+- **Monster rung → item tier.** Every piece of gear a monster drops (boss or trash, unique or material) sits on the tier its rung sets. `test/monster_drop_rung_test.dart` holds every drop to it exactly, and `ceilingFor` in the `loot curve` group caps the chests:
 
-| Monster fib | 1–6 | 7–9 | 10+ |
+| Monster fib | 0–6 | 7–8 | 9+ |
 |---|---|---|---|
-| Unique's `fibTier` | 0 | 3 | monster fib − 6 (10 → 4, 11 → 5, 12 → 6, 13 → 7) |
+| Item's `fibTier` | 0 | 2 | monster fib − 6 (9 → 3, 10 → 4, 11 → 5, 12 → 6, 13 → 7) |
 
-  Material gear (iron, steel, mithril, leather) keeps its material's tier. A unique that drops from monsters in more than one of these bands has no single tier; pick by hand.
+  Material gear follows the same rule: pick the material on that tier (copper or light leather at 0, iron or heavy leather at 2, steel or light dragonhide at 3, mithril at 4). An archetype whose monsters span bands can't share one gear table; the variant across the line writes its own. A unique that drops from monsters in more than one band has no single tier, so give each band its own piece.
 - **Bands** set the rarity pair every unique in the dungeon drops at, and how long the grind is:
 
 | Band | Item tiers | Rarity pair | Dungeons today |
 |---|---|---|---|
-| Early | 0–1 | Common / Uncommon | Grainery (t0), Goblin Camp (t1) |
-| Mid | 2–3 | Uncommon / Rare | Wolf Den (t2), The Reedmaze (t2), Spider Den (t3), Drowned Fen (t3), The Silt Warrens (t3) |
+| Early | 0–1 | Common / Uncommon | Grainery (t0), Goblin Camp (t1), Wolf Den (t0; its bosses stop at rung 6, but it keeps the Uncommon / Rare pair) |
+| Mid | 2–3 | Uncommon / Rare | The Reedmaze (t2), Spider Den (t2), The Silt Warrens (t2), Drowned Fen (t2 from its rung-8 bosses, t3 from the Murkjaw Matriarch) |
 | Late | 4–5 | Rare / Epic | Tempest Reach (t4), Brinedeep Caves (t4), Haunted Ruins (t4), Old Sorrow Mine (t4), The Redwall Eyrie (t5, Redwing t6), Goblin Queen's Lair (t5) |
 | Endgame | 6–7 | Rare / Epic | Spinehold Caverns, Ashen Vaults, Gaunt Tor (t6, built); Hoarfrost Hollow, Thunderhall, The Caldera (t7). Tier-7 gear not designed yet. |
 
@@ -86,7 +86,7 @@ Crafted gear rolls each secondary at random from the four core stats. A unique s
 5. **Stamina and Recovery are minor.** They lead a piece only where it fits the theme (a cow's ring, a banner, an ooze), and otherwise ride later in the list.
 6. **Mirror same-tier siblings.** Two or three dungeons at one tier match piece for piece: the same rungs and four secondaries each, but different slots and leans. Spider Den and Drowned Fen pair this way, enforced by `test/drowned_fen_test.dart` (since the 2026-11-16 monster rebalance lowered the Spider Den's bosses, its Webbed Cloak sits a rung under the Fen's Ooze-Slick Belt; the test allows the Fen up to one rung above its twin); Brinedeep Caves mirrors Tempest Reach (its bosses stop at L89, so the Leviathan's pair sits a rung under the Tempest's) and the Silt Warrens' trims mirror the Fen's, enforced by `test/west_coast_dungeons_test.dart`; the Haunted Ruins are the tier's third dungeon but not a strict mirror: one weapon instead of three, the Gravekeeper's chest piece shares its slot with the Pearlscale Cuirass (on a different lead), and the chest's Reliquary Gauntlets take the hands, the one slot no tier-4 dungeon filled, checked by `test/haunted_ruins_loot_test.dart`; Old Sorrow Mine is the fourth, also not a strict mirror: four bosses, the first two with one trim each, and every piece on a slot and lead no other unique at its tier holds (the tier's only shoulder piece and tier-5 greatsword, a Stamina duster on the back beside the Speed-led Alpha's Mantle), checked by `test/old_sorrow_mine_test.dart`. Neither replaces the other.
 
-Weights are a ratio, not amounts: only each weight's share of the total matters. A hide splits its budget exactly, so heavy-leather uniques like the Wolf Den set are worth precisely their heavy-leather counterpart's primary and only split it differently.
+Weights are a ratio, not amounts: only each weight's share of the total matters. A leather piece splits its budget exactly (crafted leather 2 Attack : 1 Defence), so leather uniques like the Wolf Den set are worth precisely their crafted counterpart's primary and only split it differently. Leather is tanned at the Tannery from generic tier hides: a regular beast drops tier `rung − 6`, a dungeon boss `rung − 5` (see `CombatEntityDefinition.hideDrop`).
 
 ## 5. Weapons
 
@@ -172,16 +172,16 @@ The weights column gives the lead stat first. "→ chest" marks boss pieces the 
 | | *chest* | Farmhand's Gloves (Str 2 · Sta 1) |
 | Goblin Camp (t1, C/U) | Goblin Sergeant | Sergeant's Shiv (dagger) → chest · Warband Belt (Atk 2 · Str 1) |
 | | *chest* | Camp Banner Cloak (Def 2 · Atk 1) |
-| Wolf Den (t2, U/R) | Cave Bear | Bear Hide Bracers (Str 2 · Rec 1) · Wolf Den Helm (Atk 2 · Spd 1) → chest |
+| Wolf Den (t0, U/R) | Cave Bear | Bear Hide Bracers (Str 2 · Rec 1) · Wolf Den Helm (Atk 2 · Spd 1) → chest |
 | | Den Alpha Wolf | Wolf Hide Bracers (Atk 2 · Spd 1) · Wolf Den Boots (Atk 2 · Spd 1) → chest |
 | | Grotto Fungal Monster | Redcap Ring (Str 2 · Rec 1) · Wolf Den Gloves (Atk 2 · Spd 1) → chest |
 | | *chest* | Wolf Den Chestguard (Def 2 · Spd 1) · Wolf Den Legguards (Atk 2 · Spd 1) |
 | | *den trash, 2%* | Wolf Den Cloak (Elder Forest Wolf) · Wolf Hide Belt (Bear) |
-| Spider Den (t3, U/R) | Thicket Weaver | Webbed Cloak (Def 2 · Atk 1) → chest · Webbed Bracers (Def 2 · Spd 1) |
+| Spider Den (t2, U/R) | Thicket Weaver | Webbed Cloak (Def 2 · Atk 1) → chest · Webbed Bracers (Def 2 · Spd 1) |
 | | Cocooned Zombie | Venomfang Ring (Atk 2 · Str 1) |
 | | Broodmother | Spider Silk Necklace (Atk 8 · Def 4) → chest · Broodmother's Mantle (Def 2 · Spd 1) |
 | | *chest* | Broodsilk Leggings (Spd 2 · Sta 1) |
-| Drowned Fen (t3, U/R) | Murder King | Crowquill Bracers (Atk 2 · Spd 1) → chest |
+| Drowned Fen (t2–3, U/R) | Murder King | Crowquill Bracers (Atk 2 · Spd 1) → chest |
 | | Primordial Ooze | Ooze-Slick Belt (Str 2 · Sta 1) |
 | | Murkjaw Matriarch | Murkjaw Pauldrons (Def 8 · Str 4) → chest |
 | | *chest* | Murkhide Cuirass (Def 2 · Str 1) |
@@ -192,7 +192,7 @@ The weights column gives the lead stat first. "→ chest" marks boss pieces the 
 | The Reedmaze (t2, U/R) | Old Croaker | Croaker's Charm (Spd 2 · Sta 1) → chest |
 | | Old Snapjaw | Snapjaw Shell (Def 2 · Str 1) |
 | | *chest* | Rivercane Mantle (Str 2 · Spd 1) |
-| The Silt Warrens (t3, U/R) | Old Mudclaw | Mudclaw Grips (Atk 2 · Spd 1) → chest |
+| The Silt Warrens (t2, U/R) | Old Mudclaw | Mudclaw Grips (Atk 2 · Spd 1) → chest |
 | | Wallow Bull | Wallowhide Treads (Str 2 · Rec 1) → chest |
 | | Mudmaw | Mudmaw Jawblade (sword) |
 | | *chest* | Siltscale Coif (Def 2 · Spd 1) |

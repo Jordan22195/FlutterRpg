@@ -5,6 +5,7 @@ import 'package:rpg/catalogs/recipes/data/blacksmithing_recipes.dart';
 import 'package:rpg/catalogs/recipes/data/cooking_recipes.dart';
 import 'package:rpg/catalogs/recipes/data/firemaking_recipes.dart';
 import 'package:rpg/catalogs/recipes/data/jewelcrafting_recipes.dart';
+import 'package:rpg/catalogs/recipes/data/leatherworking_recipes.dart';
 
 class RecipeCatalog {
   /// Every recipe, in skill order. The per-skill lists are the content;
@@ -13,6 +14,7 @@ class RecipeCatalog {
     ...firemakingRecipes,
     ...cookingRecipes,
     ...blacksmithingRecipes,
+    ...leatherworkingRecipes,
     ...jewelcraftingRecipes,
     ...alchemyRecipes,
   ];

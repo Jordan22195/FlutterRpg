@@ -150,9 +150,30 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
     );
   }
 
+  /// How many hides a dungeon boss drops; a regular beast drops one.
+  static const int bossHideLow = 2;
+  static const int bossHideHigh = 4;
+
+  /// This monster's hide, for a beast ([CombatArchetype.dropsHide]): the
+  /// generic hide of the tier its rung reaches ([LeatherTier.forRung]), on
+  /// every kill. Null for anything that is not a beast.
+  DropRoll? get hideDrop {
+    if (!archetype.dropsHide) return null;
+    return DropRoll(
+      chance: 1.0,
+      entries: [
+        ItemDropType(
+          id: LeatherTier.forRung(fibLevel, boss: isDungeonBoss).hide,
+          lowCount: isDungeonBoss ? bossHideLow : 1,
+          highCount: isDungeonBoss ? bossHideHigh : 1,
+        ),
+      ],
+    );
+  }
+
   @override
   List<DropRoll> get rolledBonusDrops =>
-      _rolledBonusCache[this] ??= [...bonusDrops, ?reagentDrop];
+      _rolledBonusCache[this] ??= [...bonusDrops, ?reagentDrop, ?hideDrop];
 
   @override
   String get iconAsset => archetype.iconAsset;
