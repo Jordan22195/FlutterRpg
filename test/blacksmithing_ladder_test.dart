@@ -88,7 +88,10 @@ void main() {
   test('a shape opens at its metal\'s base level plus its rung', () {
     for (final metal in bases.keys) {
       for (final entry in pieces.entries) {
-        final rung = rungs[metal]![entry.value.$1 - 1];
+        // the dagger is the exception: it opens with the bar itself
+        final rung = entry.key == 'dagger'
+            ? 0
+            : rungs[metal]![entry.value.$1 - 1];
         expect(
           forge(metal, entry.key).levelRequirement,
           bases[metal]! + rung,

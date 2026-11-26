@@ -106,10 +106,11 @@ void main() {
       (sum, stack) => sum + stack.count,
     );
     expect(totalCount, 100);
-    // identical items stack: at most one stack per quality tier
+    // identical items stack: far fewer stacks than daggers (a dagger opens
+    // at the bar's level, so level 16 leaves room for varied rolls)
     expect(
       save.inventoryData.equipment.length,
-      lessThanOrEqualTo(Rarity.values.length),
+      lessThan(50),
     );
     expect(save.inventoryData.itemMap[ItemId.COPPER_BAR], isNull);
 

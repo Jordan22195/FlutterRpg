@@ -133,7 +133,12 @@ class _Tier {
 
 /// A shape, and what it costs in bars. Shared by every metal.
 class _Piece {
-  const _Piece({required this.suffix, required this.rung, required this.bars});
+  const _Piece({
+    required this.suffix,
+    required this.rung,
+    required this.bars,
+    this.opensWithBar = false,
+  });
 
   /// The [ItemId] suffix, e.g. `HELMET` in `MITHRIL_HELMET`. Lowercased, it
   /// is also the second half of the recipe id, so this cannot be renamed
@@ -144,6 +149,11 @@ class _Piece {
   final int rung;
 
   final int bars;
+
+  /// Opens at the tier's [_Tier.baseLevel], the level its bar is smelted at,
+  /// instead of at [rung]'s offset above it: the dagger is the first thing a
+  /// fresh bar can be made into.
+  final bool opensWithBar;
 }
 
 const _tiers = <_Tier>[
@@ -226,7 +236,7 @@ const _tiers = <_Tier>[
 /// open mining long before herbalism or fishing.
 const _pieces = <_Piece>[
   _Piece(suffix: 'PICKAXE', rung: 1, bars: 1),
-  _Piece(suffix: 'DAGGER', rung: 1, bars: 1),
+  _Piece(suffix: 'DAGGER', rung: 1, bars: 1, opensWithBar: true),
   _Piece(suffix: 'AXE', rung: 2, bars: 1),
   _Piece(suffix: 'FISHING_ROD', rung: 2, bars: 1),
   _Piece(suffix: 'SICKLE', rung: 3, bars: 1),
@@ -272,7 +282,9 @@ CraftingRecipe _forge(_Tier tier, _Piece piece) {
     id: 'forge_${tier.name}_${piece.suffix.toLowerCase()}',
     name: item.definition.name,
     skill: SkillId.BLACKSMITHING,
-    levelRequirement: tier.baseLevel + tier.rungs[piece.rung - 1],
+    levelRequirement: piece.opensWithBar
+        ? tier.baseLevel
+        : tier.baseLevel + tier.rungs[piece.rung - 1],
     // kept to a tenth, so the recipe reads cleanly
     xp: (_xpPerBarAt(tier, piece.rung) * piece.bars * 10).round() / 10,
     inputs: {tier.bar: piece.bars},
