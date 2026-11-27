@@ -1,24 +1,10 @@
 import 'dart:math';
 
+import '../catalogs/enchantments/enchantments.dart';
 import '../catalogs/items/items.dart';
 import '../data/skill_data.dart';
 
 class EnchantingService {
-  /// Skills a random enchant can roll points into.
-  static const List<SkillId> statPool = [
-    SkillId.ATTACK,
-    SkillId.DEFENCE,
-    SkillId.HITPOINTS,
-    SkillId.STAMINA,
-    SkillId.SPEED,
-    SkillId.STRENGTH,
-    SkillId.RECOVERY,
-    SkillId.WOODCUTTING,
-    SkillId.MINING,
-    SkillId.FISHING,
-    SkillId.HERBALISM,
-  ];
-
   /// The material an item of [quality] disenchants into.
   ItemId materialForQuality(Rarity quality) {
     switch (quality) {
@@ -46,21 +32,24 @@ class EnchantingService {
   }
 
   /// Applies a random enchant: [statTotal] points are spread across 1-3
-  /// randomly chosen skills (each gets at least 1), and the item takes
-  /// [name] as its suffix. Re-enchanting replaces the previous enchant.
-  void applyRandomEnchant(
-    EquipmentItem item,
-    String name,
-    int statTotal, {
-    Random? rng,
-  }) {
+  /// randomly chosen combat stats (each gets at least 1; never Speed with
+  /// Strength). The item takes the suffix of its highest-rolled stat.
+  /// Re-enchanting replaces the previous enchant.
+  void applyRandomEnchant(EquipmentItem item, int statTotal, {Random? rng}) {
     final random = rng ?? Random();
 
-    final maxSkills = min(3, statTotal);
-    final skillCount = 1 + random.nextInt(maxSkills);
-
-    final pool = List<SkillId>.of(statPool)..shuffle(random);
-    final skills = pool.take(skillCount).toList();
+    final skillCount = 1 + random.nextInt(min(3, statTotal));
+    final (a, b) = EnchantmentCatalog.exclusivePair;
+    final skills = <SkillId>[];
+    for (final s in List<SkillId>.of(
+      EnchantmentCatalog.statPool,
+    )..shuffle(random)) {
+      if (skills.length == skillCount) break;
+      if ((s == a && skills.contains(b)) || (s == b && skills.contains(a))) {
+        continue;
+      }
+      skills.add(s);
+    }
 
     // every chosen skill gets 1 point; remaining points land randomly
     final bonus = <SkillId, int>{for (final s in skills) s: 1};
@@ -69,7 +58,13 @@ class EnchantingService {
       bonus[s] = bonus[s]! + 1;
     }
 
-    item.enchantName = name;
+    // ties go to whichever was picked first, which is already random
+    var top = skills.first;
+    for (final s in skills) {
+      if (bonus[s]! > bonus[top]!) top = s;
+    }
+
+    item.enchantName = EnchantmentCatalog.nameForStat[top]!;
     item.enchantBonus = bonus;
   }
 }

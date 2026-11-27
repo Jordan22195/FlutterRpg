@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:rpg/controllers/save_slot_controller.dart';
 import 'package:rpg/controllers/settings_controller.dart';
 import 'package:rpg/data/save_slot_index.dart';
+import 'package:rpg/widgets/time_stats_section.dart';
 
 /*
 settings screen contents:
@@ -11,6 +12,7 @@ settings screen contents:
 -saves section: every save slot (tap to switch, tag chip beside the name,
  3-dot menu to change the tag), new save, reset the current save
  (confirms first)
+-time played section: where this save's time went (TimeStatsSection)
 -debug section, debug builds only: max skill level cap
 */
 
@@ -211,6 +213,9 @@ class SettingsScreen extends StatelessWidget {
               enabled: !saves.busy,
               onTap: () => _confirmReset(context, saves, activeName),
             ),
+
+            _sectionHeader(context, "Time played"),
+            const TimeStatsSection(),
 
             if (showDebugSettings) ...[
               _sectionHeader(context, "Debug"),

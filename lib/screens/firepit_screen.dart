@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'package:flutter/material.dart';
 import '../theme/game_colors.dart';
 import 'package:rpg/theme/hearth_theme.dart';
@@ -13,6 +14,7 @@ import '../controllers/world_controller.dart';
 import '../theme/hearth_text.dart';
 import '../widgets/action_dock.dart';
 import '../widgets/art_header.dart';
+import '../widgets/scene_backdrop.dart';
 import '../widgets/crafting_info_panel.dart';
 import '../widgets/icon_renderer.dart';
 import '../widgets/list_row.dart';
@@ -195,181 +197,200 @@ class _FirepitScreenState extends State<FirepitScreen>
     final topPadding = MediaQuery.paddingOf(context).top;
     final colors = context.gameColors;
 
-    // the top is left open: the zone's art strip runs up behind the status
-    // bar, as on the zone screen this one opens from
-    return SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          SizedBox(
-            height: ArtHeader.collapsedHeight(topPadding),
-            child: ArtHeader(
-              title: fire?.name ?? 'Firepit',
-              subtitle: zone.name,
-              collapse: 1,
-              artAsset: zone.iconAsset.isEmpty ? null : zone.iconAsset,
-              backLabel: 'Back to ${zone.name}',
-              trailing: ArtHeaderChip(
-                icon: Icon(
-                  Icons.local_fire_department_outlined,
-                  size: 16,
-                  color: colors.firemaking,
-                ),
-                label: 'Firemaking',
-              ),
-            ),
-          ),
-
-          Expanded(
-            child: ListView(
-              // no room under the tabs: a screen whose content fits springs
-              // back to rest when dragged, instead of settling scrolled
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    // the zone stands behind the whole screen, blurred and dark, and every
+    // panel lies over it on glass, as on the encounter screens; the top is
+    // left open, so the art runs up behind the status bar as on the zone
+    // screen this one opens from
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        SceneBackdrop(asset: zone.iconAsset),
+        Theme(
+          data: hearthTheme(context.palette.glass()),
+          child: SafeArea(
+            top: false,
+            child: Column(
               children: [
-                // the fire on its stage, what it gives and its time left in
-                // the corner
-                _FireHero(fire: fire, key: ValueKey(fire?.id ?? ItemId.NULL)),
-                const SizedBox(height: 4),
+                SizedBox(
+                  height: ArtHeader.collapsedHeight(topPadding),
+                  child: ArtHeader(
+                    title: fire?.name ?? 'Firepit',
+                    subtitle: zone.name,
+                    collapse: 1,
+                    transparent: true,
+                    artAsset: zone.iconAsset.isEmpty ? null : zone.iconAsset,
+                    backLabel: 'Back to ${zone.name}',
+                    trailing: ArtHeaderChip(
+                      icon: Icon(
+                        Icons.local_fire_department_outlined,
+                        size: 16,
+                        color: colors.firemaking,
+                      ),
+                      label: 'Firemaking',
+                    ),
+                  ),
+                ),
 
-                // the fire the pit burns is always the first choice, and the
-                // second recipe stands beside it rather than hiding in a
-                // tab: both stay in view, and the highlighted tile is the
-                // one the action button runs. cooking waits, locked, until a
-                // cookfire is the picked fire.
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                Expanded(
+                  child: ListView(
+                    // no room under the tabs: a screen whose content fits springs
+                    // back to rest when dragged, instead of settling scrolled
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                      // the fire on its stage, what it gives and its time left in
+                      // the corner
+                      _FireHero(
+                        fire: fire,
+                        key: ValueKey(fire?.id ?? ItemId.NULL),
+                      ),
+                      const SizedBox(height: 4),
+
+                      // the fire the pit burns is always the first choice, and the
+                      // second recipe stands beside it rather than hiding in a
+                      // tab: both stay in view, and the highlighted tile is the
+                      // one the action button runs. cooking waits, locked, until a
+                      // cookfire is the picked fire.
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const _SectionLabel('Firemaking'),
-                            _FireRecipeCard(
-                              recipeId: fireRecipeId,
-                              burningFireId: fire?.id,
-                              selected: activeSection == _Section.fire,
-                              onTap: () => _onCardTap(
-                                controller,
-                                _Section.fire,
-                                active: activeSection,
-                                recipeId: fireRecipeId,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const _SectionLabel('Firemaking'),
+                                  _FireRecipeCard(
+                                    recipeId: fireRecipeId,
+                                    burningFireId: fire?.id,
+                                    selected: activeSection == _Section.fire,
+                                    onTap: () => _onCardTap(
+                                      controller,
+                                      _Section.fire,
+                                      active: activeSection,
+                                      recipeId: fireRecipeId,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const _SectionLabel('Cooking'),
+                                  // locked: greyed and shut to taps, so it can be neither
+                                  // picked nor run until the fire above is a cookfire
+                                  IgnorePointer(
+                                    ignoring: !cookingUnlocked,
+                                    child: Opacity(
+                                      opacity: cookingUnlocked ? 1 : 0.45,
+                                      child: FirepitRecipeTile(
+                                        key: const ValueKey(
+                                          'firepit-cooking-card',
+                                        ),
+                                        recipeId: cookRecipeId,
+                                        skill: SkillId.COOKING,
+                                        selected:
+                                            activeSection == _Section.cook,
+                                        onTap: () => _onCardTap(
+                                          controller,
+                                          _Section.cook,
+                                          active: activeSection,
+                                          recipeId: cookRecipeId,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  // locked, it says what opens it
+                                  if (cookFireRecipe == null)
+                                    const _CardHint(
+                                      icon: Icons.lock_outline,
+                                      text: 'Pick a cookfire to cook',
+                                    ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const _SectionLabel('Cooking'),
-                            // locked: greyed and shut to taps, so it can be neither
-                            // picked nor run until the fire above is a cookfire
-                            IgnorePointer(
-                              ignoring: !cookingUnlocked,
-                              child: Opacity(
-                                opacity: cookingUnlocked ? 1 : 0.45,
-                                child: FirepitRecipeTile(
-                                  key: const ValueKey('firepit-cooking-card'),
-                                  recipeId: cookRecipeId,
-                                  skill: SkillId.COOKING,
-                                  selected: activeSection == _Section.cook,
-                                  onTap: () => _onCardTap(
-                                    controller,
-                                    _Section.cook,
-                                    active: activeSection,
-                                    recipeId: cookRecipeId,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            // locked, it says what opens it
-                            if (cookFireRecipe == null)
-                              const _CardHint(
-                                icon: Icons.lock_outline,
-                                text: 'Pick a cookfire to cook',
-                              ),
-                          ],
-                        ),
+                      const SizedBox(height: 16),
+
+                      // the pit's action timer, in the row of its own the other
+                      // station screens give it
+                      // a pit a zone away is walked to first: its row is the road
+                      // there until the player arrives
+                      if (context.watch<WorldController>().isViewingCurrentZone)
+                        ActionTimerRow(
+                          label: 'Tending',
+                          color: colors.firemaking,
+                          progress: controller.craftProgress,
+                          interval: controller.craftInterval,
+                        )
+                      else
+                        const TravelRow(),
+                      const SizedBox(height: 12),
+
+                      // the skills the pit trains stay in view whichever recipe is
+                      // picked; the buffs a fire grants are in the panel below
+                      const ActivitySkillRingRow(skills: skills, spacing: 14),
+                      const SizedBox(height: 16),
+
+                      // what the session cooked and the recipe stats share one
+                      // slot, switched by tab
+                      CraftingInfoPanel(
+                        items: controller.craftedItems(),
+                        equipment: controller.craftedEquipment(),
+                        craftedLabel: 'Cooked',
+                        emptyCraftedLabel: 'Nothing cooked this session',
+                        emptyIcon: Icons.local_fire_department_outlined,
+                        // the highlighted card owns the stats tab: the firepit
+                        // keeps a separate selection per skill
+                        recipeId: selectedId,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
 
-                // the pit's action timer, in the row of its own the other
-                // station screens give it
-                // a pit a zone away is walked to first: its row is the road
-                // there until the player arrives
-                if (context.watch<WorldController>().isViewingCurrentZone)
-                  ActionTimerRow(
-                    label: 'Tending',
-                    color: colors.firemaking,
-                    progress: controller.craftProgress,
-                    interval: controller.craftInterval,
-                  )
-                else
-                  const TravelRow(),
-                const SizedBox(height: 12),
-
-                // the skills the pit trains stay in view whichever recipe is
-                // picked; the buffs a fire grants are in the panel below
-                const ActivitySkillRingRow(skills: skills, spacing: 14),
-                const SizedBox(height: 16),
-
-                // what the session cooked and the recipe stats share one
-                // slot, switched by tab
-                CraftingInfoPanel(
-                  items: controller.craftedItems(),
-                  equipment: controller.craftedEquipment(),
-                  craftedLabel: 'Cooked',
-                  emptyCraftedLabel: 'Nothing cooked this session',
-                  emptyIcon: Icons.local_fire_department_outlined,
-                  // the highlighted card owns the stats tab: the firepit
-                  // keeps a separate selection per skill
-                  recipeId: selectedId,
+                // which of the two sections the button runs is the whole point of
+                // this screen, so the button names its action on its face
+                ActionDock(
+                  travelMap: true,
+                  buttons: ActionButtonRow(
+                    padding: EdgeInsets.zero,
+                    trailingWidth: kActionBarSideButtonWidth,
+                    actionButton: ActionOrTravelButton(
+                      enabled: canAct,
+                      label: actionLabel,
+                      showLabel: true,
+                      // running only when the highlighted recipe is the one being
+                      // made: picking another fire mid-burn puts it back at rest
+                      isActive: () =>
+                          controller.isCraftingHere() &&
+                          controller.activeRecipeId == selectedId,
+                      startActionFunction: () {
+                        controller.startCraftingActionFor(
+                          selectedId,
+                          controller.stationEntityId,
+                        );
+                      },
+                    ),
+                    trailing: [
+                      if (fire != null)
+                        _PutOutFireButton(
+                          onTap: () => _confirmPutOut(context, controller),
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-
-          // which of the two sections the button runs is the whole point of
-          // this screen, so the button names its action on its face
-          ActionDock(
-            buttons: ActionButtonRow(
-              padding: EdgeInsets.zero,
-              trailingWidth: kActionBarSideButtonWidth,
-              actionButton: ActionOrTravelButton(
-                enabled: canAct,
-                label: actionLabel,
-                showLabel: true,
-                // running only when the highlighted recipe is the one being
-                // made: picking another fire mid-burn puts it back at rest
-                isActive: () =>
-                    controller.isCraftingHere() &&
-                    controller.activeRecipeId == selectedId,
-                startActionFunction: () {
-                  controller.startCraftingActionFor(
-                    selectedId,
-                    controller.stationEntityId,
-                  );
-                },
-              ),
-              trailing: [
-                if (fire != null)
-                  _PutOutFireButton(
-                    onTap: () => _confirmPutOut(context, controller),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -443,7 +464,7 @@ class _FireTimerChip extends StatelessWidget {
               id: bonus.key,
             ),
             const SizedBox(width: 2),
-            Text('+${bonus.value}', style: style),
+            Text('+${Util.formatShortCount(bonus.value)}', style: style),
             const SizedBox(width: 6),
           ],
           Icon(Icons.timer_outlined, size: 13, color: palette.textMuted),

@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -217,7 +218,10 @@ class _ChestLootDialogState extends State<ChestLootDialog>
                     border: Border.all(color: _gold, width: 2),
                     borderRadius: BorderRadius.circular(3),
                   ),
-                  child: Text('×$n', style: _pixel(14, _gold)),
+                  child: Text(
+                    '×${Util.formatShortCount(n)}',
+                    style: _pixel(14, _gold),
+                  ),
                 ),
               ),
             ],

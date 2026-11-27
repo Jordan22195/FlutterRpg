@@ -124,25 +124,6 @@ void main() {
     }
   });
 
-  test('every legacy hide still tans into the tier it sat at', () {
-    const legacy = <ItemId, LeatherTier>{
-      ItemId.COW_HIDE: LeatherTier.ROUGH,
-      ItemId.WOLF_PELT: LeatherTier.ROUGH,
-      ItemId.BEAR_HIDE: LeatherTier.TANNED,
-      ItemId.HIPPO_HIDE: LeatherTier.TANNED,
-      ItemId.ANIMAL_PELT: LeatherTier.THICK,
-      ItemId.MURKJAW_HIDE: LeatherTier.THICK,
-      ItemId.CROCODILE_HIDE: LeatherTier.THICK,
-      ItemId.SERPENT_SCALE: LeatherTier.RUGGED,
-      ItemId.SABERTOOTH_PELT: LeatherTier.RUGGED,
-    };
-    for (final MapEntry(key: hide, value: tier) in legacy.entries) {
-      final tan = byId('tan_${hide.name.toLowerCase()}');
-      expect(tan.inputs, {hide: 1});
-      expect(tan.output.single.id, tier.leather);
-    }
-  });
-
   test('the recipe ids are the save format', () {
     // a saved craft queue names these; renaming one orphans it
     expect(
@@ -150,13 +131,12 @@ void main() {
       containsAll([
         'tan_thin_hide',
         'tan_mythic_pelt',
-        'tan_cow_hide',
         'stitch_rough_leather_coif',
         'stitch_rough_leather_chest',
         'stitch_wildhide_pants',
         'stitch_mythic_hide_cloak',
       ]),
     );
-    expect(recipes.length, LeatherTier.values.length * (1 + pieces.length) + 9);
+    expect(recipes.length, LeatherTier.values.length * (1 + pieces.length));
   });
 }

@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../catalogs/entities/entities.dart';
 import '../catalogs/zones/zones.dart';
 import '../controllers/world_controller.dart';
-import '../data/skill_category.dart';
-import '../data/skill_data.dart';
+import 'explore_card.dart';
 import '../data/zone_details.dart';
+import '../services/path_discovery_service.dart';
 import '../systems/exploration_system.dart';
+import '../theme/game_colors.dart';
+import '../theme/hearth_text.dart';
+import '../theme/hearth_theme.dart';
 
-/// What a zone holds and what it takes to find it: the zone's difficulty,
-/// how many things an explore currently turns up, and every discovery in
-/// its tables — including the ones still locked, so the player can see
-/// what levelling Exploration here still has to offer.
+/// What a zone holds and what it takes to find it: what one explore is
+/// worth here, and every discovery in its tables — found, still to find,
+/// and still locked — so the player can see what exploring here still has
+/// to offer without it crowding the Entities tab.
 ///
 /// Shown in the explore screen's Info tab.
 class ZoneInfoBody extends StatelessWidget {
@@ -24,308 +28,611 @@ class ZoneInfoBody extends StatelessWidget {
     final worldController = context.watch<WorldController>();
     final details = worldController.zoneDetails(zoneId);
     final exploresPerHour = worldController.exploresPerHour();
+    final standing = worldController.zoneEntities(zoneId);
+    final foundIds = {for (final e in standing) e.id};
+    // what the zone always holds besides its stations — its fishing spot,
+    // a dungeon found or standing — counts as found, never rolled for
+    final tableIds = {for (final e in details.zone.discoverableEntities) e.id};
+    final fixed =
+        [
+          for (final e in standing)
+            if ((e is DungeonEntity || e is FishingEntity) &&
+                !tableIds.contains(e.id))
+              e,
+        ]..sort(
+          (a, b) => (a is DungeonEntity ? 0 : 1).compareTo(
+            b is DungeonEntity ? 0 : 1,
+          ),
+        );
+
+    // a find well under the table's usual weight is a rare one
+    final table = details.zone.discoverableEntities;
+    final heaviest = table.fold<double>(
+      0,
+      (m, e) => e.weight > m ? e.weight.toDouble() : m,
+    );
+    final rareIds = {
+      for (final e in table)
+        if (e.weight <= heaviest * 0.1 ||
+            e.id.definition.rarity != Rarity.COMMON)
+          e.id,
+    };
+
+    // found first, then what is still out there, then what is still locked
+    int rank(ZoneDiscovery d) => foundIds.contains(d.id)
+        ? 0
+        : d.locked
+        ? 2
+        : 1;
+    final entities = [...details.entities]
+      ..sort((a, b) => rank(a).compareTo(rank(b)));
+    final foundCount = entities.where((d) => rank(d) == 0).length;
+
+    // the zone's roads out are discoveries too: found once known, or once
+    // exploring has turned one up to open
+    final roads = worldController.zoneRoads(zoneId);
+    final roadsFound = roads.where((r) => r.known || r.pending).length;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SummaryCard(details: details, exploresPerHour: exploresPerHour),
-        if (details.entities.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _DiscoveryCard(
-            label: 'Discoveries',
-            emptyMessage: 'Nothing to find here.',
-            discoveries: details.entities,
-            showXp: true,
+        Row(
+          children: [
+            _StatTile(
+              key: const ValueKey('info-finds'),
+              value: details.findsPerExplore.toStringAsFixed(2),
+              label: 'finds / explore',
+            ),
+            const SizedBox(width: 8),
+            _StatTile(
+              key: const ValueKey('info-xp'),
+              value: '${_trim(details.zone.xpPerExplore.toDouble())} xp',
+              label: 'per explore',
+            ),
+            const SizedBox(width: 8),
+            _StatTile(
+              key: const ValueKey('info-rate'),
+              value: _grouped(exploresPerHour.round()),
+              label: 'explores / hr',
+            ),
+          ],
+        ),
+        if (entities.isNotEmpty || fixed.isNotEmpty || roads.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _ListCard(
+            label:
+                'Discoveries · ${foundCount + fixed.length + roadsFound} / '
+                '${entities.length + fixed.length + roads.length}',
+            hint: 'chance · xp',
+            rows: [
+              for (final e in fixed) _FixedRow(entity: e),
+              for (final r in roads)
+                _PathRow(
+                  to: r.to,
+                  level: r.level,
+                  known: r.known,
+                  pending: r.pending,
+                  locked: r.locked,
+                ),
+              for (final d in entities)
+                _DiscoveryRow(
+                  discovery: d,
+                  revealed: foundIds.contains(d.id),
+                  rare: rareIds.contains(d.id),
+                  hint: _typeHint(d.id),
+                ),
+            ],
           ),
         ],
         if (ExplorationSystem.itemFindsEnabled && details.items.isNotEmpty) ...[
           const SizedBox(height: 12),
-          _DiscoveryCard(
+          _ListCard(
             label: 'Finds',
-            emptyMessage: 'Nothing turns up here.',
-            discoveries: details.items,
-            showXp: false,
-          ),
-        ],
-        if (!details.hasDiscoveries) ...[
-          const SizedBox(height: 12),
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'There is nothing to discover here. Somewhere this settled '
-                'keeps no secrets.',
-                style: TextStyle(fontSize: 13, color: Colors.grey),
-              ),
-            ),
+            hint: 'chance',
+            rows: [
+              for (final d in details.items)
+                _DiscoveryRow(
+                  discovery: d,
+                  revealed: true,
+                  rare: false,
+                  hint: '',
+                  showXp: false,
+                ),
+            ],
           ),
         ],
       ],
     );
   }
+
+  /// What kind of thing an unfound discovery is, under its "? ? ?".
+  static String _typeHint(Enum id) {
+    if (id is! EntityId) return '';
+    return switch (id.build()) {
+      CombatEntity() => 'Creature',
+      HiddenCacheEntity() => 'Treasure',
+      DungeonEntity() => 'Dungeon',
+      EncounterEntity(:final entityType) => skillDisplayName(entityType),
+      _ => '',
+    };
+  }
 }
 
-/// The zone's gates and the player's standing in it.
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.details, required this.exploresPerHour});
+/// One of the Info tab's three headline numbers.
+class _StatTile extends StatelessWidget {
+  const _StatTile({super.key, required this.value, required this.label});
 
-  final ZoneDetails details;
-
-  /// At the explore rate as it stands, boost included.
-  final double exploresPerHour;
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final zone = details.zone;
-    final locked = details.explorationLevel < details.zoneLevel;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+    final palette = context.palette;
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+        decoration: BoxDecoration(
+          color: palette.surface.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: palette.border),
+        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // the headline number: what one explore is worth here right now
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  details.findsPerExplore.toStringAsFixed(2),
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'finds per explore',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withOpacity(0.6),
-                  ),
-                ),
-              ],
+            Text(
+              value,
+              maxLines: 1,
+              style: HearthText.timer.copyWith(
+                fontSize: 20,
+                color: palette.text,
+              ),
             ),
-            const SizedBox(height: 10),
-            _statRow(
-              context,
-              'Zone difficulty',
-              zone.explorationLevel <= 0
-                  ? 'None'
-                  : 'Exploration ${zone.explorationLevel}',
-              warn: locked,
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: HearthText.rowMeta.copyWith(
+                fontSize: 11,
+                color: palette.textMuted,
+              ),
             ),
-            _statRow(
-              context,
-              'Your Exploration',
-              '${details.explorationLevel}'
-                  '${details.levelsAboveZone > 0 ? '  (+${details.levelsAboveZone})' : ''}',
-            ),
-            if (zone.requiredSkill != SkillId.NULL && zone.requiredLevel > 0)
-              _statRow(
-                context,
-                'Also requires',
-                '${skillLabel(zone.requiredSkill)} ${zone.requiredLevel}',
-              ),
-            if (zone.xpPerExplore > 0)
-              _statRow(
-                context,
-                'Exploration xp',
-                '${_trim(zone.xpPerExplore)} per explore',
-              ),
-            if (details.hasDiscoveries) ...[
-              _statRow(
-                context,
-                'Explores per hour',
-                exploresPerHour.toStringAsFixed(0),
-              ),
-              _statRow(
-                context,
-                'Finds per hour',
-                (details.findsPerExplore * exploresPerHour).toStringAsFixed(0),
-              ),
-              if (zone.xpPerExplore > 0)
-                _statRow(
-                  context,
-                  'Xp per hour',
-                  (zone.xpPerExplore * exploresPerHour).toStringAsFixed(0),
-                ),
-            ],
-            if (details.lockedCount > 0)
-              _statRow(
-                context,
-                'Still hidden',
-                '${details.lockedCount} '
-                    '${details.lockedCount == 1 ? 'discovery' : 'discoveries'}',
-              ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _statRow(
-    BuildContext context,
-    String label,
-    String value, {
-    bool warn = false,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+/// A headed list of discovery rows on one card.
+class _ListCard extends StatelessWidget {
+  const _ListCard({
+    required this.label,
+    required this.hint,
+    required this.rows,
+  });
+
+  final String label;
+  final String hint;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: palette.surface.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label.toUpperCase(),
+                  style: HearthText.sectionLabel.copyWith(
+                    fontSize: 11,
+                    letterSpacing: 11 * 0.14,
+                    color: palette.textSubtitle,
+                  ),
+                ),
               ),
-            ),
+              Text(
+                hint,
+                style: HearthText.rowMeta.copyWith(
+                  fontSize: 11,
+                  color: palette.textMuted,
+                ),
+              ),
+            ],
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: warn ? Colors.redAccent : null,
-            ),
-          ),
+          const SizedBox(height: 4),
+          ...rows,
         ],
       ),
     );
   }
 }
 
-/// One table's worth of discoveries, baseline entries first and then in
-/// unlock order. Locked rows stay visible — seeing what is still out there
-/// is the point of the tab.
-class _DiscoveryCard extends StatelessWidget {
-  const _DiscoveryCard({
-    required this.label,
-    required this.emptyMessage,
-    required this.discoveries,
-    required this.showXp,
+/// Something the zone always holds — a dungeon, its fishing spot: its art
+/// and name, tagged with what it is in place of odds, since it is never
+/// rolled for.
+class _FixedRow extends StatelessWidget {
+  const _FixedRow({required this.entity});
+
+  final Entity entity;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return _RowFrame(
+      key: ValueKey('info-row-${entity.id.name}'),
+      sprite: _Sprite(asset: entity.definition.iconAsset),
+      title: Text(
+        entity.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: HearthText.rowTitle.copyWith(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          color: palette.text,
+        ),
+      ),
+      trailing: [
+        Text(
+          entity is DungeonEntity ? 'DUNGEON' : 'FISHING',
+          style: HearthText.sectionLabel.copyWith(
+            fontSize: 10,
+            letterSpacing: 1,
+            color: entity is DungeonEntity
+                ? context.gameColors.levelHard
+                : palette.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One road out of the zone. Found, it names where it goes; turned up but
+/// not yet followed, or still to find, it is "? ? ?" — a path only says
+/// where it leads once it is opened. Still above the player's level, it
+/// shows the Exploration level that lets it be found.
+class _PathRow extends StatelessWidget {
+  const _PathRow({
+    required this.to,
+    required this.level,
+    required this.known,
+    required this.pending,
+    required this.locked,
   });
 
-  final String label;
-  final String emptyMessage;
-  final List<ZoneDiscovery> discoveries;
+  final ZoneId to;
+  final int level;
+  final bool known;
+  final bool pending;
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final gold = context.gameColors.exploration;
+    final named = known;
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          named ? 'Road to ${to.definition.name}' : '? ? ?',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: HearthText.rowTitle.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+            letterSpacing: named ? null : 1.5,
+            color: named ? palette.text : palette.textSubtitle,
+          ),
+        ),
+        if (!named)
+          Text(
+            pending ? 'Path · found, open it to follow' : 'Path',
+            style: HearthText.rowMeta.copyWith(
+              fontSize: 11,
+              height: 1.2,
+              color: palette.textMuted,
+            ),
+          ),
+      ],
+    );
+    final chance = PathDiscoveryService.pathFindChance;
+    final List<Widget> trailing = locked && !known && !pending
+        ? [_LockPill(level: level)]
+        : [
+            Text(
+              known
+                  ? 'PATH'
+                  : pending
+                  ? 'FOUND'
+                  : '${(chance * 100).toStringAsFixed(1)}%',
+              style: known || pending
+                  ? HearthText.sectionLabel.copyWith(
+                      fontSize: 10,
+                      letterSpacing: 1,
+                      color: gold,
+                    )
+                  : HearthText.timer.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: palette.text,
+                    ),
+            ),
+          ];
+    return Semantics(
+      label: [
+        named ? 'Road to ${to.definition.name}' : 'Undiscovered path',
+        if (pending) 'found',
+        if (locked && !known && !pending) 'found at Exploration $level',
+      ].join(', '),
+      excludeSemantics: true,
+      child: _RowFrame(
+        key: ValueKey('info-path-${to.name}'),
+        sprite: SizedBox.square(
+          dimension: 30,
+          child: Icon(
+            Icons.map_outlined,
+            size: 22,
+            color: named ? gold : palette.textMuted,
+          ),
+        ),
+        title: title,
+        trailing: trailing,
+      ),
+    );
+  }
+}
+
+/// One discovery: found, it shows its sprite, name, odds and xp. Not yet
+/// found it is a black silhouette, "? ? ?" and what kind of thing it is,
+/// with its odds — or, still locked, the Exploration level that opens it.
+class _DiscoveryRow extends StatelessWidget {
+  const _DiscoveryRow({
+    required this.discovery,
+    required this.revealed,
+    required this.rare,
+    required this.hint,
+    this.showXp = true,
+  });
+
+  final ZoneDiscovery discovery;
+
+  /// Found here: named and drawn as itself.
+  final bool revealed;
+  final bool rare;
+
+  /// What kind of thing it is, under a hidden name.
+  final String hint;
 
   /// Item finds pay no exploration xp, so their rows leave the column out.
   final bool showXp;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label.toUpperCase(),
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                letterSpacing: 0.8,
+    final palette = context.palette;
+    final d = discovery;
+    final locked = d.locked;
+
+    final rareTag = Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: GameColors.rareTagFill,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        'RARE',
+        style: HearthText.sectionLabel.copyWith(
+          fontSize: 10,
+          height: 1.1,
+          letterSpacing: 0.8,
+          color: GameColors.rareTagText,
+        ),
+      ),
+    );
+
+    final name = Row(
+      children: [
+        Flexible(
+          child: Text(
+            revealed
+                ? (d.hasCountRange
+                      ? '${d.name}  ${d.minCount}-${d.maxCount}'
+                      : d.name)
+                : '? ? ?',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: HearthText.rowTitle.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              letterSpacing: revealed ? null : 1.5,
+              color: revealed ? palette.text : palette.textSubtitle,
+            ),
+          ),
+        ),
+        if (rare && !locked) rareTag,
+      ],
+    );
+
+    final title = revealed || hint.isEmpty
+        ? name
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              name,
+              Text(
+                hint,
+                style: HearthText.rowMeta.copyWith(
+                  fontSize: 11,
+                  height: 1.2,
+                  color: palette.textMuted,
+                ),
+              ),
+            ],
+          );
+
+    final List<Widget> trailing = locked
+        ? [_LockPill(level: d.unlockLevel)]
+        : [
+            SizedBox(
+              width: 58,
+              child: Text(
+                '${(d.chance * 100).toStringAsFixed(d.chance < 0.01 ? 2 : 1)}%',
+                textAlign: TextAlign.right,
+                style: HearthText.timer.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: palette.text,
+                ),
               ),
             ),
-            const SizedBox(height: 4),
-            if (discoveries.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+            if (showXp)
+              SizedBox(
+                width: 60,
                 child: Text(
-                  emptyMessage,
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  d.xp > 0 ? '${_trim(d.xp)} xp' : '',
+                  textAlign: TextAlign.right,
+                  style: HearthText.rowMeta.copyWith(
+                    fontSize: 13,
+                    color: palette.textMuted,
+                  ),
                 ),
-              )
-            else
-              ...discoveries.map(
-                (d) => _DiscoveryRow(discovery: d, showXp: showXp),
               ),
-          ],
+          ];
+
+    return Semantics(
+      label: [
+        revealed ? d.name : 'Undiscovered${hint.isEmpty ? '' : ' $hint'}',
+        if (locked) 'unlocks at Exploration ${d.unlockLevel}',
+        if (rare) 'rare',
+      ].join(', '),
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: locked ? 0.85 : 1,
+        child: _RowFrame(
+          key: ValueKey('info-row-${d.id.name}'),
+          sprite: _Sprite(
+            asset: d.iconAsset,
+            silhouette: !revealed,
+            faint: locked,
+          ),
+          title: title,
+          trailing: trailing,
         ),
       ),
     );
   }
 }
 
-class _DiscoveryRow extends StatelessWidget {
-  const _DiscoveryRow({required this.discovery, required this.showXp});
+/// "🔒 Exploration N", in gold, where a locked row's odds would be.
+class _LockPill extends StatelessWidget {
+  const _LockPill({required this.level});
 
-  final ZoneDiscovery discovery;
-  final bool showXp;
+  final int level;
 
   @override
   Widget build(BuildContext context) {
-    final d = discovery;
-    // matches the skill detail screen's locked-unlock styling
-    return Opacity(
-      opacity: d.locked ? 0.45 : 1,
+    final gold = context.gameColors.exploration;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: gold.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.lock_outline, size: 11, color: gold),
+          const SizedBox(width: 5),
+          Text(
+            'Exploration $level',
+            style: HearthText.rowMeta.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: gold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row's sprite, or its black silhouette while it is still unfound.
+class _Sprite extends StatelessWidget {
+  const _Sprite({
+    required this.asset,
+    this.silhouette = false,
+    this.faint = false,
+  });
+
+  final String asset;
+  final bool silhouette;
+
+  /// Locked as well as unfound: the silhouette fades further.
+  final bool faint;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget image = asset.isEmpty
+        ? const Icon(Icons.help_outline, size: 20)
+        : Image.asset(
+            asset,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.none,
+            errorBuilder: (_, _, _) =>
+                const Icon(Icons.broken_image_outlined, size: 20),
+          );
+    if (silhouette) {
+      image = Opacity(
+        opacity: faint ? 0.35 : 0.6,
+        child: ColorFiltered(
+          key: const ValueKey('info-silhouette'),
+          colorFilter: const ColorFilter.mode(Colors.black, BlendMode.srcIn),
+          child: image,
+        ),
+      );
+    }
+    return SizedBox.square(dimension: 30, child: image);
+  }
+}
+
+/// The shape every row of the list shares: sprite, title, trailing cells.
+class _RowFrame extends StatelessWidget {
+  const _RowFrame({
+    super.key,
+    required this.sprite,
+    required this.title,
+    required this.trailing,
+  });
+
+  final Widget sprite;
+  final Widget title;
+  final List<Widget> trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 38),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
           children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: d.iconAsset.isEmpty
-                  ? const Icon(Icons.help_outline, size: 18)
-                  : Image.asset(
-                      d.iconAsset,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.none,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.broken_image_outlined, size: 18),
-                    ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    d.hasCountRange
-                        ? '${d.name}  ${d.minCount}-${d.maxCount}'
-                        : d.name,
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                  if (d.locked)
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.lock_outline,
-                          size: 11,
-                          color: Colors.grey,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Exploration ${d.unlockLevel}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            if (!d.locked) ...[
-              Text(
-                '${(d.chance * 100).toStringAsFixed(d.chance < 0.01 ? 2 : 1)}%',
-                style: const TextStyle(fontSize: 12),
-              ),
-              if (showXp && d.xp > 0) ...[
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 62,
-                  child: Text(
-                    '${_trim(d.xp)} xp',
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  ),
-                ),
-              ],
-            ],
+            sprite,
+            const SizedBox(width: 12),
+            Expanded(child: title),
+            ...trailing,
           ],
         ),
       ),
@@ -339,4 +646,15 @@ String _trim(double value) {
   return rounded.endsWith('.0')
       ? rounded.substring(0, rounded.length - 2)
       : rounded;
+}
+
+/// "1209" as "1,209".
+String _grouped(int value) {
+  final digits = value.abs().toString();
+  final out = StringBuffer(value < 0 ? '-' : '');
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
+    out.write(digits[i]);
+  }
+  return out.toString();
 }

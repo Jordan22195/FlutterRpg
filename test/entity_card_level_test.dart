@@ -26,6 +26,9 @@ import 'package:rpg/theme/game_colors.dart';
 import 'package:rpg/widgets/segmented_tabs.dart';
 import 'package:rpg/widgets/fill_bar.dart';
 import 'package:rpg/widgets/place_tile.dart';
+import 'package:rpg/widgets/primary_button.dart';
+import 'package:rpg/widgets/station_card.dart';
+import 'package:rpg/widgets/zone_entity_tile.dart';
 import 'package:rpg/widgets/dungeon_banner.dart';
 import 'package:rpg/widgets/icon_renderer.dart';
 import 'package:rpg/widgets/progress_bars.dart';
@@ -152,6 +155,30 @@ void main() {
     return session;
   }
 
+  /// Stands everything the starting zone's table holds in it, as if every
+  /// discovery had been found.
+  Future<void> discoverAll(WidgetTester tester, GameSession session) async {
+    final zone = session
+        .saveGameData
+        .worldData
+        .zones[session.worldController.viewedZoneId]!;
+    final standing = {for (final e in zone.discoveredEntities) e.id};
+    for (final d
+        in session.worldController
+            .viewedZoneDefinition()
+            .discoverableEntities) {
+      if (standing.contains(d.id)) continue;
+      final e = d.id.build();
+      zone.discoveredEntities.add(e);
+    }
+    // the zone's roads are among its discoveries too
+    for (final to in ZoneTravelGraph.neighbours(zone.id)) {
+      session.saveGameData.worldData.discoverRoad(zone.id, to);
+    }
+    session.worldController.refresh();
+    await settle(tester);
+  }
+
   testWidgets('a combat card shows the entity level, not "Combat"', (
     tester,
   ) async {
@@ -159,6 +186,7 @@ void main() {
 
     final chicken = EntityId.CHICKEN.definition as CombatEntityDefinition;
     expect(chicken.level, 3);
+    // the sword and the level, side by side in the tile's corner
     expect(
       showsLevel(tester, EntityId.CHICKEN, SkillId.ATTACK, chicken.level),
       isTrue,
@@ -168,31 +196,33 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('a gathering card shows the node defence, not the skill name', (
+  testWidgets('a gathering card reads "Lv" and the node defence', (
     tester,
   ) async {
     final session = await pumpExplore(tester);
 
     final tree = EntityId.TREE.definition as EncounterEntityDefinition;
-    expect(
-      showsLevel(tester, EntityId.TREE, SkillId.WOODCUTTING, tree.defence),
-      isTrue,
-    );
+    expect(cardText(EntityId.TREE, 'Lv ${tree.defence}'), findsOneWidget);
     expect(cardText(EntityId.TREE, 'Woodcutting'), findsNothing);
 
-    // the pond is a gathering node too, but it lists as a place: the
-    // fishing sprite beside the level it asks for, with no words
+    // the pond is a discovery too, with the level it asks for and no count
     final pond = EntityId.TRANQUIL_POND.definition as FishingEntityDefinition;
     expect(
-      showsLevel(
-        tester,
-        EntityId.TRANQUIL_POND,
-        SkillId.FISHING,
-        pond.requiredLevel,
-      ),
-      isTrue,
+      cardText(EntityId.TRANQUIL_POND, 'Lv ${pond.requiredLevel}'),
+      findsOneWidget,
     );
     expect(cardText(EntityId.TRANQUIL_POND, 'Fishing'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey(EntityId.TRANQUIL_POND)),
+        matching: find.byType(CountPill),
+      ),
+      findsNothing,
+    );
+    expect(
+      tester.widget(find.byKey(const ValueKey(EntityId.TRANQUIL_POND))),
+      isA<ZoneEntityTile>(),
+    );
 
     session.dispose();
   });
@@ -220,19 +250,41 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('places and discoveries share one grid, places first', (
+  testWidgets('stations and shops sit in their own section over the finds', (
     tester,
   ) async {
     final session = await pumpExplore(tester);
 
-    expect(find.text('PLACES'), findsNothing);
-    expect(find.text('DISCOVERIES'), findsNothing);
-    // permanent places first, then what exploring turned up
+    final stations = find.text('STATIONS & SHOPS');
+    final discovered = find.text('DISCOVERED');
+    expect(stations, findsOneWidget);
+    expect(discovered, findsOneWidget);
+    // the always-there places are cards; nothing says they always are
+    for (final id in [EntityId.ANVIL, EntityId.TANNERY, EntityId.FARMER]) {
+      expect(
+        tester.widget(find.byKey(ValueKey(id))),
+        isA<StationCard>(),
+        reason: '$id',
+      );
+    }
+    expect(find.text('Always here'), findsNothing);
+    expect(find.text('SHOP'), findsNothing);
+    // stations, then the discovered heading, then what exploring turned up
+    final anvil = tester.getRect(find.byKey(const ValueKey(EntityId.ANVIL)));
+    final heading = tester.getRect(discovered);
+    final chicken = tester.getRect(
+      find.byKey(const ValueKey(EntityId.CHICKEN)),
+    );
+    expect(tester.getRect(stations).bottom, lessThan(anvil.top));
+    expect(anvil.bottom, lessThan(heading.top));
+    expect(heading.bottom, lessThan(chicken.top));
+    // the pond is a find, not a station
     expect(
-      tester.getTopLeft(find.byKey(const ValueKey(EntityId.ANVIL))).dy,
-      lessThan(
-        tester.getTopLeft(find.byKey(const ValueKey(EntityId.CHICKEN))).dy,
+      find.descendant(
+        of: find.byType(PlaceGrid),
+        matching: find.byKey(const ValueKey(EntityId.TRANQUIL_POND)),
       ),
+      findsOneWidget,
     );
 
     session.dispose();
@@ -241,8 +293,6 @@ void main() {
   testWidgets('no row carries a coloured stripe down its edge', (tester) async {
     final session = await pumpExplore(tester);
 
-    // places used to wear a stripe; the frame's tint and the chevron now
-    // say "place", so no row draws one
     Finder stripe(EntityId id) => find.descendant(
       of: find.byKey(ValueKey(id)),
       matching: find.byWidgetPredicate(
@@ -256,49 +306,134 @@ void main() {
     session.dispose();
   });
 
-  /// Whether [id]'s card is drawn behind a blur.
-  bool blurred(WidgetTester tester, EntityId id) => find
-      .ancestor(
-        of: find.byKey(ValueKey(id)),
-        matching: find.byType(ImageFiltered),
-      )
-      .evaluate()
-      .isNotEmpty;
-
-  testWidgets(
-    'everything the zone can turn up is listed, the unfound blurred',
-    (tester) async {
-      final session = await pumpExplore(tester);
-
-      // the starting zone's discoverables, read off the catalog: the chicken
-      // and the tree were found in pumpExplore, the rest were not
-      final zone = session.worldController.viewedZoneDefinition();
-      final unfound = zone.discoverableEntities
-          .map((e) => e.id)
-          .where((id) => id != EntityId.CHICKEN && id != EntityId.TREE)
-          .toList();
-      expect(unfound, isNotEmpty);
-
-      // what has been found reads plainly
-      expect(blurred(tester, EntityId.CHICKEN), isFalse);
-      expect(blurred(tester, EntityId.TREE), isFalse);
-
-      // everything else is on the list, behind a blur
-      for (final id in unfound) {
-        expect(find.byKey(ValueKey(id)), findsOneWidget, reason: '$id');
-        expect(blurred(tester, id), isTrue, reason: '$id');
-      }
-
-      session.dispose();
-    },
-  );
-
-  testWidgets('found or not, every discoverable keeps its slot', (
+  testWidgets('only what has been found is on the Entities tab', (
     tester,
   ) async {
     final session = await pumpExplore(tester);
+
+    // the starting zone's discoverables, read off the catalog: the chicken
+    // and the tree were found in pumpExplore, the rest were not
     final zone = session.worldController.viewedZoneDefinition();
-    final ids = zone.discoverableEntities.map((e) => e.id).toList();
+    final unfound = zone.discoverableEntities
+        .map((e) => e.id)
+        .where((id) => id != EntityId.CHICKEN && id != EntityId.TREE)
+        .toList();
+    expect(unfound, isNotEmpty);
+
+    expect(find.byKey(const ValueKey(EntityId.CHICKEN)), findsOneWidget);
+    expect(find.byKey(const ValueKey(EntityId.TREE)), findsOneWidget);
+    // the rest wait in the Info tab: no blurred or locked cards here
+    for (final id in unfound) {
+      expect(find.byKey(ValueKey(id)), findsNothing, reason: '$id');
+    }
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('undiscovered-'),
+      ),
+      findsNothing,
+    );
+    expect(find.byIcon(Icons.lock), findsNothing);
+
+    session.dispose();
+  });
+
+  testWidgets('the discovered count fills gold, and green once complete', (
+    tester,
+  ) async {
+    final session = await pumpExplore(tester);
+    // the table, plus the pond and the dungeon, plus the meadow's one road
+    final total =
+        session.worldController
+            .viewedZoneDefinition()
+            .discoverableEntities
+            .length +
+        3;
+    Text count() =>
+        tester.widget<Text>(find.byKey(const ValueKey('discovered-count')));
+    FillBar bar() =>
+        tester.widget<FillBar>(find.byKey(const ValueKey('discovered-bar')));
+
+    // the chicken and the tree, and the pond and dungeon that are always
+    // there
+    expect(count().data, '4 / $total');
+    expect(count().style!.color, GameColors.standard.exploration);
+    expect(bar().value, closeTo(4 / total, 1e-9));
+    expect(bar().foregroundColor, GameColors.standard.exploration);
+
+    await discoverAll(tester, session);
+    expect(count().data, '$total / $total · Complete');
+    expect(count().style!.color, GameColors.discoveriesComplete);
+    expect(bar().value, 1);
+    expect(bar().foregroundColor, GameColors.discoveriesComplete);
+    expect(
+      tester.widget<Text>(find.text('DISCOVERED')).style!.color,
+      GameColors.discoveriesComplete,
+    );
+
+    session.dispose();
+  });
+
+  testWidgets('with nothing found, an empty panel nudges you to explore', (
+    tester,
+  ) async {
+    final session = await pumpExplore(tester);
+    final zone = session
+        .saveGameData
+        .worldData
+        .zones[session.worldController.viewedZoneId]!;
+    zone.discoveredEntities.removeWhere(
+      (e) => e.id == EntityId.CHICKEN || e.id == EntityId.TREE,
+    );
+    session.worldController.refresh();
+    await settle(tester);
+
+    // the table, plus the pond and the dungeon, plus the meadow's one road
+    final total =
+        session.worldController
+            .viewedZoneDefinition()
+            .discoverableEntities
+            .length +
+        3;
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('discovered-count'))).data,
+      '2 / $total',
+    );
+    // the pond and the dungeon aren't finds: the count stays grey
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('discovered-count')))
+          .style!
+          .color,
+      isNot(GameColors.standard.exploration),
+    );
+    expect(find.byKey(const ValueKey('nothing-found')), findsOneWidget);
+    expect(find.text('Nothing found yet'), findsOneWidget);
+    expect(find.byKey(const ValueKey(EntityId.CHICKEN)), findsNothing);
+
+    session.dispose();
+  });
+
+  testWidgets('the zone name carries no level badge', (tester) async {
+    final session = await pumpExplore(tester);
+    expect(
+      find.bySemanticsLabel(RegExp('Zone exploration level')),
+      findsNothing,
+    );
+    session.dispose();
+  });
+
+  testWidgets('discoveries cluster by kind, fights easiest first', (
+    tester,
+  ) async {
+    final session = await pumpExplore(tester);
+    await discoverAll(tester, session);
+    final zone = session.worldController.viewedZoneDefinition();
+    final ids = [
+      for (final e in zone.discoverableEntities)
+        if (e.id.build() is EncounterEntity) e.id,
+    ];
 
     // the order the tiles sit in: row by row, left to right
     List<EntityId> onScreen() =>
@@ -312,16 +447,14 @@ void main() {
             return byRow != 0 ? byRow : pa.dx.compareTo(pb.dx);
           });
 
-    // clustered by kind — combat first, then the gathering skills in skill
-    // order — and in the zone's own table order within a kind, whether or
-    // not a card has been found
+    // combat first, then the gathering skills in skill order, in the
+    // zone's own table order within a kind
     int rank(EntityId id) {
       final e = id.build();
       if (e is CombatEntity) return -1;
       return (e as EncounterEntity).entityType.index;
     }
 
-    // fights easiest first, by combat level
     int combatLevel(EntityId id) {
       final e = id.build();
       return e is CombatEntity ? e.level : 0;
@@ -337,139 +470,58 @@ void main() {
       });
     expect(onScreen(), expected);
 
-    // finding one more changes how it is drawn, not where it sits
-    const cow = EntityId.COW;
-    expect(blurred(tester, cow), isTrue);
-    session
-        .saveGameData
-        .worldData
-        .zones[session.worldController.viewedZoneId]!
-        .discoveredEntities
-        .add(cow.build() as EncounterEntity);
-    session.worldController.refresh();
-    await settle(tester);
-
-    expect(blurred(tester, cow), isFalse);
-    expect(onScreen(), expected);
-
     session.dispose();
   });
 
-  testWidgets('a discovery behind an exploration level wears a lock', (
+  testWidgets('discoveries are a 3-column grid, their words along the foot', (
     tester,
   ) async {
     final session = await pumpExplore(tester);
 
-    final zone = session.worldController.viewedZoneDefinition();
-    final level = session.worldController
-        .zoneDetails(session.worldController.viewedZoneId)
-        .explorationLevel;
-    const found = {EntityId.CHICKEN, EntityId.TREE};
-    final unfound = zone.discoverableEntities.where(
-      (e) => !found.contains(e.id),
-    );
-    final gated = unfound.where((e) => e.unlockLevel > level).toList();
-    final open = unfound.where((e) => e.unlockLevel <= level).toList();
-    expect(gated, isNotEmpty);
-
-    // one lock per gated card, each carrying the level it opens at
-    expect(find.byIcon(Icons.lock), findsNWidgets(gated.length));
-    // tiles share rows, so a lock belongs to the tile it sits inside
-    final locks = tester
-        .widgetList(find.byIcon(Icons.lock))
-        .map((w) => tester.getCenter(find.byWidget(w)))
-        .toList();
-    bool hasLock(EntityId id) {
-      final rect = tester.getRect(find.byKey(ValueKey(id)));
-      return locks.any(rect.contains);
-    }
-
-    for (final entry in gated) {
-      expect(hasLock(entry.id), isTrue, reason: '${entry.id}');
-      expect(
-        find.text('Exploration ${entry.unlockLevel}'),
-        findsWidgets,
-        reason: '${entry.id}',
-      );
-    }
-    // a card the level already reaches is blurred but not locked
-    for (final entry in open) {
-      expect(hasLock(entry.id), isFalse, reason: '${entry.id}');
-    }
-
-    session.dispose();
-  });
-
-  testWidgets('an unfound card opens nothing', (tester) async {
-    final session = await pumpExplore(tester);
-    final zone = session.worldController.viewedZoneDefinition();
-    final unfound = zone.discoverableEntities
-        .map((e) => e.id)
-        .firstWhere((id) => id != EntityId.CHICKEN && id != EntityId.TREE);
-    final viewed = session.saveGameData.playerData.currentEntityViewId;
-
-    await tester.tap(find.byKey(ValueKey(unfound)), warnIfMissed: false);
-    await settle(tester);
-
-    expect(session.saveGameData.playerData.currentEntityViewId, viewed);
-
-    session.dispose();
-  });
-
-  testWidgets('discoveries are the same 3-column grid of tinted tiles', (
-    tester,
-  ) async {
-    final session = await pumpExplore(tester);
-
-    BoxDecoration frameOf(EntityId id) =>
-        tester
-                .widget<Container>(
-                  find
-                      .descendant(
-                        of: find.byKey(ValueKey(id)),
-                        matching: find.byWidgetPredicate(
-                          (w) =>
-                              w is Container &&
-                              w.constraints?.maxWidth == 64 &&
-                              w.constraints?.maxHeight == 56,
-                        ),
-                      )
-                      .first,
-                )
-                .decoration!
-            as BoxDecoration;
-
-    // a discovery's sprite sits straight on the tile: no fill, no border
-    for (final id in [EntityId.CHICKEN, EntityId.TREE]) {
-      expect(frameOf(id).color, Colors.transparent);
-      expect((frameOf(id).border! as Border).top.color, Colors.transparent);
-    }
-
-    // the same tile and columns as the places above them
     final width = (1000 - 2 * 16 - 2 * 10) / 3;
-    final zone = session.worldController.viewedZoneDefinition();
-    for (final e in zone.discoverableEntities) {
-      final rect = tester.getRect(find.byKey(ValueKey(e.id)));
-      expect(rect.width, closeTo(width, 0.01), reason: '${e.id}');
-      expect(rect.height, 120, reason: '${e.id}');
+    for (final id in [EntityId.CHICKEN, EntityId.TREE]) {
+      final tile = find.byKey(ValueKey(id));
+      final rect = tester.getRect(tile);
+      expect(rect.width, closeTo(width, 0.01), reason: '$id');
+      expect(rect.height, ZoneEntityTile.height, reason: '$id');
+
+      // the sprite large across the top, the name under it
+      final name = tester.getRect(
+        find.descendant(of: tile, matching: find.text(id.definition.name)),
+      );
+      final sprite = tester.getRect(
+        find.descendant(
+          of: tile,
+          matching: find.byKey(const ValueKey('zone-entity-sprite')),
+        ),
+      );
+      expect(sprite.width, ZoneEntityTile.spriteSize);
+      expect(name.top, greaterThanOrEqualTo(sprite.bottom));
+      expect(name.center.dx, closeTo(rect.center.dx, 1));
+      expect(sprite.center.dx, closeTo(rect.center.dx, 1));
+
+      // then the level and the count pill side by side, centred together
+      // under the name
+      final pill = tester.getRect(
+        find.descendant(of: tile, matching: find.byType(CountPill)),
+      );
+      expect(pill.center.dx, greaterThan(rect.center.dx));
+      expect(pill.top, greaterThanOrEqualTo(name.bottom));
+      final corner = tester.getRect(
+        find.descendant(of: tile, matching: find.byType(TileCorner)),
+      );
+      expect(corner.center.dx, lessThan(rect.center.dx));
+      expect(corner.top, greaterThanOrEqualTo(name.bottom));
+      expect(name.top, greaterThan(rect.center.dy));
+      expect(corner.right, lessThan(pill.left));
+      expect((corner.left + pill.right) / 2, closeTo(rect.center.dx, 1));
     }
-    // and three to a row, places and discoveries running on together:
-    // the first discovery's row is full
-    final first = tester.getRect(find.byKey(const ValueKey(EntityId.CHICKEN)));
-    final firstRow =
-        [
-              for (final e in zone.discoverableEntities) ValueKey(e.id),
-              for (final id in [
-                EntityId.TRANQUIL_POND,
-                EntityId.ANVIL,
-                EntityId.FARMER,
-              ])
-                ValueKey(id),
-              const ValueKey('light-fire-tile'),
-            ]
-            .map((k) => tester.getRect(find.byKey(k)))
-            .where((r) => r.top == first.top);
-    expect(firstRow.length, 3);
+    // three to a row
+    final chicken = tester.getRect(
+      find.byKey(const ValueKey(EntityId.CHICKEN)),
+    );
+    final tree = tester.getRect(find.byKey(const ValueKey(EntityId.TREE)));
+    expect(tree.top, chicken.top);
 
     session.dispose();
   });
@@ -536,6 +588,8 @@ void main() {
 
     // collected or not, either opens
     for (final id in uniques.take(2)) {
+      // to mid-screen, clear of the pinned header and tabs
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('dungeon-loot-${id.name}')));
       await tester.pumpAndSettle();
       final dialog = find.byType(Dialog);
@@ -670,12 +724,11 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('places are a three-column grid of 120pt tiles', (tester) async {
+  testWidgets('stations are horizontal cards, two to a row', (tester) async {
     final session = await pumpExplore(tester);
     // the way to light a fire leads; unlit fire slots aren't shown
-    const places = <Object>[
+    const cards = <Object>[
       'light-fire-tile',
-      EntityId.TRANQUIL_POND,
       EntityId.ANVIL,
       EntityId.TANNERY,
       EntityId.FARMER,
@@ -684,100 +737,41 @@ void main() {
     Rect at(Object id) => tester.getRect(
       find.byKey(id is EntityId ? ValueKey(id) : ValueKey(id as String)),
     );
-    final rects = [for (final id in places) at(id)];
+    final rects = [for (final id in cards) at(id)];
 
-    // three equal columns 10 apart inside the body's 16pt margins
-    final width = (1000 - 2 * 16 - 2 * 10) / 3;
+    // two equal columns 8 apart inside the body's 16pt margins
+    final width = (1000 - 2 * 16 - StationGrid.gap) / 2;
     for (final r in rects) {
       expect(r.width, closeTo(width, 0.01));
-      expect(r.height, 120);
+      expect(r.height, StationCard.height);
     }
-    // filled left to right, top to bottom
     expect(rects[0].left, 16);
-    expect(rects[1].left, closeTo(16 + width + 10, 0.01));
-    expect(rects[2].left, closeTo(16 + 2 * (width + 10), 0.01));
+    expect(rects[1].left, closeTo(16 + width + StationGrid.gap, 0.01));
     expect(rects[1].top, rects[0].top);
-    expect(rects[2].top, rects[0].top);
-    // the short last row stays left-aligned, unstretched
-    expect(rects[3].top, rects[0].bottom + 10);
-    expect(rects[3].left, 16);
-    expect(rects[3].width, closeTo(width, 0.01));
+    expect(rects[2].top, rects[0].bottom + StationGrid.gap);
 
-    // no chevrons on tiles
-    for (final id in places) {
-      expect(
-        find.descendant(
-          of: find.byKey(ValueKey(id)),
-          matching: find.byIcon(Icons.chevron_right),
-        ),
-        findsNothing,
-      );
-    }
+    // sprite on the left, the name beside it
+    final anvil = find.byKey(const ValueKey(EntityId.ANVIL));
+    final name = tester.getRect(
+      find.descendant(of: anvil, matching: find.text('Anvil')),
+    );
+    expect(name.left, greaterThan(rects[1].left + StationCard.spriteSize));
 
     session.dispose();
   });
 
-  testWidgets('a place\'s art sits bare, as a discovery\'s does', (
-    tester,
-  ) async {
-    final session = await pumpExplore(tester);
-
-    BoxDecoration frameOf(EntityId id) =>
-        tester
-                .widget<Container>(
-                  find
-                      .descendant(
-                        of: find.byKey(ValueKey(id)),
-                        matching: find.byWidgetPredicate(
-                          (w) =>
-                              w is Container &&
-                              w.constraints?.maxWidth == 64 &&
-                              w.constraints?.maxHeight == 56,
-                        ),
-                      )
-                      .first,
-                )
-                .decoration!
-            as BoxDecoration;
-
-    // no fill and no border: the art stands in a glow of the zone's own
-    // colour
-    for (final id in [
-      EntityId.TRANQUIL_POND,
-      EntityId.ANVIL,
-      EntityId.FARMER,
-    ]) {
-      final frame = frameOf(id);
-      expect(frame.color, Colors.transparent, reason: '$id');
-      expect((frame.border! as Border).top.color, Colors.transparent);
-      expect(frame.gradient, isA<RadialGradient>(), reason: '$id');
-    }
-
-    session.dispose();
-  });
-
-  testWidgets('each tile names itself and what it is for', (tester) async {
+  testWidgets('each card names itself and what it is for', (tester) async {
     final semantics = tester.ensureSemantics();
     final session = await pumpExplore(tester);
 
     final pond = EntityId.TRANQUIL_POND.definition as FishingEntityDefinition;
     expect(
-      find.bySemanticsLabel('Pond, Fishing level ${pond.requiredLevel}'),
+      find.bySemanticsLabel('Pond, level ${pond.requiredLevel}'),
       findsOneWidget,
     );
-    // the labels are gone from the tiles; a screen reader still hears them
-    expect(find.text('Smithing'), findsNothing);
-    expect(find.text('Buy & sell'), findsNothing);
+    expect(cardText(EntityId.ANVIL, 'Blacksmithing'), findsOneWidget);
+    expect(cardText(EntityId.FARMER, 'Buy & sell items'), findsOneWidget);
     expect(cardText(EntityId.GRAINERY_ENTRANCE, 'Dungeon'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey(EntityId.ANVIL)),
-        matching: find.byWidgetPredicate(
-          (w) => w is IconRenderer<SkillId> && w.id == SkillId.BLACKSMITHING,
-        ),
-      ),
-      findsOneWidget,
-    );
 
     // a dungeon's banner reads its combat level the way a fight does
     final dungeonLevel = session.worldController.dungeonLevel(
@@ -798,41 +792,7 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('the grid sits straight under the tabs, with no chips', (
-    tester,
-  ) async {
-    final session = await pumpExplore(tester);
-
-    final tabs = tester.getRect(
-      find.byWidgetPredicate((w) => w is SegmentedTabs).first,
-    );
-    final firstTile = tester.getRect(
-      find.byKey(const ValueKey(EntityId.TRANQUIL_POND)),
-    );
-    final lastTile = tester.getRect(
-      find.byKey(const ValueKey(EntityId.FARMER)),
-    );
-    // the first discovery follows the last place, 10 below it or beside it
-    final firstCard = ZoneId.TUTORIAL_FARM.definition.discoverableEntities
-        .map((e) => tester.getRect(find.byKey(ValueKey(e.id))))
-        .reduce(
-          (a, b) =>
-              a.top < b.top || (a.top == b.top && a.left < b.left) ? a : b,
-        );
-
-    expect(firstTile.top - tabs.bottom, greaterThan(0));
-    expect(
-      firstCard.top > lastTile.top ||
-          (firstCard.top == lastTile.top && firstCard.left > lastTile.left),
-      isTrue,
-    );
-    expect(find.text('All'), findsNothing);
-    expect(find.text('Combat'), findsNothing);
-
-    session.dispose();
-  });
-
-  testWidgets('without its tool, a tree or the pond reads as locked', (
+  testWidgets('without its tool, a tree or the pond wears a lock', (
     tester,
   ) async {
     final session = await pumpExplore(tester, tools: false);
@@ -840,14 +800,24 @@ void main() {
     Finder within(EntityId id, Finder f) =>
         find.descendant(of: find.byKey(ValueKey(id)), matching: f);
 
-    // the tree says what it wants, under a lock, and dims
-    expect(within(EntityId.TREE, find.text('No Axe Equipped')), findsOneWidget);
+    // the tree keeps its level beside a lock, at full strength: a missing
+    // tool doesn't dim the tile
+    final tree = EntityId.TREE.definition as EncounterEntityDefinition;
+    expect(within(EntityId.TREE, find.text('Lv ${tree.defence}')), findsOne);
     expect(within(EntityId.TREE, find.byIcon(Icons.lock_outline)), findsOne);
-    expect(within(EntityId.TREE, find.byType(Opacity)), findsWidgets);
-
-    // the pond, its level met, asks for a rod
     expect(
-      within(EntityId.TRANQUIL_POND, find.text('No Fishing Rod Equipped')),
+      find.ancestor(
+        of: find.byKey(const ValueKey(EntityId.TREE)),
+        matching: find.byType(Opacity),
+      ),
+      findsNothing,
+    );
+    expect(within(EntityId.TREE, find.byType(Opacity)), findsNothing);
+    expect(within(EntityId.TRANQUIL_POND, find.byType(Opacity)), findsNothing);
+
+    // the pond, its level met, is a lock alone
+    expect(
+      within(EntityId.TRANQUIL_POND, find.byIcon(Icons.lock_outline)),
       findsOneWidget,
     );
 
@@ -915,7 +885,7 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('a discovery\'s count sits in a chip, with no separator', (
+  testWidgets('a discovery\'s count is a dark pill holding the number alone', (
     tester,
   ) async {
     final session = await pumpExplore(tester);
@@ -923,27 +893,13 @@ void main() {
         .viewedZoneEntities()
         .whereType<CombatEntity>()
         .firstWhere((e) => e.id == EntityId.CHICKEN);
+    final pillFinder = find.descendant(
+      of: find.byKey(const ValueKey(EntityId.CHICKEN)),
+      matching: find.byType(CountPill),
+    );
 
-    final pill = tester.widget<CountPill>(
-      find.descendant(
-        of: find.byKey(const ValueKey(EntityId.CHICKEN)),
-        matching: find.byType(CountPill),
-      ),
-    );
-    expect(pill.count, chicken.count);
-    // a touch larger than the 16pt pills that sit over sprites
-    expect(
-      tester
-          .getSize(
-            find.descendant(
-              of: find.byKey(const ValueKey(EntityId.CHICKEN)),
-              matching: find.byType(CountPill),
-            ),
-          )
-          .height,
-      18,
-    );
-    // the line is the icon, the level and the chip: no "·" between them
+    expect(tester.widget<CountPill>(pillFinder).count, chicken.count);
+    expect(tester.getSize(pillFinder).height, 20);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey(EntityId.CHICKEN)),
@@ -955,87 +911,46 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('fights run easiest first', (tester) async {
-    final session = await pumpExplore(tester);
-    final zone = session.worldController.viewedZoneDefinition();
-    final fights = [
-      for (final e in zone.discoverableEntities)
-        if (e.id.build() case final CombatEntity c) c,
-    ];
-    final byPosition = List.of(fights)
-      ..sort((a, b) {
-        final pa = tester.getTopLeft(find.byKey(ValueKey(a.id)));
-        final pb = tester.getTopLeft(find.byKey(ValueKey(b.id)));
-        final byRow = pa.dy.compareTo(pb.dy);
-        return byRow != 0 ? byRow : pa.dx.compareTo(pb.dx);
-      });
-    final levels = [for (final f in byPosition) f.level];
-    expect(levels, List.of(levels)..sort());
-
-    session.dispose();
-  });
-
-  testWidgets(
-    'a discovery\'s level is coloured by how it reads against yours',
-    (tester) async {
-      final session = await pumpExplore(tester);
-      final colors = GameColors.standard;
-      Color expected(LevelStanding standing) => switch (standing) {
-        LevelStanding.hard => colors.levelHard,
-        LevelStanding.even => colors.levelEven,
-        LevelStanding.easy => colors.levelEasy,
-      };
-      Color levelColor(EntityId id, int level) => tester
-          .widgetList<Text>(
-            find.descendant(
-              of: find.byKey(ValueKey(id)),
-              matching: find.text('$level'),
-            ),
-          )
-          .firstWhere((t) => t.style?.fontSize == 12 && t.style?.height == 1.1)
-          .style!
-          .color!;
-
-      // a fight against the player's combat level
-      final chicken = EntityId.CHICKEN.build() as CombatEntity;
-      final combat = session.playerDataController.getCombatLevel();
-      expect(
-        levelColor(EntityId.CHICKEN, chicken.level),
-        expected(LevelStanding.of(chicken.level, combat)),
-      );
-
-      // a node against the skill that works it
-      final tree = EntityId.TREE.build() as EncounterEntity;
-      final woodcutting = session.playerDataController.getStatTotal(
-        SkillId.WOODCUTTING,
-      );
-      expect(
-        levelColor(EntityId.TREE, tree.defence),
-        expected(LevelStanding.of(tree.defence, woodcutting)),
-      );
-
-      session.dispose();
-    },
-  );
-
-  testWidgets('discovery art sits a quarter closer than a place\'s', (
+  testWidgets('a fight\'s level is coloured by how it reads against yours', (
     tester,
   ) async {
     final session = await pumpExplore(tester);
-    double zoom(EntityId id) => tester
-        .widget<Transform>(
-          find
-              .descendant(
-                of: find.byKey(ValueKey(id)),
-                matching: find.byType(Transform),
-              )
-              .first,
-        )
-        .transform
-        .getMaxScaleOnAxis();
+    final colors = GameColors.standard;
+    Color expected(LevelStanding standing) => switch (standing) {
+      LevelStanding.hard => colors.levelHard,
+      LevelStanding.even => colors.levelEven,
+      LevelStanding.easy => colors.levelEasy,
+    };
+    final chicken = EntityId.CHICKEN.build() as CombatEntity;
+    final level = tester.widget<Text>(
+      find.descendant(
+        of: find.descendant(
+          of: find.byKey(const ValueKey(EntityId.CHICKEN)),
+          matching: find.byType(TileCorner),
+        ),
+        matching: find.text('${chicken.level}'),
+      ),
+    );
+    expect(
+      level.style!.color,
+      expected(
+        LevelStanding.of(
+          chicken.level,
+          session.playerDataController.getCombatLevel(),
+        ),
+      ),
+    );
 
-    expect(zoom(EntityId.CHICKEN), closeTo(1.25, 1e-9));
-    expect(zoom(EntityId.ANVIL), closeTo(1.0, 1e-9));
+    // and runs larger than a node's "Lv N"
+    final tree = EntityId.TREE.definition as EncounterEntityDefinition;
+    final node = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey(EntityId.TREE)),
+        matching: find.text('Lv ${tree.defence}'),
+      ),
+    );
+    expect(level.style!.fontSize, 15);
+    expect(level.style!.fontSize, greaterThan(node.style!.fontSize!));
 
     session.dispose();
   });
@@ -1103,38 +1018,74 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('an unfound place sits in the one grid, among the places', (
+  testWidgets('an unfound dungeon waits off the tab, then stands as a banner', (
     tester,
   ) async {
     final session = await pumpExplore(tester, zoneId: ZoneId.SOUTHWOOD_FOREST);
 
-    // places and discoveries share a grid with no section labels; the
-    // goblin camp is a dungeon: unfound, it is a blurred tile after the
-    // places already standing
-    expect(find.text('PLACES'), findsNothing);
-    expect(find.text('DISCOVERIES'), findsNothing);
-    final camp = find.byKey(
-      ValueKey('undiscovered-${EntityId.GOBLIN_CAMP.definition.name}'),
-    );
-    expect(camp, findsOneWidget);
-    final den = find.byKey(const ValueKey(EntityId.WOLF_DEN_ENTRANCE));
-    final denTop = tester.getTopLeft(den);
-    final campTop = tester.getTopLeft(camp);
+    expect(find.byKey(const ValueKey(EntityId.GOBLIN_CAMP)), findsNothing);
     expect(
-      campTop.dy > denTop.dy ||
-          (campTop.dy == denTop.dy && campTop.dx > denTop.dx),
-      isTrue,
+      find.byKey(
+        ValueKey('undiscovered-${EntityId.GOBLIN_CAMP.definition.name}'),
+      ),
+      findsNothing,
     );
 
-    // once found it is an ordinary place tile, listed once
     final zone = session.saveGameData.worldData.zones[ZoneId.SOUTHWOOD_FOREST]!;
     zone.discoveredEntities.add(EntityId.GOBLIN_CAMP.build());
     session.worldController.notifyListeners();
     await settle(tester);
-    expect(camp, findsNothing);
-    expect(find.byKey(const ValueKey(EntityId.GOBLIN_CAMP)), findsOneWidget);
+    final camp = find.byKey(const ValueKey(EntityId.GOBLIN_CAMP));
+    expect(camp, findsOneWidget);
+    expect(tester.widget(camp), isA<DungeonBanner>());
 
     session.dispose();
+  });
+
+  group('a town', () {
+    testWidgets('lists its stations and shops, with no tabs', (tester) async {
+      final session = await pumpExplore(tester, zoneId: ZoneId.SOUTH_HAVEN);
+
+      expect(find.byType(SegmentedTabs<Object>), findsNothing);
+      expect(find.text('Entities'), findsNothing);
+      expect(find.text('Info'), findsNothing);
+      expect(find.text('DISCOVERED'), findsNothing);
+
+      final stations = find.text('STATIONS');
+      final shops = find.text('SHOPS');
+      expect(stations, findsOneWidget);
+      expect(shops, findsOneWidget);
+      final anvil = tester.getRect(find.byKey(const ValueKey(EntityId.ANVIL)));
+      final post = tester.getRect(
+        find.byKey(const ValueKey(EntityId.TRADING_POST)),
+      );
+      expect(tester.getRect(stations).bottom, lessThan(anvil.top));
+      expect(anvil.bottom, lessThan(tester.getRect(shops).top));
+      expect(tester.getRect(shops).bottom, lessThan(post.top));
+      expect(
+        tester.widget(find.byKey(const ValueKey(EntityId.TRADING_POST))),
+        isA<StationCard>(),
+      );
+      expect(find.text('Town · nothing to explore here'), findsOneWidget);
+
+      session.dispose();
+    });
+
+    testWidgets('offers the road, not an explore', (tester) async {
+      final session = await pumpExplore(tester, zoneId: ZoneId.SOUTH_HAVEN);
+
+      expect(find.byKey(const ValueKey('explore-row')), findsNothing);
+      expect(find.byKey(const ValueKey('travel-row')), findsOneWidget);
+      final button = tester.widget<MomentumPrimaryButton>(
+        find.byType(MomentumPrimaryButton),
+      );
+      expect(button.label, 'Travel');
+      expect(button.color, GameColors.travelColor);
+      // standing in it with nowhere picked, there is nothing to walk yet
+      expect(button.enabled, isFalse);
+
+      session.dispose();
+    });
   });
 }
 

@@ -16,6 +16,21 @@ import '../services/player_data_service.dart';
 import '../systems/enchanting_system.dart';
 import 'action_timing_controller.dart';
 
+/// What one press of the bench's action button does.
+enum EnchantRepeat {
+  /// One action, then the bench stops.
+  single,
+
+  /// Re-rolls the same piece over and over: each enchant lands on the piece
+  /// the last one made, until the player stops or the materials run out.
+  /// Disenchanting destroys its piece, so there it works the stack instead.
+  auto,
+
+  /// Works through the selected stack a piece at a time, stopping after its
+  /// last piece.
+  stack,
+}
+
 class EnchantingController extends ChangeNotifier {
   /// Pseudo recipe id for the disenchant action in the recipe picker.
   static const String disenchantRecipeId = 'disenchant';
@@ -48,6 +63,14 @@ class EnchantingController extends ChangeNotifier {
   // hand the selected instanceId to a *different* (enchanted) stack, and
   // the loop must not silently continue onto it
   String _runningTargetStackKey = '';
+
+  // what a press does: one action (the default), re-roll one piece, or
+  // work the stack. session-only, like the selection
+  EnchantRepeat _repeat = EnchantRepeat.single;
+
+  // the session grid's entry for the piece auto is re-rolling, so each new
+  // roll replaces the last rather than reading as another piece made
+  EquipmentItem? _rerollSessionEntry;
 
   // results of the current bench session (materials gained, items
   // enchanted), shown in the screen's results grid. session-only
@@ -130,6 +153,18 @@ class EnchantingController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// What a press of the action button does; see [EnchantRepeat].
+  EnchantRepeat get repeat => _repeat;
+
+  /// Switches what a press does. Takes effect as the next action lands, so
+  /// a running bench switched to single finishes the action under way and
+  /// stops.
+  void setRepeat(EnchantRepeat value) {
+    if (_repeat == value) return;
+    _repeat = value;
+    notifyListeners();
+  }
+
   bool recipeAvailable(EnchantRecipe recipe) {
     return _enchantingSystem.recipeRequirementsMet(
       recipe,
@@ -152,11 +187,17 @@ class EnchantingController extends ChangeNotifier {
     return List.unmodifiable(_sessionResults.equipment);
   }
 
+  /// The piece the latest enchant produced this session, as it rolled; null
+  /// until the bench has enchanted something.
+  EquipmentItem? get lastEnchanted => _lastEnchanted;
+  EquipmentItem? _lastEnchanted;
+
   // called when the player navigates to view an entity. if the bench
   // action is not running the session is over, so its results clear
   void onEntityViewChanged() {
     if (!_actionTimingController.isRunningAction(doEnchantingAction)) {
       _inventoryService.clearItems(_sessionResults);
+      _lastEnchanted = null;
       notifyListeners();
     }
   }
@@ -172,7 +213,8 @@ class EnchantingController extends ChangeNotifier {
 
   // ---- the periodic action ----
 
-  // fires a single time when the action button is pressed
+  // starts the bench when the action button is pressed: one action on
+  // single, a loop on auto and stack
   void startEnchantingAction() {
     startEnchantingActionFor(_selectedRecipeId, _selectedTargetInstanceId);
   }
@@ -194,6 +236,7 @@ class EnchantingController extends ChangeNotifier {
     _actionTimingController.stop();
 
     _runningTargetStackKey = selectedTarget?.stackKey ?? '';
+    _rerollSessionEntry = null;
 
     // the bench offers no stance and shows no picker, so one carried in
     // from an encounter starts fast here
@@ -238,18 +281,25 @@ class EnchantingController extends ChangeNotifier {
     return _actionTimingController.idleActionDurationFor(SkillId.ENCHANTING);
   }
 
-  // function bound to the action button. executes periodically: each
-  // action disenchants or enchants ONE item from the selected stack. a live
-  // fire is one action; an offline settle hands over a whole stretch as one
-  // fire of [count], which the bench still works through an item at a time
+  // function bound to the action button. each action disenchants or
+  // enchants ONE item. on auto and stack it executes periodically: a live
+  // fire is one action, and an offline settle hands over a whole stretch as
+  // one fire of [count], which the bench works through an action at a time.
+  // on single, the one action lands and the bench stops, however long a
+  // stretch the fire covers
   void doEnchantingAction(
     int count, {
     bool offline = false,
     DateTime? at,
     Duration? span,
   }) {
-    for (var i = 0; i < count; i++) {
-      if (!_enchantOne(at: at)) break;
+    if (_repeat != EnchantRepeat.single) {
+      for (var i = 0; i < count; i++) {
+        if (!_enchantOne(at: at)) break;
+      }
+    } else {
+      if (count > 0) _enchantOne(at: at);
+      _actionTimingController.stop();
     }
     notifyListeners();
   }
@@ -290,21 +340,70 @@ class EnchantingController extends ChangeNotifier {
         _actionTimingController.stop();
         return false;
       }
-      // session grid gets its own copy: sharing one object between two
-      // inventories would double-count when stacks merge
-      _inventoryService.addEquipment(
-        _sessionResults,
-        result.equipment.first.copy(),
-      );
+      final made = result.equipment.first;
+      _lastEnchanted = made.copy();
+      if (_repeat == EnchantRepeat.auto) {
+        // the piece just made is the next one rolled: the session grid shows
+        // its latest roll, and the bench follows it
+        _replaceRerollSessionEntry(made);
+        _followEnchantedPiece(made, recipe!.id);
+      } else {
+        // session grid gets its own copy: sharing one object between two
+        // inventories would double-count when stacks merge
+        _inventoryService.addEquipment(_sessionResults, made.copy());
+      }
     }
 
     _offlineProgressService.record(_offlineProgressData, result);
 
-    // stop when the stack ran out or the next action can't be afforded
-    if (!selectionReady()) {
+    // stop when the stack ran out, the next action can't be afforded, or
+    // (working a stack) the selection now points at the piece just enchanted
+    // (the last of its stack, or a worn piece enchanted in place): the next
+    // fire would only hit the guard above, so stopping now saves an empty
+    // timer fill. auto has already moved the selection onto that piece
+    if (!selectionReady() ||
+        selectedTarget?.stackKey != _runningTargetStackKey) {
       _actionTimingController.stop();
       return false;
     }
     return true;
+  }
+
+  /// Swaps the session grid's entry for the piece being re-rolled for its
+  /// newest roll.
+  void _replaceRerollSessionEntry(EquipmentItem made) {
+    final previous = _rerollSessionEntry;
+    if (previous != null) {
+      for (final stack in _sessionResults.equipment) {
+        if (stack.canStackWith(previous)) {
+          _inventoryService.takeOneEquipment(_sessionResults, stack.instanceId);
+          break;
+        }
+      }
+    }
+    final entry = made.copy();
+    _inventoryService.addEquipment(_sessionResults, entry);
+    _rerollSessionEntry = entry;
+  }
+
+  /// Points the selection, the stack-key guard and the saved action at the
+  /// piece [made] just became. Worn gear keeps its instance; a piece back in
+  /// the bag may have merged into a stack of identical rolls, so it is found
+  /// by what it now is rather than by the object the enchant returned.
+  void _followEnchantedPiece(EquipmentItem made, String recipeId) {
+    var instanceId = made.instanceId;
+    if (!_enchantingSystem.isEquipped(_playerState, instanceId)) {
+      for (final stack in _inventoryState.equipment) {
+        if (stack.canStackWith(made)) {
+          instanceId = stack.instanceId;
+          break;
+        }
+      }
+    }
+    _selectedTargetInstanceId = instanceId;
+    _runningTargetStackKey = made.stackKey;
+    _actionTimingController.retargetBoundAction(
+      BoundAction.enchant(recipeId: recipeId, targetInstanceId: instanceId),
+    );
   }
 }

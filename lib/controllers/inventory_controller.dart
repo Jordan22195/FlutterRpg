@@ -25,6 +25,10 @@ class InventoryController extends ChangeNotifier {
   final WorldData _worldState;
   final BirdsNestSystem? _birdsNestSystem;
 
+  /// The player's unboosted explore interval right now, which a scouting
+  /// map's duration is counted in.
+  final Duration Function() _exploreInterval;
+
   /// Called after a scouting map has added entities to a zone, so whatever
   /// shows the world follows. Wired in GameSessionFactory, since the world
   /// controller is built after this one.
@@ -43,8 +47,10 @@ class InventoryController extends ChangeNotifier {
     required ExplorationSystem explorationSystem,
     required PlayerData playerState,
     required WorldData worldState,
+    required Duration Function() exploreInterval,
     BirdsNestSystem? birdsNestSystem,
   }) : _birdsNestSystem = birdsNestSystem,
+       _exploreInterval = exploreInterval,
        _inventoryData = inventoryData,
        _buffState = buffState,
        _inventoryService = inventoryService,
@@ -162,6 +168,15 @@ class InventoryController extends ChangeNotifier {
     return loot;
   }
 
+  /// What scouting map [id] would scout if used now, at the player's current
+  /// explore speed and level; null when [id] is not a map.
+  ({Duration duration, int explores, int finds})? scoutingPreview(ItemId id) =>
+      _explorationSystem.previewScoutingMap(
+        id: id,
+        playerState: _playerState,
+        exploreInterval: _exploreInterval(),
+      );
+
   /// Uses one [id] from the bag. For a scouting map that discovers its
   /// zone's entities and returns what turned up; null when [id] is not a map,
   /// there is none left, or its zone has nothing to find (the map is kept).
@@ -171,6 +186,7 @@ class InventoryController extends ChangeNotifier {
       playerState: _playerState,
       worldState: _worldState,
       inventory: _inventoryData,
+      exploreInterval: _exploreInterval(),
     );
     if (result == null) return null;
     notifyListeners();

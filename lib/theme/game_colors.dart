@@ -142,6 +142,14 @@ class GameColors extends ThemeExtension<GameColors> {
   /// "Cleared" pill and its segment of the progress bar.
   static const Color clearedColor = Color(0xFF7FC08A);
 
+  /// A zone with everything in it found: the explore screen's discoveries
+  /// label, count and bar all turn this green.
+  static const Color discoveriesComplete = Color(0xFF9CCC50);
+
+  /// The "RARE" tag on a rare find in a zone's discoveries list.
+  static const Color rareTagFill = Color(0xFF3B2C4A);
+  static const Color rareTagText = Color(0xFFC9A6F0);
+
   /// A dungeon's full-clear chest: its glyph and count. Its card and the
   /// box the glyph sits in follow the palette — see [DungeonSurfaces].
   static const Color chestColor = Color(0xFFE8C766);

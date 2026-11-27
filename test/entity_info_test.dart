@@ -8,6 +8,8 @@ import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/controllers/action_timing_controller.dart';
 import 'package:rpg/controllers/buff_controller.dart';
+import 'package:rpg/controllers/crafting_controller.dart';
+import 'package:rpg/controllers/equipment_controller.dart';
 import 'package:rpg/controllers/inventory_controller.dart';
 import 'package:rpg/controllers/world_controller.dart';
 import 'package:rpg/data/entity_details.dart';
@@ -18,6 +20,8 @@ import 'package:rpg/services/encounter_service.dart';
 import 'package:rpg/utilities/image_resolver.dart';
 import 'package:rpg/catalogs/drop_tables.dart';
 import 'package:rpg/widgets/entity_info_dialog.dart';
+import 'package:rpg/widgets/equipment_info_dialog.dart';
+import 'package:rpg/widgets/explore_card.dart';
 import 'package:rpg/widgets/info_section.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
 import 'package:rpg/widgets/stat_chip.dart';
@@ -176,6 +180,14 @@ void main() {
             ChangeNotifierProvider<PotionController>.value(
               value: session.potionController,
             ),
+            // the drop sections tag a material with the skills that craft
+            // with it, and measure gear against what is worn
+            ChangeNotifierProvider<CraftingController>.value(
+              value: session.craftingController,
+            ),
+            ChangeNotifierProvider<EquipmentController>.value(
+              value: session.equipmentController,
+            ),
           ],
           child: MaterialApp(
             home: Scaffold(
@@ -200,11 +212,18 @@ void main() {
         matching: find.text(value),
       );
 
-      // a goblin: its combat level, where there used to be a 0
+      // a goblin: its combat level, beside its stats rather than in the
+      // old header chip
       final goblin = EntityId.GOBLIN.build() as CombatEntity;
       await pumpInfo(tester, EntityId.GOBLIN);
-      expect(chip('${goblin.level}'), findsOneWidget);
-      expect(chip('0'), findsNothing);
+      expect(chip('${goblin.level}'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('combat-level-chip')),
+          matching: find.text('Lv ${goblin.level}'),
+        ),
+        findsOneWidget,
+      );
 
       // an herb: its defence, and the level it asks for named as a gate
       final tarromin = EntityId.TARROMIN.build() as EncounterEntity;
@@ -229,61 +248,96 @@ void main() {
       await pumpInfo(tester, EntityId.GOBLIN, showImage: false);
       expect(picture(), findsNothing);
       // the details are all still there
-      expect(find.text('COMBAT STATS'), findsOneWidget);
+      expect(find.text('MONSTER STATS'), findsOneWidget);
     });
 
-    testWidgets('a fight reads as one column of six stats', (tester) async {
+    testWidgets('a fight reads as the monster, then both sides of the roll', (
+      tester,
+    ) async {
       setLevel(SkillId.ATTACK, 40);
       await pumpInfo(tester, EntityId.GOBLIN);
 
-      // section headings render upper case
-      expect(find.text('COMBAT STATS'), findsOneWidget);
-      // one column: no side-by-side you and them
-      expect(find.text('YOU'), findsNothing);
-      expect(find.text('THEM'), findsNothing);
-
+      final goblin = EntityId.GOBLIN.build() as CombatEntity;
       final details = detailsFor(EntityId.GOBLIN);
-      final rows = {
-        'Hit chance': formatPercent(details.playerHitChance),
-        'Block chance': formatPercent(details.blockChance),
-        'Max hit': '${details.playerMaxHit}',
-        'Max take': '${details.entityMaxHit}',
-        'DPS': formatDecimal(details.playerDamagePerSecond),
-        'Actions to kill': details.actionsToKill.toStringAsFixed(2),
-      };
 
-      // in that order, each with its value on its own line
-      double? lastY;
-      for (final entry in rows.entries) {
-        final label = find.text(entry.key);
-        expect(label, findsOneWidget, reason: entry.key);
-        final y = tester.getCenter(label).dy;
-        if (lastY != null) expect(y, greaterThan(lastY), reason: entry.key);
-        lastY = y;
-        final value = find.text(entry.value);
-        expect(value, findsWidgets, reason: entry.key);
-        expect(
-          find
-              .text(entry.value)
-              .evaluate()
-              .any(
-                (e) =>
-                    ((e.renderObject! as RenderBox)
-                                .localToGlobal(Offset.zero)
-                                .dy -
-                            tester.getTopLeft(label).dy)
-                        .abs() <
-                    4,
-              ),
-          isTrue,
-          reason: '${entry.key} value on its line',
-        );
+      // the monster's own numbers lead, under its heading
+      expect(find.text('MONSTER STATS'), findsOneWidget);
+      expect(find.text('YOU VS. THIS MONSTER'), findsOneWidget);
+      for (final (label, value) in [
+        ('HP', '${goblin.maxHitPoints}'),
+        ('Attack', '${goblin.attack}'),
+        ('Defence', '${goblin.defence}'),
+        ('Speed', '${goblin.attackInterval.toStringAsFixed(1)}s'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsWidgets, reason: label);
       }
 
-      // the kill count keeps its fraction
-      expect(rows['Actions to kill'], matches(RegExp(r'^\d+\.\d\d$')));
+      /// The card titled [title], and that its lines read in [rows] order,
+      /// each value on its label's line.
+      void expectCard(String title, Map<String, String> rows) {
+        final card = find.ancestor(
+          of: find.text(title),
+          matching: find.byType(Container),
+        );
+        double? lastY;
+        for (final entry in rows.entries) {
+          final label = find.descendant(
+            of: card.first,
+            matching: find.text(entry.key),
+          );
+          expect(label, findsOneWidget, reason: entry.key);
+          final y = tester.getCenter(label).dy;
+          if (lastY != null) expect(y, greaterThan(lastY), reason: entry.key);
+          lastY = y;
+          final value = find.descendant(
+            of: card.first,
+            matching: find.text(entry.value),
+          );
+          expect(
+            value.evaluate().any(
+              (e) =>
+                  ((e.renderObject! as RenderBox)
+                              .localToGlobal(Offset.zero)
+                              .dy -
+                          tester.getTopLeft(label).dy)
+                      .abs() <
+                  4,
+            ),
+            isTrue,
+            reason: '${entry.key} value on its line',
+          );
+        }
+      }
 
-      // the rows the column replaced are gone
+      expectCard('YOUR ATTACK', {
+        'Hit chance': formatPercent(details.playerHitChance),
+        'Max hit': '${details.playerMaxHit}',
+        'DPS': formatDecimal(details.playerDamagePerSecond),
+        'Actions to kill': details.actionsToKill.toStringAsFixed(2),
+      });
+      expectCard('YOUR DEFENCE', {
+        'Block chance': formatPercent(details.blockChance),
+        'Max take': '${details.entityMaxHit}',
+      });
+
+      // side by side, not stacked
+      expect(
+        tester.getTopLeft(find.text('YOUR DEFENCE')).dx,
+        greaterThan(tester.getTopLeft(find.text('YOUR ATTACK')).dx),
+      );
+      expect(
+        tester.getTopLeft(find.text('YOUR DEFENCE')).dy,
+        closeTo(tester.getTopLeft(find.text('YOUR ATTACK')).dy, 1),
+      );
+
+      // the kill count keeps its fraction
+      expect(
+        details.actionsToKill.toStringAsFixed(2),
+        matches(RegExp(r'^\d+\.\d\d$')),
+      );
+
+      // the rows the cards replaced are gone
       expect(find.text('Miss chance'), findsNothing);
       expect(find.text('Avg damage'), findsNothing);
       expect(find.text('Damage per second'), findsNothing);
@@ -313,25 +367,29 @@ void main() {
       expect(find.text(details.killsPerHour.toStringAsFixed(0)), findsWidgets);
     });
 
-    testWidgets('a fight\'s debug section names its combat type', (
+    testWidgets('a fight names its combat type beside its stats', (
       tester,
     ) async {
       await pumpInfo(tester, EntityId.GOBLIN);
 
       final def = EntityId.GOBLIN.definition as CombatEntityDefinition;
-      expect(find.text('DEBUG'), findsOneWidget);
-      expect(find.text('Combat type'), findsOneWidget);
-      expect(find.text(def.combatType.label), findsOneWidget);
-      // below the stats it explains
+      final chip = find.byKey(const ValueKey('combat-type-chip'));
+      expect(chip, findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('DEBUG')).dy,
-        greaterThan(tester.getTopLeft(find.text('COMBAT STATS')).dy),
+        find.descendant(of: chip, matching: find.text(def.combatType.label)),
+        findsOneWidget,
+      );
+      // on the heading's line
+      expect(
+        tester.getCenter(chip).dy,
+        closeTo(tester.getCenter(find.text('MONSTER STATS')).dy, 2),
       );
     });
 
     testWidgets('a gathering node has no combat debug', (tester) async {
       await pumpInfo(tester, EntityId.TRANQUIL_POND);
-      expect(find.text('Combat type'), findsNothing);
+      expect(find.byKey(const ValueKey('combat-type-chip')), findsNothing);
+      expect(find.text('MONSTER STATS'), findsNothing);
     });
 
     testWidgets('a fishing spot reads in catches, not damage', (tester) async {
@@ -551,8 +609,8 @@ void main() {
     ) async {
       await pumpInfo(tester, EntityId.GOBLIN);
 
-      // hitpoints, level and remaining count are all on the screen around
-      // this panel already; repeating them here only made it longer
+      // level and remaining count are on the screen around this panel
+      // already; the monster block reads its hp as a short tile instead
       expect(find.text('STATS'), findsNothing);
       expect(find.text('Hitpoints'), findsNothing);
       expect(find.text('Remaining'), findsNothing);
@@ -592,9 +650,11 @@ void main() {
       /// ItemStackTile, which paints its border into the first DecoratedBox
       /// under it.
       BoxDecoration frameFor(WidgetTester tester, String label) {
-        final tile = find.ancestor(
-          of: find.text(label),
-          matching: find.byType(Row),
+        // the row's own tile: a gear card nests the name a row deeper
+        // than the tile, so look under every row the name sits in
+        final tile = find.descendant(
+          of: find.ancestor(of: find.text(label), matching: find.byType(Row)),
+          matching: find.byType(ItemStackTile<ItemId>),
         );
         final box = tester.widget<DecoratedBox>(
           find
@@ -630,10 +690,14 @@ void main() {
         await pumpInfo(tester, EntityId.GOBLIN);
 
         final details = detailsFor(EntityId.GOBLIN);
-        expect(
-          find.byType(ItemStackTile<ItemId>),
-          findsNWidgets(details.drops.length),
-        );
+        // one tile a line, a piece's several qualities sharing one card
+        final lines = {
+          for (final d in details.drops)
+            d.itemId.build() is EquipmentItem
+                ? d.itemId.name
+                : '${d.itemId.name}-${d.rarity.name}-${d.bonus}',
+        };
+        expect(find.byType(ItemStackTile<ItemId>), findsNWidgets(lines.length));
         // a drop is a range, and the column to the right of the icon is the
         // one that can say "1-5" - a badge could only ever contradict it
         for (final tile in tester.widgetList<ItemStackTile<ItemId>>(
@@ -712,12 +776,8 @@ void main() {
           reason: 'the fixture needs a charm whose tiers actually differ',
         );
 
-        final tile = find.byWidgetPredicate(
-          (w) =>
-              w is ItemStackTile<ItemId> &&
-              w.id == ItemId.CHICKEN_CHARM &&
-              w.quality == Rarity.UNCOMMON,
-        );
+        // the uncommon's own pill on the charm's card
+        final tile = find.byKey(const ValueKey('drop-CHICKEN_CHARM-UNCOMMON'));
         await tester.ensureVisible(tile);
         await tester.pumpAndSettle();
         await tester.tap(tile);
@@ -736,6 +796,170 @@ void main() {
       });
     });
 
+    // The table splits by what a drop is for, so a material shows the skills
+    // that craft with it and a piece of gear reads against what is worn.
+    group('the drop table is grouped', () {
+      Finder inGroup(String group, Finder f) => find.descendant(
+        of: find.byKey(ValueKey('drop-group-$group')),
+        matching: f,
+      );
+
+      testWidgets('gear drops sit under Gear as cards with their slot', (
+        tester,
+      ) async {
+        await pumpInfo(tester, EntityId.GOBLIN_LEGENDARY);
+
+        final dagger = heavyLeatherMinorArmorDropTable.first.id;
+        final piece = (dagger.build() as EquipmentItem)
+          ..quality = Rarity.LEGENDARY;
+        expect(find.text('GEAR'), findsOneWidget);
+        expect(find.text('vs. equipped'), findsOneWidget);
+        expect(
+          inGroup(
+            'gear',
+            find.byWidgetPredicate(
+              (w) => w is ItemStackTile<ItemId> && w.id == dagger,
+            ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          inGroup('gear', find.text(equipmentSlotLabel(piece))),
+          findsWidgets,
+        );
+        // its stat chips, item level first
+        expect(
+          inGroup('gear', find.byKey(const ValueKey('stat-chip-item-level'))),
+          findsWidgets,
+        );
+      });
+
+      testWidgets('food sits under Food with what it heals', (tester) async {
+        await pumpInfo(tester, EntityId.GOBLIN);
+
+        final carp = cookedFishDropTable.first.id;
+        final food = carp.definition as FoodItemDefinition;
+        expect(
+          inGroup('food', find.text(carp.definition.name)),
+          findsOneWidget,
+        );
+        expect(
+          inGroup('food', find.textContaining('Heals ${food.restoreAmount}')),
+          findsWidgets,
+        );
+      });
+
+      testWidgets('a material is tagged with the skills that use it', (
+        tester,
+      ) async {
+        // the pond's fish are cooked, so they read as cooking materials
+        setLevel(SkillId.FISHING, 60);
+        await pumpInfo(tester, EntityId.TRANQUIL_POND);
+
+        final minnow = ItemId.MINNOW;
+        final users = session.craftingController.skillsUsing(minnow);
+        expect(users, isNotEmpty, reason: 'fixture: minnows get cooked');
+        final row = find.byKey(const ValueKey('drop-MINNOW-COMMON'));
+        expect(inGroup('materials', row), findsOneWidget);
+        for (final skill in users) {
+          expect(
+            find.descendant(
+              of: row,
+              matching: find.text(skillDisplayName(skill)),
+            ),
+            findsOneWidget,
+          );
+        }
+        // and how many the player holds
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.text(
+              'own ${session.inventoryController.getItemCount(minnow)}',
+            ),
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('sections and their rows list commonest first', (
+        tester,
+      ) async {
+        // the toad's 87% legs used to sit last, under Other
+        await pumpInfo(tester, EntityId.RIVER_TOAD);
+        final drops = detailsFor(EntityId.RIVER_TOAD).drops;
+        final top = drops.reduce((a, b) => a.chance >= b.chance ? a : b);
+
+        double y(Finder f) => tester.getTopLeft(f).dy;
+        final rows = find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('drop-') &&
+              !(w.key! as ValueKey<String>).value.startsWith('drop-group-'),
+        );
+        // the commonest drop is the first line of the table
+        final firstRow = rows.evaluate().map((e) => e.widget.key).first;
+        expect(
+          firstRow,
+          ValueKey('drop-${top.itemId.name}-${top.rarity.name}'),
+        );
+
+        // and inside each section the odds only fall (gear aside, where
+        // a card's pills share its line)
+        double chanceOf(String key) {
+          final parts = key.split('-');
+          return drops
+              .where(
+                (d) => d.itemId.name == parts[1] && d.rarity.name == parts[2],
+              )
+              .map((d) => d.chance)
+              .reduce((a, b) => a > b ? a : b);
+        }
+
+        for (final g in _groupNames.where((g) => g != 'gear')) {
+          final group = find.byKey(ValueKey('drop-group-$g'));
+          if (group.evaluate().isEmpty) continue;
+          final keys =
+              find
+                  .descendant(of: group, matching: rows)
+                  .evaluate()
+                  .map((e) => (e.widget.key! as ValueKey<String>).value)
+                  .toList()
+                ..sort(
+                  (a, b) => y(
+                    find.byKey(ValueKey(a)),
+                  ).compareTo(y(find.byKey(ValueKey(b)))),
+                );
+          final odds = [for (final k in keys) chanceOf(k)];
+          for (var i = 1; i < odds.length; i++) {
+            expect(odds[i], lessThanOrEqualTo(odds[i - 1]), reason: g);
+          }
+        }
+      });
+
+      testWidgets('one piece at several qualities is one card', (tester) async {
+        // Big Red drops its charm at common and uncommon
+        await pumpInfo(tester, EntityId.BIG_RED);
+        final gear = find.byKey(const ValueKey('drop-group-gear'));
+        expect(
+          find.descendant(
+            of: gear,
+            matching: find.byWidgetPredicate(
+              (w) => w is ItemStackTile<ItemId> && w.id == ItemId.CHICKEN_CHARM,
+            ),
+          ),
+          findsOneWidget,
+        );
+        // with a pill per quality
+        for (final q in [Rarity.COMMON, Rarity.UNCOMMON]) {
+          expect(
+            find.byKey(ValueKey('drop-CHICKEN_CHARM-${q.name}')),
+            findsOneWidget,
+          );
+        }
+      });
+    });
+
     testWidgets('a gathering node reports one, a fishing spot none', (
       tester,
     ) async {
@@ -749,3 +973,5 @@ void main() {
     });
   });
 }
+
+const _groupNames = ['materials', 'gear', 'potions', 'food', 'junk', 'other'];

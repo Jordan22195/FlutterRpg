@@ -2,7 +2,7 @@ import 'package:rpg/catalogs/items/items.dart';
 
 /// A tier of enchantment that can be applied to equipment at the
 /// enchanting bench. Consumes [inputs]; grants a random enchant name and
-/// a random spread of stats whose total is exactly [statTotal].
+/// a random spread of combat stats totalling exactly [statTotal].
 class EnchantRecipe {
   const EnchantRecipe({
     required this.id,

@@ -125,7 +125,7 @@ void main() {
     await tester.tap(tileFor(ItemId.CHICKEN_CHARM, quality: Rarity.EPIC));
     await settle(tester);
     expect(find.text(piece.displayName), findsOneWidget);
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byTooltip('Close'));
     await settle(tester);
     expect(find.text(piece.displayName), findsNothing);
 
@@ -133,6 +133,9 @@ void main() {
     await tester.tap(tileFor(ItemId.LOGS));
     await settle(tester);
     expect(find.text(ItemId.LOGS.definition.name), findsOneWidget);
+    // its dev tools fold away, under the page
+    await tester.tap(find.text('Dev tools'));
+    await settle(tester);
     expect(find.text('Dev: stack count'), findsOneWidget);
 
     session.dispose();

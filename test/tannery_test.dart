@@ -63,7 +63,7 @@ void main() {
     }
   });
 
-  test('tanning a Thin Hide makes Rough Leather and pays xp', () {
+  test('tanning a Light Hide makes Rough Leather and pays xp', () {
     final factory = GameSessionFactory();
     final catalogs = factory.catalog1();
     final save = factory.newGame(catalogs);

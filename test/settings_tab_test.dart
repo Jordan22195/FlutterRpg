@@ -116,6 +116,12 @@ void main() {
   testWidgets('the debug max skill level switch and slider set the cap', (
     tester,
   ) async {
+    // tall enough that the debug section, below the time played figures,
+    // is built and on screen
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
       MyApp(
         rawSave: newRawSave(tabIndex: 5),
@@ -146,5 +152,49 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('settings-skill-cap-switch')));
     await settle(tester);
     expect(session.saveGameData.debugSettings.maxSkillLevel, isNull);
+  });
+
+  testWidgets('the settings tab shows where the save\'s time went', (
+    tester,
+  ) async {
+    // tall enough that the lazy list builds the whole section
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final factory = GameSessionFactory();
+    final save = factory.newGame(factory.catalog1());
+    save.uiState.tabIndex = 5;
+    save.timeStats
+      ..onlineActiveMicros = const Duration(
+        minutes: 4,
+        seconds: 10,
+      ).inMicroseconds
+      ..bySkill = {
+        SkillId.MINING: const Duration(minutes: 4, seconds: 10).inMicroseconds,
+      };
+    await tester.pumpWidget(
+      MyApp(
+        rawSave: jsonDecode(jsonEncode(save.toJson())) as Map<String, dynamic>,
+        fileManagerService: FileManagerService(store: MemorySaveStore()),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.byKey(const ValueKey('settings-time-stats')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('settings-time-online-active')),
+        matching: find.text('4m 10s'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('settings-time-by-skill')));
+    await settle(tester);
+    expect(
+      find.byKey(const ValueKey('settings-time-skill-MINING')),
+      findsOneWidget,
+    );
   });
 }

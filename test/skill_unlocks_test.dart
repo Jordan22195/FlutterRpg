@@ -70,15 +70,24 @@ void main() {
     }
   });
 
-  test('only the zone and gear unlocks remain for attack and exploration', () {
+  test('only the path and gear unlocks remain for attack and exploration', () {
     expect(
       rows(SkillId.ATTACK).map((r) => r.category).toSet(),
       everyElement(equals('Gear')),
     );
+    // exploration opens no zone itself any more: it finds the road there
     expect(rows(SkillId.EXPLORATION).map((r) => r.category).toSet(), {
-      'Zone',
+      'Path',
       'Gear',
     });
+    final paths = {
+      for (final r in rows(SkillId.EXPLORATION))
+        if (r.category == 'Path') r.name: r.levelRequirement,
+    };
+    expect(paths['Path to Southwood Forest'], 5);
+    expect(paths['Path to Forest Mine'], 15);
+    // the starting zone is never a find
+    expect(paths.containsKey('Path to Southglen Meadow'), isFalse);
   });
 
   test('fishing lists fish and gear, not spots', () {

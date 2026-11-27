@@ -9,6 +9,8 @@ import '../services/buff_service.dart';
 import '../services/offline_progress_service.dart';
 import '../services/player_data_service.dart';
 import '../services/skill_service.dart';
+import '../services/time_stats_service.dart';
+import '../data/time_stats_data.dart';
 import '../data/inventory_data.dart';
 import 'potion_system.dart';
 
@@ -47,6 +49,11 @@ class OfflineProgressSystem {
   // also how this loop learns what each segment actually did
   final OfflineProgressData _offlineProgressData;
 
+  // the save's stats clock, credited with each segment the loop ran.
+  // optional so a settle can be driven on its own in a test
+  final TimeStatsService? _timeStatsService;
+  final TimeStatsData? _timeStatsData;
+
   OfflineProgressSystem({
     required ActionTimingService actionTimingService,
     required ActionTimingSystem actionTimingSystem,
@@ -57,7 +64,11 @@ class OfflineProgressSystem {
     required OfflineProgressData offlineProgressData,
     required PotionSystem potionSystem,
     required InventoryData inventoryData,
-  }) : _actionTimingService = actionTimingService,
+    TimeStatsService? timeStatsService,
+    TimeStatsData? timeStatsData,
+  }) : _timeStatsService = timeStatsService,
+       _timeStatsData = timeStatsData,
+       _actionTimingService = actionTimingService,
        _actionTimingSystem = actionTimingSystem,
        _playerDataService = playerDataService,
        _skillService = skillService,
@@ -198,6 +209,9 @@ class OfflineProgressSystem {
         _offlineProgressData.report.xp,
       );
       final actionsBefore = _offlineProgressData.report.actionCount;
+      // what this segment is spent on, read before the batch can hand the
+      // loop to another member or stop it
+      final slice = _timeStatsService?.sliceFor(playerState, timingState);
       _actionTimingService.fireOffline(
         timingState,
         actions,
@@ -237,6 +251,14 @@ class OfflineProgressSystem {
       }
 
       _applyStamina(playerState, timingState, spanUsed, performedThisSegment);
+      final stats = _timeStatsData;
+      if (slice != null && stats != null) {
+        _timeStatsService!.recordOfflineActive(
+          stats,
+          (spanUsed * 1e6).round(),
+          slice,
+        );
+      }
       playerState.lastActionTime = playerState.lastActionTime.add(
         Duration(microseconds: (spanUsed * 1e6).round()),
       );

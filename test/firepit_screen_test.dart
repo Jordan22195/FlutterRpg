@@ -21,6 +21,7 @@ import 'package:rpg/widgets/icon_renderer.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
 import 'package:rpg/widgets/primary_button.dart';
 import 'package:rpg/widgets/recipe_picker_sheet.dart';
+import 'package:rpg/widgets/scene_backdrop.dart';
 import 'package:rpg/widgets/skill_ring_row.dart';
 
 // Renders the real FirepitScreen through the provider tree, so what the
@@ -231,6 +232,14 @@ void main() {
     await tester.tap(recipeCards.first);
     await settle(tester);
     expect(sheet, findsOneWidget);
+    session.dispose();
+  });
+
+  testWidgets('the pit stands over the zone, as an encounter does', (
+    tester,
+  ) async {
+    final session = await pumpFirepit(tester);
+    expect(find.byType(SceneBackdrop), findsOneWidget);
     session.dispose();
   });
 

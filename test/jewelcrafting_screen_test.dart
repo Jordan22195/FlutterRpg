@@ -17,6 +17,7 @@ import 'package:rpg/screens/crafting_screen.dart';
 import 'package:rpg/utilities/image_resolver.dart';
 import 'package:rpg/widgets/recipe_card.dart';
 import 'package:rpg/widgets/recipe_picker_sheet.dart';
+import 'package:rpg/widgets/scene_backdrop.dart';
 
 /// The jewelcrafting bench, opened the way a player opens it: the screen
 /// and then its recipe picker, which lists every gem x cut x setting.
@@ -88,6 +89,14 @@ void main() {
     session.dispose();
   });
 
+  testWidgets('the bench stands over the zone, as an encounter does', (
+    tester,
+  ) async {
+    final session = await pumpBench(tester);
+    expect(find.byType(SceneBackdrop), findsOneWidget);
+    session.dispose();
+  });
+
   testWidgets('its recipe picker opens', (tester) async {
     final session = await pumpBench(tester);
     await tester.tap(find.byType(RecipeCard).first);
@@ -125,24 +134,29 @@ void main() {
         session.saveGameData.playerData.skillData[SkillId.JEWELCRAFTING]!;
     skill.xp = skill.xpTable[60];
 
+    // the chance on each quality's card; a quality the craft can't land
+    // on has no card, and reads as nothing
     List<String> odds() => [
-      for (final rarity in ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'])
-        (tester
-                .widget<Text>(
-                  find
-                      .descendant(
-                        of: find
-                            .ancestor(
-                              of: find.text(rarity),
-                              matching: find.byType(Row),
-                            )
-                            .first,
-                        matching: find.textContaining('%'),
-                      )
-                      .first,
-                )
-                .data ??
-            ''),
+      for (final rarity in Rarity.ladder)
+        if (find
+            .byKey(ValueKey('recipe-quality-${rarity.name}'))
+            .evaluate()
+            .isEmpty)
+          '0.0%'
+        else
+          tester
+                  .widget<Text>(
+                    find
+                        .descendant(
+                          of: find.byKey(
+                            ValueKey('recipe-quality-${rarity.name}'),
+                          ),
+                          matching: find.textContaining('%'),
+                        )
+                        .first,
+                  )
+                  .data ??
+              '',
     ];
 
     session.craftingController.selectRecipe('jc_topaz_ring');

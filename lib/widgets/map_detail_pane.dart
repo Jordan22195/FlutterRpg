@@ -263,8 +263,6 @@ class MapDetailPane extends StatelessWidget {
   List<Widget> _requirements(WorldController world, ZoneId zoneId) {
     final def = zoneId.definition;
     return [
-      if (!world.meetsZoneExplorationRequirement(zoneId))
-        _lockChip(SkillId.EXPLORATION, def.explorationLevel),
       if (!world.meetsZoneSkillRequirement(zoneId))
         _lockChip(def.requiredSkill, def.requiredLevel),
     ];

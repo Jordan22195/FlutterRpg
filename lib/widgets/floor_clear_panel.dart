@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -191,14 +192,14 @@ class FloorClearPanel extends StatelessWidget {
           Expanded(
             child: _StatTile(
               label: 'DAMAGE TAKEN',
-              value: damage == null ? '—' : '$damage',
+              value: damage == null ? '—' : Util.formatShortCount(damage),
               note: damage == null
                   ? 'Not tracked'
                   : damageBefore == null
                   ? 'First tracked'
                   : summary.newLeastDamage
-                  ? 'Was $damageBefore'
-                  : 'Best $damageBefore',
+                  ? 'Was ${Util.formatShortCount(damageBefore)}'
+                  : 'Best ${Util.formatShortCount(damageBefore)}',
               newBest: summary.newLeastDamage,
             ),
           ),
@@ -295,7 +296,7 @@ class FloorClearPanel extends StatelessWidget {
                 ),
               ),
               Text(
-                '$total ${total == 1 ? 'item' : 'items'}',
+                '${Util.formatShortCount(total)} ${total == 1 ? 'item' : 'items'}',
                 style: HearthText.rowMeta.copyWith(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,

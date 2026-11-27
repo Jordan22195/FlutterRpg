@@ -1,18 +1,36 @@
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/enchantments/enchant_recipe.dart';
+import 'package:rpg/data/skill_data.dart';
 
 class EnchantmentCatalog {
-  /// Suffix names an enchant can roll ("... of the Boar").
-  final List<String> enchantNames = const [
-    'Boar',
-    'Owl',
-    'Ox',
-    'Wolf',
-    'Bear',
-    'Eagle',
-    'Fox',
-    'Stag',
+  /// The combat stats an enchant can roll points into.
+  static const List<SkillId> statPool = [
+    SkillId.ATTACK,
+    SkillId.STRENGTH,
+    SkillId.DEFENCE,
+    SkillId.HITPOINTS,
+    SkillId.STAMINA,
+    SkillId.SPEED,
+    SkillId.RECOVERY,
   ];
+
+  /// An enchant never carries both of these.
+  static const (SkillId, SkillId) exclusivePair = (
+    SkillId.SPEED,
+    SkillId.STRENGTH,
+  );
+
+  /// The suffix an enchant takes ("... of the Boar"): named for whichever
+  /// stat received the most points.
+  static const Map<SkillId, String> nameForStat = {
+    SkillId.ATTACK: 'Wolf',
+    SkillId.STRENGTH: 'Boar',
+    SkillId.DEFENCE: 'Bear',
+    SkillId.HITPOINTS: 'Ox',
+    SkillId.STAMINA: 'Stag',
+    SkillId.SPEED: 'Eagle',
+    SkillId.RECOVERY: 'Owl',
+  };
 
   final List<EnchantRecipe> _recipes = const [
     EnchantRecipe(

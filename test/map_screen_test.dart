@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/skill_data.dart';
+import 'package:rpg/controllers/world_controller.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/main.dart';
 import 'package:rpg/screens/explore_screen.dart';
@@ -25,6 +26,7 @@ import 'package:rpg/theme/hearth_text.dart';
 import 'package:rpg/theme/zone_palette.dart';
 import 'package:rpg/widgets/hearth_nav_bar.dart';
 import 'support/gathering_tools.dart';
+import 'support/world_roads.dart';
 
 // Fixed pumps (the app has periodic timers that never settle).
 Future<void> settle(WidgetTester tester) async {
@@ -41,7 +43,7 @@ GameSession sessionOf(WidgetTester tester) => Provider.of<GameSession>(
 
 /// The whole 800x760 map plus the detail pane, so every node is on screen
 /// and tappable rather than scrolled out of the viewport.
-Future<void> pumpMap(WidgetTester tester) async {
+Future<void> pumpMap(WidgetTester tester, {bool allRoads = true}) async {
   tester.view.physicalSize = const Size(1000, 1400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -51,6 +53,15 @@ Future<void> pumpMap(WidgetTester tester) async {
     MyApp(rawSave: const {}, fileManagerService: FileManagerService()),
   );
   await settle(tester);
+
+  // these tests are about the map, not finding its roads: every road is
+  // open, so every zone is on it
+  if (allRoads) {
+    final session = sessionOf(tester);
+    discoverAllRoads(session.saveGameData.worldData);
+    session.worldController.refresh();
+    await settle(tester);
+  }
 }
 
 /// The time chip sharing a row with the bar at [barKey].
@@ -182,7 +193,7 @@ void main() {
     testWidgets('a locked node is a padlock, not a badged one', (tester) async {
       await pumpMap(tester);
 
-      // the mine wants Mining 5 and Exploration 15; a new save has neither
+      // the mine wants Mining 5, which a new save hasn't got
       final mine = tokenWidget(tester, 'FOREST_MINE');
       expect(mine.isLocked, isTrue);
 
@@ -203,19 +214,19 @@ void main() {
       );
 
       // and it names the gate: the skill's own icon with the level wanted
-      expect(mine.lockSkill, SkillId.EXPLORATION);
-      expect(mine.lockLevel, 15);
+      expect(mine.lockSkill, SkillId.MINING);
+      expect(mine.lockLevel, 5);
       expect(
         find.descendant(
           of: tokenFor('FOREST_MINE'),
           matching: find.byWidgetPredicate(
-            (w) => w is IconRenderer<SkillId> && w.id == SkillId.EXPLORATION,
+            (w) => w is IconRenderer<SkillId> && w.id == SkillId.MINING,
           ),
         ),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: tokenFor('FOREST_MINE'), matching: find.text('15')),
+        find.descendant(of: tokenFor('FOREST_MINE'), matching: find.text('5')),
         findsOneWidget,
       );
     });
@@ -378,8 +389,9 @@ void main() {
       await pumpMap(tester);
       await select(tester, 'FOREST_MINE');
 
-      // a red lock chip per unmet gate: the skill's icon and the level
-      expect(find.byTooltip('Requires Exploration 15'), findsOneWidget);
+      // a red lock chip for the unmet skill gate. exploration gates no
+      // zone: a zone on the map is one whose road was found
+      expect(find.byTooltip('Requires Exploration 15'), findsNothing);
       expect(find.byTooltip('Requires Mining 5'), findsOneWidget);
 
       final button = tester.widget<ElevatedButton>(
@@ -678,17 +690,18 @@ void main() {
           player.skillData[SkillId.EXPLORATION]!.xpTable[10];
       player.stamina = 200;
 
-      // something worth walking to, standing in the next zone over
+      // something worth walking to, standing in the next zone over. a
+      // town shows only its stations, so the next zone is a wild one
       final tree = EntityId.TREE.build() as EncounterEntity;
       session
           .saveGameData
           .worldData
-          .zones[ZoneId.SOUTH_HAVEN]!
+          .zones[ZoneId.REEDWATER_VALE]!
           .discoveredEntities
           .add(tree);
       await settle(tester);
 
-      await select(tester, 'SOUTH_HAVEN');
+      await select(tester, 'REEDWATER_VALE');
       await tester.tap(find.text('Enter'));
       await settle(tester);
 
@@ -704,7 +717,7 @@ void main() {
       final gesture = await tester.press(find.byType(MomentumPrimaryButton));
       expect(session.worldController.isTravelling, isTrue);
 
-      // the haven road is 7.5s of walking, and the boost only shortens it
+      // the river road is a few seconds of walking, and the boost only shortens it
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 250));
       }
@@ -713,7 +726,7 @@ void main() {
       // arrived — and standing there. the finger never came off the button
       // and the tree was on screen the whole way, and still nothing swings:
       // where to go and what to do there are two decisions
-      expect(session.worldController.currentZoneId, ZoneId.SOUTH_HAVEN);
+      expect(session.worldController.currentZoneId, ZoneId.REEDWATER_VALE);
       expect(session.actionTimingController.isRunning, isFalse);
       expect(session.worldController.isTravelling, isFalse);
       // and the road is gone, because there is no road left
@@ -796,11 +809,161 @@ void main() {
       sessionOf(tester).saveGameData.playerData.stamina = 200;
       await settle(tester);
 
-      await select(tester, 'SWAMP');
+      // the mine's road is open but it still wants Mining 5
+      await select(tester, 'FOREST_MINE');
       final button = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'Enter'),
       );
       expect(button.onPressed, isNull);
+    });
+
+    testWidgets('a zone whose road is not found is not on the map', (
+      tester,
+    ) async {
+      await pumpMap(tester, allRoads: false);
+
+      // a new player knows only the meadow: no other zone, and no road
+      expect(tokenFor('TUTORIAL_FARM'), findsOneWidget);
+      expect(tokenFor('SOUTHWOOD_FOREST'), findsNothing);
+      expect(tokenFor('SWAMP'), findsNothing);
+      final painter = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((p) => p.painter)
+          .whereType<MapEdgePainter>()
+          .single;
+      expect(painter.edges, isEmpty);
+
+      // the road to the forest found, the forest and that road appear
+      final session = sessionOf(tester);
+      session.saveGameData.worldData.discoverRoad(
+        ZoneId.TUTORIAL_FARM,
+        ZoneId.SOUTHWOOD_FOREST,
+      );
+      session.worldController.refresh();
+      await settle(tester);
+      expect(tokenFor('SOUTHWOOD_FOREST'), findsOneWidget);
+      expect(tokenFor('SOUTH_HAVEN'), findsNothing);
+      final after = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((p) => p.painter)
+          .whereType<MapEdgePainter>()
+          .single;
+      expect(after.edges, hasLength(1));
+    });
+  });
+
+  group('opening a path', () {
+    Future<WorldController> openFarmPath(WidgetTester tester) async {
+      await pumpMap(tester, allRoads: false);
+      final session = sessionOf(tester);
+      session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!.pendingPaths
+          .add(ZoneId.SOUTHWOOD_FOREST);
+      await select(tester, 'TUTORIAL_FARM');
+      await tester.tap(find.text('Enter'));
+      await settle(tester);
+
+      // the path is a tile among the meadow's discoveries
+      final tile = find.byKey(const ValueKey('path-tile-SOUTHWOOD_FOREST'));
+      await tester.ensureVisible(tile);
+      await settle(tester);
+      await tester.tap(tile);
+      await tester.pump();
+      await tester.pump();
+      return session.worldController;
+    }
+
+    testWidgets('it unwinds to the map and draws the road in there', (
+      tester,
+    ) async {
+      final world = await openFarmPath(tester);
+
+      // the road is open the moment the path is, not when the show ends
+      expect(world.isZoneKnown(ZoneId.SOUTHWOOD_FOREST), isTrue);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(ExploreScreen), findsNothing);
+      expect(find.byType(MapScreen), findsOneWidget);
+
+      // part way: the road is drawing, the forest not on the map yet
+      await tester.pump(const Duration(milliseconds: 400));
+      final drawing = edgePainter(tester).edges.single;
+      expect(drawing.onRoute, isTrue);
+      expect(drawing.progress, inExclusiveRange(0.0, 1.0));
+      expect(tokenFor('SOUTHWOOD_FOREST'), findsNothing);
+
+      // at the end the forest is on the map, picked, and the pane names it
+      await tester.pump(const Duration(seconds: 2));
+      await settle(tester);
+      expect(tokenFor('SOUTHWOOD_FOREST'), findsOneWidget);
+      expect(tokenWidget(tester, 'SOUTHWOOD_FOREST').isSelected, isTrue);
+      expect(
+        find.descendant(
+          of: find.byType(MapDetailPane),
+          matching: find.text('Southwood Forest'),
+        ),
+        findsOneWidget,
+      );
+      expect(edgePainter(tester).edges.single.progress, 1);
+    });
+
+    testWidgets('a town\'s signpost lists every road out of it', (
+      tester,
+    ) async {
+      await pumpMap(tester, allRoads: false);
+      final session = sessionOf(tester);
+      final save = session.saveGameData;
+      save.worldData
+        ..discoverRoad(ZoneId.TUTORIAL_FARM, ZoneId.SOUTHWOOD_FOREST)
+        ..discoverRoad(ZoneId.SOUTHWOOD_FOREST, ZoneId.SOUTH_HAVEN);
+      final exploration = save.playerData.skillData[SkillId.EXPLORATION]!;
+      exploration.xp = exploration.xpTable[20];
+      session.worldController.refresh();
+      await settle(tester);
+
+      await select(tester, 'SOUTH_HAVEN');
+      await tester.tap(find.text('Enter'));
+      await settle(tester);
+
+      // the road in, named; the mine and darkwood to follow; the swamp at 25
+      expect(find.text('SIGNPOST'), findsOneWidget);
+      expect(find.text('1 / 4'), findsOneWidget);
+      // a road found is used up: its arm is gone
+      expect(
+        find.byKey(const ValueKey('road-tile-SOUTHWOOD_FOREST')),
+        findsNothing,
+      );
+      expect(find.text('Road to Southwood Forest'), findsNothing);
+      expect(find.byKey(const ValueKey('path-tile-FOREST_MINE')), findsOne);
+      expect(find.byKey(const ValueKey('path-tile-DARKWOOD_FOREST')), findsOne);
+      expect(find.text('Road out of town'), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('path-tile-SWAMP')), findsOne);
+      expect(find.text('Found at Exploration 25'), findsOneWidget);
+
+      // every road found, the signpost has nothing left
+      for (final to in ZoneTravelGraph.neighbours(ZoneId.SOUTH_HAVEN)) {
+        save.worldData.discoverRoad(ZoneId.SOUTH_HAVEN, to);
+      }
+      session.worldController.refresh();
+      await settle(tester);
+      expect(find.text('4 / 4'), findsOneWidget);
+      for (final to in ZoneTravelGraph.neighbours(ZoneId.SOUTH_HAVEN)) {
+        expect(find.byKey(ValueKey('road-tile-${to.name}')), findsNothing);
+        expect(find.byKey(ValueKey('path-tile-${to.name}')), findsNothing);
+      }
+    });
+
+    testWidgets('with animations off it lands on the end at once', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await openFarmPath(tester);
+      await settle(tester);
+
+      expect(find.byType(MapScreen), findsOneWidget);
+      expect(tokenWidget(tester, 'SOUTHWOOD_FOREST').isSelected, isTrue);
     });
   });
 

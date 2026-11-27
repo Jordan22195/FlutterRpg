@@ -8,6 +8,7 @@ class MapEdge {
     required this.to,
     required this.time,
     this.onRoute = false,
+    this.progress = 1,
   });
 
   /// The end nearer the player. The time badge is biased away from it, so
@@ -24,16 +25,24 @@ class MapEdge {
   /// way there before you read a word of the pane.
   final bool onRoute;
 
+  /// How much of the road is drawn, from [from] toward [to]: 1 is all of it.
+  /// The path reveal draws a newly found road in over its run.
+  final double progress;
+
+  /// Where the drawn part of the road stops.
+  Offset get drawnTo => from + (to - from) * progress.clamp(0.0, 1.0);
+
   @override
   bool operator ==(Object other) =>
       other is MapEdge &&
       other.from == from &&
       other.to == to &&
       other.time == time &&
-      other.onRoute == onRoute;
+      other.onRoute == onRoute &&
+      other.progress == progress;
 
   @override
-  int get hashCode => Object.hash(from, to, time, onRoute);
+  int get hashCode => Object.hash(from, to, time, onRoute, progress);
 }
 
 /// Draws the travel graph in the map's pixel style: a dashed track per
@@ -67,12 +76,12 @@ class MapEdgePainter extends CustomPainter {
     // ordinary roads under the route, so the gold line is never cut by a
     // dashed one crossing it
     for (final edge in edges.where((e) => !e.onRoute)) {
-      _dashed(canvas, edge.from, edge.to);
+      _dashed(canvas, edge.from, edge.drawnTo);
     }
     for (final edge in edges.where((e) => e.onRoute)) {
       canvas.drawLine(
         edge.from,
-        edge.to,
+        edge.drawnTo,
         Paint()
           ..color = outlineColor
           ..strokeWidth = 10
@@ -80,7 +89,7 @@ class MapEdgePainter extends CustomPainter {
       );
       canvas.drawLine(
         edge.from,
-        edge.to,
+        edge.drawnTo,
         Paint()
           ..color = routeColor
           ..strokeWidth = 6

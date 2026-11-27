@@ -77,9 +77,23 @@ List<ItemDropType> explorersGearDropTable(SkillingGearTier tier) =>
 
 final Map<SkillingGearTier, List<ItemDropType>> _explorerTables = {};
 
+/// The chance one cache holds the zone's scouting map of each rarity, each
+/// its own roll. A cache averages about 4.6 minutes of exploring back in
+/// maps; mapped zones turn up around two caches an hour of exploring, so
+/// maps return roughly a sixth of the time spent, and since a map's finds
+/// can turn up caches of their own, that has to stay well under one.
+const Map<Rarity, double> cacheMapChances = {
+  Rarity.UNCOMMON: 0.05,
+  Rarity.RARE: 0.02,
+  Rarity.EPIC: 0.005,
+  Rarity.LEGENDARY: 0.001,
+};
+
 /// What opening one [cache] found in [zone] rolls: [liningRolls] picks of the
-/// zone's resources and a [gearChance] shot at the cache tier's Explorer's
-/// piece. Empty for anything that is not a cache.
+/// zone's resources, a [gearChance] shot at the cache tier's Explorer's
+/// piece, and a long shot at each of the zone's uncommon-to-legendary
+/// scouting maps ([cacheMapChances]) where the zone has them. Empty for
+/// anything that is not a cache.
 List<DropRoll> hiddenCacheRolls(EntityId cache, ZoneId zone) {
   final def = cache.definition;
   if (def is! HiddenCacheEntityDefinition) return const [];
@@ -88,6 +102,12 @@ List<DropRoll> hiddenCacheRolls(EntityId cache, ZoneId zone) {
     if (lining.isNotEmpty)
       for (var i = 0; i < def.liningRolls; i++) DropRoll(entries: lining),
     DropRoll(chance: def.gearChance, entries: explorersGearDropTable(def.tier)),
+    for (final e in cacheMapChances.entries)
+      if (ScoutingMaps.mapOf(zone, e.key) case final map?)
+        DropRoll(
+          chance: e.value,
+          entries: [ItemDropType(id: map)],
+        ),
   ];
 }
 

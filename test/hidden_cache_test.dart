@@ -184,8 +184,13 @@ void main() {
     final def = cache.definition as HiddenCacheEntityDefinition;
     final lining = {for (final l in zoneResourceDropTable(zone)) l.id};
     final gear = {for (final l in explorersGearDropTable(def.tier)) l.id};
+    // and the zone's own rarer scouting maps, where it has them
+    final maps = {
+      for (final r in cacheMapChances.keys)
+        if (ScoutingMaps.mapOf(zone, r) case final m?) m,
+    };
     expect(
-      loot.map((l) => l.id).toSet().difference({...lining, ...gear}),
+      loot.map((l) => l.id).toSet().difference({...lining, ...gear, ...maps}),
       isEmpty,
     );
     // every cache rolls its lining in full

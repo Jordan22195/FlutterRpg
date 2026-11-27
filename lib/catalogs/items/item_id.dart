@@ -345,7 +345,7 @@ enum ItemId {
   // hide its level reaches (CombatEntityDefinition.hideDrop)
   THIN_HIDE(
     ItemDefinition(
-      name: "Thin Hide",
+      name: "Light Hide",
       value: 2,
       description: "A papery hide off a small beast.",
       iconAsset: "assets/icons/items/thin_hide.png",
@@ -13186,8 +13186,8 @@ enum ItemId {
       name: "Scouting Map of Southwood Forest",
       value: 400,
       description:
-          "A hand-drawn survey of Southwood Forest. Using it uncovers "
-          "${ScoutingMapItemDefinition.discoveries} discoveries there at once.",
+          "A hand-drawn survey of Southwood Forest. "
+          "${ScoutingMapItemDefinition.commonUseText}",
       iconAsset: "assets/icons/items/scouting_map.png",
     ),
   ),
@@ -13196,8 +13196,8 @@ enum ItemId {
       name: "Scouting Map of Darkwood Forest",
       value: 600,
       description:
-          "A hand-drawn survey of Darkwood Forest. Using it uncovers "
-          "${ScoutingMapItemDefinition.discoveries} discoveries there at once.",
+          "A hand-drawn survey of Darkwood Forest. "
+          "${ScoutingMapItemDefinition.commonUseText}",
       iconAsset: "assets/icons/items/scouting_map.png",
     ),
   ),
@@ -13206,8 +13206,8 @@ enum ItemId {
       name: "Scouting Map of Forest Mine",
       value: 800,
       description:
-          "A hand-drawn survey of Forest Mine. Using it uncovers "
-          "${ScoutingMapItemDefinition.discoveries} discoveries there at once.",
+          "A hand-drawn survey of Forest Mine. "
+          "${ScoutingMapItemDefinition.commonUseText}",
       iconAsset: "assets/icons/items/scouting_map.png",
     ),
   ),
@@ -13218,8 +13218,8 @@ enum ItemId {
       name: "Scouting Map of Southglen Meadow",
       value: 200,
       description:
-          "A hand-drawn survey of Southglen Meadow. Using it uncovers "
-          "${ScoutingMapItemDefinition.discoveries} discoveries there at once.",
+          "A hand-drawn survey of Southglen Meadow. "
+          "${ScoutingMapItemDefinition.commonUseText}",
       iconAsset: "assets/icons/items/scouting_map.png",
     ),
   ),
@@ -13228,8 +13228,8 @@ enum ItemId {
       name: "Scouting Map of Blackmire Swamp",
       value: 900,
       description:
-          "A hand-drawn survey of Blackmire Swamp. Using it uncovers "
-          "${ScoutingMapItemDefinition.discoveries} discoveries there at once.",
+          "A hand-drawn survey of Blackmire Swamp. "
+          "${ScoutingMapItemDefinition.commonUseText}",
       iconAsset: "assets/icons/items/scouting_map.png",
     ),
   ),
@@ -13238,9 +13238,276 @@ enum ItemId {
       name: "Scouting Map of Maplewater Lake",
       value: 1200,
       description:
-          "A hand-drawn survey of Maplewater Lake. Using it uncovers "
-          "${ScoutingMapItemDefinition.discoveries} discoveries there at once.",
+          "A hand-drawn survey of Maplewater Lake. "
+          "${ScoutingMapItemDefinition.commonUseText}",
       iconAsset: "assets/icons/items/scouting_map.png",
+    ),
+  ),
+
+  // the rarer maps, one ladder per mapped zone; only that zone's hidden
+  // cache holds them (see hidden_cache_loot.dart)
+  SCOUTING_MAP_TUTORIAL_FARM_UNCOMMON(
+    ScoutingMapItemDefinition(
+      name: "Detailed Map of Southglen Meadow",
+      value: 1200,
+      description:
+          "A careful survey of Southglen Meadow. "
+          "${ScoutingMapItemDefinition.uncommonUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.UNCOMMON,
+    ),
+  ),
+  SCOUTING_MAP_SOUTHWOOD_FOREST_UNCOMMON(
+    ScoutingMapItemDefinition(
+      name: "Detailed Map of Southwood Forest",
+      value: 2400,
+      description:
+          "A careful survey of Southwood Forest. "
+          "${ScoutingMapItemDefinition.uncommonUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.UNCOMMON,
+    ),
+  ),
+  SCOUTING_MAP_DARKWOOD_FOREST_UNCOMMON(
+    ScoutingMapItemDefinition(
+      name: "Detailed Map of Darkwood Forest",
+      value: 3600,
+      description:
+          "A careful survey of Darkwood Forest. "
+          "${ScoutingMapItemDefinition.uncommonUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.UNCOMMON,
+    ),
+  ),
+  SCOUTING_MAP_FOREST_MINE_UNCOMMON(
+    ScoutingMapItemDefinition(
+      name: "Detailed Map of Forest Mine",
+      value: 4800,
+      description:
+          "A careful survey of Forest Mine. "
+          "${ScoutingMapItemDefinition.uncommonUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.UNCOMMON,
+    ),
+  ),
+  SCOUTING_MAP_SWAMP_UNCOMMON(
+    ScoutingMapItemDefinition(
+      name: "Detailed Map of Blackmire Swamp",
+      value: 5400,
+      description:
+          "A careful survey of Blackmire Swamp. "
+          "${ScoutingMapItemDefinition.uncommonUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.UNCOMMON,
+    ),
+  ),
+  SCOUTING_MAP_MAPLEWATER_LAKE_UNCOMMON(
+    ScoutingMapItemDefinition(
+      name: "Detailed Map of Maplewater Lake",
+      value: 7200,
+      description:
+          "A careful survey of Maplewater Lake. "
+          "${ScoutingMapItemDefinition.uncommonUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.UNCOMMON,
+    ),
+  ),
+  SCOUTING_MAP_TUTORIAL_FARM_RARE(
+    ScoutingMapItemDefinition(
+      name: "Surveyor's Map of Southglen Meadow",
+      value: 2400,
+      description:
+          "A surveyor's measured map of Southglen Meadow. "
+          "${ScoutingMapItemDefinition.rareUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  SCOUTING_MAP_SOUTHWOOD_FOREST_RARE(
+    ScoutingMapItemDefinition(
+      name: "Surveyor's Map of Southwood Forest",
+      value: 4800,
+      description:
+          "A surveyor's measured map of Southwood Forest. "
+          "${ScoutingMapItemDefinition.rareUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  SCOUTING_MAP_DARKWOOD_FOREST_RARE(
+    ScoutingMapItemDefinition(
+      name: "Surveyor's Map of Darkwood Forest",
+      value: 7200,
+      description:
+          "A surveyor's measured map of Darkwood Forest. "
+          "${ScoutingMapItemDefinition.rareUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  SCOUTING_MAP_FOREST_MINE_RARE(
+    ScoutingMapItemDefinition(
+      name: "Surveyor's Map of Forest Mine",
+      value: 9600,
+      description:
+          "A surveyor's measured map of Forest Mine. "
+          "${ScoutingMapItemDefinition.rareUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  SCOUTING_MAP_SWAMP_RARE(
+    ScoutingMapItemDefinition(
+      name: "Surveyor's Map of Blackmire Swamp",
+      value: 10800,
+      description:
+          "A surveyor's measured map of Blackmire Swamp. "
+          "${ScoutingMapItemDefinition.rareUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  SCOUTING_MAP_MAPLEWATER_LAKE_RARE(
+    ScoutingMapItemDefinition(
+      name: "Surveyor's Map of Maplewater Lake",
+      value: 14400,
+      description:
+          "A surveyor's measured map of Maplewater Lake. "
+          "${ScoutingMapItemDefinition.rareUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  SCOUTING_MAP_TUTORIAL_FARM_EPIC(
+    ScoutingMapItemDefinition(
+      name: "Cartographer's Chart of Southglen Meadow",
+      value: 9600,
+      description:
+          "A cartographer's full chart of Southglen Meadow. "
+          "${ScoutingMapItemDefinition.epicUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.EPIC,
+    ),
+  ),
+  SCOUTING_MAP_SOUTHWOOD_FOREST_EPIC(
+    ScoutingMapItemDefinition(
+      name: "Cartographer's Chart of Southwood Forest",
+      value: 19200,
+      description:
+          "A cartographer's full chart of Southwood Forest. "
+          "${ScoutingMapItemDefinition.epicUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.EPIC,
+    ),
+  ),
+  SCOUTING_MAP_DARKWOOD_FOREST_EPIC(
+    ScoutingMapItemDefinition(
+      name: "Cartographer's Chart of Darkwood Forest",
+      value: 28800,
+      description:
+          "A cartographer's full chart of Darkwood Forest. "
+          "${ScoutingMapItemDefinition.epicUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.EPIC,
+    ),
+  ),
+  SCOUTING_MAP_FOREST_MINE_EPIC(
+    ScoutingMapItemDefinition(
+      name: "Cartographer's Chart of Forest Mine",
+      value: 38400,
+      description:
+          "A cartographer's full chart of Forest Mine. "
+          "${ScoutingMapItemDefinition.epicUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.EPIC,
+    ),
+  ),
+  SCOUTING_MAP_SWAMP_EPIC(
+    ScoutingMapItemDefinition(
+      name: "Cartographer's Chart of Blackmire Swamp",
+      value: 43200,
+      description:
+          "A cartographer's full chart of Blackmire Swamp. "
+          "${ScoutingMapItemDefinition.epicUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.EPIC,
+    ),
+  ),
+  SCOUTING_MAP_MAPLEWATER_LAKE_EPIC(
+    ScoutingMapItemDefinition(
+      name: "Cartographer's Chart of Maplewater Lake",
+      value: 57600,
+      description:
+          "A cartographer's full chart of Maplewater Lake. "
+          "${ScoutingMapItemDefinition.epicUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.EPIC,
+    ),
+  ),
+  SCOUTING_MAP_TUTORIAL_FARM_LEGENDARY(
+    ScoutingMapItemDefinition(
+      name: "Atlas of Southglen Meadow",
+      value: 28800,
+      description:
+          "A bound atlas of every trail in Southglen Meadow. "
+          "${ScoutingMapItemDefinition.legendaryUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.LEGENDARY,
+    ),
+  ),
+  SCOUTING_MAP_SOUTHWOOD_FOREST_LEGENDARY(
+    ScoutingMapItemDefinition(
+      name: "Atlas of Southwood Forest",
+      value: 57600,
+      description:
+          "A bound atlas of every trail in Southwood Forest. "
+          "${ScoutingMapItemDefinition.legendaryUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.LEGENDARY,
+    ),
+  ),
+  SCOUTING_MAP_DARKWOOD_FOREST_LEGENDARY(
+    ScoutingMapItemDefinition(
+      name: "Atlas of Darkwood Forest",
+      value: 86400,
+      description:
+          "A bound atlas of every trail in Darkwood Forest. "
+          "${ScoutingMapItemDefinition.legendaryUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.LEGENDARY,
+    ),
+  ),
+  SCOUTING_MAP_FOREST_MINE_LEGENDARY(
+    ScoutingMapItemDefinition(
+      name: "Atlas of Forest Mine",
+      value: 115200,
+      description:
+          "A bound atlas of every trail in Forest Mine. "
+          "${ScoutingMapItemDefinition.legendaryUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.LEGENDARY,
+    ),
+  ),
+  SCOUTING_MAP_SWAMP_LEGENDARY(
+    ScoutingMapItemDefinition(
+      name: "Atlas of Blackmire Swamp",
+      value: 129600,
+      description:
+          "A bound atlas of every trail in Blackmire Swamp. "
+          "${ScoutingMapItemDefinition.legendaryUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.LEGENDARY,
+    ),
+  ),
+  SCOUTING_MAP_MAPLEWATER_LAKE_LEGENDARY(
+    ScoutingMapItemDefinition(
+      name: "Atlas of Maplewater Lake",
+      value: 172800,
+      description:
+          "A bound atlas of every trail in Maplewater Lake. "
+          "${ScoutingMapItemDefinition.legendaryUseText}",
+      iconAsset: "assets/icons/items/scouting_map.png",
+      quality: Rarity.LEGENDARY,
     ),
   ),
 

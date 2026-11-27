@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -671,7 +672,7 @@ class DungeonChestCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   ready
                       ? FloorPill(
-                          label: '×$waiting',
+                          label: '×${Util.formatShortCount(waiting)}',
                           color: palette.onAccent,
                           fill: GameColors.chestColor,
                         )

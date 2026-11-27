@@ -92,7 +92,7 @@ void main() {
     expect(session.shopController.playerCoins(), lessThan(coinsBeforeBuy));
 
     // the sell section sits below the fold; drag the list up to reveal it
-    final listView = find.byType(Scrollable).first;
+    final listView = find.byKey(const ValueKey('shop-list'));
     for (
       int i = 0;
       i < 6 && find.textContaining('Sell ').evaluate().isEmpty;
@@ -581,6 +581,98 @@ void main() {
 
     expect(entry.count, 0);
     expect(shop.playerCoins(), coins - price * slot);
+
+    session.dispose();
+  });
+
+  testWidgets('the search field filters the dev shop as you type', (
+    tester,
+  ) async {
+    final factory = GameSessionFactory();
+    final catalogs = factory.catalog1();
+    final save = factory.newGame(catalogs);
+    final session = factory.create(
+      save: save,
+      catalogs: catalogs,
+      vsync: const TestVSync(),
+    );
+    registerCatalogIconResolvers();
+    EnumImageProviderLookup.register<SkillId>(SkillController.imageProviderFor);
+
+    // no coins at all: the dev shop gives everything away
+    save.inventoryData.itemMap.remove(ItemId.COINS);
+    save.inventoryData.itemMap[ItemId.COPPER_ORE] = 5;
+    save.inventoryData.itemMap[ItemId.LOGS] = 3;
+    save.playerData.currentZoneId = ZoneId.DEV_FOREST;
+    save.playerData.currentEntityViewId = EntityId.DEV_SHOP;
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<WorldController>.value(
+            value: session.worldController,
+          ),
+          ChangeNotifierProvider<ShopController>.value(
+            value: session.shopController,
+          ),
+          ChangeNotifierProvider<InventoryController>.value(
+            value: session.inventoryController,
+          ),
+        ],
+        child: const MaterialApp(home: Scaffold(body: ShopScreen())),
+      ),
+    );
+    await tester.pump();
+
+    final search = find.byKey(const ValueKey('shop-search'));
+    final rows = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Card),
+    );
+
+    // matching is by contained text, any case, narrowing on each keystroke
+    final oreName = session.shopController.itemName(ItemId.COPPER_ORE);
+    await tester.enterText(search, 'ppEr o');
+    await tester.pump();
+    final shownIds = tester
+        .widgetList<ItemStackTile>(
+          find.descendant(
+            of: rows,
+            matching: find.byWidgetPredicate((w) => w is ItemStackTile),
+          ),
+        )
+        .map((t) => t.id)
+        .toList();
+    expect(shownIds, contains(ItemId.COPPER_ORE));
+    expect(shownIds, isNot(contains(ItemId.LOGS)));
+    for (final id in shownIds) {
+      final name = session.shopController.itemName(id as ItemId);
+      expect(name.toLowerCase(), contains('pper o'), reason: name);
+    }
+
+    // a free price reads 0 and buys with an empty purse
+    final buy = find.descendant(
+      of: find
+          .ancestor(of: find.text(oreName), matching: find.byType(Card))
+          .first,
+      matching: find.text('Buy 0c'),
+    );
+    expect(buy, findsOneWidget);
+    await tester.tap(buy);
+    await tester.pump();
+    expect(save.inventoryData.itemMap[ItemId.COPPER_ORE], 6);
+
+    // nothing matches: both lists say so
+    await tester.enterText(search, 'zzzz no such item');
+    await tester.pump();
+    expect(rows, findsNothing);
+    expect(find.text('No matches.'), findsNWidgets(2));
+
+    // clearing the field brings every row back
+    await tester.enterText(search, '');
+    await tester.pump();
+    expect(rows, findsWidgets);
+    expect(find.text('No matches.'), findsNothing);
 
     session.dispose();
   });

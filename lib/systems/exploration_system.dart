@@ -9,6 +9,7 @@ import '../data/world_data.dart';
 import '../data/zone_details.dart';
 import '../services/exploration_service.dart';
 import '../services/inventory_service.dart';
+import '../services/path_discovery_service.dart';
 import '../services/player_data_service.dart';
 import '../services/weighted_drop_table_service.dart';
 
@@ -20,13 +21,16 @@ class ExplorationSystem {
   final PlayerDataService _playerDataService;
   final WeightedDropTableService _dropTableService;
   final InventoryService _inventoryService;
+  final PathDiscoveryService _pathDiscoveryService;
 
   ExplorationSystem({
     required ExplorationService explorationService,
     required PlayerDataService playerDataService,
     required WeightedDropTableService dropTableService,
     required InventoryService inventoryService,
-  }) : _explorationService = explorationService,
+    PathDiscoveryService? pathDiscoveryService,
+  }) : _pathDiscoveryService = pathDiscoveryService ?? PathDiscoveryService(),
+       _explorationService = explorationService,
        _playerDataService = playerDataService,
        _dropTableService = dropTableService,
        _inventoryService = inventoryService;
@@ -80,11 +84,31 @@ class ExplorationSystem {
         ? _explorationService.getZoneItemDropTableEntries(playerState, level)
         : const <WeightedDropTableEntry<ItemId>>[];
 
+    final pathsToFind = _pathDiscoveryService
+        .eligiblePaths(playerState.currentZoneId, worldState, level)
+        .isNotEmpty;
+
     // a zone with nothing left to find (town zones, or everything still
     // locked) yields nothing rather than rolling an empty table
-    if (entityEntries.isEmpty) return result;
+    if (entityEntries.isEmpty && !pathsToFind) return result;
 
     result.actionsPerformed = numTimesToExplore;
+
+    // a path to a neighbour is a find of its own, rolled once for the whole
+    // call: one an explore, and at most one in an offline batch
+    result.pathFound = _pathDiscoveryService.rollExplore(
+      playerState.currentZoneId,
+      worldState,
+      level,
+      explores: numTimesToExplore,
+    );
+
+    // nothing in the zone's table yet but a road out: the explore still pays
+    if (entityEntries.isEmpty) {
+      result.xp = zone.xpPerExplore * numTimesToExplore;
+      _playerDataService.applyXp(playerState, {SkillId.EXPLORATION: result.xp});
+      return result;
+    }
 
     if (offline) {
       result.findCount =
@@ -193,10 +217,10 @@ class ExplorationSystem {
     return result;
   }
 
-  /// Uses one scouting map [id] from [inventory]: rolls
-  /// [ScoutingMapItemDefinition.discoveries] finds in the map's zone from
-  /// the entities the player's Exploration level has unlocked there, and adds
-  /// them to the zone as exploring would. Pays no xp.
+  /// Uses one scouting map [id] from [inventory]: scouts its zone for the
+  /// map's [ScoutingMapItemDefinition.duration], counted in explores at
+  /// [exploreInterval] (the player's current unboosted explore interval),
+  /// and adds what turns up to the zone as exploring would. Pays no xp.
   ///
   /// Null, and the map kept, when [id] is not a map, the player has none, or
   /// the zone has nothing unlocked to find.
@@ -205,38 +229,86 @@ class ExplorationSystem {
     required PlayerData playerState,
     required WorldData worldState,
     required InventoryData inventory,
+    required Duration exploreInterval,
   }) {
     final zoneId = ScoutingMaps.zoneFor(id);
-    if (zoneId == null) return null;
+    final def = id.definition;
+    if (zoneId == null || def is! ScoutingMapItemDefinition) return null;
     if (_inventoryService.getItemCount(inventory, id) <= 0) return null;
 
     final result = scoutZone(
       zoneId: zoneId,
       playerState: playerState,
       worldState: worldState,
+      explores: exploresIn(def.duration, exploreInterval),
     );
     if (result != null) _inventoryService.removeItems(inventory, id, 1);
     return result;
   }
 
-  /// Rolls [ScoutingMapItemDefinition.discoveries] finds in [zoneId] from the
-  /// entities the player's Exploration level has unlocked there and adds them
-  /// to the zone. Null, with the zone untouched, when none is unlocked.
+  /// What map [id] would scout if used now: its duration, the explores that
+  /// fills at [exploreInterval], and the finds those explores reveal at the
+  /// player's Exploration level. Finds are 0 when the zone has nothing
+  /// unlocked yet. Null when [id] is not a map.
+  ({Duration duration, int explores, int finds})? previewScoutingMap({
+    required ItemId id,
+    required PlayerData playerState,
+    required Duration exploreInterval,
+  }) {
+    final zoneId = ScoutingMaps.zoneFor(id);
+    final def = id.definition;
+    if (zoneId == null || def is! ScoutingMapItemDefinition) return null;
+    final explores = exploresIn(def.duration, exploreInterval);
+    final level = explorationLevel(playerState);
+    final unlocked = WeightedDropTableService.availableAt(
+      zoneId.definition.discoverableEntities,
+      level,
+    ).isNotEmpty;
+    return (
+      duration: def.duration,
+      explores: explores,
+      finds: unlocked ? _scoutedFinds(zoneId, level, explores) : 0,
+    );
+  }
+
+  /// The finds [explores] explores in [zoneId] average at [level], as an
+  /// offline batch settles them.
+  int _scoutedFinds(ZoneId zoneId, int level, int explores) =>
+      (_explorationService.findsPerExplore(
+                level,
+                zoneId.definition.explorationLevel,
+              ) *
+              explores)
+          .floor();
+
+  /// How many explores fit in [duration] at [interval]; at least one, so a
+  /// map is never spent on nothing.
+  static int exploresIn(Duration duration, Duration interval) {
+    if (interval <= Duration.zero) return 1;
+    final n = duration.inMicroseconds ~/ interval.inMicroseconds;
+    return n < 1 ? 1 : n;
+  }
+
+  /// Scouts [explores] explores' worth of finds in [zoneId] — each explore
+  /// worth the finds exploring would average there at the player's
+  /// Exploration level, as an offline batch settles them — from the entities
+  /// that level has unlocked, and adds them to the zone. Null, with the zone
+  /// untouched, when none is unlocked.
   ScoutingResult? scoutZone({
     required ZoneId zoneId,
     required PlayerData playerState,
     required WorldData worldState,
+    required int explores,
   }) {
+    final level = explorationLevel(playerState);
     final entries = WeightedDropTableService.availableAt(
       zoneId.definition.discoverableEntities,
-      explorationLevel(playerState),
+      level,
     );
     if (entries.isEmpty) return null;
 
-    final found = _dropTableService.rollMulitpleTimes(
-      ScoutingMapItemDefinition.discoveries,
-      entries,
-    );
+    final finds = _scoutedFinds(zoneId, level, explores);
+    final found = _dropTableService.rollMulitpleTimes(finds, entries);
     for (final entity in found) {
       _explorationService.addEntityToZone(
         entity.id,
@@ -245,7 +317,7 @@ class ExplorationSystem {
         worldState,
       );
     }
-    return ScoutingResult(zone: zoneId, entities: found);
+    return ScoutingResult(zone: zoneId, explores: explores, entities: found);
   }
 
   /// Everything the zone detail screen shows for [zoneId]: the zone's own

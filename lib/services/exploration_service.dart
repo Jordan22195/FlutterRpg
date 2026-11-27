@@ -177,6 +177,9 @@ class ExplorationService {
 
     final zone = worldState.zones[zoneId] ?? nullZone;
 
+    // remembered for good, even once every one of them is cleared
+    worldState.seenEntities.add(entityId);
+
     final e = getDiscoveredEntity(entityId, zone);
 
     if (e == null) {

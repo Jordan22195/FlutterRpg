@@ -4,6 +4,8 @@ import 'package:rpg/controllers/crafting_controller.dart';
 import 'package:rpg/controllers/enchanting_controller.dart';
 import 'package:rpg/controllers/encounter_controller.dart';
 import 'package:rpg/data/entity_details.dart';
+import 'package:rpg/data/drop_source.dart';
+import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/data/world_data.dart';
 import 'package:rpg/data/player_data.dart';
 import 'package:rpg/data/skill_data.dart';
@@ -17,6 +19,7 @@ import '../catalogs/zones/zones.dart';
 import '../theme/zone_palette.dart';
 import '../services/player_data_service.dart';
 import '../services/exploration_service.dart';
+import '../services/path_discovery_service.dart';
 import '../catalogs/entities/entities.dart';
 import '../services/entity_screen_router_service.dart';
 import '../systems/encounter_system.dart';
@@ -54,6 +57,7 @@ class WorldController extends ChangeNotifier {
   final EncounterSystem _encounterSystem;
   final ExplorationSystem _explorationSystem;
   final HiddenCacheSystem _hiddenCacheSystem;
+  final PathDiscoveryService _pathDiscoveryService;
 
   WorldController({
     required WorldData worldState,
@@ -71,7 +75,9 @@ class WorldController extends ChangeNotifier {
     required OfflineProgressData offlineProgressData,
     required OfflineProgressService offlineProgressService,
     HiddenCacheSystem? hiddenCacheSystem,
-  }) : _hiddenCacheSystem =
+    PathDiscoveryService? pathDiscoveryService,
+  }) : _pathDiscoveryService = pathDiscoveryService ?? PathDiscoveryService(),
+       _hiddenCacheSystem =
            hiddenCacheSystem ??
            HiddenCacheSystem(
              explorationService: explorationService,
@@ -128,6 +134,94 @@ class WorldController extends ChangeNotifier {
     notifyListeners();
     return loot;
   }
+
+  // ---- paths between zones ----
+
+  /// The paths waiting to be opened in [zone]: those exploring there has
+  /// turned up, or for a town the roads its signpost lists at the player's
+  /// level. Each is the neighbour the path leads to.
+  List<ZoneId> openablePaths(ZoneId zone) => _pathDiscoveryService
+      .openablePaths(zone, _worldState, playerExplorationLevel);
+
+  /// How many of [zone]'s roads the player has found, out of how many it
+  /// has.
+  ({int known, int total}) zoneRoadCount(ZoneId zone) =>
+      _pathDiscoveryService.roadCount(zone, _worldState);
+
+  /// The roads out of [zone] the player has found, by the neighbour each
+  /// leads to.
+  List<ZoneId> knownRoadsFrom(ZoneId zone) => [
+    for (final to in ZoneTravelGraph.neighbours(zone))
+      if (_worldState.isRoadKnown(zone, to)) to,
+  ];
+
+  /// Every road out of [zone] with where the player stands on it, for the
+  /// Info tab: found, waiting as a path, there to find now, or still above
+  /// the player's level.
+  List<({ZoneId to, int level, bool known, bool pending, bool locked})>
+  zoneRoads(ZoneId zone) {
+    final level = playerExplorationLevel;
+    final pending = openablePaths(zone);
+    return [
+      for (final to in ZoneTravelGraph.neighbours(zone))
+        (
+          to: to,
+          level: ZoneTravelGraph.discoveryLevelOf(zone, to),
+          known: _worldState.isRoadKnown(zone, to),
+          pending: pending.contains(to),
+          locked: ZoneTravelGraph.discoveryLevelOf(zone, to) > level,
+        ),
+    ]..sort((a, b) => a.level.compareTo(b.level));
+  }
+
+  /// The road the last opened path revealed, waiting for the map to draw
+  /// it in: (where it was found, where it leads). The map screen plays the
+  /// reveal and clears it with [consumePathReveal].
+  (ZoneId, ZoneId)? pendingPathReveal;
+
+  /// Bumped each time a path is opened, so the shell can tell a new reveal
+  /// from a rebuild and bring the map into view for it.
+  int pathRevealSequence = 0;
+
+  /// Takes the waiting reveal, leaving none.
+  (ZoneId, ZoneId)? consumePathReveal() {
+    final reveal = pendingPathReveal;
+    pendingPathReveal = null;
+    return reveal;
+  }
+
+  /// Opens the path in [from] that leads to [to]: the road joins the map and
+  /// the zone at its end is found, and the map is asked to play the reveal.
+  /// False when no such path is waiting.
+  bool openPath(ZoneId from, ZoneId to) {
+    final opened = _pathDiscoveryService.openPath(
+      from,
+      to,
+      _worldState,
+      playerExplorationLevel,
+    );
+    if (opened) {
+      pendingPathReveal = (from, to);
+      pathRevealSequence++;
+      notifyListeners();
+    }
+    return opened;
+  }
+
+  /// Whether the player has found [zone]: a road to it is known, or it is
+  /// where every player starts.
+  bool isZoneKnown(ZoneId zone) =>
+      zone == _playerState.currentZoneId ||
+      _worldState.knownZones.contains(zone);
+
+  /// Whether the road between [a] and [b] has been found.
+  bool isRoadKnown(ZoneId a, ZoneId b) => _worldState.isRoadKnown(a, b);
+
+  /// The roads the player has found, the only ones routes run along.
+  Set<(ZoneId, ZoneId)> get knownRoads => _worldState.discoveredRoads;
+
+  /// The path the last live explore turned up, for flashing its tile.
+  ZoneId? lastFoundPath;
 
   // ---- explore find flash ----
 
@@ -225,6 +319,53 @@ class WorldController extends ChangeNotifier {
       }
     }
     return highest;
+  }
+
+  /// The entities that can drop [item], for its "Dropped by" list: the
+  /// known ones first, most standing first, then the ones still to find.
+  /// Known is ever found ([WorldData.seenEntities]), a zone's permanent
+  /// fixture, or one that stands in no zone (a dungeon's monsters).
+  List<DropSource> dropSources(ItemId item) {
+    final standing = <EntityId, int>{};
+    // a permanent entity is always on its zone's screen, so always known
+    final permanent = <EntityId, ZoneId>{};
+    // the zone with the most of it standing, to open its screen in
+    final bestZone = <EntityId, (ZoneId, int)>{};
+    for (final zone in _worldState.zones.values) {
+      for (final e in zone.permanentEntities) {
+        permanent.putIfAbsent(e.id, () => zone.id);
+      }
+      for (final e in [...zone.permanentEntities, ...zone.discoveredEntities]) {
+        final count = e is EncounterEntity ? e.count : 1;
+        if (count <= 0) continue;
+        standing[e.id] = (standing[e.id] ?? 0) + count;
+        final best = bestZone[e.id];
+        if (best == null || count > best.$2) bestZone[e.id] = (zone.id, count);
+      }
+    }
+
+    final sources = [
+      for (final id in DropSources.entitiesDropping(item))
+        if (id.definition case final EncounterEntityDefinition def)
+          DropSource(
+            entity: id,
+            zone:
+                bestZone[id]?.$1 ?? permanent[id] ?? DropSources.homeZoneOf(id),
+            level: def is CombatEntityDefinition ? def.level : def.defence,
+            standing: standing[id] ?? 0,
+            known:
+                _worldState.seenEntities.contains(id) ||
+                permanent.containsKey(id) ||
+                standing.containsKey(id) ||
+                DropSources.homeZoneOf(id) == null,
+            visitable: bestZone.containsKey(id) || permanent.containsKey(id),
+          ),
+    ];
+    sources.sort((a, b) {
+      if (a.known != b.known) return a.known ? -1 : 1;
+      return b.standing.compareTo(a.standing);
+    });
+    return sources;
   }
 
   /// Everything the entity details popup shows for [e]: its own stats, its
@@ -329,10 +470,19 @@ class WorldController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the map screen is the one on screen. See [setMapInView].
+  bool get mapInView => _mapInView;
+
   /// See [_mapInView].
   void setMapInView(bool inView) {
     if (_mapInView == inView) return;
     _mapInView = inView;
+    // a path opened elsewhere waits for the map to come into view to be
+    // drawn in, so coming into view is news for it
+    if (inView && pendingPathReveal != null) {
+      notifyListeners();
+      return;
+    }
     if (_mapPreviewZone != null) notifyListeners();
   }
 
@@ -350,21 +500,43 @@ class WorldController extends ChangeNotifier {
     return zoneId.definition;
   }
 
-  /// The zone graph's edges, for drawing the travel paths on the map.
+  /// The roads the player has found, for drawing the travel paths on the
+  /// map. A road nobody has found is not drawn at all.
   List<(ZoneId, ZoneId)> travelEdges() {
-    return ZoneTravelGraph.travelEdges();
+    return [
+      for (final (a, b) in ZoneTravelGraph.travelEdges())
+        if (_worldState.isRoadKnown(a, b)) (a, b),
+    ];
   }
 
-  /// Whether any road leads from the player's zone to [target]. Walking it
-  /// is free — only boosting the walk spends stamina.
+  /// Whether a road the player has found leads from their zone to [target].
+  /// Walking it is free — only boosting the walk spends stamina.
   bool canReach(ZoneId target) {
-    return ZoneTravelGraph.isReachable(_playerState.currentZoneId, target);
+    return ZoneTravelGraph.isReachable(
+      _playerState.currentZoneId,
+      target,
+      known: knownRoads,
+    );
+  }
+
+  /// The quickest route over known roads from the player's zone to
+  /// [target], both ends included; empty when unreachable.
+  List<ZoneId> travelPathTo(ZoneId target) {
+    return ZoneTravelGraph.travelPath(
+      _playerState.currentZoneId,
+      target,
+      known: knownRoads,
+    );
   }
 
   /// Hops along the cheapest route from the player's zone to [target]; 0 when
   /// they are already there, -1 when unreachable.
   int travelHopsTo(ZoneId target) {
-    return ZoneTravelGraph.travelHops(_playerState.currentZoneId, target);
+    return ZoneTravelGraph.travelHops(
+      _playerState.currentZoneId,
+      target,
+      known: knownRoads,
+    );
   }
 
   /// The player's Exploration level, for stating an unmet zone gate.
@@ -378,21 +550,9 @@ class WorldController extends ChangeNotifier {
     return _playerDataService.getStatTotals(_playerState)[skill] ?? 0;
   }
 
-  /// Exploration level [target] demands to enter; 0 when ungated.
-  int requiredExplorationLevel(ZoneId target) {
-    return target.definition.explorationLevel;
-  }
-
-  /// Whether the player's exploration reaches [target]'s base difficulty.
-  bool meetsZoneExplorationRequirement(ZoneId target) {
-    final def = target.definition;
-    if (def.explorationLevel <= 0) return true;
-    return _explorationSystem.explorationLevel(_playerState) >=
-        def.explorationLevel;
-  }
-
-  /// Whether the player meets [target]'s extra skill gate (the mine's
-  /// mining requirement, say), independent of its exploration level.
+  /// Whether the player meets [target]'s skill gate (the mine's mining
+  /// requirement, say). Exploration no longer gates a zone: finding the road
+  /// to it does, and that is [isZoneKnown].
   bool meetsZoneSkillRequirement(ZoneId target) {
     final def = target.definition;
     if (def.requiredSkill == SkillId.NULL || def.requiredLevel <= 0) {
@@ -403,11 +563,9 @@ class WorldController extends ChangeNotifier {
     return level >= def.requiredLevel;
   }
 
-  /// A zone opens only when both of its gates are met: its exploration
-  /// difficulty and any additional skill requirement.
+  /// A found zone opens once its skill gate, if any, is met.
   bool meetsZoneRequirement(ZoneId target) {
-    return meetsZoneExplorationRequirement(target) &&
-        meetsZoneSkillRequirement(target);
+    return meetsZoneSkillRequirement(target);
   }
 
   /// What's standing in [zoneId]: permanent structures plus the entities
@@ -452,14 +610,19 @@ class WorldController extends ChangeNotifier {
   /// How long the trip to [target] takes before the speed stat and any boost
   /// cut it.
   Duration travelTimeTo(ZoneId target) {
-    return _travelGraph.travelTime(_playerState.currentZoneId, target);
+    return _travelGraph.travelTime(
+      _playerState.currentZoneId,
+      target,
+      known: knownRoads,
+    );
   }
 
-  /// Whether the player could set off for [target] right now: the gates are
-  /// met and a road exists. Stamina never stands in the way: walking is
+  /// Whether the player could set off for [target] right now: the zone is
+  /// found, its skill gate is met and a known road leads there. Stamina never stands in the way: walking is
   /// free, and only boosting the walk spends it.
   bool canTravelTo(ZoneId target) {
     if (target == _playerState.currentZoneId) return false;
+    if (!isZoneKnown(target)) return false;
     if (!meetsZoneRequirement(target)) return false;
     return canReach(target);
   }
@@ -738,8 +901,9 @@ class WorldController extends ChangeNotifier {
     );
     // a no-op unless the timing system is settling time away
     _offlineProgressService.recordExplore(_offlineProgressData, result);
-    if (!offline && result.entities.isNotEmpty) {
+    if (!offline && (result.entities.isNotEmpty || result.pathFound != null)) {
       lastFoundEntityIds = {for (final s in result.entities) s.id};
+      lastFoundPath = result.pathFound;
       lastFoundAt = DateTime.now();
       exploreFindSequence++;
     }

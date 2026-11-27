@@ -8,6 +8,8 @@ import 'package:rpg/data/player_data.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
 
+import 'support/world_roads.dart';
+
 // Travelling runs on the same loop every other action runs on: a road has an
 // interval, it can be held to boost, and what the player was looking at when
 // they set off is what starts when they arrive.
@@ -17,7 +19,13 @@ void main() {
   GameSession buildSession([SaveGameData? from]) {
     final factory = GameSessionFactory();
     final catalogs = factory.catalog1();
-    final save = from ?? factory.newGame(catalogs);
+    var save = from;
+    if (save == null) {
+      save = factory.newGame(catalogs);
+      // every road open but the swamp's: one of these tests needs a place
+      // the player has not found
+      discoverAllRoads(save.worldData, except: {ZoneId.SWAMP});
+    }
     return factory.create(
       save: save,
       catalogs: catalogs,
@@ -30,9 +38,8 @@ void main() {
     data.xp = data.xpTable[level];
   }
 
-  /// A full stamina pool to boost with, and enough exploration to be let
-  /// in. Deliberately short of the swamp's gate — one
-  /// of these tests needs a zone that stays shut.
+  /// A full stamina pool to boost with, and some exploration. The swamp
+  /// stays shut regardless: its road is never found (see [buildSession]).
   void fund(GameSession session) {
     final player = session.saveGameData.playerData;
     setLevel(player, SkillId.STAMINA, 20);
@@ -130,7 +137,7 @@ void main() {
       expect(world.isTravelling, isTrue);
       world.cancelTravel();
 
-      // the swamp is locked behind exploration whatever the pool says
+      // the swamp's road was never found, whatever the pool says
       fund(session);
       expect(world.startTravelTo(ZoneId.SWAMP), isFalse);
       expect(world.startTravelTo(ZoneId.CHALLENGING_MOUNTAIN), isFalse);

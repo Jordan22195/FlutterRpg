@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'package:flutter/material.dart';
 
 import '../catalogs/dungeons/dungeons.dart';
@@ -551,14 +552,14 @@ class _MoreSlot extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: '$count more unique items',
+      label: '${Util.formatShortCount(count)} more unique items',
       child: ExcludeSemantics(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: _SlotBox(
             child: Text(
-              '+$count',
+              '+${Util.formatShortCount(count)}',
               style: HearthText.rowMeta.copyWith(
                 fontSize: 11,
                 height: 1,

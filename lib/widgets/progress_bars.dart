@@ -566,7 +566,7 @@ class StatValueLabel extends StatelessWidget {
         IconRenderer<SkillId>(size: compact ? 12 : 16, id: skill),
         SizedBox(width: compact ? 3 : 4),
         Text(
-          '${value.round()} / ${max.round()}',
+          '${Util.formatShortCount(value.round())} / ${Util.formatShortCount(max.round())}',
           maxLines: 1,
           softWrap: false,
           style: HearthText.statusStat.copyWith(

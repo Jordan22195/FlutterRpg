@@ -17,6 +17,8 @@ import 'package:rpg/widgets/repeat_press_button.dart';
 shop screen contents:
 -header with shop name, back button and sort button
 -coin balance and restock countdown
+-search field: as you type, every list keeps only the rows whose name
+ contains the text (any case)
 -"for sale" list: shop stock with buy buttons (price = value + markup), and
  a "buy all" toggle that makes each button buy the whole slot
 -"sell" list: the player's items with sell buttons (price = value), and a
@@ -38,6 +40,12 @@ class _ShopScreenState extends State<ShopScreen> {
   ItemId? _heldItem;
   EquipmentItem? _heldEquipment;
   int _heldIndex = 0;
+
+  /// What the search field holds, lowercased; empty shows every row.
+  String _query = '';
+
+  bool _matches(String name) =>
+      _query.isEmpty || name.toLowerCase().contains(_query);
 
   void _holdItem(ItemId id, int index, bool held) => setState(() {
     _heldItem = held ? id : null;
@@ -142,9 +150,18 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget build(BuildContext context) {
     final controller = context.watch<ShopController>();
     final canTrade = context.watch<WorldController>().isViewingCurrentZone;
-    final stock = controller.stock();
-    final sellableItems = [...controller.sellableItems()];
-    final sellableEquipment = [...controller.sellableEquipment()];
+    final stock = controller
+        .stock()
+        .where((e) => _matches(controller.itemName(e.itemId)))
+        .toList();
+    final sellableItems = [
+      ...controller.sellableItems().where(
+        (s) => _matches(controller.itemName(s.id)),
+      ),
+    ];
+    final sellableEquipment = [
+      ...controller.sellableEquipment().where((e) => _matches(e.name)),
+    ];
 
     // a held row whose stack just ran out stays where it was, at zero
     final heldItem = _heldItem;
@@ -224,8 +241,24 @@ class _ShopScreenState extends State<ShopScreen> {
               ),
             ),
 
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: TextField(
+                key: const ValueKey('shop-search'),
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Search',
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (text) =>
+                    setState(() => _query = text.trim().toLowerCase()),
+              ),
+            ),
+
             Expanded(
               child: ListView(
+                key: const ValueKey('shop-list'),
                 children: [
                   _toggleHeader(
                     context: context,
@@ -236,9 +269,9 @@ class _ShopScreenState extends State<ShopScreen> {
                     onChanged: controller.setBuyAllMode,
                   ),
                   if (stock.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Text("Sold out."),
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(_query.isEmpty ? "Sold out." : "No matches."),
                     ),
                   for (final entry in stock)
                     _tradeRow(
@@ -278,9 +311,11 @@ class _ShopScreenState extends State<ShopScreen> {
                     onChanged: controller.setSellAllMode,
                   ),
                   if (sellableItems.isEmpty && sellableEquipment.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Text("Nothing to sell."),
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        _query.isEmpty ? "Nothing to sell." : "No matches.",
+                      ),
                     ),
                   for (final (index, item) in sellableItems.indexed)
                     _tradeRow(
@@ -344,6 +379,7 @@ class _ShopScreenState extends State<ShopScreen> {
             // the travel button that walks it
             if (!canTrade)
               ActionDock(
+                travelMap: true,
                 banner: const TravelRow(),
                 buttons: ActionButtonRow(
                   padding: EdgeInsets.zero,

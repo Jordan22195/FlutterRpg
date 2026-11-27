@@ -769,7 +769,7 @@ void main() {
       expect(save.playerData.buffData.globalBuffs, isNotEmpty);
       // the dialog stays open on a drink, so the next one is one tap away
       expect(find.text('Drink'), findsOneWidget);
-      expect(find.text('Close'), findsOneWidget);
+      expect(find.byTooltip('Close'), findsOneWidget);
 
       session.dispose();
     });
@@ -786,7 +786,10 @@ void main() {
       // its own; and to Text rather than find.text, which would also match
       // the dev stack-count field's EditableText
       Finder badge(String count) => find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(ItemStackTile<ItemId>),
+        ),
         matching: find.byWidgetPredicate((w) => w is Text && w.data == count),
       );
 
@@ -808,7 +811,10 @@ void main() {
       final session = await pumpTile(tester, ItemId.MINOR_SPEED_POTION);
       expect(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(ItemStackTile<ItemId>),
+          ),
           matching: find.byWidgetPredicate((w) => w is Text && w.data == '0'),
         ),
         findsNothing,
@@ -869,7 +875,7 @@ void main() {
       await settle(tester);
 
       expect(find.text('Drink'), findsNothing);
-      expect(find.text('Close'), findsOneWidget);
+      expect(find.byTooltip('Close'), findsOneWidget);
       expect(find.text(' left'), findsOneWidget);
 
       session.dispose();
@@ -981,7 +987,7 @@ void main() {
     testWidgets('offers no Drink for a potion you do not hold', (tester) async {
       final session = await pumpTile(tester, ItemId.MINOR_SPEED_POTION);
       expect(find.text('Drink'), findsNothing);
-      expect(find.text('Close'), findsOneWidget);
+      expect(find.byTooltip('Close'), findsOneWidget);
       session.dispose();
     });
 

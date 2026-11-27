@@ -153,8 +153,8 @@ class EnchantingSystem {
   }
 
   /// Takes ONE item off the stack, consumes the recipe's materials, and
-  /// applies a random enchant (random name, random stat spread with the
-  /// recipe's fixed total). The enchanted item returns to the inventory
+  /// applies a random enchant (random combat stats with the recipe's fixed
+  /// total, named for the highest). The enchanted item returns to the inventory
   /// as its own stack, and comes back on the result; an empty result means
   /// the enchant did not happen.
   EncounterActionResult enchant(
@@ -188,11 +188,8 @@ class EnchantingSystem {
     }
 
     final random = rng ?? Random();
-    final name = _enchantmentCatalog
-        .enchantNames[random.nextInt(_enchantmentCatalog.enchantNames.length)];
     _enchantingService.applyRandomEnchant(
       item,
-      name,
       recipe.statTotal,
       rng: random,
     );

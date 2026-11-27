@@ -23,7 +23,9 @@ void showScoutingResultDialog(BuildContext context, ScoutingResult result) {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'You discovered $total ${total == 1 ? 'entity' : 'entities'}:',
+                '${result.explores} ${result.explores == 1 ? 'explore' : 'explores'} '
+                'scouted. You discovered $total '
+                '${total == 1 ? 'entity' : 'entities'}:',
                 key: const ValueKey('scouting-total'),
               ),
               const SizedBox(height: 12),

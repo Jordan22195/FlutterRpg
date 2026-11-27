@@ -4596,11 +4596,9 @@ enum EntityId {
       restockInterval: Duration(minutes: 30),
       shopStockPool: [
         // the meadow's own survey, always on the shelf
-        ShopStockEntry(
-          itemId: ItemId.SCOUTING_MAP_TUTORIAL_FARM,
-          count: 5,
-          alwaysStocked: true,
-        ),
+        ShopStockEntry(itemId: ItemId.SIMPLE_FISHING_ROD, count: 1),
+        ShopStockEntry(itemId: ItemId.STONE_AXE, count: 1),
+        ShopStockEntry(itemId: ItemId.STONE_PICKAXE, count: 1),
         ShopStockEntry(itemId: ItemId.COOKED_MINNOW, count: 200),
         ShopStockEntry(
           itemId: ItemId.COOKED_CHICKEN,
@@ -4609,15 +4607,13 @@ enum EntityId {
         ),
         ShopStockEntry(itemId: ItemId.LOGS, count: 1000),
         ShopStockEntry(itemId: ItemId.CHICKEN_MEAT, count: 1000),
-        ShopStockEntry(itemId: ItemId.SMALL_FEATHER, count: 20),
-        ShopStockEntry(itemId: ItemId.ROUGH_LEATHER_BOOTS, count: 1),
-        ShopStockEntry(itemId: ItemId.ROUGH_LEATHER_GLOVES, count: 1),
-        ShopStockEntry(itemId: ItemId.ROUGH_LEATHER_PANTS, count: 1),
-        ShopStockEntry(itemId: ItemId.ROUGH_LEATHER_CHEST, count: 1),
+        ShopStockEntry(itemId: ItemId.SMALL_FEATHER, count: 500),
         ShopStockEntry(itemId: ItemId.PITCHFORK, count: 1),
-        ShopStockEntry(itemId: ItemId.SIMPLE_FISHING_ROD, count: 1),
-        ShopStockEntry(itemId: ItemId.STONE_AXE, count: 1),
-        ShopStockEntry(itemId: ItemId.STONE_PICKAXE, count: 1),
+        ShopStockEntry(
+          itemId: ItemId.SCOUTING_MAP_TUTORIAL_FARM,
+          count: 5,
+          alwaysStocked: true,
+        ),
       ],
 
       // defaults: 25% markup, 6 hour restock, 10 stock slots

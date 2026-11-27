@@ -23,26 +23,26 @@ enum EquipmentMaterialId {
     LeatherEquipmentParameters(fibLevel: 0, skillLevelRequirement: 1),
   ),
   TANNED_LEATHER(
-    LeatherEquipmentParameters(fibLevel: 1, skillLevelRequirement: 20),
+    LeatherEquipmentParameters(fibLevel: 2, skillLevelRequirement: 20),
   ),
   THICK_LEATHER(
-    LeatherEquipmentParameters(fibLevel: 2, skillLevelRequirement: 40),
+    LeatherEquipmentParameters(fibLevel: 3, skillLevelRequirement: 40),
   ),
   RUGGED_LEATHER(
-    LeatherEquipmentParameters(fibLevel: 3, skillLevelRequirement: 60),
+    LeatherEquipmentParameters(fibLevel: 4, skillLevelRequirement: 60),
   ),
   HARDENED_LEATHER(
-    LeatherEquipmentParameters(fibLevel: 4, skillLevelRequirement: 70),
+    LeatherEquipmentParameters(fibLevel: 5, skillLevelRequirement: 70),
   ),
-  WILDHIDE(LeatherEquipmentParameters(fibLevel: 5, skillLevelRequirement: 80)),
+  WILDHIDE(LeatherEquipmentParameters(fibLevel: 6, skillLevelRequirement: 80)),
   ANCIENT_HIDE(
-    LeatherEquipmentParameters(fibLevel: 6, skillLevelRequirement: 90),
+    LeatherEquipmentParameters(fibLevel: 7, skillLevelRequirement: 90),
   ),
   PRIMAL_HIDE(
-    LeatherEquipmentParameters(fibLevel: 7, skillLevelRequirement: 95),
+    LeatherEquipmentParameters(fibLevel: 8, skillLevelRequirement: 95),
   ),
   MYTHIC_HIDE(
-    LeatherEquipmentParameters(fibLevel: 8, skillLevelRequirement: 99),
+    LeatherEquipmentParameters(fibLevel: 9, skillLevelRequirement: 99),
   );
 
   // Added example values for iron

@@ -1,6 +1,7 @@
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/data/inventory_data.dart';
 import 'package:rpg/catalogs/zones/zone_id.dart';
+import 'package:rpg/catalogs/zones/zone_travel_graph.dart';
 
 class Zone {
   final ZoneId id;
@@ -13,13 +14,26 @@ class Zone {
   /// inventory, and this list is session-scoped rather than saved.
   final InventoryData discoveredItems;
 
+  /// Paths exploring here has turned up and the player has yet to open: each
+  /// the neighbour it leads to. Opening one reveals the road and the zone at
+  /// its end. A town finds none this way — its signpost reads its roads off
+  /// the player's level instead.
+  final List<ZoneId> pendingPaths;
+
+  /// Explores made here, while a path was there to find, since one last
+  /// turned up. Reaching the pity threshold forces the next find.
+  int pathPity;
+
   Zone({
     required this.id,
     required this.name,
     required this.discoveredEntities,
     required this.permanentEntities,
     InventoryData? discoveredItems,
-  }) : discoveredItems = discoveredItems ?? InventoryData(itemMap: {});
+    List<ZoneId>? pendingPaths,
+    this.pathPity = 0,
+  }) : discoveredItems = discoveredItems ?? InventoryData(itemMap: {}),
+       pendingPaths = pendingPaths ?? <ZoneId>[];
 
   Map<String, dynamic> toJson() {
     return {
@@ -27,6 +41,8 @@ class Zone {
       'name': name,
       'permanentEntities': permanentEntities.map((e) => e.toJson()).toList(),
       'discoveredEntities': discoveredEntities.map((e) => e.toJson()).toList(),
+      'pendingPaths': [for (final z in pendingPaths) z.name],
+      'pathPity': pathPity,
     };
   }
 
@@ -93,6 +109,19 @@ class Zone {
       }
     }
 
+    // a path to a zone that is gone, or no longer a neighbour, is dropped
+    final pendingPaths = <ZoneId>[];
+    final rawPaths = json['pendingPaths'];
+    if (rawPaths is List) {
+      final neighbours = ZoneTravelGraph.neighbours(zoneId);
+      for (final raw in rawPaths) {
+        final to = raw is String ? ZoneId.byName(raw) : null;
+        if (to == null || !neighbours.contains(to)) continue;
+        if (!pendingPaths.contains(to)) pendingPaths.add(to);
+      }
+    }
+    final rawPity = json['pathPity'];
+
     // discoveredItems is explore-session state, so it isn't saved: a
     // reloaded zone starts with an empty find list
     return Zone(
@@ -100,6 +129,8 @@ class Zone {
       name: rawName,
       permanentEntities: [],
       discoveredEntities: discoveredEntities,
+      pendingPaths: pendingPaths,
+      pathPity: rawPity is int ? rawPity : 0,
     );
   }
 }

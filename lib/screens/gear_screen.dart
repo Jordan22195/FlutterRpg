@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
@@ -378,7 +379,8 @@ class _GearScreenState extends State<GearScreen> {
 
     /// A contribution reads as what it adds, so a zero is a dash rather than
     /// a 0 the eye has to add up.
-    String plus(int value) => value == 0 ? '—' : '+$value';
+    String plus(int value) =>
+        value == 0 ? '—' : '+${Util.formatShortCount(value)}';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -417,7 +419,10 @@ class _GearScreenState extends State<GearScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Row(
                   children: [
-                    cell('${stats.skills[stat] ?? 0}', color: scheme.outline),
+                    cell(
+                      Util.formatShortCount(stats.skills[stat] ?? 0),
+                      color: scheme.outline,
+                    ),
                     cell(plus(stats.gear[stat] ?? 0), color: statGainColor),
                     cell(plus(stats.buffs[stat] ?? 0), color: scheme.primary),
                     if (hasStance)
@@ -426,7 +431,7 @@ class _GearScreenState extends State<GearScreen> {
                         color: scheme.tertiary,
                       ),
                     cell(
-                      '${stats.total[stat] ?? 0}',
+                      Util.formatShortCount(stats.total[stat] ?? 0),
                       color: scheme.onSurface,
                       bold: true,
                       icon: stat,
@@ -977,7 +982,7 @@ class _GearScreenState extends State<GearScreen> {
       for (final entry in item.effectiveSkillBonus.entries)
         StatChip(
           icon: IconRenderer(size: 14, id: entry.key),
-          value: '${entry.value}',
+          value: Util.formatShortCount(entry.value),
         ),
     ];
     final currentItem = item;

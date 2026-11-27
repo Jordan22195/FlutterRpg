@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../catalogs/enchantments/enchantments.dart';
 import '../catalogs/items/items.dart';
+import '../controllers/enchanting_controller.dart';
 import '../catalogs/recipes/recipes.dart';
 import '../controllers/action_timing_controller.dart';
 import '../controllers/crafting_controller.dart';
@@ -113,8 +115,8 @@ LeatherTier? _leatherTierOf(CraftingRecipe recipe) {
 /// A leather tier's tab name: its leather without the trailing "Leather" or
 /// "Hide" (Rough, Tanned … Wildhide, Ancient, Mythic).
 @visibleForTesting
-String leatherTierLabel(LeatherTier tier) => tier.leather.definition.name
-    .replaceFirst(RegExp(r' (Leather|Hide)$'), '');
+String leatherTierLabel(LeatherTier tier) =>
+    tier.leather.definition.name.replaceFirst(RegExp(r' (Leather|Hide)$'), '');
 
 class RecipePickerSheet extends StatefulWidget {
   const RecipePickerSheet({
@@ -146,6 +148,8 @@ class _PickerPlace {
   String? metal;
   double offset = 0;
 }
+
+final _disenchantId = EnchantingController.disenchantRecipeId;
 
 final Map<SkillId, _PickerPlace> _places = {};
 
@@ -233,77 +237,11 @@ class _RecipePickerSheetState extends State<RecipePickerSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: _Sheet.handle,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: HearthText.pixel,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 24,
-                            height: 1.1,
-                            color: _Sheet.text,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          isPicked == null
-                              ? '${skillDisplayName(skill)} · Lv $level'
-                              : 'Pick any to keep topped up · Lv $level',
-                          style: const TextStyle(
-                            fontFamily: HearthText.body,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                            color: _Sheet.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Semantics(
-                    button: true,
-                    label: 'Close',
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: _Sheet.closeFill,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: _Sheet.border),
-                        ),
-                        child: const Icon(
-                          Icons.close,
-                          size: 20,
-                          color: _Sheet.text,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            _SheetHeader(
+              title: title,
+              subtitle: isPicked == null
+                  ? '${skillDisplayName(skill)} · Lv $level'
+                  : 'Pick any to keep topped up · Lv $level',
             ),
             if (showTabs) ...[
               const SizedBox(height: 14),
@@ -337,6 +275,221 @@ class _RecipePickerSheetState extends State<RecipePickerSheet> {
       ),
     );
   }
+}
+
+/// The top of every picker sheet: the grab handle, the title with its
+/// subtitle, and the close button.
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Container(
+            width: 40,
+            height: 5,
+            decoration: BoxDecoration(
+              color: _Sheet.handle,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 48,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: HearthText.pixel,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 24,
+                        height: 1.1,
+                        color: _Sheet.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontFamily: HearthText.body,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                        color: _Sheet.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: 'Close',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: _Sheet.closeFill,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _Sheet.border),
+                    ),
+                    child: const Icon(
+                      Icons.close,
+                      size: 20,
+                      color: _Sheet.text,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One row of the enchanting bench's recipe list, in the standard recipe
+/// card: an enchant tier, or the disenchant action when [recipe] is null.
+/// The picker lists them and the bench shows the picked one the same way.
+class EnchantRecipeRow extends StatelessWidget {
+  const EnchantRecipeRow({
+    super.key,
+    required this.recipe,
+    required this.have,
+    required this.onTap,
+    this.locked = false,
+    this.selected = false,
+  });
+
+  final EnchantRecipe? recipe;
+  final int Function(ItemId) have;
+  final VoidCallback onTap;
+  final bool locked;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = recipe;
+    if (r == null) {
+      return PickerRowCard(
+        name: 'Disenchant',
+        subtitle: 'Destroy an item for materials',
+        icon: const Icon(Icons.auto_fix_off, size: 30, color: _Sheet.text),
+        inputs: const {},
+        have: have,
+        level: 1,
+        locked: false,
+        selected: selected,
+        onTap: onTap,
+      );
+    }
+    return PickerRowCard(
+      name: r.name,
+      subtitle: '+${r.statTotal} random stats',
+      icon: const Icon(Icons.auto_awesome, size: 30, color: _Sheet.xp),
+      inputs: r.inputs,
+      have: have,
+      level: r.levelRequirement,
+      xp: _formatXp(r.xp),
+      locked: locked,
+      selected: selected,
+      onTap: onTap,
+    );
+  }
+}
+
+/// Opens the enchanting bench's picker in the standard sheet: the disenchant
+/// action first, then each enchant tier, lowest level first. Tapping a row
+/// picks it and closes the sheet.
+Future<void> showEnchantPickerSheet(
+  BuildContext context, {
+  required List<EnchantRecipe> recipes,
+  required bool disenchantSelected,
+  required String? selectedRecipeId,
+  required int Function(ItemId) have,
+  required void Function(String recipeId) onSelected,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    isDismissible: true,
+    enableDrag: true,
+    backgroundColor: _Sheet.background,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      side: BorderSide(color: _Sheet.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    builder: (ctx) {
+      final level = ctx.read<PlayerDataController>().getSkillLevel(
+        SkillId.ENCHANTING,
+      );
+      final media = MediaQuery.of(ctx);
+      void pick(String id) {
+        onSelected(id);
+        Navigator.of(ctx).pop();
+      }
+
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: media.size.height * 0.9),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            8,
+            16,
+            32 + media.viewPadding.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SheetHeader(
+                title: 'Enchanting Bench',
+                subtitle: '${skillDisplayName(SkillId.ENCHANTING)} · Lv $level',
+              ),
+              const SizedBox(height: 14),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: recipes.length + 1,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final r = i == 0 ? null : recipes[i - 1];
+                    return EnchantRecipeRow(
+                      recipe: r,
+                      have: have,
+                      locked: r != null && level < r.levelRequirement,
+                      selected: r == null
+                          ? disenchantSelected
+                          : !disenchantSelected && r.id == selectedRecipeId,
+                      onTap: () => pick(r?.id ?? _disenchantId),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _MetalTabs extends StatelessWidget {
@@ -422,6 +575,79 @@ class RecipePickerCard extends StatelessWidget {
   /// once (the firepit's fire and cook cards).
   final bool selected;
 
+  @override
+  Widget build(BuildContext context) {
+    final crafting = context.watch<CraftingController>();
+    final isCrafting =
+        !locked &&
+        crafting.activeRecipeId == recipe.id &&
+        context.watch<ActionTimingController>().isRunning;
+    final outputId = recipe.output.first.id;
+    return PickerRowCard(
+      name: outputId.definition.name,
+      icon: IconRenderer(size: 36, id: outputId),
+      infoId: outputId,
+      statChipsId: outputId,
+      inputs: recipe.inputs,
+      have: crafting.getItemCountInPlayerInventory,
+      level: recipe.levelRequirement,
+      xp: _formatXp(recipe.xp),
+      locked: locked,
+      selected: selected,
+      active: isCrafting,
+      onTap: onTap,
+    );
+  }
+}
+
+/// The picker's row, whatever it picks: an icon, a name, what one costs
+/// (with how much the bag holds) and the level and xp on the right. A
+/// crafting recipe, an enchant tier and the disenchant action all wear it.
+class PickerRowCard extends StatelessWidget {
+  const PickerRowCard({
+    super.key,
+    required this.name,
+    required this.icon,
+    required this.inputs,
+    required this.have,
+    required this.level,
+    required this.locked,
+    required this.onTap,
+    this.infoId,
+    this.statChipsId,
+    this.xp,
+    this.subtitle,
+    this.selected = false,
+    this.active = false,
+  });
+
+  final String name;
+  final Widget icon;
+  final Map<ItemId, int> inputs;
+  final int Function(ItemId) have;
+  final int level;
+
+  /// The xp one run gives, formatted; null shows the level alone.
+  final String? xp;
+
+  /// A line of its own under the name, for a row with no ingredients.
+  final String? subtitle;
+
+  /// The item the icon opens the info dialog of; null leaves it inert.
+  final ItemId? infoId;
+
+  /// The item whose stat chips sit on the icon (a fire's or food's stats).
+  final ItemId? statChipsId;
+  final bool locked;
+  final VoidCallback onTap;
+
+  /// Marks the card the action button runs, where several are on screen at
+  /// once (the firepit's fire and cook cards).
+  final bool selected;
+
+  /// Marks the row being worked right now.
+  final bool active;
+
   // 60% of the way to greyscale
   static const ColorFilter _greyscale = ColorFilter.matrix(<double>[
     0.6 * 0.2126 + 0.4, 0.6 * 0.7152, 0.6 * 0.0722, 0, 0, //
@@ -432,18 +658,12 @@ class RecipePickerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final crafting = context.watch<CraftingController>();
-    final isCrafting =
-        !locked &&
-        crafting.activeRecipeId == recipe.id &&
-        context.watch<ActionTimingController>().isRunning;
-    final outputId = recipe.output.first.id;
-    final name = outputId.definition.name;
-    final xp = _formatXp(recipe.xp);
+    final isCrafting = active;
+    final xp = this.xp;
 
     final semantics = locked
-        ? '$name, locked, requires level ${recipe.levelRequirement}'
-        : '$name, level ${recipe.levelRequirement}, $xp xp'
+        ? '$name, locked, requires level $level'
+        : '$name, level $level${xp == null ? '' : ', $xp xp'}'
               '${isCrafting ? ', crafting now' : ''}';
 
     final card = Container(
@@ -466,12 +686,14 @@ class RecipePickerCard extends StatelessWidget {
           // opaque, and open even while the recipe is locked: the icon reads
           // the item, where the rest of the card picks the recipe
           Semantics(
-            button: true,
+            button: infoId != null,
             label: '$name, details',
             excludeSemantics: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => showItemInfoDialog(context, outputId),
+              onTap: infoId == null
+                  ? null
+                  : () => showItemInfoDialog(context, infoId!),
               child: Container(
                 width: 52,
                 height: 52,
@@ -484,15 +706,15 @@ class RecipePickerCard extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    _maybeGrey(IconRenderer(size: 36, id: outputId)),
+                    _maybeGrey(icon),
                     // a fire's or food's stats, top-left as on every item
                     // tile, so a fire in the picker still says what it burns
                     // for
-                    if (StatChips.hasAny(outputId))
+                    if (statChipsId != null && StatChips.hasAny(statChipsId!))
                       Positioned(
                         left: 3,
                         top: 3,
-                        child: StatChips(id: outputId, tileSize: 52),
+                        child: StatChips(id: statChipsId!, tileSize: 52),
                       ),
                   ],
                 ),
@@ -526,19 +748,33 @@ class RecipePickerCard extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 7),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final input in recipe.inputs.entries)
-                      _IngredientChip(
-                        id: input.key,
-                        have: crafting.getItemCountInPlayerInventory(input.key),
-                        needed: input.value,
-                      ),
-                  ],
-                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle!,
+                    style: const TextStyle(
+                      fontFamily: HearthText.body,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: _Sheet.muted,
+                    ),
+                  ),
+                ],
+                if (inputs.isNotEmpty) ...[
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final input in inputs.entries)
+                        IngredientChip(
+                          id: input.key,
+                          have: have(input.key),
+                          needed: input.value,
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -567,13 +803,13 @@ class RecipePickerCard extends StatelessWidget {
   Widget _maybeGrey(Widget child) =>
       locked ? ColorFiltered(colorFilter: _greyscale, child: child) : child;
 
-  Widget _levelAndXp(String xp) {
+  Widget _levelAndXp(String? xp) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
-          'Lv ${recipe.levelRequirement}',
+          'Lv $level',
           style: const TextStyle(
             fontFamily: HearthText.body,
             fontSize: 15,
@@ -581,24 +817,26 @@ class RecipePickerCard extends StatelessWidget {
             color: _Sheet.text,
           ),
         ),
-        const SizedBox(height: 4),
-        Text.rich(
-          TextSpan(
-            text: '+$xp ',
-            style: const TextStyle(
-              fontFamily: HearthText.body,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: _Sheet.xp,
-            ),
-            children: const [
-              TextSpan(
-                text: 'xp',
-                style: TextStyle(fontWeight: FontWeight.w600),
+        if (xp != null) ...[
+          const SizedBox(height: 4),
+          Text.rich(
+            TextSpan(
+              text: '+$xp ',
+              style: const TextStyle(
+                fontFamily: HearthText.body,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: _Sheet.xp,
               ),
-            ],
+              children: const [
+                TextSpan(
+                  text: 'xp',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -631,7 +869,7 @@ class RecipePickerCard extends StatelessWidget {
               const Icon(Icons.lock, size: 12, color: _Sheet.muted),
               const SizedBox(width: 4),
               Text(
-                'Lv ${recipe.levelRequirement}',
+                'Lv $level',
                 style: const TextStyle(
                   fontFamily: HearthText.body,
                   fontSize: 13,
@@ -674,8 +912,12 @@ class _CraftingTag extends StatelessWidget {
   }
 }
 
-class _IngredientChip extends StatelessWidget {
-  const _IngredientChip({
+/// One recipe input as a pill: its icon, how many are held and how many one
+/// craft needs ("12 / 10"), outlined red when the bag is short. Tapping it
+/// opens the item's info.
+class IngredientChip extends StatelessWidget {
+  const IngredientChip({
+    super.key,
     required this.id,
     required this.have,
     required this.needed,

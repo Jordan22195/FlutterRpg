@@ -1,3 +1,4 @@
+import 'entity_opener.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +13,7 @@ import 'settings_screen.dart';
 import 'skills_screen.dart';
 import '../catalogs/dungeons/dungeons.dart';
 import '../catalogs/entities/entities.dart';
+import '../catalogs/zones/zones.dart';
 import '../controllers/action_timing_controller.dart';
 import '../controllers/dungeon_controller.dart';
 import '../controllers/encounter_controller.dart';
@@ -62,6 +64,7 @@ class _MainShellState extends State<MainShell> {
     EntityScreenRouterService.encounterRouteName,
     EntityScreenRouterService.craftingRouteName,
     EntityScreenRouterService.firepitRouteName,
+    EntityScreenRouterService.enchantingRouteName,
   };
 
   // the map itself draws the row over its terrain too, so the bar is
@@ -147,11 +150,20 @@ class _MainShellState extends State<MainShell> {
     _handledDeathSequence = _encounter.deathSequence;
     _encounter.addListener(_onEncounterChanged);
 
+    // opening a path anywhere plays its reveal on the map itself
+    _world = context.read<WorldController>();
+    _handledPathRevealSequence = _world.pathRevealSequence;
+    _world.addListener(_onWorldChanged);
+
     // offline progress settles on the first tick after the action resumes
     // below, so the listener is in place before anything can report
     _timing = context.read<ActionTimingController>();
     _handledOfflineSequence = _timing.offlineReportSequence;
     _timing.addListener(_onTimingChanged);
+
+    // a dialog's "Dropped by" row opens its entity's screen through this
+    _entityOpener = _maybeEntityOpener();
+    _entityOpener?.attach(_openEntityScreen);
 
     // the tab navigators don't exist until after the first build
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -167,10 +179,30 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
+    _entityOpener?.detach(_openEntityScreen);
     _encounter.removeListener(_onEncounterChanged);
+    _world.removeListener(_onWorldChanged);
     _timing.removeListener(_onTimingChanged);
     _offlineRevision.dispose();
     super.dispose();
+  }
+
+  late final WorldController _world;
+  int _handledPathRevealSequence = 0;
+
+  // a path was opened: unwind the map tab back to the map, where the screen
+  // draws the new road in and picks the zone at its end. after the frame,
+  // as navigating mid-notify would be
+  void _onWorldChanged() {
+    if (_world.pathRevealSequence == _handledPathRevealSequence) return;
+    _handledPathRevealSequence = _world.pathRevealSequence;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => index = 0);
+      _navKeys[0].currentState?.popUntil((route) => route.isFirst);
+      _captureUiState();
+      _syncMapInView();
+    });
   }
 
   // the timing controller notifies every frame, so this stays an int
@@ -420,6 +452,44 @@ class _MainShellState extends State<MainShell> {
         _navKeys[0].currentContext!,
       );
     }
+  }
+
+  EntityOpener? _entityOpener;
+
+  EntityOpener? _maybeEntityOpener() {
+    try {
+      return context.read<EntityOpener>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  /// Opens [entity]'s screen in [zone] from wherever the player is: closes
+  /// the dialogs on top, switches to the map tab, and rebuilds its stack
+  /// as Map -> Explore (the zone) -> the entity, the way the status row's
+  /// activity button does.
+  void _openEntityScreen(EntityId entity, ZoneId zone) {
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route is! PopupRoute);
+    setState(() => index = 0);
+    final world = context.read<WorldController>();
+    world.setViewedZone(zone);
+
+    final nav = _navKeys[0].currentState!;
+    nav.popUntil((route) => route.isFirst);
+    nav.push(
+      MaterialPageRoute(
+        settings: const RouteSettings(
+          name: EntityScreenRouterService.exploreRouteName,
+        ),
+        builder: (_) => const ExploreScreen(),
+      ),
+    );
+    world.navigateToEntity(entity, _navKeys[0].currentContext!);
+    _captureUiState();
+    _syncMapInView();
   }
 
   Future<bool> _onWillPop() async {

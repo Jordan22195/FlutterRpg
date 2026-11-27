@@ -1,3 +1,4 @@
+import 'package:rpg/screens/entity_opener.dart';
 import 'package:rpg/catalogs/catalog_icons.dart';
 import 'dart:async';
 
@@ -20,6 +21,7 @@ import 'controllers/world_controller.dart';
 import 'controllers/player_data_controller.dart';
 import 'controllers/save_slot_controller.dart';
 import 'controllers/settings_controller.dart';
+import 'controllers/time_stats_controller.dart';
 import 'data/save_slot_index.dart';
 import 'controllers/shop_controller.dart';
 import 'data/skill_data.dart';
@@ -175,6 +177,10 @@ class _GameBootstrapState extends State<GameBootstrap>
     registerCatalogIconResolvers();
     EnumImageProviderLookup.register<SkillId>(SkillController.imageProviderFor);
 
+    // the stats clock: the time since this save was last written is time
+    // away, then it ticks along with the app
+    session.timeStatsController.start();
+
     // autosave safety net for platforms where lifecycle events are
     // unreliable (e.g. closing a desktop window)
     _autosaveTimer = Timer.periodic(
@@ -191,6 +197,8 @@ class _GameBootstrapState extends State<GameBootstrap>
 
   void _saveGame() {
     if (_discarded) return;
+    // charge the time up to this instant, so the save carries it
+    session.timeStatsController.tick();
     widget.saveSlots.writeSave(session.saveGameData);
   }
 
@@ -208,6 +216,13 @@ class _GameBootstrapState extends State<GameBootstrap>
         state == AppLifecycleState.detached) {
       _saveGame();
     }
+    // inactive is a pulled-down shade as much as a backgrounded app, so
+    // only paused stops the stats clock
+    if (state == AppLifecycleState.paused) {
+      session.timeStatsController.onPaused();
+    } else if (state == AppLifecycleState.resumed) {
+      session.timeStatsController.onResumed();
+    }
   }
 
   @override
@@ -221,11 +236,15 @@ class _GameBootstrapState extends State<GameBootstrap>
     super.dispose();
   }
 
+  /// Lets a dialog open an entity's screen in the shell under it.
+  final EntityOpener _entityOpener = EntityOpener();
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         Provider<GameSession>.value(value: session),
+        Provider<EntityOpener>.value(value: _entityOpener),
 
         ChangeNotifierProvider<BuffController>.value(
           value: session.buffController,
@@ -268,6 +287,9 @@ class _GameBootstrapState extends State<GameBootstrap>
         ),
         ChangeNotifierProvider<SettingsController>.value(
           value: session.settingsController,
+        ),
+        ChangeNotifierProvider<TimeStatsController>.value(
+          value: session.timeStatsController,
         ),
       ],
       // the whole app wears the palette of the zone being shown, so the

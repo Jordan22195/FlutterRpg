@@ -464,8 +464,8 @@ void main() {
     await settle(tester);
     await tester.tap(inFloor(find.byType(DiscoveryTile)).first);
     await settle(tester);
-    expect(find.text('Close'), findsOneWidget);
-    await tester.tap(find.text('Close'));
+    expect(find.byTooltip('Close'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
     await settle(tester);
 
     // cancelling the confirm leaves the key in the bag
@@ -594,7 +594,7 @@ void main() {
     // and tapping one reads it
     await tester.tap(bossTile);
     await settle(tester);
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.byTooltip('Close'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();

@@ -580,6 +580,10 @@ class CraftingSystem {
           itemId: itemId,
           quality: tier,
           chance: chances[tier] ?? 0,
+          // the stack this tier pays, so a page can show the yield and
+          // average it without parsing the label
+          minCount: bonusOutputFor(tier) * perCraft,
+          maxCount: bonusOutputFor(tier) * perCraft,
         ),
     ];
   }

@@ -41,12 +41,12 @@ enum ZoneId {
           id: EntityId.MEADOWSWEET,
           weight: 1,
           count: 3,
-          unlockLevel: 1,
+          unlockLevel: 2,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.TREE,
           weight: 1,
-          unlockLevel: 1,
+          unlockLevel: 2,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.COPPER, weight: 1),
         WeightedDropTableEntry<EntityId>(
@@ -74,8 +74,8 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.HIDDEN_CACHE,
-          weight: 0.05,
-          unlockLevel: 1,
+          weight: 0.002,
+          unlockLevel: 2,
         ),
       ],
       discoverableItems: [WeightedDropTableEntry(id: ItemId.NULL, weight: 1)],
@@ -136,7 +136,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.HIDDEN_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 5,
         ),
       ],
@@ -215,7 +215,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.HIDDEN_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 10,
         ),
       ],
@@ -256,7 +256,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.HIDDEN_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 15,
         ),
       ],
@@ -302,7 +302,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 20,
         ),
       ],
@@ -367,7 +367,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 20,
         ),
       ],
@@ -454,7 +454,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 25,
         ),
       ],
@@ -498,7 +498,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 30,
         ),
       ],
@@ -535,7 +535,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SEALED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 40,
         ),
       ],
@@ -577,7 +577,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SEALED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 55,
         ),
       ],
@@ -636,7 +636,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.HIDDEN_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 15,
         ),
       ],
@@ -690,7 +690,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 25,
         ),
       ],
@@ -731,7 +731,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 30,
         ),
       ],
@@ -798,7 +798,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 35,
         ),
       ],
@@ -847,7 +847,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 35,
         ),
       ],
@@ -902,7 +902,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 35,
         ),
       ],
@@ -983,7 +983,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SEALED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 50,
         ),
       ],
@@ -1017,7 +1017,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SEALED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 50,
         ),
       ],
@@ -1087,7 +1087,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SEALED_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 50,
         ),
       ],
@@ -1149,7 +1149,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ANCIENT_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 70,
         ),
       ],
@@ -1199,7 +1199,7 @@ enum ZoneId {
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ANCIENT_CACHE,
-          weight: 0.05,
+          weight: 0.01,
           unlockLevel: 70,
         ),
       ],

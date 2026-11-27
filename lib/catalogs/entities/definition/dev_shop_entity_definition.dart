@@ -8,7 +8,8 @@ import 'package:rpg/catalogs/entities/definition/shop_entity_definition.dart';
 /// read time, so an item added to the catalog is on sale the moment its id
 /// exists and no one has to remember to list it here. [stockSlots] follows
 /// the pool for the same reason — the whole catalog is always on the shelf,
-/// never a random tenth of it.
+/// never a random tenth of it. Everything on it is free: [priceMarkup] is
+/// zero, so no coins are needed to test with anything.
 class DevShopEntityDefinition extends ShopEntityDefinition {
   /// How many of a stackable the shelf carries. Equipment is a unique
   /// instance rather than a count, so it stocks [_equipmentCount] pieces.
@@ -19,7 +20,7 @@ class DevShopEntityDefinition extends ShopEntityDefinition {
     required super.name,
     required super.iconAsset,
     super.rarity,
-    super.priceMarkup = 1.0,
+    super.priceMarkup = 0.0,
     super.restockInterval = const Duration(minutes: 1),
   }) : super(shopStockPool: const [], stockSlots: 0);
 

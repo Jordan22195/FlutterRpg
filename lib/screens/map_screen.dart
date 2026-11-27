@@ -34,7 +34,21 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends State<MapScreen>
+    with SingleTickerProviderStateMixin {
+  /// A newly opened path drawn in: the road inks itself out from the zone it
+  /// was found in, then the zone at its end pops onto the map and is picked,
+  /// so the detail pane names it and offers the way in.
+  static const Duration revealTime = Duration(milliseconds: 2000);
+
+  // where in the reveal the road is finished and the zone starts appearing
+  static const double _drawEnd = 0.65;
+
+  late final AnimationController _revealAnim;
+
+  /// The road being revealed: (where it was found, where it leads).
+  (ZoneId, ZoneId)? _reveal;
+
   /// Below this zoom the map's minor wilderness labels are dropped, so a
   /// zoomed-out overview reads as a shape rather than as a wall of text.
   /// Towns, lairs, where you are and what you've picked keep their names.
@@ -53,11 +67,17 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
+    _revealAnim = AnimationController(vsync: this, duration: revealTime)
+      ..addListener(() => setState(() {}))
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _finishReveal();
+      });
     _view.addListener(_onViewChanged);
   }
 
   @override
   void dispose() {
+    _revealAnim.dispose();
     _view.removeListener(_onViewChanged);
     _view.dispose();
     super.dispose();
@@ -85,12 +105,60 @@ class _MapScreenState extends State<MapScreen> {
     if (_framedOn == zone || !mounted) return;
     final box = _viewport.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
-
-    final target =
-        (zoneNodeCenter(zone) ??
-            Offset(kWorldMapSize.width / 2, kWorldMapSize.height / 2)) +
-        const Offset(kWorldMapPadding, kWorldMapPadding);
     _framedOn = zone;
+    _frameOn(
+      zoneNodeCenter(zone) ??
+          Offset(kWorldMapSize.width / 2, kWorldMapSize.height / 2),
+    );
+  }
+
+  /// Starts drawing in the road [world] has waiting, framed on the stretch
+  /// between its two ends. With animations off it lands on the end at once.
+  void _startReveal(WorldController world) {
+    if (!mounted || _reveal != null) return;
+    final reveal = world.consumePathReveal();
+    if (reveal == null) return;
+    final (from, to) = reveal;
+    final a = zoneNodeCenter(from);
+    final b = zoneNodeCenter(to);
+    if (a != null && b != null) _frameOn((a + b) / 2);
+    setState(() => _reveal = reveal);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _revealAnim.value = 1;
+      _finishReveal();
+    } else {
+      _revealAnim.forward(from: 0);
+    }
+  }
+
+  /// The road is in and the zone on the map: pick it, so the pane says
+  /// what was found.
+  void _finishReveal() {
+    final reveal = _reveal;
+    if (reveal == null || !mounted) return;
+    setState(() => _reveal = null);
+    final node = kWorldMapNodes.whereType<ZoneNode>().where(
+      (n) => n.id == reveal.$2,
+    );
+    if (node.isNotEmpty) _select(node.first);
+  }
+
+  /// How much of the revealed road is drawn, 0..1.
+  double get _revealDraw => Curves.easeInOut.transform(
+    (_revealAnim.value / _drawEnd).clamp(0.0, 1.0),
+  );
+
+  /// How far the revealed zone's token has popped in, 0..1 (overshooting).
+  double get _revealAppear => Curves.elasticOut.transform(
+    ((_revealAnim.value - _drawEnd) / (1 - _drawEnd)).clamp(0.0, 1.0),
+  );
+
+  /// Pans the canvas so [point] (in unpadded map space) sits in the middle
+  /// of the viewport, keeping the zoom.
+  void _frameOn(Offset point) {
+    final box = _viewport.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final target = point + const Offset(kWorldMapPadding, kWorldMapPadding);
 
     // the canvas draws at scale*p + translation, so putting `target` under
     // the viewport's centre means translation = centre - scale * target
@@ -161,14 +229,11 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  /// The skill gate a locked zone shows on its token. Exploration is the
-  /// baseline gate, so it wins when both are unmet: it's the one you work
-  /// off by playing rather than by training something else.
+  /// The skill gate a locked zone shows on its token. Exploration gates no
+  /// zone any more — a zone you can see is one whose road you have found —
+  /// so the only lock left is a skill's.
   (SkillId, int) _lockGate(WorldController world, ZoneId zoneId) {
     final def = zoneId.definition;
-    if (!world.meetsZoneExplorationRequirement(zoneId)) {
-      return (SkillId.EXPLORATION, def.explorationLevel);
-    }
     return (def.requiredSkill, def.requiredLevel);
   }
 
@@ -178,7 +243,7 @@ class _MapScreenState extends State<MapScreen> {
   Set<(ZoneId, ZoneId)> _routeLegs(WorldController world) {
     final picked = _selected;
     if (picked is! ZoneNode) return const {};
-    final path = ZoneTravelGraph.travelPath(world.currentZoneId, picked.id);
+    final path = world.travelPathTo(picked.id);
     return {for (var i = 0; i < path.length - 1; i++) (path[i], path[i + 1])};
   }
 
@@ -186,7 +251,14 @@ class _MapScreenState extends State<MapScreen> {
     final edges = <MapEdge>[];
     final route = _routeLegs(world);
 
+    final reveal = _reveal;
     for (final (end, otherEnd) in world.travelEdges()) {
+      // the road being revealed is drawn in below, from its found end
+      if (reveal != null &&
+          ZoneTravelGraph.roadKey(end, otherEnd) ==
+              ZoneTravelGraph.roadKey(reveal.$1, reveal.$2)) {
+        continue;
+      }
       final endCenter = zoneNodeCenter(end);
       final otherCenter = zoneNodeCenter(otherEnd);
       if (endCenter == null || otherCenter == null) continue;
@@ -211,6 +283,21 @@ class _MapScreenState extends State<MapScreen> {
         ),
       );
     }
+    if (reveal != null) {
+      final from = zoneNodeCenter(reveal.$1);
+      final to = zoneNodeCenter(reveal.$2);
+      if (from != null && to != null && _revealDraw > 0) {
+        edges.add(
+          MapEdge(
+            from: from,
+            to: to,
+            time: ZoneTravelGraph.edgeTravelTime(reveal.$1, reveal.$2),
+            onRoute: true,
+            progress: _revealDraw,
+          ),
+        );
+      }
+    }
     return edges;
   }
 
@@ -222,6 +309,27 @@ class _MapScreenState extends State<MapScreen> {
       return context.read<WorldController>().currentZoneId == node.id;
     }
     return false;
+  }
+
+  /// [node]'s token, or for the zone a reveal is bringing in, that token
+  /// popping in once its road reaches it.
+  Widget _revealedTokenFor(WorldController world, MapNode node) {
+    final token = _tokenFor(world, node);
+    final reveal = _reveal;
+    if (reveal == null || node is! ZoneNode || node.id != reveal.$2) {
+      return token;
+    }
+    final appear = _revealAppear;
+    if (appear <= 0) return const SizedBox.shrink();
+    return Transform.scale(
+      key: const ValueKey('map-reveal-token'),
+      scale: appear,
+      alignment: Alignment(
+        0,
+        -1 + 2 * MapNodeToken.tokenCenterY / MapNodeToken.slotHeight,
+      ),
+      child: Opacity(opacity: appear.clamp(0.0, 1.0), child: token),
+    );
   }
 
   Widget _tokenFor(WorldController world, MapNode node) {
@@ -268,9 +376,13 @@ class _MapScreenState extends State<MapScreen> {
 
     // after layout, so the viewport's size is known
     final zone = world.currentZoneId;
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _frameCurrentZone(zone),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _frameCurrentZone(zone);
+      // a path just opened: draw its road in, once the canvas is laid out
+      if (world.mapInView && world.pendingPathReveal != null) {
+        _startReveal(world);
+      }
+    });
 
     final scheme = Theme.of(context).colorScheme;
     // the terrain runs up behind the status bar, and the status row is drawn
@@ -341,16 +453,21 @@ class _MapScreenState extends State<MapScreen> {
                                   ),
                                 ),
 
+                                // a zone is drawn once its road is found;
+                                // the map's art is all there from the start,
+                                // but nothing on it is named until then
                                 for (final node in kWorldMapNodes)
-                                  Positioned(
-                                    left:
-                                        node.center.dx -
-                                        MapNodeToken.slotWidth / 2,
-                                    top:
-                                        node.center.dy -
-                                        MapNodeToken.tokenCenterY,
-                                    child: _tokenFor(world, node),
-                                  ),
+                                  if (node is! ZoneNode ||
+                                      world.isZoneKnown(node.id))
+                                    Positioned(
+                                      left:
+                                          node.center.dx -
+                                          MapNodeToken.slotWidth / 2,
+                                      top:
+                                          node.center.dy -
+                                          MapNodeToken.tokenCenterY,
+                                      child: _revealedTokenFor(world, node),
+                                    ),
                               ],
                             ),
                           ),

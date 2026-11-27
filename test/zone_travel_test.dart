@@ -115,7 +115,7 @@ void main() {
     });
   });
 
-  test('traveling is free and enforces level requirements', () {
+  test('traveling is free and runs only along roads you have found', () {
     final factory = GameSessionFactory();
     final catalogs = factory.catalog1();
     final save = factory.newGame(catalogs);
@@ -129,19 +129,15 @@ void main() {
 
     expect(player.currentZoneId, ZoneId.TUTORIAL_FARM);
 
-    // mine requires mining 5 on top of its exploration difficulty
-    expect(world.meetsZoneRequirement(ZoneId.FOREST_MINE), isFalse);
-    expect(world.travelToZone(ZoneId.FOREST_MINE), isFalse);
-
-    // the forest sits at exploration 5, so it stays shut until the player
-    // has explored the meadow enough to reach it
-    expect(world.meetsZoneRequirement(ZoneId.SOUTHWOOD_FOREST), isFalse);
+    // a new player has found no road, so even the forest next door is shut
+    // whatever their level: exploration finds the road, it opens nothing
+    final exploration = player.skillData[SkillId.EXPLORATION]!;
+    exploration.xp = exploration.xpTable[50];
+    expect(world.isZoneKnown(ZoneId.SOUTHWOOD_FOREST), isFalse);
     expect(world.travelToZone(ZoneId.SOUTHWOOD_FOREST), isFalse);
     expect(player.currentZoneId, ZoneId.TUTORIAL_FARM);
 
-    final exploration = player.skillData[SkillId.EXPLORATION]!;
-    exploration.xp = exploration.xpTable[5];
-    expect(world.meetsZoneRequirement(ZoneId.SOUTHWOOD_FOREST), isTrue);
+    save.worldData.discoverRoad(ZoneId.TUTORIAL_FARM, ZoneId.SOUTHWOOD_FOREST);
 
     // an empty tank stands in nobody's way: walking costs nothing
     player.stamina = 0;
@@ -149,11 +145,14 @@ void main() {
     expect(player.currentZoneId, ZoneId.SOUTHWOOD_FOREST);
     expect(player.stamina, 0);
 
-    // the mine needs both of its gates: mining 5 and exploration 15
+    // the mine's road found, it still wants mining 5 to enter
+    save.worldData.discoverRoad(ZoneId.SOUTHWOOD_FOREST, ZoneId.SOUTH_HAVEN);
+    save.worldData.discoverRoad(ZoneId.SOUTH_HAVEN, ZoneId.FOREST_MINE);
+    expect(world.isZoneKnown(ZoneId.FOREST_MINE), isTrue);
+    expect(world.meetsZoneRequirement(ZoneId.FOREST_MINE), isFalse);
+    expect(world.travelToZone(ZoneId.FOREST_MINE), isFalse);
     final mining = player.skillData[SkillId.MINING]!;
     mining.xp = mining.xpTable[5];
-    expect(world.meetsZoneRequirement(ZoneId.FOREST_MINE), isFalse);
-    exploration.xp = exploration.xpTable[15];
     expect(world.meetsZoneRequirement(ZoneId.FOREST_MINE), isTrue);
 
     player.stamina = 20;

@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -304,7 +305,7 @@ class _XpRingRowState extends State<_XpRingRow>
 
     return Semantics(
       label:
-          '${skillLabel(widget.skill)}, plus ${widget.xp.round()} xp'
+          '${skillLabel(widget.skill)}, plus ${Util.formatShortCount(widget.xp.round())} xp'
           '${levelsGained > 0 ? ', level $_startLevel to $_endLevel' : ', level $_endLevel'}',
       excludeSemantics: true,
       child: AnimatedBuilder(
@@ -350,7 +351,7 @@ class _XpRingRowState extends State<_XpRingRow>
                           scale: pop,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            '+${widget.xp.round()} xp',
+                            '+${Util.formatShortCount(widget.xp.round())} xp',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   fontWeight: FontWeight.w700,

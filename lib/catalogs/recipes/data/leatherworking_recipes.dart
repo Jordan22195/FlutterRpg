@@ -20,24 +20,7 @@ final List<CraftingRecipe> leatherworkingRecipes = [
     _tan(tier, tier.tier.hide),
     for (final piece in _pieces) _stitch(tier, piece),
   ],
-  // the named hides beasts dropped before hides went generic: no longer
-  // dropped, but a stack a save still holds tans like the tier it sat at
-  for (final MapEntry(key: hide, value: tier) in _legacyHides.entries)
-    _tan(_tiers[tier.index], hide),
 ];
-
-/// Every legacy hide, and the tier its leather is.
-const _legacyHides = <ItemId, LeatherTier>{
-  ItemId.COW_HIDE: LeatherTier.ROUGH,
-  ItemId.WOLF_PELT: LeatherTier.ROUGH,
-  ItemId.BEAR_HIDE: LeatherTier.TANNED,
-  ItemId.HIPPO_HIDE: LeatherTier.TANNED,
-  ItemId.ANIMAL_PELT: LeatherTier.THICK,
-  ItemId.MURKJAW_HIDE: LeatherTier.THICK,
-  ItemId.CROCODILE_HIDE: LeatherTier.THICK,
-  ItemId.SERPENT_SCALE: LeatherTier.RUGGED,
-  ItemId.SABERTOOTH_PELT: LeatherTier.RUGGED,
-};
 
 /// The bottom three tiers sit twenty levels apart, with nine pieces to fill
 /// the gap: three levels a rung puts the tail of each past the head of the
@@ -174,19 +157,19 @@ const _pieces = <_Piece>[
 /// How much more a leather pays stitched into the top rung than the bottom.
 const _topRungXpBonus = 0.5;
 
+/// Leatherworking pays double xp across every recipe.
+const _xpMultiplier = 2;
+
 double _xpPerLeatherAt(_Tier tier, int rung) =>
     tier.xpPerLeather *
     (1 + _topRungXpBonus * (rung - 1) / (tier.rungs.length - 1));
 
 CraftingRecipe _tan(_Tier tier, ItemId hide) => CraftingRecipe(
   id: 'tan_${hide.name.toLowerCase()}',
-  // a legacy hide names itself, so it reads apart from the tier's own tan
-  name: hide == tier.tier.hide
-      ? tier.tier.leather.definition.name
-      : '${tier.tier.leather.definition.name} (${hide.definition.name})',
+  name: tier.tier.leather.definition.name,
   skill: SkillId.LEATHERWORKING,
   levelRequirement: tier.baseLevel,
-  xp: tier.tanXp,
+  xp: tier.tanXp * _xpMultiplier,
   inputs: {hide: 1},
   output: [WeightedDropTableEntry(id: tier.tier.leather, count: 1, weight: 1)],
   // leather has no rarity, so a good tan pays out in leather instead
@@ -203,7 +186,10 @@ CraftingRecipe _stitch(_Tier tier, _Piece piece) {
     skill: SkillId.LEATHERWORKING,
     levelRequirement: tier.baseLevel + tier.rungs[piece.rung - 1],
     // kept to a tenth, so the recipe reads cleanly
-    xp: (_xpPerLeatherAt(tier, piece.rung) * piece.leather * 10).round() / 10,
+    xp:
+        (_xpPerLeatherAt(tier, piece.rung) * piece.leather * _xpMultiplier * 10)
+            .round() /
+        10,
     inputs: {tier.tier.leather: piece.leather},
     output: [WeightedDropTableEntry(id: item, count: 1, weight: 1)],
   );

@@ -404,11 +404,14 @@ void main() {
           );
           expect(e.itemId, isNot(ItemId.NULL));
         }
-        expect(
-          def.priceMarkup,
-          greaterThanOrEqualTo(1.0),
-          reason: '${id.name} sells below value',
-        );
+        // the dev shop gives everything away, on purpose
+        if (def is! DevShopEntityDefinition) {
+          expect(
+            def.priceMarkup,
+            greaterThanOrEqualTo(1.0),
+            reason: '${id.name} sells below value',
+          );
+        }
         expect(def.restockInterval, greaterThan(Duration.zero));
       }
     });

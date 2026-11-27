@@ -1,5 +1,4 @@
-import 'dart:ui' show ImageFilter;
-
+import '../utilities/util.dart';
 import 'package:flutter/material.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/widgets/action_timer.dart';
@@ -24,6 +23,7 @@ import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import '../widgets/action_dock.dart';
 import '../widgets/art_header.dart';
+import '../widgets/scene_backdrop.dart';
 import '../widgets/boss_arena.dart';
 import '../widgets/floor_clear_panel.dart';
 import '../data/floor_clear_summary.dart';
@@ -318,7 +318,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
 
   Widget _maxHitNumber(BuildContext context, int damage) {
     return Text(
-      '$damage',
+      Util.formatShortCount(damage),
       style: TextStyle(
         fontFamily: HearthText.body,
         fontSize: 32,
@@ -364,7 +364,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
       trigger: sequence,
       autoplay: false,
       child: Text(
-        damage > 0 ? '−$damage' : '0',
+        damage > 0 ? '−${Util.formatShortCount(damage)}' : '0',
         style: HearthText.statusStat.copyWith(
           fontSize: 14,
           fontWeight: FontWeight.w800,
@@ -564,7 +564,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
                         // the counter rides in the bar, so the bar can
                         // be as wide as the row allows
                         child: Text(
-                          '$hp / $maxHp',
+                          '${Util.formatShortCount(hp ?? 0)} / ${Util.formatShortCount(maxHp ?? 0)}',
                           style: HearthText.ringNumber.copyWith(
                             color: colors.onHp,
                             shadows: [
@@ -742,7 +742,11 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
         if (requiredLevel > 0)
           buildStatChip(context, skillId, 'Lv $requiredLevel'),
         if (entity is CombatEntity)
-          buildStatChip(context, SkillId.ATTACK, '${entity.attack}'),
+          buildStatChip(
+            context,
+            SkillId.ATTACK,
+            Util.formatShortCount(entity.attack),
+          ),
       ],
     );
   }
@@ -919,7 +923,8 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
             )
           : StageCountPill(
               count: entity.count,
-              label: '${entity.count} of ${dungeon.currentFullCount} left',
+              label:
+                  '${Util.formatShortCount(entity.count)} of ${Util.formatShortCount(dungeon.currentFullCount)} left',
               borderColor: tint.border,
             ),
     );
@@ -1176,7 +1181,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        _SceneBackdrop(asset: art),
+        SceneBackdrop(asset: art),
         Theme(
           data: hearthTheme(context.palette.glass()),
           child: Builder(
@@ -1374,6 +1379,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
             _floorClearDock(context, dungeon!, cleared)
           else
             ActionDock(
+              travelMap: true,
               // a fight a zone away is walked to first: the road rides above
               // the style switch, which can be set before arriving
               banner: context.watch<WorldController>().isViewingCurrentZone
@@ -1521,42 +1527,6 @@ class _EncounterScreenState extends CombatScreenState<EncounterScreen> {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// The place a fight or gathering happens in, behind the whole screen:
-/// its art, cropped to fill, blurred past detail and sunk into the page, so
-/// the place is felt rather than read and the spotlit subject on the stage
-/// stays the thing to look at. Undrawn art leaves the plain page.
-class _SceneBackdrop extends StatelessWidget {
-  const _SceneBackdrop({required this.asset});
-
-  final String asset;
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = context.palette.bg;
-    return IgnorePointer(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ColoredBox(color: bg),
-          if (asset.isNotEmpty)
-            ImageFiltered(
-              key: const ValueKey('scene-backdrop'),
-              imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: Image.asset(
-                asset,
-                fit: BoxFit.cover,
-                // zone art is pixel art; smoothing it blurs the pixels
-                filterQuality: FilterQuality.none,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-            ),
-          ColoredBox(color: bg.withValues(alpha: 0.68)),
-        ],
-      ),
     );
   }
 }

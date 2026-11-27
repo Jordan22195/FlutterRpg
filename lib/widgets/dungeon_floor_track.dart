@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'package:flutter/material.dart';
 
 import '../catalogs/dungeons/dungeons.dart';
@@ -89,8 +90,8 @@ class DungeonFloorTrack extends StatelessWidget {
     final onBoss = current != null && isBoss(current);
     final fights = floor.members.every((m) => m is CombatEntity);
     final count = onBoss
-        ? '$killed / $total · Boss'
-        : '$killed / $total ${fights ? 'kills' : 'done'}';
+        ? '${Util.formatShortCount(killed)} / ${Util.formatShortCount(total)} · Boss'
+        : '${Util.formatShortCount(killed)} / ${Util.formatShortCount(total)} ${fights ? 'kills' : 'done'}';
 
     return Semantics(
       container: true,

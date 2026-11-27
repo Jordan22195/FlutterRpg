@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -216,7 +217,7 @@ class StageBuffIcon extends StatelessWidget {
 
 /// "+8 Speed".
 String effectLabel(BuffEffect effect) =>
-    '+${effect.amount} ${skillDisplayName(effect.stat)}';
+    '+${Util.formatShortCount(effect.amount)} ${skillDisplayName(effect.stat)}';
 
 /// Where a buff applies, as the tooltip and sheet word it.
 String scopeLabel(ActiveBuff buff) =>
@@ -322,7 +323,9 @@ class ActiveBuffList extends StatelessWidget {
     final sorted = byStat.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     for (final entry in sorted) {
-      totals.add('+${entry.value} ${skillDisplayName(entry.key)}');
+      totals.add(
+        '+${Util.formatShortCount(entry.value)} ${skillDisplayName(entry.key)}',
+      );
     }
 
     return ListView(

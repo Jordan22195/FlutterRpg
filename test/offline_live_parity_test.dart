@@ -229,6 +229,9 @@ void main() {
             helmets.count = 10000;
             save.inventoryData.equipment.add(helmets);
             save.inventoryData.itemMap[ItemId.ENCHANTING_DUST] = 1000000;
+            // the bench loops only on auto and stack; single stops after one
+            // action. stack works through the 10000 helmets
+            s.enchantingController.setRepeat(EnchantRepeat.stack);
             expect(
               s.enchantingController.startEnchantingActionFor(
                 'minor_enchant',
@@ -250,6 +253,9 @@ void main() {
             final helmets = ItemId.COPPER_HELMET.build() as EquipmentItem;
             helmets.count = 10000;
             save.inventoryData.equipment.add(helmets);
+            // the bench loops only on auto and stack; single stops after one
+            // action. stack works through the 10000 helmets
+            s.enchantingController.setRepeat(EnchantRepeat.stack);
             expect(
               s.enchantingController.startEnchantingActionFor(
                 EnchantingController.disenchantRecipeId,

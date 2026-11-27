@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'package:flutter/material.dart';
 
 /// "+N" chip appended to a capped tile row (skill rings, buffs) when the
@@ -34,7 +35,7 @@ class OverflowChip extends StatelessWidget {
         ),
         alignment: Alignment.center,
         child: Text(
-          '+$count',
+          '+${Util.formatShortCount(count)}',
           style: TextStyle(
             color: scheme.primary,
             fontWeight: FontWeight.w600,

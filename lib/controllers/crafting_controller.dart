@@ -130,6 +130,41 @@ class CraftingController extends ChangeNotifier {
     return _recipeCatalog.recipesForSkill(skill);
   }
 
+  /// Every ingredient, against the skills with a recipe that takes it, in
+  /// skill order. Built once: the catalog is fixed for the session.
+  late final Map<ItemId, List<SkillId>> _skillsByInput = () {
+    final sets = <ItemId, Set<SkillId>>{};
+    for (final recipe in _recipeCatalog.recipes) {
+      for (final input in recipe.inputs.keys) {
+        (sets[input] ??= <SkillId>{}).add(recipe.skill);
+      }
+    }
+    return {
+      for (final e in sets.entries)
+        e.key: e.value.toList()..sort((a, b) => a.index.compareTo(b.index)),
+    };
+  }();
+
+  /// The skills that craft with [item] — what a drop table tags a material
+  /// with, so the player can see what it is for. Empty when no recipe
+  /// takes it.
+  List<SkillId> skillsUsing(ItemId item) =>
+      _skillsByInput[item] ?? const <SkillId>[];
+
+  /// The recipes that take [item] as an input, lowest level first: an
+  /// item's "Used in" list.
+  List<CraftingRecipe> recipesUsing(ItemId item) => [
+    for (final r in _recipeCatalog.recipes)
+      if (r.inputs.containsKey(item)) r,
+  ]..sort((a, b) => a.levelRequirement.compareTo(b.levelRequirement));
+
+  /// The recipes whose output can be [item], lowest level first: an item's
+  /// "Made from" list.
+  List<CraftingRecipe> recipesMaking(ItemId item) => [
+    for (final r in _recipeCatalog.recipes)
+      if (r.output.any((e) => e.id == item)) r,
+  ]..sort((a, b) => a.levelRequirement.compareTo(b.levelRequirement));
+
   /// True when the station on screen is the one the crafting session
   /// belongs to. Keyed on the zone as well as the id: the same firepit id
   /// stands in several zones, and only the one being worked owns the

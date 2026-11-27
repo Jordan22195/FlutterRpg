@@ -39,18 +39,14 @@ void main() {
     expect(def.shopStockPool.map((e) => e.itemId).toList(), sellable);
   });
 
-  test(
-    'the god ring tops the shelf for 1 coin and adds 1000 to every stat',
-    () {
-      expect(def.shopStockPool.first.itemId, ItemId.GOD_RING);
-      expect(shopService.buyPrice(ItemId.GOD_RING, def), 1);
-      final ring = ItemId.GOD_RING.build() as EquipmentItem;
-      final stats = ring.effectiveSkillBonus;
-      for (final skill in SkillId.values) {
-        expect(stats[skill], skill == SkillId.NULL ? isNull : 1000);
-      }
-    },
-  );
+  test('the god ring tops the shelf and adds 1000 to every stat', () {
+    expect(def.shopStockPool.first.itemId, ItemId.GOD_RING);
+    final ring = ItemId.GOD_RING.build() as EquipmentItem;
+    final stats = ring.effectiveSkillBonus;
+    for (final skill in SkillId.values) {
+      expect(stats[skill], skill == SkillId.NULL ? isNull : 1000);
+    }
+  });
 
   test('a restock puts the whole catalog on the shelf, in catalog order', () {
     final shop = def.toEntity(EntityId.DEV_SHOP) as ShopEntity;
@@ -71,21 +67,22 @@ void main() {
     }
   });
 
-  test('it sells at cost, so a dev pays value and nothing over', () {
-    expect(def.priceMarkup, 1.0);
+  test('everything on the shelf is free', () {
+    expect(def.priceMarkup, 0.0);
     for (final entry in def.shopStockPool) {
       expect(
         shopService.buyPrice(entry.itemId, def),
-        shopService.sellPrice(entry.itemId),
+        0,
+        reason: '${entry.itemId.name} costs coins',
       );
     }
   });
 
-  test('buying takes coins and hands over the item', () {
+  test('buying with an empty purse hands over the item', () {
     final shop = def.toEntity(EntityId.DEV_SHOP) as ShopEntity;
     shopService.restockIfDue(shop, def, now: DateTime(2026, 1, 1));
 
-    final inventory = InventoryData(itemMap: {ItemId.COINS: 1000000});
+    final inventory = InventoryData(itemMap: {});
 
     // a stackable lands as a count
     final logs = shop.stock.firstWhere((s) => s.itemId == ItemId.LOGS);
@@ -97,5 +94,9 @@ void main() {
     expect(shopService.buyItem(shop, helmet, def, inventory), isTrue);
     expect(inventoryService.getItemCount(inventory, ItemId.IRON_HELMET), 0);
     expect(inventory.equipment.map((e) => e.id), contains(ItemId.IRON_HELMET));
+    expect(inventoryService.getItemCount(inventory, ItemId.COINS), 0);
+
+    // buying all takes the whole slot, coins or not
+    expect(shopService.affordableCount(logs, def, inventory), logs.count);
   });
 }

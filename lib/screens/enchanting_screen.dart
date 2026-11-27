@@ -4,19 +4,34 @@ import 'package:rpg/widgets/travel_row.dart';
 import 'package:rpg/controllers/world_controller.dart';
 import 'package:provider/provider.dart';
 
-import '../catalogs/enchantments/enchantments.dart';
 import '../controllers/enchanting_controller.dart';
 import '../catalogs/items/items.dart';
 import '../data/ObjectStack.dart';
 import '../data/skill_data.dart';
 import '../widgets/equipment_card.dart';
 import '../widgets/inventory_grid.dart';
-import '../widgets/picker_list.dart';
+import '../widgets/recipe_picker_sheet.dart';
 import '../widgets/recipe_card.dart';
+import '../widgets/segmented_tabs.dart';
+import '../widgets/list_row.dart' show SectionLabel;
+import '../widgets/equipment_info_dialog.dart';
+import '../catalogs/enchantments/enchantments.dart';
 import '../widgets/item_stack_tile.dart';
 import '../widgets/primary_button.dart';
-import '../widgets/buff_row.dart';
+import '../data/skill_category.dart' show skillRingColor;
 import '../widgets/skill_ring_row.dart';
+import '../theme/game_colors.dart';
+import '../theme/hearth_theme.dart';
+import '../theme/hearth_text.dart';
+import '../catalogs/entities/entities.dart';
+import '../widgets/explore_card.dart' show skillDisplayName;
+import '../widgets/action_dock.dart';
+import '../widgets/art_header.dart';
+import '../widgets/icon_renderer.dart';
+import '../widgets/scene_backdrop.dart';
+import '../widgets/sprite_frame.dart';
+import '../widgets/stage_buff_icons.dart';
+import '../widgets/stage_panel.dart';
 
 /// The enchanting bench. Follows the crafting screen format: pick a
 /// recipe (an enchant tier or disenchant), pick a target item from the
@@ -24,63 +39,18 @@ import '../widgets/skill_ring_row.dart';
 class EnchantingScreen extends StatelessWidget {
   const EnchantingScreen({super.key});
 
-  // recipe picker dialog, same format as the crafting recipe picker.
-  // selecting a recipe only selects it
+  // the standard recipe picker sheet. selecting a recipe only selects it
   void _showRecipePicker(
     BuildContext context,
     EnchantingController controller,
   ) {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final recipes = controller.recipes();
-        // disenchant leads the list, so a tier sits one row below its own
-        // index in it
-        final selectedTier = recipes.indexWhere(
-          (recipe) => recipe.id == controller.selectedRecipeId,
-        );
-        return AlertDialog(
-          title: const Text('Select Recipe'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: PickerList(
-              itemCount: recipes.length + 1,
-              // opens on the row already selected rather than at the top
-              selectedIndex: controller.disenchantSelected
-                  ? 0
-                  : (selectedTier < 0 ? -1 : selectedTier + 1),
-              itemBuilder: (context, i) {
-                if (i == 0) {
-                  return _DisenchantRecipeCard(
-                    selected: controller.disenchantSelected,
-                    onTap: () {
-                      controller.selectRecipe(
-                        EnchantingController.disenchantRecipeId,
-                      );
-                      Navigator.of(ctx).pop();
-                    },
-                  );
-                }
-                final recipe = recipes[i - 1];
-                return _EnchantRecipeCard(
-                  recipe: recipe,
-                  selected: recipe.id == controller.selectedRecipeId,
-                  onTap: () {
-                    controller.selectRecipe(recipe.id);
-                    Navigator.of(ctx).pop();
-                  },
-                );
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Close'),
-            ),
-          ],
-        );
-      },
+    showEnchantPickerSheet(
+      context,
+      recipes: controller.recipes(),
+      disenchantSelected: controller.disenchantSelected,
+      selectedRecipeId: controller.selectedRecipeId,
+      have: controller.materialCount,
+      onSelected: controller.selectRecipe,
     );
   }
 
@@ -136,157 +106,201 @@ class EnchantingScreen extends StatelessWidget {
     final disenchantSelected = controller.disenchantSelected;
     final target = controller.selectedTarget;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      'Enchanting Bench',
-                      style: Theme.of(context).textTheme.titleLarge,
-                      overflow: TextOverflow.ellipsis,
+    // an enchant tier (not disenchant) is picked
+    final enchanting = !disenchantSelected && selectedRecipe != null;
+    final recipeTile = _RecipeTile(
+      key: const ValueKey('enchant-recipe-tile'),
+      disenchant: disenchantSelected,
+      recipe: selectedRecipe,
+      have: controller.materialCount,
+      onTap: () => _showRecipePicker(context, controller),
+    );
+    final targetTile = _TargetTile(
+      key: const ValueKey('enchant-target-tile'),
+      item: target,
+      equipped: target != null && controller.isEquipped(target),
+      onTap: () => _showTargetPicker(context, controller),
+    );
+
+    final zone = context.watch<WorldController>().viewedZoneDefinition();
+    final topPadding = MediaQuery.paddingOf(context).top;
+
+    // the zone stands behind the whole screen, blurred and dark, with every
+    // panel on glass over it: the same frame the crafting screen uses
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        SceneBackdrop(asset: zone.iconAsset),
+        Theme(
+          data: hearthTheme(context.palette.glass()),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                SizedBox(
+                  height: ArtHeader.collapsedHeight(topPadding),
+                  child: ArtHeader(
+                    title: 'Enchanting Bench',
+                    subtitle: zone.name,
+                    collapse: 1,
+                    transparent: true,
+                    artAsset: zone.iconAsset.isEmpty ? null : zone.iconAsset,
+                    backLabel: 'Back to ${zone.name}',
+                    trailing: ArtHeaderChip(
+                      icon: IconRenderer(size: 16, id: SkillId.ENCHANTING),
+                      label: skillDisplayName(SkillId.ENCHANTING),
                     ),
                   ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                children: [
-                  // active buffs, then the skills this station trains — the
-                  // same pair the encounter screen shows
-                  const BuffRow(),
-                  const SizedBox(height: 8),
-                  // the bench's action timer, in the row of its own the
-                  // explore and crafting screens give it
-                  // a bench a zone away is walked to first: its row is the
-                  // road there until the player arrives
-                  if (context.watch<WorldController>().isViewingCurrentZone)
-                    ActionTimerRow(
-                      label: 'Enchanting',
-                      progress: controller.enchantProgress,
-                      interval: controller.enchantInterval,
-                    )
-                  else
-                    const TravelRow(),
-                  const SizedBox(height: 8),
-                  const ActivitySkillRingRow(skills: [SkillId.ENCHANTING]),
-                  const SizedBox(height: 4),
-
-                  // material counts
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          for (final material in EnchantingController.materials)
-                            ItemStackTile(
-                              size: 48,
-                              count: controller.materialCount(material),
-                              id: material,
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    children: [
+                      // the bench on a crafting-tinted stage, the active
+                      // buffs in its corner
+                      StagePanel(
+                        tint: context.palette.craftingTint,
+                        height: 148,
+                        sprite: SpriteFrame.sprite(
+                          EntityId.ENCHANTING_BENCH,
+                          size: 116,
+                        ),
+                        buffs: StageBuffIcons.ifAny(context),
+                      ),
+                      const SizedBox(height: 4),
+                      // the recipe and the item it is run on stand side by
+                      // side, as the firepit's two tiles do; each opens its
+                      // picker. the two always match in height: a tier whose
+                      // cost pills wrap onto a second row grows both
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const _SectionLabel('Recipe'),
+                                  Expanded(child: recipeTile),
+                                ],
+                              ),
                             ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // selected recipe card; tap opens the recipe picker
-                  if (disenchantSelected)
-                    _DisenchantRecipeCard(
-                      onTap: () => _showRecipePicker(context, controller),
-                    )
-                  else if (selectedRecipe != null)
-                    _EnchantRecipeCard(
-                      recipe: selectedRecipe,
-                      onTap: () => _showRecipePicker(context, controller),
-                    )
-                  else
-                    Card(
-                      child: InkWell(
-                        onTap: () => _showRecipePicker(context, controller),
-                        borderRadius: BorderRadius.circular(12),
-                        child: const SizedBox(
-                          height: 68,
-                          width: double.infinity,
-                          child: Center(child: Text('Select a recipe')),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const _SectionLabel('Item'),
+                                  Expanded(child: targetTile),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-
-                  // selected target item; tap opens the item picker
-                  if (target != null)
-                    EquipmentCard(
-                      item: target,
-                      onTap: () => _showTargetPicker(context, controller),
-                    )
-                  else
-                    Card(
-                      child: InkWell(
-                        onTap: () => _showTargetPicker(context, controller),
-                        borderRadius: BorderRadius.circular(12),
-                        child: const SizedBox(
-                          height: 68,
-                          width: double.infinity,
-                          child: Center(child: Text('Select an item')),
-                        ),
-                      ),
-                    ),
-
-                  // yield preview while disenchanting is selected
-                  if (disenchantSelected && target != null)
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Row(
-                        children: [
-                          const Text('Yields per action:  '),
-                          ItemStackTile(
-                            size: 40,
-                            count:
-                                controller.previewDisenchant(target)?.count ??
-                                0,
-                            id: controller.previewDisenchant(target)?.id,
-                            showInfoDialogOnTap: false,
+                      const SizedBox(height: 12),
+                      // what a press does: one action, re-roll the piece over
+                      // and over, or work through its stack
+                      SegmentedTabs<EnchantRepeat>(
+                        key: const ValueKey('enchant-repeat-toggle'),
+                        compact: true,
+                        height: 36,
+                        segments: const [
+                          TabSegment(
+                            value: EnchantRepeat.single,
+                            label: 'Single',
+                            icon: Icon(Icons.looks_one_outlined, size: 16),
+                          ),
+                          TabSegment(
+                            value: EnchantRepeat.auto,
+                            label: 'Auto',
+                            icon: Icon(Icons.repeat, size: 16),
+                          ),
+                          TabSegment(
+                            value: EnchantRepeat.stack,
+                            label: 'Stack',
+                            icon: Icon(Icons.layers_outlined, size: 16),
                           ),
                         ],
+                        selected: controller.repeat,
+                        onChanged: controller.setRepeat,
                       ),
-                    ),
+                      const SizedBox(height: 16),
 
-                  // results of this bench session (materials gained,
-                  // items enchanted), in one grid: the enchanted pieces
-                  // wear the quality they rolled
-                  _SessionResultsCard(
-                    items: controller.sessionResults(),
-                    equipment: controller.sessionEquipment(),
+                      // a bench a zone away is walked to first: its row is the road
+                      // there until the player arrives
+                      if (context.watch<WorldController>().isViewingCurrentZone)
+                        ActionTimerRow(
+                          label: 'Enchanting',
+                          color: skillRingColor(SkillId.ENCHANTING),
+                          progress: controller.enchantProgress,
+                          interval: controller.enchantInterval,
+                        )
+                      else
+                        const TravelRow(),
+                      const SizedBox(height: 12),
+                      const ActivitySkillRingRow(
+                        skills: [SkillId.ENCHANTING],
+                        spacing: 14,
+                      ),
+                      const SizedBox(height: 12),
+
+                      // yield preview while disenchanting is selected
+                      if (disenchantSelected && target != null)
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Row(
+                            children: [
+                              const Text('Yields per action:  '),
+                              ItemStackTile(
+                                size: 40,
+                                count:
+                                    controller
+                                        .previewDisenchant(target)
+                                        ?.count ??
+                                    0,
+                                id: controller.previewDisenchant(target)?.id,
+                                showInfoDialogOnTap: false,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                      // an enchant tier shows the piece it last rolled, as the
+                      // item picker draws it; disenchanting shows this bench
+                      // session's materials in one grid
+                      if (enchanting)
+                        _EnchantedItemCard(
+                          key: const ValueKey('enchant-result-card'),
+                          item: controller.lastEnchanted,
+                        )
+                      else
+                        _SessionResultsCard(
+                          items: controller.sessionResults(),
+                          equipment: controller.sessionEquipment(),
+                        ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                ActionDock(
+                  buttons: ActionButtonRow(
+                    padding: EdgeInsets.zero,
+                    actionButton: ActionOrTravelButton(
+                      enabled: controller.selectionReady(),
+                      label: disenchantSelected ? 'Disenchant' : 'Enchant',
+                      showLabel: true,
+                      isActive: controller.isEnchanting,
+                      startActionFunction: () {
+                        controller.startEnchantingAction();
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
-
-            const SizedBox(height: 12),
-            ActionButtonRow(
-              actionButton: ActionOrTravelButton(
-                enabled: controller.selectionReady(),
-                label: disenchantSelected ? 'Disenchant' : 'Enchant',
-                isActive: controller.isEnchanting,
-                startActionFunction: () {
-                  controller.startEnchantingAction();
-                },
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -329,68 +343,80 @@ class _SessionResultsCard extends StatelessWidget {
   }
 }
 
-/// Recipe card for an enchant tier, in the crafting recipe card format:
-/// effect on the left, material costs on the right, level requirement.
-class _EnchantRecipeCard extends StatelessWidget {
-  const _EnchantRecipeCard({
-    required this.recipe,
-    required this.onTap,
-    this.selected = false,
-  });
+/// The piece the latest enchant produced, drawn as the item picker's rows
+/// are; a note until the bench has enchanted something.
+class _EnchantedItemCard extends StatelessWidget {
+  const _EnchantedItemCard({super.key, required this.item});
 
-  final EnchantRecipe recipe;
+  final EquipmentItem? item;
+
+  @override
+  Widget build(BuildContext context) {
+    final it = item;
+    if (it == null) {
+      return Card(
+        child: SizedBox(
+          height: 68,
+          child: Center(
+            child: Text(
+              'Nothing enchanted this session',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.4),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return EquipmentCard(
+      item: it,
+      onTap: () => showEquipmentInfoDialog(context, it),
+    );
+  }
+}
+
+const double _tileHeight = 80;
+
+/// The enchant mark on the recipe tile: smaller than an item's frame, so
+/// the cost pills fit on a row of their own beneath it.
+const double _recipeIconSize = 36;
+
+/// Names one of the bench's two tiles.
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+      child: SectionLabel(text),
+    );
+  }
+}
+
+/// The card every bench tile sits on, tapped to open its picker.
+class _TileCard extends StatelessWidget {
+  const _TileCard({required this.onTap, required this.child});
+
   final VoidCallback onTap;
-
-  /// Marks the tier already in play, the same way the crafting picker marks
-  /// its rows.
-  final bool selected;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: selected ? RecipeCard.selectedFill(context) : null,
-      shape: selected ? RecipeCard.selectedShape(context) : null,
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          height: 68,
-          width: double.infinity,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _tileHeight),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        recipe.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        '+${recipe.statTotal} random stats',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-                for (final input in recipe.inputs.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: ItemStackTile(
-                      size: 44,
-                      count: input.value,
-                      id: input.key,
-                      showInfoDialogOnTap: false,
-                    ),
-                  ),
-                const SizedBox(width: 8),
-                Text('Lv. ${recipe.levelRequirement}'),
-              ],
-            ),
+            padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+            child: child,
           ),
         ),
       ),
@@ -398,46 +424,239 @@ class _EnchantRecipeCard extends StatelessWidget {
   }
 }
 
-/// Recipe card for the disenchant action.
-class _DisenchantRecipeCard extends StatelessWidget {
-  const _DisenchantRecipeCard({required this.onTap, this.selected = false});
+/// The picked enchant tier (its name and what one costs) or disenchant.
+/// An empty slot is a prompt to pick one.
+class _RecipeTile extends StatelessWidget {
+  const _RecipeTile({
+    super.key,
+    required this.disenchant,
+    required this.recipe,
+    required this.have,
+    required this.onTap,
+  });
 
+  final bool disenchant;
+  final EnchantRecipe? recipe;
+  final int Function(ItemId) have;
   final VoidCallback onTap;
-  final bool selected;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: selected ? RecipeCard.selectedFill(context) : null,
-      shape: selected ? RecipeCard.selectedShape(context) : null,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: const SizedBox(
-          height: 68,
-          width: double.infinity,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              children: [
-                Icon(Icons.auto_fix_off),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Disenchant'),
-                      Text(
-                        'Destroy an item for enchanting materials',
-                        style: TextStyle(fontSize: 12),
+    final r = recipe;
+    if (!disenchant && r == null) {
+      return _EmptyTile(text: 'Select a recipe', onTap: onTap);
+    }
+    final palette = context.palette;
+    final tint = SpriteFrame.tintFor(context, SpriteKind.crafting);
+    final subtitle = disenchant
+        ? 'Destroy for materials'
+        : '+${r!.statTotal} random stats';
+    return _TileCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // the tier's mark, its name and what it does
+          Row(
+            children: [
+              Container(
+                width: _recipeIconSize,
+                height: _recipeIconSize,
+                decoration: BoxDecoration(
+                  color: tint.fill,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: tint.border),
+                ),
+                child: Icon(
+                  disenchant ? Icons.auto_fix_off : Icons.auto_awesome,
+                  size: 20,
+                  color: palette.text,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      disenchant ? 'Disenchant' : r!.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: HearthText.rowTitle.copyWith(fontSize: 13),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: HearthText.rowMeta.copyWith(
+                        fontSize: 11,
+                        color: palette.textMuted,
                       ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // what one costs against what the bag holds, flagged red when it is
+          // short: the picker's own pills, given the tile's full width
+          if (!disenchant) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final input in r!.inputs.entries)
+                  IngredientChip(
+                    id: input.key,
+                    have: have(input.key),
+                    needed: input.value,
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The piece the bench works on: its quality-framed icon, its name in its
+/// quality's colour and its stats. An empty slot is a prompt to pick one.
+class _TargetTile extends StatelessWidget {
+  const _TargetTile({
+    super.key,
+    required this.item,
+    required this.equipped,
+    required this.onTap,
+  });
+
+  final EquipmentItem? item;
+  final bool equipped;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final it = item;
+    if (it == null) return _EmptyTile(text: 'Select an item', onTap: onTap);
+    final palette = context.palette;
+    return _TileCard(
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // worn gear is enchanted in place; a badge on its corner says so
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ItemStackTile(
+                size: RecipeTile.size,
+                id: it.id,
+                count: it.count,
+                borderColor: rarityBorderColor(it.quality),
+                onTap: () => showEquipmentInfoDialog(context, it),
+              ),
+              if (equipped)
+                Positioned(
+                  left: -4,
+                  top: -4,
+                  child: Tooltip(
+                    message: 'Equipped',
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        color: palette.bg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.check_circle,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  it.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: HearthText.rowTitle.copyWith(
+                    fontSize: 13,
+                    color: rarityTextColor(it.quality),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                // one line however many stats it has, scrolled when they
+                // run past the tile's edge
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final stat in it.effectiveSkillBonus.entries)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconRenderer(size: 14, id: stat.key),
+                              const SizedBox(width: 1),
+                              Text(
+                                '${stat.value}',
+                                style: HearthText.rowMeta.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: palette.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
-                Text('Lv. 1'),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A picker tile with nothing in it: a prompt to pick.
+class _EmptyTile extends StatelessWidget {
+  const _EmptyTile({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _tileHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.add_circle_outline, color: palette.textMuted),
+              const SizedBox(height: 6),
+              Text(
+                text,
+                style: HearthText.rowMeta.copyWith(color: palette.textMuted),
+              ),
+            ],
           ),
         ),
       ),

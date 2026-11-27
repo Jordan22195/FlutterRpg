@@ -112,13 +112,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(ChestLootDialog), findsNothing);
-    // the found tile is gone; the zone's unfound card waits in its place
-    // until exploring turns up another
+    // the found tile is gone, and nothing stands in for it: an unfound
+    // cache waits in the Info tab until exploring turns up another
     expect(find.byKey(ValueKey('find-flash-${cache.name}')), findsNothing);
-    expect(
-      find.byKey(ValueKey('undiscovered-${cache.definition.name}')),
-      findsOneWidget,
-    );
+    expect(find.byKey(ValueKey(cache)), findsNothing);
     session.dispose();
   });
 }

@@ -116,8 +116,8 @@ class DiscoveryTile extends StatelessWidget {
           requires.toLowerCase()
         else
           'level $level',
-        '${e.count} left',
-        if (xp != null) '${(xp * e.count).round()} xp',
+        '${Util.formatShortCount(e.count)} left',
+        if (xp != null) '${Util.formatShortCount((xp * e.count).round())} xp',
         if (boss) 'boss',
       ].join(', '),
       onTap: onTap,

@@ -2,6 +2,7 @@ import '../catalogs/items/items.dart';
 import 'ObjectStack.dart';
 import 'skill_data.dart';
 import '../catalogs/entities/entities.dart';
+import '../catalogs/zones/zone_id.dart';
 
 class EncounterActionResult {
   Map<SkillId, double> xp = {};
@@ -75,4 +76,8 @@ class ExploreResult {
   /// How many explores this result accounts for. A zone with nothing left to
   /// find reports none, however many the settle handed it.
   int actionsPerformed = 0;
+
+  /// The neighbour a path found by this explore leads to, now waiting in
+  /// the zone as a path tile. Null when none turned up.
+  ZoneId? pathFound;
 }

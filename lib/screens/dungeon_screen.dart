@@ -343,6 +343,7 @@ class _DungeonScreenState extends State<DungeonScreen> {
     final fights = members.any((m) => m is CombatEntity);
 
     return ActionDock(
+      travelMap: true,
       banner: context.watch<WorldController>().isViewingCurrentZone
           ? null
           : const TravelRow(),

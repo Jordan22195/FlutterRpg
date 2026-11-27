@@ -321,7 +321,7 @@ void main() {
               .data,
           label,
         );
-        await tester.tap(find.text('Close'));
+        await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle();
       }
     });
@@ -332,7 +332,7 @@ void main() {
 
       final value = find.byKey(const ValueKey('equipment-value'));
       expect(
-        find.descendant(of: value, matching: find.text('${helmet.value}')),
+        find.descendant(of: value, matching: find.text('${helmet.value}g')),
         findsOneWidget,
       );
       final lastRow = find.byType(EquipmentStatRow).last;

@@ -11,6 +11,7 @@ import 'package:rpg/data/recipe_details.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/utilities/image_resolver.dart';
+import 'package:rpg/widgets/recipe_detail_dialog.dart';
 import 'package:rpg/widgets/recipe_info_body.dart';
 
 /// What the bench panel's info tab reports for a recipe: its cost against
@@ -237,19 +238,34 @@ void main() {
       give(ItemId.COPPER_BAR, 3);
       await pumpBody(tester, 'forge_copper_dagger');
 
-      expect(find.text('Copper Dagger'), findsOneWidget);
-      expect(find.text('Xp per craft'), findsOneWidget);
-      expect(find.text('3.0'), findsOneWidget);
-      expect(find.text('Crafts per hour'), findsOneWidget);
-      expect(find.text('Xp per hour'), findsOneWidget);
-      expect(find.text('Your level'), findsOneWidget);
+      // the recipe page, laid in the tab: no close button, there being no
+      // route of its own to close
+      expect(find.byType(RecipeDetailBody), findsOneWidget);
+      expect(find.byTooltip('Close'), findsNothing);
+      expect(find.text('Copper Dagger'), findsWidgets);
+      expect(find.text('Crafts / hour'), findsOneWidget);
+      expect(find.text('Xp / hour'), findsOneWidget);
+      expect(find.text('+3'), findsOneWidget);
       // materials: held / required
-      expect(find.text('3 / 1'), findsOneWidget);
+      final count = tester.widget<Text>(
+        find.byKey(const ValueKey('recipe-ingredient-count')),
+      );
+      expect(count.textSpan!.toPlainText(), '3 / 1');
 
-      expect(find.text('QUALITY'), findsOneWidget);
-      for (final tier in Rarity.ladder) {
-        final label = tier.label.isEmpty ? 'Common' : tier.label;
-        expect(find.text(label), findsOneWidget, reason: 'missing $label row');
+      // one card per quality the craft can land on, at the level it is
+      // judged at
+      expect(find.text('QUALITY ODDS'), findsOneWidget);
+      final details = detailsFor('forge_copper_dagger');
+      expect(
+        find.text('at Blacksmithing ${details.effectiveSkillLevel}'),
+        findsOneWidget,
+      );
+      for (final o in details.outcomes) {
+        expect(
+          find.byKey(ValueKey('recipe-quality-${o.quality!.name}')),
+          o.chance > 0 ? findsOneWidget : findsNothing,
+          reason: o.label,
+        );
       }
     });
 
@@ -259,11 +275,12 @@ void main() {
       setLevel(SkillId.BLACKSMITHING, 20);
       await pumpBody(tester, 'smelt_copper_bar');
 
-      expect(find.text('QUALITY'), findsNothing);
-      expect(find.text('OUTCOME'), findsOneWidget);
+      expect(find.text('QUALITY ODDS'), findsNothing);
+      expect(find.text('MADE PER CRAFT'), findsOneWidget);
       for (var bars = 1; bars <= 5; bars++) {
-        expect(find.text('${bars}x Copper Bar'), findsOneWidget);
+        expect(find.text('×$bars'), findsOneWidget);
       }
+      expect(find.text('Made / hour'), findsOneWidget);
     });
 
     testWidgets('a cooking recipe shows the burnt-food row', (tester) async {
@@ -272,6 +289,8 @@ void main() {
 
       expect(find.text('OUTCOME'), findsOneWidget);
       expect(find.text('Burnt Food'), findsOneWidget);
+      // and what the dish heals, the way its item page says it
+      expect(find.byKey(const ValueKey('item-effect-food')), findsOneWidget);
     });
 
     testWidgets('nothing selected reads as nothing selected', (tester) async {

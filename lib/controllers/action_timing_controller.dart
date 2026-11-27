@@ -412,6 +412,15 @@ class ActionTimingController extends ChangeNotifier {
     _actionTimingState.intervalOverride = intervalOverride;
   }
 
+  /// Points the saved description of the running action at a new target
+  /// without rebinding it: for an action that moves on to a different
+  /// instance as it runs (the enchanting bench re-rolling the piece it just
+  /// made), so a resume after a restart picks up where it left off. Does
+  /// nothing to the loop, its progress or [onBoundActionChanged].
+  void retargetBoundAction(BoundAction boundAction) {
+    _actionTimingState.boundAction = boundAction;
+  }
+
   // icon id of the currently running activity; null when idle
   Enum? get activityIconId =>
       _actionTimingState.running ? _actionTimingState.activityIconId : null;

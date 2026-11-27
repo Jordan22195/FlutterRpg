@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rpg/catalogs/enchantments/enchantments.dart';
@@ -26,6 +28,31 @@ void main() {
       enchantmentCatalog: EnchantmentCatalog(),
     );
   }
+
+  test('enchants roll combat stats only, never Speed with Strength', () {
+    final rng = Random(7);
+    for (var i = 0; i < 500; i++) {
+      final item = ItemId.MITHRIL_SHIELD.build() as EquipmentItem;
+      EnchantingService().applyRandomEnchant(item, 9, rng: rng);
+      final bonus = item.enchantBonus;
+      expect(
+        EnchantmentCatalog.statPool.toSet().containsAll(bonus.keys),
+        isTrue,
+      );
+      expect(
+        bonus.containsKey(SkillId.SPEED) && bonus.containsKey(SkillId.STRENGTH),
+        isFalse,
+      );
+      expect(bonus.values.fold(0, (a, b) => a + b), 9);
+      // named for a stat holding the most points
+      final most = bonus.values.reduce(max);
+      final names = {
+        for (final e in bonus.entries)
+          if (e.value == most) EnchantmentCatalog.nameForStat[e.key],
+      };
+      expect(names, contains(item.enchantName));
+    }
+  });
 
   test('disenchanting destroys the item and yields tier materials', () {
     final factory = GameSessionFactory();

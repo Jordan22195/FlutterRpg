@@ -1,4 +1,5 @@
 import 'package:rpg/catalogs/catalog_icons.dart';
+import 'package:rpg/widgets/inventory_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +10,7 @@ import 'package:rpg/controllers/action_queue_controller.dart';
 import 'package:rpg/controllers/action_timing_controller.dart';
 import 'package:rpg/controllers/buff_controller.dart';
 import 'package:rpg/controllers/enchanting_controller.dart';
+import 'package:rpg/controllers/encounter_controller.dart';
 import 'package:rpg/controllers/inventory_controller.dart';
 import 'package:rpg/controllers/player_data_controller.dart';
 import 'package:rpg/controllers/world_controller.dart';
@@ -18,6 +20,7 @@ import 'package:rpg/screens/enchanting_screen.dart';
 import 'package:rpg/utilities/image_resolver.dart';
 import 'package:rpg/widgets/equipment_card.dart';
 import 'package:rpg/widgets/primary_button.dart';
+import 'package:rpg/widgets/recipe_picker_sheet.dart';
 
 /// The enchanting bench screen, rendered through the real provider tree.
 ///
@@ -99,6 +102,9 @@ void main() {
           ChangeNotifierProvider<ActionQueueController>.value(
             value: session.actionQueueController,
           ),
+          ChangeNotifierProvider<EncounterController>.value(
+            value: session.encounterController,
+          ),
           ChangeNotifierProvider<PlayerDataController>.value(
             value: session.playerDataController,
           ),
@@ -143,7 +149,11 @@ void main() {
     await tester.tap(find.text('Select a recipe'));
     await settle(tester);
 
-    expect(find.text('Select Recipe'), findsOneWidget);
+    // the standard recipe picker sheet: a row for disenchant, one per tier
+    expect(
+      find.byType(PickerRowCard),
+      findsNWidgets(EnchantmentCatalog().recipes.length + 1),
+    );
     expect(find.text('Disenchant'), findsWidgets);
     for (final recipe in EnchantmentCatalog().recipes) {
       expect(
@@ -154,9 +164,9 @@ void main() {
     }
 
     // closing without choosing leaves the slot empty
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byIcon(Icons.close));
     await settle(tester);
-    expect(find.text('Select Recipe'), findsNothing);
+    expect(find.byType(PickerRowCard), findsNothing);
     expect(find.text('Select a recipe'), findsOneWidget);
 
     session.dispose();
@@ -173,8 +183,15 @@ void main() {
     await tester.tap(find.text(recipe.name).last);
     await settle(tester);
 
-    // the picker closed and the empty slot became the recipe's own card
-    expect(find.text('Select Recipe'), findsNothing);
+    // the picker closed and the empty slot became the recipe's own tile
+    expect(find.byType(PickerRowCard), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('enchant-recipe-tile')),
+        matching: find.text(recipe.name),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Select a recipe'), findsNothing);
     expect(find.text(recipe.name), findsOneWidget);
     expect(session.enchantingController.selectedRecipeId, recipe.id);
@@ -253,6 +270,13 @@ void main() {
 
     expect(find.text('Select an item'), findsNothing);
     expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('enchant-target-tile')),
+        matching: find.text(helmet.displayName),
+      ),
+      findsOneWidget,
+    );
+    expect(
       session.enchantingController.selectedTarget?.instanceId,
       helmet.instanceId,
     );
@@ -329,6 +353,100 @@ void main() {
     session.dispose();
   });
 
+  testWidgets('both tiles fit side by side on a phone-width bench', (
+    tester,
+  ) async {
+    final session = await pumpBench(tester);
+    tester.view.physicalSize = const Size(375, 1600);
+    final recipe = stock(session);
+    final worn = addHelmet(session);
+    session.equipmentController.equipItem(worn);
+
+    final controller = session.enchantingController;
+    controller.selectRecipe(recipe.id);
+    controller.selectTarget(worn);
+    await settle(tester);
+
+    // a RenderFlex overflow would have failed the pump above
+    expect(tester.takeException(), isNull);
+    final recipeTile = tester.getRect(
+      find.byKey(const ValueKey('enchant-recipe-tile')),
+    );
+    final targetTile = tester.getRect(
+      find.byKey(const ValueKey('enchant-target-tile')),
+    );
+    expect(recipeTile.top, targetTile.top);
+    expect(recipeTile.right, lessThan(targetTile.left));
+    expect(find.byTooltip('Equipped'), findsOneWidget);
+
+    session.dispose();
+  });
+
+  testWidgets('every tier\'s cost pills fit its tile at phone width', (
+    tester,
+  ) async {
+    final session = await pumpBench(tester);
+    tester.view.physicalSize = const Size(375, 1600);
+    final helmet = addHelmet(session);
+    final controller = session.enchantingController;
+    controller.selectTarget(helmet);
+    // a fat stack of every material, so the "have" side is at its widest
+    for (final id in EnchantingController.materials) {
+      session.saveGameData.inventoryData.itemMap[id] = 123456;
+    }
+
+    for (final recipe in EnchantmentCatalog().recipes) {
+      controller.selectRecipe(recipe.id);
+      await settle(tester);
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: '${recipe.name} overflowed its tile',
+      );
+
+      // a have/need pill per material, and the item tile kept level with it
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('enchant-recipe-tile')),
+          matching: find.byType(IngredientChip),
+        ),
+        findsNWidgets(recipe.inputs.length),
+      );
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('enchant-recipe-tile')))
+            .height,
+        tester
+            .getSize(find.byKey(const ValueKey('enchant-target-tile')))
+            .height,
+      );
+    }
+
+    session.dispose();
+  });
+
+  testWidgets('the Single / Auto / Stack toggle sets how the bench repeats', (
+    tester,
+  ) async {
+    final session = await pumpBench(tester);
+    final controller = session.enchantingController;
+    expect(controller.repeat, EnchantRepeat.single);
+
+    await tester.tap(find.text('Auto'));
+    await settle(tester);
+    expect(controller.repeat, EnchantRepeat.auto);
+
+    await tester.tap(find.text('Stack'));
+    await settle(tester);
+    expect(controller.repeat, EnchantRepeat.stack);
+
+    await tester.tap(find.text('Single'));
+    await settle(tester);
+    expect(controller.repeat, EnchantRepeat.single);
+
+    session.dispose();
+  });
+
   testWidgets('the session panel fills in as the bench works', (tester) async {
     final session = await pumpBench(tester);
     final controller = session.enchantingController;
@@ -349,4 +467,47 @@ void main() {
     session.actionTimingController.stop();
     session.dispose();
   });
+
+  testWidgets(
+    'an enchant tier shows the piece it rolled in place of the grid',
+    (tester) async {
+      final session = await pumpBench(tester);
+      final recipe = stock(session);
+      final helmet = addHelmet(session);
+      final controller = session.enchantingController;
+      controller.selectRecipe(recipe.id);
+      controller.selectTarget(helmet);
+      await settle(tester);
+
+      final resultCard = find.byKey(const ValueKey('enchant-result-card'));
+      expect(resultCard, findsOneWidget);
+      expect(find.byType(InventoryGrid), findsNothing);
+      expect(
+        find.descendant(
+          of: resultCard,
+          matching: find.text('Nothing enchanted this session'),
+        ),
+        findsOneWidget,
+      );
+
+      controller.startEnchantingAction();
+      controller.doEnchantingAction(1);
+      await settle(tester);
+
+      final made = controller.lastEnchanted;
+      expect(made, isNotNull);
+      expect(
+        find.descendant(of: resultCard, matching: find.byType(EquipmentCard)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: resultCard, matching: find.text(made!.displayName)),
+        findsOneWidget,
+      );
+      expect(find.byType(InventoryGrid), findsNothing);
+
+      session.actionTimingController.stop();
+      session.dispose();
+    },
+  );
 }

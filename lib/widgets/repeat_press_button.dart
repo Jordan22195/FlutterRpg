@@ -18,9 +18,14 @@ class RepeatPressButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.onHoldChanged,
+    this.filled = false,
   });
 
   final String label;
+
+  /// A filled button for the page's main action (Drink on a potion);
+  /// a text button otherwise.
+  final bool filled;
   final VoidCallback? onPressed;
 
   /// Told true when a hold starts repeating and false when it lets go, so a
@@ -80,7 +85,9 @@ class _RepeatPressButtonState extends State<RepeatPressButton> {
           : (_) => _startRepeating(),
       onLongPressEnd: (_) => _stopRepeating(),
       onLongPressCancel: _stopRepeating,
-      child: TextButton(onPressed: widget.onPressed, child: Text(widget.label)),
+      child: widget.filled
+          ? FilledButton(onPressed: widget.onPressed, child: Text(widget.label))
+          : TextButton(onPressed: widget.onPressed, child: Text(widget.label)),
     );
   }
 }

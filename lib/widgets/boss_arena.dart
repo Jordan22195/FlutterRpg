@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'package:flutter/material.dart';
 
 import '../catalogs/entities/entities.dart';
@@ -371,7 +372,7 @@ class BossArena extends StatelessWidget {
           IconRenderer(id: skill, size: 14),
           const SizedBox(width: 4),
           Text(
-            '$value',
+            Util.formatShortCount(value),
             style: HearthText.statusStat.copyWith(
               fontSize: 14,
               color: context.palette.text,

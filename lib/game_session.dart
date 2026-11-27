@@ -34,6 +34,7 @@ import 'package:rpg/services/equipment_service.dart';
 import 'package:rpg/services/inventory_service.dart';
 import 'package:rpg/services/player_data_service.dart';
 import 'package:rpg/services/shop_service.dart';
+import 'package:rpg/services/path_discovery_service.dart';
 import 'package:rpg/controllers/shop_controller.dart';
 import 'package:rpg/controllers/world_controller.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
@@ -58,6 +59,10 @@ import 'data/debug_settings.dart';
 import 'data/dungeon_progress_data.dart';
 import 'data/inventory_data.dart';
 import 'data/ui_state.dart';
+import 'data/time_stats_data.dart';
+import 'package:rpg/controllers/time_stats_controller.dart';
+import 'package:rpg/services/time_stats_service.dart';
+import 'package:rpg/systems/time_stats_system.dart';
 import 'package:rpg/controllers/potion_controller.dart';
 import 'package:rpg/controllers/settings_controller.dart';
 
@@ -77,6 +82,9 @@ class SaveGameData {
   final ActionTimingData actionTimingData;
   final DebugSettings debugSettings;
 
+  /// Where the save's time went - see [TimeStatsData].
+  final TimeStatsData timeStats;
+
   SaveGameData({
     required this.slotId,
     required this.contentPackId,
@@ -92,7 +100,9 @@ class SaveGameData {
     UiState? uiState,
     ActionTimingData? actionTimingData,
     DebugSettings? debugSettings,
-  }) : dungeonRun = dungeonRun ?? DungeonRun(),
+    TimeStatsData? timeStats,
+  }) : timeStats = timeStats ?? TimeStatsData.fresh(),
+       dungeonRun = dungeonRun ?? DungeonRun(),
        dungeonProgress = dungeonProgress ?? DungeonProgressData(),
        uiState = uiState ?? UiState(),
        actionTimingData = actionTimingData ?? ActionTimingData(),
@@ -114,6 +124,7 @@ class SaveGameData {
       'uiState': uiState.toJson(),
       'actionTimingData': actionTimingData.toJson(),
       'debugSettings': debugSettings.toJson(),
+      'timeStats': timeStats.toJson(),
     };
   }
 
@@ -206,6 +217,9 @@ class SaveGameData {
               json['debugSettings'] as Map<String, dynamic>,
             )
           : DebugSettings(),
+      // optional: a save from before time stats, or with an unreadable
+      // block, starts its clock now as a new save would
+      timeStats: TimeStatsData.tryFromJson(json['timeStats']),
     );
   }
 }
@@ -517,6 +531,19 @@ class GameSessionFactory {
       dropTableService: weightedDropTableService,
       inventoryService: inventoryService,
     );
+
+    // migration: a save from before roads were discovered keeps every zone
+    // the old level gates had opened — the roads to each zone its
+    // Exploration level reached count as found — so the update hides only
+    // what lies beyond. see PathDiscoveryService.migrateRoads
+    if (save.worldData.needsRoadMigration) {
+      PathDiscoveryService.migrateRoads(
+        save.worldData,
+        explorationLevel: explorationSystem.explorationLevel(save.playerData),
+        currentZone: save.playerData.currentZoneId,
+      );
+    }
+
     final equipmentSystem = EquipmentSystem(
       inventoryService: inventoryService,
       equipmentService: equipmentService,
@@ -537,6 +564,7 @@ class GameSessionFactory {
     // the definition has changed since are rebuilt from it
     dungeonSystem.reconcileRun(save.dungeonRun);
     final dungeonService = DungeonService();
+    final timeStatsService = TimeStatsService();
     ActionTimingSystem actionSpeedSystem = ActionTimingSystem(
       actionTimingService: actionTimingService,
       playerDataService: playerDataService,
@@ -552,6 +580,8 @@ class GameSessionFactory {
       offlineProgressData: offlineProgressData,
       potionSystem: potionSystem,
       inventoryData: save.inventoryData,
+      timeStatsService: timeStatsService,
+      timeStatsData: save.timeStats,
     );
 
     //controllers
@@ -578,6 +608,8 @@ class GameSessionFactory {
       explorationSystem: explorationSystem,
       playerState: save.playerData,
       worldState: save.worldData,
+      exploreInterval: () =>
+          actionSpeedSystem.intervalFor(SkillId.EXPLORATION, save.playerData),
       birdsNestSystem: birdsNestSystem,
     );
     final potionController = PotionController(
@@ -774,6 +806,15 @@ class GameSessionFactory {
       playerDataController: playerDataController,
     );
 
+    final timeStatsController = TimeStatsController(
+      system: TimeStatsSystem(
+        service: timeStatsService,
+        data: save.timeStats,
+        player: save.playerData,
+        timing: save.actionTimingData,
+      ),
+    );
+
     return GameSession(
       saveGameData: save,
       offlineProgressData: offlineProgressData,
@@ -792,6 +833,7 @@ class GameSessionFactory {
       shopController: shopController,
       dungeonController: dungeonController,
       settingsController: settingsController,
+      timeStatsController: timeStatsController,
       buffService: buffService,
       craftingService: craftingService,
       encounterService: encounterService,
@@ -842,6 +884,7 @@ class GameSession {
   ShopController shopController;
   DungeonController dungeonController;
   SettingsController settingsController;
+  TimeStatsController timeStatsController;
 
   // services
   BuffService buffService;
@@ -890,6 +933,7 @@ class GameSession {
     required this.shopController,
     required this.dungeonController,
     required this.settingsController,
+    required this.timeStatsController,
 
     // services
     required this.buffService,
@@ -1004,5 +1048,6 @@ class GameSession {
     shopController.dispose();
     dungeonController.dispose();
     settingsController.dispose();
+    timeStatsController.dispose();
   }
 }

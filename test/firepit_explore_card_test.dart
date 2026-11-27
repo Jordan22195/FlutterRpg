@@ -19,8 +19,7 @@ import 'package:rpg/screens/explore_screen.dart';
 import 'package:rpg/utilities/image_resolver.dart';
 import 'package:rpg/widgets/countdown_timer.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
-import 'package:rpg/widgets/place_tile.dart';
-import 'package:rpg/widgets/icon_renderer.dart';
+import 'package:rpg/widgets/station_card.dart';
 
 // The explore list is the only place that tells you a fire can be cooked at,
 // so the firepit card has to change with what is burning in it.
@@ -107,29 +106,19 @@ void main() {
     return session;
   }
 
-  /// The skill sprites on the firepit's tile, in order.
-  /// The skill sprites on the line under the firepit's name — the skills it
-  /// trains, not the stats its fire's chips show.
-  List<SkillId?> skillSprites(WidgetTester tester) => tester
-      .widgetList<IconRenderer<SkillId>>(
-        find.descendant(
-          of: find.descendant(
-            of: find.byKey(const ValueKey(EntityId.FIREPIT)),
-            matching: find.byType(PlaceLine),
-          ),
-          matching: find.byWidgetPredicate((w) => w is IconRenderer<SkillId>),
-        ),
-      )
-      .map((w) => w.id)
-      .toList();
+  /// The line under the fire card's name: the skills it trains.
+  Finder skillLine(String text) => find.descendant(
+    of: find.byKey(const ValueKey(EntityId.FIREPIT)),
+    matching: find.textContaining(text),
+  );
 
-  testWidgets('a cold zone offers to light a fire, first among its places', (
+  testWidgets('a cold zone offers to light a fire, first among its stations', (
     tester,
   ) async {
     final session = await pumpExplore(tester);
 
     // no fire is burning, so no firepit stands there: just the way to make
-    // one
+    // one, a circled "+" with no counter
     expect(find.text('Firepit'), findsNothing);
     for (final slot in FireSlots.slots) {
       expect(find.byKey(ValueKey(slot)), findsNothing);
@@ -137,36 +126,52 @@ void main() {
     final light = find.byKey(const ValueKey('light-fire-tile'));
     expect(light, findsOneWidget);
     expect(find.text('Light a fire'), findsOneWidget);
-    // level 40 holds three fires
-    expect(find.text('Firemaking · 0/3'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: light,
+        matching: find.byIcon(Icons.add_circle_outline),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('0/3'), findsNothing);
     expect(find.byType(CountdownTimer), findsNothing);
 
-    // it leads the grid
-    final tiles = tester.widgetList<Widget>(
-      find.byWidgetPredicate(
-        (w) =>
-            w.key == const ValueKey('light-fire-tile') ||
-            (w is PlaceTile && w.key is ValueKey<EntityId>),
-      ),
-    );
-    expect(tiles.first.key, const ValueKey('light-fire-tile'));
+    // it leads the stations
+    final grid = tester.widget<StationGrid>(find.byType(StationGrid));
+    expect(grid.cards.first.key, const ValueKey('light-fire-tile'));
 
     session.dispose();
   });
 
-  testWidgets('a lit fire leaves room for another under the cap', (
-    tester,
-  ) async {
+  testWidgets('lighting a fire turns the slot into a Fire card, with a new '
+      'empty slot beside it', (tester) async {
     final session = await pumpExplore(tester, lightRecipeId: 'bonfire_stamina');
 
-    expect(find.byKey(const ValueKey(EntityId.FIREPIT)), findsOneWidget);
-    expect(find.byKey(const ValueKey('light-fire-tile')), findsOneWidget);
-    expect(find.text('Firemaking · 1/3'), findsOneWidget);
+    final fire = find.byKey(const ValueKey(EntityId.FIREPIT));
+    final light = find.byKey(const ValueKey('light-fire-tile'));
+    expect(fire, findsOneWidget);
+    expect(light, findsOneWidget);
+    expect(tester.widget(fire), isA<StationCard>());
+    // the lit fire first, the empty slot next to it
+    expect(tester.getRect(fire).top, tester.getRect(light).top);
+    expect(tester.getRect(fire).left, lessThan(tester.getRect(light).left));
+    // on a warm edge
+    final card = tester.widget<StationCard>(fire);
+    expect(card.borderColor, isNotNull);
+
+    // five cards now: the odd one out at the end takes the whole row
+    final grid = find.byType(StationGrid);
+    final cards = tester.widget<StationGrid>(grid).cards;
+    expect(cards.length, 5);
+    expect(
+      tester.getRect(find.byKey(cards.last.key!)).width,
+      tester.getRect(grid).width,
+    );
 
     session.dispose();
   });
 
-  testWidgets('at the cap, the tile names the level the next fire opens at', (
+  testWidgets('at the cap, the slot names the level the next fire opens at', (
     tester,
   ) async {
     // level 1 holds one fire; the second opens at 13
@@ -187,10 +192,10 @@ void main() {
   testWidgets('a lit cookfire advertises cooking too', (tester) async {
     final session = await pumpExplore(tester, lightRecipeId: 'cookfire');
 
-    // the card becomes the fire, and shows both skills it now trains
+    // the card becomes the fire, and names both skills it now trains
     expect(find.text('Cookfire'), findsOneWidget);
     expect(find.text('Firepit'), findsNothing);
-    expect(skillSprites(tester), [SkillId.FIREMAKING, SkillId.COOKING]);
+    expect(skillLine('Firemaking · Cooking'), findsOneWidget);
     expect(find.byType(CountdownTimer), findsOneWidget);
 
     session.dispose();
@@ -200,7 +205,8 @@ void main() {
     final session = await pumpExplore(tester, lightRecipeId: 'bonfire_stamina');
 
     expect(find.text('Stamina Bonfire'), findsOneWidget);
-    expect(skillSprites(tester), [SkillId.FIREMAKING]);
+    expect(skillLine('Firemaking'), findsOneWidget);
+    expect(skillLine('Cooking'), findsNothing);
     expect(find.byType(CountdownTimer), findsOneWidget);
 
     session.dispose();
@@ -230,12 +236,12 @@ void main() {
       );
       expect(chipFor(SkillId.COOKING), findsOneWidget);
       expect(chipFor(SkillId.HITPOINTS), findsOneWidget);
-      // top-left of the tile, opposite the burn time
+      // at the card's right edge, past the burn time
       final tile = tester.getRect(find.byKey(const ValueKey(EntityId.FIREPIT)));
-      expect(tester.getCenter(stats).dx, lessThan(tile.center.dx));
+      expect(tester.getCenter(stats).dx, greaterThan(tile.center.dx));
       expect(
         tester.getCenter(stats).dx,
-        lessThan(tester.getCenter(find.byType(CountdownTimer)).dx),
+        greaterThan(tester.getCenter(find.byType(CountdownTimer)).dx),
       );
 
       session.dispose();

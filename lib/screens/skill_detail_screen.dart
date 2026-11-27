@@ -1,3 +1,4 @@
+import '../utilities/util.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -96,7 +97,7 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${xp.round()} xp'
+                '${Util.formatShortCount(xp.round())} xp'
                 '${xpToLevelUp > 0 ? ' · ${xpToLevelUp.round()} to next level' : ' · max level'}',
                 style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),

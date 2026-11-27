@@ -1,4 +1,6 @@
 import 'package:rpg/catalogs/zones/zone_id.dart';
+import 'package:rpg/catalogs/zones/zone_travel_graph.dart';
+import 'world_data.dart';
 import 'package:rpg/catalogs/dungeons/dungeon_id.dart';
 import '../catalogs/enchantments/enchantments.dart';
 import '../catalogs/entities/entities.dart';
@@ -72,16 +74,23 @@ List<SkillUnlock> unlocksForSkill(SkillId skill, GameCatalogBundle catalogs) {
       );
     }
 
-    // a zone's exploration difficulty is a separate gate from its skill
-    // requirement, so the mine can appear under both Mining and Exploration
-    if (skill == SkillId.EXPLORATION && zone.explorationLevel > 0) {
-      unlocks.add(
-        SkillUnlock(
-          name: zone.name,
-          levelRequirement: zone.explorationLevel,
-          category: 'Zone',
-        ),
-      );
+    // exploration opens no zone by itself any more: it lets you find the
+    // road there. a zone is listed at the cheapest road that leads to it,
+    // so the mine still appears under both Mining and Exploration
+    if (skill == SkillId.EXPLORATION && zoneId != WorldData.startingZone) {
+      final levels = [
+        for (final from in ZoneTravelGraph.neighbours(zoneId))
+          ZoneTravelGraph.discoveryLevelOf(from, zoneId),
+      ];
+      if (levels.isNotEmpty) {
+        unlocks.add(
+          SkillUnlock(
+            name: 'Path to ${zone.name}',
+            levelRequirement: levels.reduce((a, b) => a < b ? a : b),
+            category: 'Path',
+          ),
+        );
+      }
     }
   }
 

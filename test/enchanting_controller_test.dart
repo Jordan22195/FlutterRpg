@@ -310,6 +310,7 @@ void main() {
 
       controller.selectRecipe(recipe.id);
       controller.selectTarget(helmet);
+      controller.setRepeat(EnchantRepeat.stack);
       // the bench works the instance in place, so the key it started on has
       // to be read before the fire rather than off the item afterwards
       final startKey = helmet.stackKey;
@@ -334,11 +335,13 @@ void main() {
             'the enchant did not move the piece onto a new stack, so '
             'there is nothing here for the guard to catch',
       );
-      // material is left, so nothing else would have stopped the bench
+      // material is left, so only the stack-key check stopped the bench,
+      // and it did so as the enchant landed rather than a fill later
       expect(controller.selectionReady(), isTrue);
+      expect(session.actionTimingController.isRunning, isFalse);
 
-      // the next fire is the one that sees it, and it stops instead of
-      // enchanting the piece it just finished
+      // and a stray fire after that still refuses to enchant the piece it
+      // just finished
       controller.doEnchantingAction(1);
       expect(
         session.actionTimingController.isRunning,
@@ -364,6 +367,192 @@ void main() {
       );
 
       session.actionTimingController.stop();
+      session.dispose();
+    });
+
+    test('on single, one press is one action and the bench stops', () {
+      final session = buildSession();
+      final controller = session.enchantingController;
+      final recipe = stockFor(session, times: 4); // material for four runs
+      final helmet = addHelmet(session, count: 4); // and four to work on
+
+      expect(
+        controller.repeat,
+        EnchantRepeat.single,
+        reason: 'single is the default',
+      );
+      controller.selectRecipe(recipe.id);
+      controller.selectTarget(helmet);
+      controller.startEnchantingAction();
+      // an offline settle can hand over a long stretch as one fire; single
+      // still makes only the one action it was pressed for
+      controller.doEnchantingAction(3);
+
+      expect(
+        session.actionTimingController.isRunning,
+        isFalse,
+        reason: 'the bench kept going after its one action',
+      );
+      expect(controller.sessionEquipment(), hasLength(1));
+      expect(
+        controller.materialCount(recipe.inputs.keys.first),
+        recipe.inputs.values.first * 3,
+        reason: 'exactly one run of material should be spent',
+      );
+      // stock and material are left, so another press would run
+      expect(controller.selectionReady(), isTrue);
+
+      session.dispose();
+    });
+
+    test('on stack, the bench keeps going after an action', () {
+      final session = buildSession();
+      final controller = session.enchantingController;
+      final recipe = stockFor(session, times: 4);
+      final helmet = addHelmet(session, count: 4);
+
+      controller.selectRecipe(recipe.id);
+      controller.selectTarget(helmet);
+      controller.setRepeat(EnchantRepeat.stack);
+      controller.startEnchantingAction();
+      controller.doEnchantingAction(1);
+
+      expect(session.actionTimingController.isRunning, isTrue);
+      expect(controller.sessionEquipment(), hasLength(1));
+
+      // switched to single mid-run, the action under way is the last
+      controller.setRepeat(EnchantRepeat.single);
+      controller.doEnchantingAction(1);
+      expect(session.actionTimingController.isRunning, isFalse);
+      expect(
+        controller.sessionEquipment().fold<int>(0, (n, e) => n + e.count),
+        2,
+      );
+
+      session.dispose();
+    });
+
+    test('on stack, a stack is worked to its last piece and stops there', () {
+      // the last piece is enchanted onto a new stack. the bench has to stop
+      // as that action lands: a further timer fill would do nothing but
+      // run into the stack-key guard
+      final session = buildSession();
+      final controller = session.enchantingController;
+      final recipe = stockFor(session, times: 10);
+      final helmet = addHelmet(session, count: 3);
+
+      controller.selectRecipe(recipe.id);
+      controller.selectTarget(helmet);
+      controller.setRepeat(EnchantRepeat.stack);
+      controller.startEnchantingAction();
+
+      controller.doEnchantingAction(1);
+      controller.doEnchantingAction(1);
+      expect(session.actionTimingController.isRunning, isTrue);
+      controller.doEnchantingAction(1);
+
+      // pieces, not stacks: two pieces that roll the same enchant stack
+      expect(
+        controller.sessionEquipment().fold<int>(0, (n, e) => n + e.count),
+        3,
+      );
+      expect(
+        session.actionTimingController.isRunning,
+        isFalse,
+        reason: 'the bench went on to an empty fill after the last piece',
+      );
+
+      session.dispose();
+    });
+
+    test('on stack, a worn piece is enchanted once and the bench stops', () {
+      final session = buildSession();
+      final controller = session.enchantingController;
+      final recipe = stockFor(session, times: 4);
+      final worn = addHelmet(session);
+      session.equipmentController.equipItem(worn);
+
+      controller.selectRecipe(recipe.id);
+      controller.selectTarget(controller.equipmentList().first);
+      controller.setRepeat(EnchantRepeat.stack);
+      controller.startEnchantingAction();
+      controller.doEnchantingAction(1);
+
+      expect(controller.sessionEquipment(), hasLength(1));
+      expect(session.actionTimingController.isRunning, isFalse);
+
+      session.dispose();
+    });
+
+    test('on auto, one piece is re-rolled over and over', () {
+      final session = buildSession();
+      final controller = session.enchantingController;
+      final recipe = stockFor(session, times: 10);
+      final helmet = addHelmet(session, count: 3);
+      final material = recipe.inputs.keys.first;
+
+      controller.selectRecipe(recipe.id);
+      controller.selectTarget(helmet);
+      controller.setRepeat(EnchantRepeat.auto);
+      controller.startEnchantingAction();
+      for (var i = 0; i < 4; i++) {
+        controller.doEnchantingAction(1);
+      }
+
+      // four runs paid for, still going: material for six more is left
+      expect(controller.materialCount(material), recipe.inputs[material]! * 6);
+      expect(session.actionTimingController.isRunning, isTrue);
+
+      // one piece came off the stack and took all four rolls; the other two
+      // are untouched
+      final bag = session.saveGameData.inventoryData.equipment;
+      final plain = bag.where((e) => e.enchantName.isEmpty).toList();
+      final enchanted = bag.where((e) => e.enchantName.isNotEmpty).toList();
+      expect(plain.single.count, 2);
+      expect(enchanted.single.count, 1);
+
+      // the bench is on that piece, and so is what a restart would resume
+      expect(controller.selectedTarget!.stackKey, enchanted.single.stackKey);
+      expect(
+        session.actionTimingController.runningAction?.targetInstanceId,
+        controller.selectedTarget!.instanceId,
+      );
+
+      // the session grid shows the piece once, as its latest roll
+      final grid = controller.sessionEquipment();
+      expect(grid, hasLength(1));
+      expect(grid.single.count, 1);
+      expect(grid.single.stackKey, enchanted.single.stackKey);
+
+      session.actionTimingController.stop();
+      session.dispose();
+    });
+
+    test('on auto, a worn piece is re-rolled in place', () {
+      final session = buildSession();
+      final controller = session.enchantingController;
+      final recipe = stockFor(session, times: 3);
+      final worn = addHelmet(session);
+      session.equipmentController.equipItem(worn);
+
+      final target = controller.equipmentList().first;
+      controller.selectRecipe(recipe.id);
+      controller.selectTarget(target);
+      controller.setRepeat(EnchantRepeat.auto);
+      controller.startEnchantingAction();
+      controller.doEnchantingAction(1);
+      controller.doEnchantingAction(1);
+      expect(session.actionTimingController.isRunning, isTrue);
+      controller.doEnchantingAction(1);
+
+      // the third roll spent the last of the material, so it stopped there,
+      // with the piece still worn and still the one selected
+      expect(session.actionTimingController.isRunning, isFalse);
+      expect(controller.isEquipped(controller.selectedTarget!), isTrue);
+      expect(controller.selectedTarget!.instanceId, target.instanceId);
+      expect(controller.selectedTarget!.enchantName, isNotEmpty);
+      expect(controller.sessionEquipment(), hasLength(1));
+
       session.dispose();
     });
 
@@ -439,6 +628,7 @@ void main() {
 
       controller.selectRecipe(recipe.id);
       controller.selectTarget(helmet);
+      controller.setRepeat(EnchantRepeat.stack);
       controller.startEnchantingAction();
       controller.doEnchantingAction(1);
 

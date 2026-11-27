@@ -17,6 +17,7 @@ import 'package:rpg/widgets/action_dock.dart';
 import 'package:rpg/widgets/action_timer.dart';
 import 'package:rpg/widgets/primary_button.dart';
 import 'package:rpg/widgets/travel_row.dart';
+import 'support/world_roads.dart';
 
 // Every screen in a zone the player is not standing in shows the road
 // there: the stations and the zone in place of their own progress row,
@@ -48,6 +49,8 @@ void main() {
       tester.element(find.byType(MapScreen)),
       listen: false,
     );
+    // South Haven is a zone away; its road counts as found
+    discoverAllRoads(session.saveGameData.worldData);
     final player = session.saveGameData.playerData;
     player.skillData[SkillId.EXPLORATION]!.xp =
         player.skillData[SkillId.EXPLORATION]!.xpTable[10];
