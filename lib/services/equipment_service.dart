@@ -125,6 +125,9 @@ class EquipmentService {
     SkillId.MINING,
     SkillId.WOODCUTTING,
     SkillId.FISHING,
+    // exploring swings at a zone's nodes (design/EXPLORATION_NODES.md §7):
+    // a compass when one is equipped, a bare hand when not
+    SkillId.EXPLORATION,
   };
 
   /// What one swing of [skill]'s action deals before the attack multiplier:

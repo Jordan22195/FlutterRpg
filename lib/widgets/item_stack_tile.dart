@@ -310,17 +310,14 @@ class ItemStackTile<T extends Enum> extends StatelessWidget {
                     lines: [
                       if (mapPreview != null)
                         Text(
-                          'Scouts ${_mapDuration(mapPreview.duration)} of '
-                          'exploring: ${mapPreview.explores} '
-                          '${mapPreview.explores == 1 ? 'explore' : 'explores'}, '
-                          'revealing ${mapPreview.finds} '
-                          '${mapPreview.finds == 1 ? 'find' : 'finds'} at your '
-                          'current speed and level.',
+                          'Grows ${_mapDuration(mapPreview.duration)} of '
+                          'the zone at once: about ${mapPreview.finds} '
+                          'more standing, past the cap.',
                           key: const ValueKey('item-map-preview'),
                         ),
                       Text(
-                        'Adds encounters to ${mapZone.definition.name}. '
-                        "Can reveal entities you haven't found yet.",
+                        'Every farm in ${mapZone.definition.name} that a '
+                        'found node feeds.',
                       ),
                     ],
                   ),

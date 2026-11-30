@@ -84,19 +84,26 @@ void main() {
       expect(report, isNotNull);
       expect(report!.actionCount, actionsIn(session, longGap));
       expect(report.timeAway.inSeconds, longGap.inSeconds);
-      // the meadow's table is uniform, so every explore pays the zone's whole
-      // pool; read that off the catalog rather than restating a tuning number
+      // every explore pays the zone's rate, and the nodes it found paid
+      // their lumps on top; read the rate off the catalog rather than
+      // restating a tuning number
       final pool =
           session.saveGameData.playerData.currentZoneId.definition.xpPerExplore;
       expect(
         report.xp[SkillId.EXPLORATION],
-        pool * actionsIn(session, longGap),
+        greaterThanOrEqualTo(pool * actionsIn(session, longGap)),
       );
-      // every explore finds at least once, so the walk turned entities up
-      expect(report.entities, isNotEmpty);
+      // a long walk finds the meadow's nodes (a find stands nothing on the
+      // spot, so this reads the nodes rather than the report's entities)
       expect(
-        report.entities.values.fold<int>(0, (sum, count) => sum + count),
-        greaterThanOrEqualTo(actionsIn(session, longGap)),
+        session
+            .saveGameData
+            .worldData
+            .zones[session.saveGameData.playerData.currentZoneId]!
+            .nodes
+            .values
+            .where((n) => n.discovered),
+        isNotEmpty,
       );
       expect(session.actionTimingController.offlineReportSequence, 1);
 

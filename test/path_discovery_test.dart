@@ -7,20 +7,23 @@ import 'package:rpg/data/player_data.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/data/world_data.dart';
 import 'package:rpg/game_session.dart';
+import 'package:rpg/data/explore_target.dart';
+import 'package:rpg/services/node_service.dart';
 import 'package:rpg/services/path_discovery_service.dart';
 
-// Zones are found, not unlocked: exploring a zone turns up paths to its
-// neighbours, a town's signpost lists its roads, and only a road the player
-// has opened can be walked.
+// Zones are found, not unlocked: out in the wild a road is an explore
+// target that opens once its hitpoints are spent (design/EXPLORATION_NODES.md
+// §9), a town's signpost lists its roads, and only a road the player has
+// opened can be walked.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final defaultChance = PathDiscoveryService.pathFindChance;
-  final defaultPity = PathDiscoveryService.pathPityExplores;
-  tearDown(() {
-    PathDiscoveryService.pathFindChance = defaultChance;
-    PathDiscoveryService.pathPityExplores = defaultPity;
-  });
+  final nodes = NodeService();
+
+  /// The road target out of [from] to [to], at a level that reaches it.
+  ExploreTarget roadTarget(WorldData world, ZoneId from, ZoneId to) => nodes
+      .targets(world.zones[from]!, world, 999)
+      .firstWhere((t) => t.path == to);
 
   GameSession buildSession([SaveGameData? from]) {
     final factory = GameSessionFactory();
@@ -37,17 +40,6 @@ void main() {
     data.xp = data.xpTable[level];
   }
 
-  void explore(GameSession session, {int times = 1, bool offline = false}) {
-    final save = session.saveGameData;
-    session.explorationSystem.explore(
-      playerState: save.playerData,
-      worldState: save.worldData,
-      playerInventory: save.inventoryData,
-      numTimesToExplore: times,
-      offline: offline,
-    );
-  }
-
   test('a new player knows only the meadow, and no road', () {
     final session = buildSession();
     final world = session.worldController;
@@ -60,8 +52,7 @@ void main() {
     session.dispose();
   });
 
-  test('a path is not there to find below its discovery level', () {
-    PathDiscoveryService.pathFindChance = 1;
+  test('a road is no target below its discovery level', () {
     final session = buildSession();
     final save = session.saveGameData;
     // the road to the forest wants Exploration 5
@@ -72,79 +63,88 @@ void main() {
       ),
       5,
     );
-
-    explore(session, times: 50);
     final farm = save.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-    // fifty explores can level the player past 5, so check the level first
-    final level = session.explorationSystem.explorationLevel(save.playerData);
-    if (level < 5) {
-      expect(farm.pendingPaths, isEmpty);
-    }
-
-    setLevel(save.playerData, SkillId.EXPLORATION, 5);
-    explore(session);
-    expect(farm.pendingPaths, [ZoneId.SOUTHWOOD_FOREST]);
+    bool roadIn(int level) => nodes
+        .targets(farm, save.worldData, level)
+        .any((t) => t.path == ZoneId.SOUTHWOOD_FOREST);
+    expect(roadIn(4), isFalse);
+    expect(roadIn(5), isTrue);
     session.dispose();
   });
 
-  test('the pity forces a path on the twentieth explore', () {
-    PathDiscoveryService.pathFindChance = 0;
+  test('roads jump the weakest-first queue', () {
     final session = buildSession();
     final save = session.saveGameData;
     setLevel(save.playerData, SkillId.EXPLORATION, 5);
-    final farm = save.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-
-    for (var i = 0; i < 19; i++) {
-      explore(session);
-    }
-    expect(farm.pendingPaths, isEmpty);
-    expect(farm.pathPity, 19);
-
-    explore(session);
-    expect(farm.pendingPaths, [ZoneId.SOUTHWOOD_FOREST]);
-    expect(farm.pathPity, 0);
+    final target = session.explorationSystem.currentTarget(
+      save.playerData,
+      save.worldData,
+      ZoneId.TUTORIAL_FARM,
+    );
+    expect(target?.kind, ExploreTargetKind.path);
+    expect(target?.path, ZoneId.SOUTHWOOD_FOREST);
     session.dispose();
   });
 
-  test('an offline batch turns up at most one path', () {
-    PathDiscoveryService.pathFindChance = 1;
+  test('a road toward a harder zone is harder to find', () {
+    expect(nodes.pathHp(25), greaterThan(nodes.pathHp(5)));
+  });
+
+  test('exploring opens a road deterministically, with no luck in it', () {
     final session = buildSession();
     final save = session.saveGameData;
     setLevel(save.playerData, SkillId.EXPLORATION, 50);
     save.worldData.discoverRoad(ZoneId.TUTORIAL_FARM, ZoneId.SOUTHWOOD_FOREST);
     save.playerData.currentZoneId = ZoneId.SOUTHWOOD_FOREST;
-    final forest = save.worldData.zones[ZoneId.SOUTHWOOD_FOREST]!;
 
-    explore(session, times: 500, offline: true);
-    // two roads out are there to find; the batch leaves the second for the
-    // next one, so each reveal is still seen. cheapest first: the haven
-    expect(forest.pendingPaths, [ZoneId.SOUTH_HAVEN]);
-    explore(session, times: 500, offline: true);
-    expect(forest.pendingPaths, [ZoneId.SOUTH_HAVEN, ZoneId.REEDWATER_VALE]);
-    // and nothing more, once every road out is found or waiting
-    explore(session, times: 500, offline: true);
-    expect(forest.pendingPaths, hasLength(2));
+    // a long enough batch takes every road it reaches, cheapest first
+    session.explorationSystem.explore(
+      playerState: save.playerData,
+      worldState: save.worldData,
+      playerInventory: save.inventoryData,
+      numTimesToExplore: 5000,
+      offline: true,
+    );
+    for (final to in ZoneTravelGraph.neighbours(ZoneId.SOUTHWOOD_FOREST)) {
+      if (ZoneTravelGraph.discoveryLevelOf(ZoneId.SOUTHWOOD_FOREST, to) > 50) {
+        continue;
+      }
+      expect(
+        save.worldData.isRoadKnown(ZoneId.SOUTHWOOD_FOREST, to),
+        isTrue,
+        reason: to.name,
+      );
+    }
     session.dispose();
   });
 
-  test('opening a path opens the road both ways and the zone to travel', () {
-    PathDiscoveryService.pathFindChance = 1;
+  test('bringing a road down opens it both ways and the zone to travel', () {
     final session = buildSession();
     final world = session.worldController;
     final save = session.saveGameData;
     setLevel(save.playerData, SkillId.EXPLORATION, 5);
-    explore(session);
-
-    expect(world.openablePaths(ZoneId.TUTORIAL_FARM), [
+    final farm = save.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+    final road = roadTarget(
+      save.worldData,
+      ZoneId.TUTORIAL_FARM,
       ZoneId.SOUTHWOOD_FOREST,
-    ]);
+    );
     expect(world.canTravelTo(ZoneId.SOUTHWOOD_FOREST), isFalse);
 
-    expect(
-      world.openPath(ZoneId.TUTORIAL_FARM, ZoneId.SOUTHWOOD_FOREST),
-      isTrue,
+    // short of its hitpoints, it stands, and the damage is kept
+    nodes.applyDamage(farm, save.worldData, road, road.maxHp - 1, DateTime(0));
+    expect(world.isZoneKnown(ZoneId.SOUTHWOOD_FOREST), isFalse);
+    expect(farm.pathDamage[ZoneId.SOUTHWOOD_FOREST], road.maxHp - 1);
+
+    final event = nodes.applyDamage(
+      farm,
+      save.worldData,
+      roadTarget(save.worldData, ZoneId.TUTORIAL_FARM, ZoneId.SOUTHWOOD_FOREST),
+      1,
+      DateTime(0),
     );
-    expect(world.openablePaths(ZoneId.TUTORIAL_FARM), isEmpty);
+    expect(event?.path, ZoneId.SOUTHWOOD_FOREST);
+    expect(farm.pathDamage, isEmpty);
     expect(world.isZoneKnown(ZoneId.SOUTHWOOD_FOREST), isTrue);
     expect(
       save.worldData.isRoadKnown(ZoneId.SOUTHWOOD_FOREST, ZoneId.TUTORIAL_FARM),
@@ -155,14 +155,12 @@ void main() {
     // and the way home is the same road
     expect(world.canTravelTo(ZoneId.TUTORIAL_FARM), isTrue);
 
-    // a path can't be opened twice, nor one that was never found
+    // a road found is no target any more
     expect(
-      world.openPath(ZoneId.TUTORIAL_FARM, ZoneId.SOUTHWOOD_FOREST),
-      isFalse,
-    );
-    expect(
-      world.openPath(ZoneId.SOUTHWOOD_FOREST, ZoneId.REEDWATER_VALE),
-      isFalse,
+      nodes
+          .targets(farm, save.worldData, 999)
+          .where((t) => t.path == ZoneId.SOUTHWOOD_FOREST),
+      isEmpty,
     );
     session.dispose();
   });
@@ -206,7 +204,6 @@ void main() {
   });
 
   test('a town reads its roads off a signpost, by level and without luck', () {
-    PathDiscoveryService.pathFindChance = 0;
     final session = buildSession();
     final world = session.worldController;
     final save = session.saveGameData;
@@ -230,19 +227,13 @@ void main() {
     session.dispose();
   });
 
-  test('found paths, their pity and the known roads survive a save', () {
-    PathDiscoveryService.pathFindChance = 0;
+  test('damage toward a road and the known roads survive a save', () {
     final before = buildSession();
     final save = before.saveGameData;
     setLevel(save.playerData, SkillId.EXPLORATION, 5);
     save.worldData.discoverRoad(ZoneId.SOUTHWOOD_FOREST, ZoneId.SOUTH_HAVEN);
-    for (var i = 0; i < 7; i++) {
-      explore(before);
-    }
     final farm = save.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-    farm.pendingPaths.add(ZoneId.SOUTHWOOD_FOREST);
-    final pity = farm.pathPity;
-    expect(pity, greaterThan(0));
+    farm.pathDamage[ZoneId.SOUTHWOOD_FOREST] = 4;
 
     final raw = jsonDecode(jsonEncode(save.toJson()));
     final after = buildSession(
@@ -250,8 +241,7 @@ void main() {
     );
     final world = after.saveGameData.worldData;
     final back = world.zones[ZoneId.TUTORIAL_FARM]!;
-    expect(back.pendingPaths, [ZoneId.SOUTHWOOD_FOREST]);
-    expect(back.pathPity, pity);
+    expect(back.pathDamage[ZoneId.SOUTHWOOD_FOREST], 4);
     expect(
       world.isRoadKnown(ZoneId.SOUTH_HAVEN, ZoneId.SOUTHWOOD_FOREST),
       isTrue,

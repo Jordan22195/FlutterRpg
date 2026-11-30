@@ -345,7 +345,9 @@ void main() {
         offline: offline,
       );
       actions += result.actionsPerformed;
-      finds += result.findCount;
+      // the nodes found or raised and roads opened: what a batch settles
+      // off the mean where the loop rolls each swing
+      finds += result.events.length;
       items += itemTotal(result.items);
       entities += itemTotal(result.entities);
       xp += result.xp;
@@ -372,18 +374,21 @@ void main() {
       final batched = exploreRun(batch, count: explores, offline: true);
       batch.dispose();
 
-      // an explore is an action and its xp is a flat rate, so both are exact
+      // an explore is an action, so the count is exact; its xp is a flat
+      // rate plus a lump per defeat, so it moves with the defeats
       expect(looped.actions, explores);
       expect(batched.actions, explores);
-      expect(batched.xp, closeTo(looped.xp, 1e-6));
+      expect(batched.xp, closeTo(looped.xp, looped.xp * 0.15));
 
-      // the finds are a mean rather than a roll each
+      // the defeats are a mean rather than a roll each
       expect(looped.finds, greaterThan(0));
-      expect(batched.finds, closeTo(looped.finds, looped.finds * 0.15));
-      expect(batched.items, closeTo(looped.items, looped.items * 0.15));
+      expect(batched.finds, closeTo(looped.finds, looped.finds * 0.15 + 2));
+      // survey drops and caches are rolled per defeat on both sides: a
+      // handful over 2000 explores, so allow their noise
+      expect(batched.items, closeTo(looped.items, looped.items * 0.3 + 4));
       expect(
         batched.entities,
-        closeTo(looped.entities, looped.entities * 0.15),
+        closeTo(looped.entities, looped.entities * 0.3 + 4),
       );
     });
 
@@ -398,11 +403,10 @@ void main() {
       final batched = exploreRun(batch, count: explores, offline: true);
       batch.dispose();
 
-      // more finds per explore, and the same xp: outlevelling a zone
-      // multiplies its loot without touching its xp rate
-      expect(looped.finds, greaterThan(explores));
-      expect(batched.xp, closeTo(looped.xp, 1e-6));
-      expect(batched.finds, closeTo(looped.finds, looped.finds * 0.15));
+      // harder swings bring the zone's targets down sooner, on both sides
+      expect(looped.finds, greaterThan(0));
+      expect(batched.xp, closeTo(looped.xp, looped.xp * 0.15));
+      expect(batched.finds, closeTo(looped.finds, looped.finds * 0.15 + 2));
       expect(batched.items, closeTo(looped.items, looped.items * 0.15));
     });
   });

@@ -9,6 +9,7 @@ import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/controllers/inventory_controller.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
+import 'package:rpg/services/node_service.dart';
 import 'package:rpg/systems/exploration_system.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
 
@@ -97,31 +98,53 @@ void main() {
     expect(dagger.damagePerSecond, greaterThan(0));
   });
 
-  test('scouting a zone discovers a find per explore, at the player level', () {
+  /// Finds [node] in its zone, as a defeat would.
+  void findNode(GameSession session, NodeId node) {
+    final world = session.saveGameData.worldData;
+    final zone = world.zones[node.definition.zone]!;
+    final nodes = session.explorationSystem.nodeService;
+    final target = nodes
+        .targets(zone, world, 999)
+        .firstWhere((t) => t.node == node);
+    nodes.applyDamage(zone, world, target, target.maxHp, DateTime.now());
+  }
+
+  test('scouting a zone grows its farms by a span of their rates', () {
+    // a map adds entities again: every farm a found node feeds grows by the
+    // map's span of the zone's rate, at once and past the cap
     final session = buildSession();
-    final result = session.explorationSystem.scoutZone(
+    final world = session.saveGameData.worldData;
+    final system = session.explorationSystem;
+    expect(
+      system.scoutZone(
+        zoneId: ZoneId.TUTORIAL_FARM,
+        worldState: world,
+        span: const Duration(minutes: 5),
+      ),
+      isNull,
+      reason: 'nothing found there yet',
+    );
+    findNode(session, NodeId.SOUTHGLEN_GRAIN_LOFT);
+    final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+    final nodes = system.nodeService;
+    final before = {
+      for (final e in [EntityId.FIELD_RAT, EntityId.CHICKEN])
+        e: nodes.poolFor(zone, e)!.count,
+    };
+    final result = system.scoutZone(
       zoneId: ZoneId.TUTORIAL_FARM,
-      playerState: session.saveGameData.playerData,
-      worldState: session.saveGameData.worldData,
-      explores: 100,
-    );
-    expect(result, isNotNull);
-    expect(result!.explores, 100);
-    expect(result.entities, isNotEmpty);
-    // level 1 at a level-1 zone: one find an explore
-    expect(
-      discovered(session, ZoneId.TUTORIAL_FARM),
-      greaterThanOrEqualTo(100),
-    );
-    // only what level 1 has unlocked there
-    final unlocked = ZoneId.TUTORIAL_FARM.definition.discoverableEntities
-        .where((e) => e.unlockLevel <= 1)
-        .map((e) => e.id)
-        .toSet();
-    expect(
-      result.entities.map((e) => e.id).toSet(),
-      unlocked.intersection(result.entities.map((e) => e.id).toSet()),
-    );
+      worldState: world,
+      span: const Duration(hours: 1),
+    )!;
+    for (final e in [EntityId.FIELD_RAT, EntityId.CHICKEN]) {
+      final grown = (nodes.typeRegenPerMinute(zone, e) * 60).floor();
+      expect(
+        result.entities.singleWhere((s) => s.id == e).count,
+        grown,
+        reason: e.name,
+      );
+      expect(nodes.poolFor(zone, e)!.count, before[e]! + grown);
+    }
     session.dispose();
   });
 
@@ -131,7 +154,7 @@ void main() {
     ItemId.SCOUTING_MAP_FOREST_MINE: ZoneId.FOREST_MINE,
   };
 
-  test('a map is worth a duration of explores set by its rarity', () {
+  test('a map is worth a duration of growth set by its rarity', () {
     const expected = {
       Rarity.COMMON: Duration(minutes: 5),
       Rarity.UNCOMMON: Duration(minutes: 30),
@@ -142,21 +165,6 @@ void main() {
     for (final e in expected.entries) {
       expect(ScoutingMapItemDefinition.durationFor(e.key), e.value);
     }
-    // counted at the interval: 5 minutes of 3s explores is 100
-    expect(
-      ExplorationSystem.exploresIn(
-        const Duration(minutes: 5),
-        const Duration(seconds: 3),
-      ),
-      100,
-    );
-    expect(
-      ExplorationSystem.exploresIn(
-        const Duration(minutes: 5),
-        const Duration(hours: 1),
-      ),
-      1,
-    );
     // every map's description quotes its own duration
     for (final id in ItemId.values) {
       final def = id.definition;
@@ -227,16 +235,20 @@ void main() {
     skill.xp = skill.xpTable[60];
     final inventory = session.inventoryController;
     const id = ItemId.SCOUTING_MAP_FOREST_MINE_UNCOMMON;
+    expect(inventory.scoutingPreview(id)!.finds, 0);
+    findNode(
+      session,
+      NodeId.values.firstWhere((n) {
+        return n.definition.zone == ZoneId.FOREST_MINE &&
+            !NodeService.isDungeon(n);
+      }),
+    );
     final preview = inventory.scoutingPreview(id)!;
     expect(preview.duration, const Duration(minutes: 30));
+    expect(preview.finds, greaterThan(0));
     inventory.devSetItemCount(id, 1);
     final result = inventory.useItem(id)!;
-    expect(result.explores, preview.explores);
-    expect(
-      result.entities.fold<int>(0, (sum, e) => sum + e.count),
-      greaterThanOrEqualTo(preview.finds),
-    );
-    expect(preview.finds, greaterThanOrEqualTo(preview.explores));
+    expect(result.entities.fold<int>(0, (s, e) => s + e.count), preview.finds);
     expect(inventory.scoutingPreview(ItemId.COPPER_ORE), isNull);
     session.dispose();
   });
@@ -247,31 +259,26 @@ void main() {
     }
   });
 
-  test('using a map spends it and discovers entities in its zone', () {
+  test('using a map spends it and adds entities to its zone', () {
     final session = buildSession();
-    final player = session.saveGameData.playerData;
-    final skill = player.skillData[SkillId.EXPLORATION]!;
-    skill.xp = skill.xpTable[60];
     final inventory = session.inventoryController;
     inventory.devSetItemCount(ItemId.SCOUTING_MAP_FOREST_MINE, 2);
+    // nothing found there yet: the map is kept
+    expect(inventory.useItem(ItemId.SCOUTING_MAP_FOREST_MINE), isNull);
+    expect(inventory.getItemCount(ItemId.SCOUTING_MAP_FOREST_MINE), 2);
 
+    findNode(
+      session,
+      NodeId.values.firstWhere((n) {
+        return n.definition.zone == ZoneId.FOREST_MINE &&
+            !NodeService.isDungeon(n);
+      }),
+    );
     final result = inventory.useItem(ItemId.SCOUTING_MAP_FOREST_MINE);
     expect(result, isNotNull);
     expect(result!.zone, ZoneId.FOREST_MINE);
     expect(inventory.getItemCount(ItemId.SCOUTING_MAP_FOREST_MINE), 1);
-    // a common map: 5 minutes at the player's unboosted explore interval
-    final interval = session.actionTimingController.idleActionDurationFor(
-      SkillId.EXPLORATION,
-    );
-    final explores = ExplorationSystem.exploresIn(
-      const Duration(minutes: 5),
-      interval,
-    );
-    expect(result.explores, explores);
-    expect(
-      discovered(session, ZoneId.FOREST_MINE),
-      greaterThanOrEqualTo(explores),
-    );
+    expect(discovered(session, ZoneId.FOREST_MINE), greaterThan(0));
     session.dispose();
   });
 
@@ -290,6 +297,13 @@ void main() {
     final skill =
         session.saveGameData.playerData.skillData[SkillId.EXPLORATION]!;
     skill.xp = skill.xpTable[60];
+    findNode(
+      session,
+      NodeId.values.firstWhere((n) {
+        return n.definition.zone == ZoneId.FOREST_MINE &&
+            !NodeService.isDungeon(n);
+      }),
+    );
     session.inventoryController.devSetItemCount(
       ItemId.SCOUTING_MAP_FOREST_MINE,
       1,
@@ -314,10 +328,7 @@ void main() {
     await tester.tap(find.byType(ItemStackTile<ItemId>));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('item-use-button')), findsOneWidget);
-    expect(
-      find.textContaining('Scouts 5 minutes of exploring'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Grows 5 minutes of the zone'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('item-use-button')));
     await tester.pumpAndSettle();

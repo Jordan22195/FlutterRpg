@@ -2,11 +2,18 @@ import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/data/inventory_data.dart';
 import 'package:rpg/catalogs/zones/zone_id.dart';
 import 'package:rpg/catalogs/zones/zone_travel_graph.dart';
+import 'package:rpg/catalogs/zones/nodes/node_id.dart';
+import 'package:rpg/catalogs/zones/model/node_state.dart';
 
 class Zone {
   final ZoneId id;
   final String name;
   final List<Entity> permanentEntities;
+
+  /// What exploring has turned up here and stands for good: one farm pool
+  /// per entity type a found node feeds (its count is what stands, grown at
+  /// the zone's total rate for it), found dungeons, and hidden caches
+  /// waiting to be opened.
   final List<Entity> discoveredEntities;
 
   /// Items turned up by the current explore session in this zone. Mirrors
@@ -14,15 +21,29 @@ class Zone {
   /// inventory, and this list is session-scoped rather than saved.
   final InventoryData discoveredItems;
 
-  /// Paths exploring here has turned up and the player has yet to open: each
-  /// the neighbour it leads to. Opening one reveals the road and the zone at
-  /// its end. A town finds none this way — its signpost reads its roads off
-  /// the player's level instead.
-  final List<ZoneId> pendingPaths;
+  /// Every node exploring here has worked on: found ones, and undiscovered
+  /// ones exploring has dealt damage to. A node with
+  /// no entry is untouched. See design/EXPLORATION_NODES.md.
+  final Map<NodeId, NodeState> nodes;
 
-  /// Explores made here, while a path was there to find, since one last
-  /// turned up. Reaching the pity threshold forces the next find.
-  int pathPity;
+  /// When each farm pool's regen was last worked out up to, by entity.
+  /// Regen is lazy: whole periods at the zone's rate since this are added,
+  /// and it moves forward by exactly those periods so the part-period
+  /// already waited is never lost.
+  final Map<EntityId, DateTime> regenClocks;
+
+  /// Explore damage dealt toward each road out of here not yet found, by
+  /// the zone it leads to.
+  final Map<ZoneId, int> pathDamage;
+
+  /// The target the player picked by hand ([ExploreTarget.key]), or null
+  /// for weakest-first. A one-off: it clears when that target falls.
+  String? pickedTarget;
+
+  /// Paths an older save had turned up and not yet opened. Nothing adds to
+  /// this any more — a road is opened the moment its target falls — and
+  /// GameSessionFactory.create opens whatever a save brings in.
+  final List<ZoneId> pendingPaths;
 
   Zone({
     required this.id,
@@ -30,9 +51,15 @@ class Zone {
     required this.discoveredEntities,
     required this.permanentEntities,
     InventoryData? discoveredItems,
+    Map<NodeId, NodeState>? nodes,
+    Map<EntityId, DateTime>? regenClocks,
+    Map<ZoneId, int>? pathDamage,
+    this.pickedTarget,
     List<ZoneId>? pendingPaths,
-    this.pathPity = 0,
   }) : discoveredItems = discoveredItems ?? InventoryData(itemMap: {}),
+       nodes = nodes ?? <NodeId, NodeState>{},
+       regenClocks = regenClocks ?? <EntityId, DateTime>{},
+       pathDamage = pathDamage ?? <ZoneId, int>{},
        pendingPaths = pendingPaths ?? <ZoneId>[];
 
   Map<String, dynamic> toJson() {
@@ -41,8 +68,19 @@ class Zone {
       'name': name,
       'permanentEntities': permanentEntities.map((e) => e.toJson()).toList(),
       'discoveredEntities': discoveredEntities.map((e) => e.toJson()).toList(),
-      'pendingPaths': [for (final z in pendingPaths) z.name],
-      'pathPity': pathPity,
+      'nodes': {
+        for (final MapEntry(:key, :value) in nodes.entries)
+          key.name: value.toJson(),
+      },
+      'regenClocks': {
+        for (final MapEntry(:key, :value) in regenClocks.entries)
+          key.name: value.millisecondsSinceEpoch,
+      },
+      'pathDamage': {
+        for (final MapEntry(:key, :value) in pathDamage.entries)
+          key.name: value,
+      },
+      if (pickedTarget != null) 'pickedTarget': pickedTarget,
     };
   }
 
@@ -76,13 +114,6 @@ class Zone {
         ZoneId.byName(rawId) ??
         (throw FormatException('Invalid ZoneId "$rawId".'));
 
-    //final permanentEntities = rawPermanent.map((e) {
-    //  if (e is! Map<String, dynamic>) {
-    //    throw FormatException('Invalid permanent entity entry.');
-    //  }
-    //  return Entity.fromJson(e);
-    // }).toList();
-
     // entities the current content no longer defines are skipped rather than
     // rejecting the whole save. that is what lets an entity be retired — the
     // campfires that became fire buffs, for instance — without a bespoke
@@ -102,10 +133,53 @@ class Zone {
       }
       try {
         final entity = Entity.fromJson(e);
-        if (!defined.contains(entity.id)) continue;
+        // a hidden cache of any tier can turn up anywhere: its tier
+        // follows the node surveyed, not the zone's own table
+        if (!defined.contains(entity.id) && entity is! HiddenCacheEntity) {
+          continue;
+        }
         discoveredEntities.add(entity);
       } on FormatException {
         continue;
+      }
+    }
+
+    // a node the catalog no longer has, or that has moved to another zone,
+    // is dropped
+    final nodes = <NodeId, NodeState>{};
+    final rawNodes = json['nodes'];
+    if (rawNodes is Map) {
+      for (final MapEntry(:key, :value) in rawNodes.entries) {
+        final node = key is String ? NodeId.byName(key) : null;
+        if (node == null || node.definition.zone != zoneId) continue;
+        final state = NodeState.tryFromJson(value);
+        if (state != null) nodes[node] = state;
+      }
+    } else {
+      _migrateToNodes(zoneId, discoveredEntities, nodes);
+    }
+
+    // a clock for an entity the catalog no longer has is dropped; a pool
+    // with no clock starts its regen from load
+    final regenClocks = <EntityId, DateTime>{};
+    final rawClocks = json['regenClocks'];
+    if (rawClocks is Map) {
+      final byName = EntityId.values.asNameMap();
+      for (final MapEntry(:key, :value) in rawClocks.entries) {
+        final entity = key is String ? byName[key] : null;
+        if (entity == null || value is! int) continue;
+        regenClocks[entity] = DateTime.fromMillisecondsSinceEpoch(value);
+      }
+    }
+
+    final pathDamage = <ZoneId, int>{};
+    final rawPathDamage = json['pathDamage'];
+    if (rawPathDamage is Map) {
+      final neighbours = ZoneTravelGraph.neighbours(zoneId);
+      for (final MapEntry(:key, :value) in rawPathDamage.entries) {
+        final to = key is String ? ZoneId.byName(key) : null;
+        if (to == null || !neighbours.contains(to)) continue;
+        if (value is int && value > 0) pathDamage[to] = value;
       }
     }
 
@@ -120,7 +194,8 @@ class Zone {
         if (!pendingPaths.contains(to)) pendingPaths.add(to);
       }
     }
-    final rawPity = json['pathPity'];
+
+    final rawPicked = json['pickedTarget'];
 
     // discoveredItems is explore-session state, so it isn't saved: a
     // reloaded zone starts with an empty find list
@@ -129,8 +204,32 @@ class Zone {
       name: rawName,
       permanentEntities: [],
       discoveredEntities: discoveredEntities,
+      nodes: nodes,
+      regenClocks: regenClocks,
+      pathDamage: pathDamage,
+      pickedTarget: rawPicked is String ? rawPicked : null,
       pendingPaths: pendingPaths,
-      pathPity: rawPity is int ? rawPity : 0,
     );
+  }
+
+  /// A save from before nodes: each entity exploring had turned up finds
+  /// the first node that feeds it, so its farm keeps growing; what stood
+  /// stays on the pool. A found dungeon's node is found with it.
+  static void _migrateToNodes(
+    ZoneId zoneId,
+    List<Entity> discovered,
+    Map<NodeId, NodeState> nodes,
+  ) {
+    final zoneNodes = NodeId.inZone(zoneId);
+    for (final e in discovered) {
+      if (e is! EncounterEntity && e is! DungeonEntity) continue;
+      // the first node drawn as it, else the first that feeds it at all
+      final named = zoneNodes.where((n) => n.definition.entity == e.id);
+      final first = named.isNotEmpty
+          ? named
+          : zoneNodes.where((n) => n.definition.feeds(e.id));
+      if (first.isEmpty) continue;
+      nodes[first.first] = NodeState(discovered: true);
+    }
   }
 }

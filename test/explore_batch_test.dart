@@ -7,7 +7,6 @@ import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/ObjectStack.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
-import 'package:rpg/services/exploration_service.dart';
 import 'package:rpg/services/weighted_drop_table_service.dart';
 import 'package:rpg/systems/exploration_system.dart';
 
@@ -17,7 +16,6 @@ import 'package:rpg/systems/exploration_system.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final service = ExplorationService();
   final dropTable = WeightedDropTableService();
 
   GameSession buildSession() {
@@ -45,14 +43,17 @@ void main() {
 
   // everything the dev forest holds after a run, counted by head rather
   // than by stack: a single find can turn up several of a thing
+  // nodes found: a found node stands nothing on the spot, so pool counts
+  // no longer measure what exploring turned up
   int discoveredIn(GameSession session) {
     final total = session
         .saveGameData
         .worldData
         .zones[ZoneId.DEV_FOREST]!
-        .discoveredEntities
-        .whereType<EncounterEntity>()
-        .fold<int>(0, (sum, e) => sum + e.count);
+        .nodes
+        .values
+        .where((n) => n.discovered)
+        .length;
     session.dispose();
     return total;
   }
@@ -238,69 +239,48 @@ void main() {
   group('batched explore', () {
     test('pays the same xp as the same number of single explores', () {
       // the whole point of the batch path: xp/hr must not depend on whether
-      // the player was watching. the dev forest's table is uniform, so a
-      // single explore pays exactly xpPerExplore with no variance to average
+      // the player was watching. every explore pays the zone's rate, and
+      // each node it brings down a lump on top, so the two land together
+      // within the odd defeat's worth of variance
       const explores = 100;
       const zoneXpPerExplore = 10.0;
 
+      // high enough that 100 explores level nothing: a loop that levels as
+      // it runs takes more targets down, which is the next test's business
+      const level = 60;
       final looped = buildSession();
       looped.saveGameData.playerData.currentZoneId = ZoneId.DEV_FOREST;
+      setExplorationLevel(looped, level);
       for (var i = 0; i < explores; i++) {
         looped.worldController.doExplore(1);
       }
-      final loopedXp = explorationXp(looped);
+      final loopedXp =
+          explorationXp(looped) -
+          looped
+              .saveGameData
+              .playerData
+              .skillData[SkillId.EXPLORATION]!
+              .xpTable[level];
       looped.dispose();
 
       final batched = buildSession();
       batched.saveGameData.playerData.currentZoneId = ZoneId.DEV_FOREST;
+      setExplorationLevel(batched, level);
+      final start = explorationXp(batched);
       batched.worldController.doExplore(explores, offline: true);
-      final batchedXp = explorationXp(batched);
+      final batchedXp = explorationXp(batched) - start;
       batched.dispose();
 
-      expect(loopedXp, closeTo(explores * zoneXpPerExplore, 1e-6));
-      expect(batchedXp, closeTo(loopedXp, 1e-6));
-    });
-
-    test('takes the find count from the level, not the explore count', () {
-      // at exploration 50 in a level-1 zone the player earns ~5.9 finds an
-      // explore. batching must roll the find count, or an outlevelled zone
-      // silently pays a fraction of what looping would
-      final session = buildSession();
-      final save = session.saveGameData;
-      save.playerData.currentZoneId = ZoneId.DEV_FOREST;
-      setExplorationLevel(session, 50);
-
-      const explores = 20;
-      final zone = ZoneId.DEV_FOREST.definition;
-      final expectedFinds =
-          (service.findsPerExplore(
-                    session.explorationSystem.explorationLevel(save.playerData),
-                    zone.explorationLevel,
-                  ) *
-                  explores)
-              .floor();
-
-      final result = session.explorationSystem.explore(
-        playerState: save.playerData,
-        worldState: save.worldData,
-        playerInventory: save.inventoryData,
-        numTimesToExplore: explores,
-        offline: true,
-      );
-
-      expect(expectedFinds, greaterThan(explores));
-      expect(result.findCount, expectedFinds);
-      // entities arrive aggregated into one stack per id, and a single roll
-      // can yield a stack of several, so the haul is at least one per find
-      expect(totalCount(result.entities), greaterThanOrEqualTo(expectedFinds));
-      session.dispose();
+      expect(loopedXp, greaterThanOrEqualTo(explores * zoneXpPerExplore));
+      expect(batchedXp, greaterThanOrEqualTo(explores * zoneXpPerExplore));
+      expect(batchedXp, closeTo(loopedXp, loopedXp * 0.15));
     });
 
     test('resolves the whole batch at the level it started from', () {
       // a documented consequence of settling in one pass: 200 explores as a
-      // loop earn enough xp to climb from exploration 1 to 13, and the finds
-      // per explore climb with them. a batch prices all 200 at level 1, so
-      // it pays strictly less - and never levels into its own unlocks
+      // loop earn enough xp to climb levels, and the damage per explore
+      // climbs with them. a batch prices all 200 at level 1, so it finds no
+      // more — and never levels into its own unlocks
       const explores = 200;
 
       final looped = loopExplores(explores);
@@ -317,21 +297,20 @@ void main() {
         greaterThan(1),
         reason: 'the loop levels up as it runs',
       );
-      expect(loopedFinds, greaterThan(batchedFinds));
-
-      // but the batch still paid a full find per explore at its own level
-      expect(batchedFinds, greaterThanOrEqualTo(explores));
+      expect(loopedFinds, greaterThanOrEqualTo(batchedFinds));
+      // but the batch still found what its own level reaches
+      expect(batchedFinds, greaterThan(0));
     });
 
     test('discovers as many entities as looping does, outlevelled', () {
-      // the regression this pins: rolling numTimesToExplore instead of the
-      // find count would make the batch yield ~1/6th of the loop here
+      // the regression this pins: a batch that settled fewer targets than
+      // the same explores live would leave the zone emptier than looping
       const explores = 200;
       const level = 50;
       final looped = discoveredIn(loopExplores(explores, level: level));
       final batched = discoveredIn(batchExplores(explores, level: level));
 
-      expect(looped, greaterThan(explores * 3));
+      expect(looped, greaterThan(0));
       expect(batched, closeTo(looped, looped * 0.15));
     });
 

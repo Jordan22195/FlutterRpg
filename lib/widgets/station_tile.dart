@@ -6,13 +6,14 @@ import '../utilities/image_resolver.dart';
 import 'empty_state.dart';
 import 'place_tile.dart';
 
-/// One of a zone's stations or shops, as a short horizontal card: the
-/// sprite on the left, the name over a one-line subtitle beside it. Always
-/// there, so it carries no "found" state; the whole card is the tap target.
+/// One of a zone's stations, shops or nodes, as a short horizontal tile:
+/// the sprite on the left, the name over a one-line subtitle beside it; the
+/// whole tile is the tap target. A node's rumour wears a silhouette on a
+/// dashed edge, a locked one a lock over its sprite.
 ///
 /// Two of them sit side by side in a [StationGrid].
-class StationCard extends StatelessWidget {
-  const StationCard({
+class StationTile extends StatelessWidget {
+  const StationTile({
     super.key,
     required this.name,
     required this.subtitle,
@@ -22,11 +23,18 @@ class StationCard extends StatelessWidget {
     this.subtitleColor,
     this.trailing,
     this.borderColor,
+    this.outlineColor,
     this.dashed = false,
+    this.silhouette = false,
+    this.locked = false,
     this.active = false,
     this.onTap,
+    this.onLongPress,
     this.semanticsLabel,
     this.fallbackIcon = Icons.help_outline,
+    this.nameStyle,
+    this.footBar,
+    this.spriteKey,
   });
 
   /// Whose sprite leads the card; [leading] wins when both are given.
@@ -48,14 +56,35 @@ class StationCard extends StatelessWidget {
   /// In place of the plain border — a lit fire's warm edge.
   final Color? borderColor;
 
-  /// An empty slot: a dashed outline on a fainter fill.
+  /// Rings the tile in this, 2px, in place of the plain border — a node's
+  /// rarity, or the explore target's gold. [active] still wins.
+  final Color? outlineColor;
+
+  /// An empty slot or a rumour: a dashed outline on a fainter fill.
   final bool dashed;
+
+  /// Draws the sprite as a black silhouette: a rumour's entity, not yet seen.
+  final bool silhouette;
+
+  /// Shut until a level: dimmed, with a lock over the sprite.
+  final bool locked;
 
   /// See [PlaceTile.active].
   final bool active;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final String? semanticsLabel;
   final IconData fallbackIcon;
+
+  /// Overrides the name's style, e.g. a rumour's "? ? ?".
+  final TextStyle? nameStyle;
+
+  /// A thin bar along the foot, e.g. a node's regen or the target's HP.
+  /// [active]'s action bar takes the place when both are set.
+  final Widget? footBar;
+
+  /// Keys the sprite's box, for a test to find it.
+  final Key? spriteKey;
 
   static const double height = 54;
   static const double spriteSize = 34;
@@ -68,23 +97,57 @@ class StationCard extends StatelessWidget {
         ? null
         : EnumImageProviderLookup.resolveDynamic(id!);
     final fallback = Icon(fallbackIcon, size: 26, color: palette.textMuted);
-    final sprite =
+    Widget sprited(Widget child) => silhouette
+        ? Opacity(
+            opacity: 0.5,
+            child: ColorFiltered(
+              colorFilter: const ColorFilter.mode(
+                Color(0xFF000000),
+                BlendMode.srcIn,
+              ),
+              child: child,
+            ),
+          )
+        : child;
+    Widget sprite =
         leading ??
         SizedBox.square(
+          key: spriteKey,
           dimension: spriteSize,
-          child: image == null
-              ? fallback
-              : Image(
-                  image: image,
-                  fit: BoxFit.contain,
-                  // pixel art: smoothing would blur it
-                  filterQuality: FilterQuality.none,
-                  errorBuilder: (_, _, _) => fallback,
-                ),
+          child: sprited(
+            image == null
+                ? fallback
+                : Image(
+                    image: image,
+                    fit: BoxFit.contain,
+                    // pixel art: smoothing would blur it
+                    filterQuality: FilterQuality.none,
+                    errorBuilder: (_, _, _) => fallback,
+                  ),
+          ),
         );
+    if (locked) {
+      sprite = Stack(
+        alignment: Alignment.center,
+        children: [
+          sprite,
+          Icon(
+            Icons.lock,
+            key: const ValueKey('node-lock'),
+            size: 26,
+            color: palette.text.withValues(alpha: 0.85),
+            shadows: [
+              Shadow(blurRadius: 6, color: palette.bg.withValues(alpha: 0.9)),
+            ],
+          ),
+        ],
+      );
+    }
 
     final side = active
         ? BorderSide(color: palette.accent, width: 2)
+        : outlineColor != null
+        ? BorderSide(color: outlineColor!, width: 2)
         : dashed
         ? BorderSide.none
         : BorderSide(color: borderColor ?? palette.border);
@@ -98,6 +161,7 @@ class StationCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: SizedBox(
           height: height,
           child: Stack(
@@ -117,11 +181,13 @@ class StationCard extends StatelessWidget {
                             name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: HearthText.rowTitle.copyWith(
-                              fontSize: 14,
-                              height: 1.15,
-                              color: palette.text,
-                            ),
+                            style:
+                                nameStyle ??
+                                HearthText.rowTitle.copyWith(
+                                  fontSize: 14,
+                                  height: 1.15,
+                                  color: palette.text,
+                                ),
                           ),
                           const SizedBox(height: 2),
                           subtitleRow ??
@@ -153,7 +219,9 @@ class StationCard extends StatelessWidget {
                   child: ActiveProgressBar(
                     key: ValueKey('station-card-progress'),
                   ),
-                ),
+                )
+              else if (footBar != null)
+                Positioned(left: 12, right: 12, bottom: 2, child: footBar!),
             ],
           ),
         ),
@@ -173,17 +241,17 @@ class StationCard extends StatelessWidget {
       button: onTap != null,
       label: semanticsLabel ?? '$name, ${PlaceTile.spoken(subtitle)}',
       excludeSemantics: true,
-      child: card,
+      child: locked ? Opacity(opacity: 0.6, child: card) : card,
     );
   }
 }
 
-/// Station and shop cards two to a row, 8 apart. An odd one out at the end
+/// Station, shop and encounter tiles two to a row, 8 apart. An odd one out at the end
 /// takes the whole row, so the grid never ends on a gap.
 class StationGrid extends StatelessWidget {
-  const StationGrid({super.key, required this.cards});
+  const StationGrid({super.key, required this.tiles});
 
-  final List<Widget> cards;
+  final List<Widget> tiles;
 
   static const double gap = 8;
 
@@ -196,12 +264,12 @@ class StationGrid extends StatelessWidget {
           spacing: gap,
           runSpacing: gap,
           children: [
-            for (final (i, card) in cards.indexed)
+            for (final (i, tile) in tiles.indexed)
               SizedBox(
-                width: i == cards.length - 1 && cards.length.isOdd
+                width: i == tiles.length - 1 && tiles.length.isOdd
                     ? constraints.maxWidth
                     : half,
-                child: card,
+                child: tile,
               ),
           ],
         );

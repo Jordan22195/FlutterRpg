@@ -8,6 +8,7 @@ import '../data/combat_tuning.dart';
 import '../services/combat_auto_eat_service.dart';
 import '../services/encounter_service.dart';
 import '../services/exploration_service.dart';
+import '../services/node_service.dart';
 import '../services/player_data_service.dart';
 import '../services/weighted_drop_table_service.dart';
 import '../catalogs/entities/entities.dart';
@@ -23,6 +24,7 @@ import '../data/swing_profile.dart';
 import '../data/ObjectStack.dart';
 import '../services/inventory_service.dart';
 import '../catalogs/items/items.dart';
+import '../catalogs/zones/zones.dart';
 
 class EncounterSystem {
   /// XP awarded per point of damage done by damage-based skills (combat,
@@ -36,6 +38,7 @@ class EncounterSystem {
   final WeightedDropTableService _dropTableService;
   final InventoryService _inventoryService;
   final CombatAutoEatService _autoEatService;
+  final NodeService _nodeService;
 
   EncounterSystem({
     required EncounterService encounterService,
@@ -44,7 +47,10 @@ class EncounterSystem {
     required WeightedDropTableService dropTableService,
     required InventoryService inventoryService,
     required CombatAutoEatService autoEatService,
-  }) : _inventoryService = inventoryService,
+    NodeService? nodeService,
+  }) : _nodeService =
+           nodeService ?? NodeService(encounterService: encounterService),
+       _inventoryService = inventoryService,
        _dropTableService = dropTableService,
        _playerDataService = playerDataService,
        _explorationService = explorationService,
@@ -66,13 +72,184 @@ class EncounterSystem {
     );
   }
 
+  // ---- farming a zone's nodes (design/EXPLORATION_NODES.md §3) ----
+
+  /// The zone [entity] is the farm pool of, when nodes keep it filled: the
+  /// player's current zone, and only for the zone's own instance — a
+  /// dungeon's members are not, and run as they always did.
+  Zone? _nodeZoneOf(
+    PlayerData playerState,
+    WorldData worldState,
+    EncounterEntity? entity,
+  ) {
+    if (entity == null) return null;
+    final zone = worldState.zones[playerState.currentZoneId];
+    if (zone == null || !_nodeService.isNodeBacked(zone, entity)) return null;
+    return zone;
+  }
+
+  /// Whether farming [entity] should keep running with none standing: its
+  /// nodes are regenerating, and the farm waits for the next one rather
+  /// than stopping. A fight waits too — the empty stage does not swing at
+  /// the player (see EncounterController.onActionTimingFrame), and the
+  /// fight picks up when the next one grows back.
+  bool waitsForRegen(
+    PlayerData playerState,
+    WorldData worldState,
+    EncounterEntity? entity,
+  ) => _nodeZoneOf(playerState, worldState, entity) != null;
+
+  /// [entity]'s farm pool brought up to [now], with how far its next one is
+  /// through growing back (null when its nodes are all full). Null when it
+  /// is not a node-backed farm pool — a dungeon member, a fishing spot.
+  ({int count, double? progress})? regenStatus(
+    PlayerData playerState,
+    WorldData worldState,
+    EncounterEntity entity, {
+    DateTime? now,
+  }) {
+    final zone = _nodeZoneOf(playerState, worldState, entity);
+    if (zone == null) return null;
+    final at = now ?? DateTime.now();
+    _nodeService.settle(zone, at);
+    return (
+      count: entity.count,
+      progress: _nodeService.regenProgressOfType(zone, entity.id, at),
+    );
+  }
+
+  /// When the next of [entity] grows back, while farming waits on it.
+  DateTime? nextRegenAt(
+    PlayerData playerState,
+    WorldData worldState,
+    EncounterEntity entity,
+  ) {
+    final zone = _nodeZoneOf(playerState, worldState, entity);
+    return zone == null ? null : _nodeService.nextRegenOfType(zone, entity.id);
+  }
+
+  /// Runs [body] for a node-backed farm pool: brought up to date first, and
+  /// for an offline gathering stretch lent the regen its nodes grow over
+  /// [span], so the batch gathers up to stock plus regen. With none standing
+  /// even then, the farm waits: it is charged, and nothing happens. A fight
+  /// waits the same way, and picks up on the next one to grow back.
+  EncounterActionResult _onNodes({
+    required PlayerData playerState,
+    required WorldData worldState,
+    required EncounterData encounter,
+    required int actionCount,
+    required bool offline,
+    required DateTime? at,
+    required Duration? span,
+    required EncounterActionResult Function() body,
+  }) {
+    final zone = _nodeZoneOf(playerState, worldState, encounter.entity);
+    if (zone == null) return body();
+    final e = encounter.entity!;
+    final start = at ?? DateTime.now();
+    _nodeService.settle(zone, start);
+    final lent = offline && span != null
+        ? _nodeService.beginRegenWindow(zone, e, span)
+        : 0;
+    if (e.count > 0 && e.hitpoints <= 0 && e.maxHitPoints > 0) {
+      e.hitpoints = e.maxHitPoints;
+    }
+    final EncounterActionResult result;
+    if (e.count <= 0) {
+      result = EncounterActionResult()
+        ..actionsPerformed = actionCount
+        ..waitingForRegen = true;
+    } else {
+      result = body();
+      // the time a batch spent waiting on regen is still time worked. a
+      // fight that killed the player pays only for the part they lived
+      if (offline && !result.playerDied) result.actionsPerformed = actionCount;
+    }
+    if (offline && span != null) {
+      _nodeService.endRegenWindow(zone, e, lent, start.add(span));
+    }
+    if (e.count <= 0) result.waitingForRegen = true;
+    return result;
+  }
+
   /// Runs n ticks of the currently active encounter.
   /// Mutates player/world/inventories/encounterState as needed.
   ///
   /// With [offline] set the whole count is settled in one pass off average
   /// damage rather than rolled tick by tick, which is what lets a stretch of
   /// time away resolve in a single call.
+  ///
+  /// A zone's farm pool waits for its nodes to regrow rather than running
+  /// dry: see [_onNodes].
   EncounterActionResult executePlayerAction({
+    required PlayerData playerState,
+    required EncounterData encounter,
+    required WorldData worldState,
+    required InventoryData playerInventory,
+    bool instantRespawn = false,
+    int actionCount = 1,
+    bool offline = false,
+    DateTime? at,
+    Duration? span,
+    Random? rng,
+  }) => _onNodes(
+    playerState: playerState,
+    worldState: worldState,
+    encounter: encounter,
+    actionCount: actionCount,
+    offline: offline,
+    at: at,
+    span: span,
+    body: () => _executePlayerAction(
+      playerState: playerState,
+      encounter: encounter,
+      worldState: worldState,
+      playerInventory: playerInventory,
+      instantRespawn: instantRespawn,
+      actionCount: actionCount,
+      offline: offline,
+      at: at,
+      span: span,
+      rng: rng,
+    ),
+  );
+
+  /// Picks the herb node in front of the player; see [_executeHerbalismAction].
+  EncounterActionResult executeHerbalismAction({
+    required PlayerData playerState,
+    required EncounterData encounter,
+    required WorldData worldState,
+    required InventoryData playerInventory,
+    int actionCount = 1,
+    bool offline = false,
+    DateTime? at,
+    Duration? span,
+  }) => _onNodes(
+    playerState: playerState,
+    worldState: worldState,
+    encounter: encounter,
+    actionCount: actionCount,
+    offline: offline,
+    at: at,
+    span: span,
+    body: () => _executeHerbalismAction(
+      playerState: playerState,
+      encounter: encounter,
+      worldState: worldState,
+      playerInventory: playerInventory,
+      actionCount: actionCount,
+      offline: offline,
+      at: at,
+    ),
+  );
+
+  /// Runs n ticks of the currently active encounter.
+  /// Mutates player/world/inventories/encounterState as needed.
+  ///
+  /// With [offline] set the whole count is settled in one pass off average
+  /// damage rather than rolled tick by tick, which is what lets a stretch of
+  /// time away resolve in a single call.
+  EncounterActionResult _executePlayerAction({
     required PlayerData playerState,
     required EncounterData encounter,
     required WorldData worldState,
@@ -909,7 +1086,7 @@ class EncounterSystem {
   /// once per pick, and each pick pays the mean of its yield range rather
   /// than a fresh roll. That is the same expected haul as looping, which is
   /// what lets a stretch of time away resolve in one call.
-  EncounterActionResult executeHerbalismAction({
+  EncounterActionResult _executeHerbalismAction({
     required PlayerData playerState,
     required EncounterData encounter,
     required WorldData worldState,

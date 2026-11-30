@@ -1,5 +1,6 @@
 import 'entity_opener.dart';
 import 'package:flutter/material.dart';
+import 'explore_node_screen.dart';
 import 'package:provider/provider.dart';
 
 import 'dungeon_screen.dart';
@@ -65,6 +66,7 @@ class _MainShellState extends State<MainShell> {
     EntityScreenRouterService.craftingRouteName,
     EntityScreenRouterService.firepitRouteName,
     EntityScreenRouterService.enchantingRouteName,
+    ExploreNodeScreen.routeName,
   };
 
   // the map itself draws the row over its terrain too, so the bar is

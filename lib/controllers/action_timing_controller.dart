@@ -477,6 +477,28 @@ class ActionTimingController extends ChangeNotifier {
   /// floors are what pause.
   VoidCallback? onHoldExpired;
 
+  /// Whether the running action has nothing to act on just now, and its
+  /// interval should stand still: a zone farm pool waiting on its nodes to
+  /// regrow. Asked every live frame; wired to the encounter controller.
+  bool Function()? isStalled;
+
+  /// Whether this frame is swallowed by a stall: like a hold it moves
+  /// nothing and is stamped as a live frame. A frame arriving after a gap
+  /// is never swallowed — the gap is settled as time away, which waits on
+  /// regen by itself.
+  bool _stallFrame(Duration elapsed) {
+    final stalled = isStalled;
+    if (stalled == null || !_actionTimingState.running) return false;
+    final gap =
+        _actionTimingState.lastElapsed != Duration.zero &&
+        DateTime.now().difference(_playerState.lastActionTime) >=
+            ActionTimingService.offlineThreshold;
+    if (gap || !stalled()) return false;
+    _actionTimingState.lastElapsed = elapsed;
+    _playerState.lastActionTime = DateTime.now();
+    return true;
+  }
+
   void start() {
     // time spent with the loop stopped is not time spent away: the player
     // was on another screen, not backgrounded mid-action. without this, the
@@ -529,7 +551,7 @@ class ActionTimingController extends ChangeNotifier {
   // if action progress is 100% fire the action
   // drain stamina and apply xp based on speed mulitplier
   void _onTick(Duration elapsed) {
-    if (_holdFrame(elapsed)) {
+    if (_holdFrame(elapsed) || _stallFrame(elapsed)) {
       notifyListeners();
       return;
     }

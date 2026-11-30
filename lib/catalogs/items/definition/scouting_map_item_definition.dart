@@ -3,18 +3,16 @@ import 'package:rpg/catalogs/rarity.dart';
 import 'package:rpg/catalogs/items/item_id.dart';
 import 'package:rpg/catalogs/zones/zone_id.dart';
 
-/// A map that, used from the bag, discovers a zone's entities for the
-/// player: [duration] of exploring there, counted in explores at the
-/// player's current unboosted explore interval and rolled as the zone's own
-/// table would roll them at their Exploration level, with none of the
-/// exploring.
+/// A map that, used from the bag, adds entities to its zone: every farm a
+/// found node there feeds grows by [duration] of the zone's rate for it, at
+/// once and past the cap.
 ///
 /// It names no zone itself. A definition is const and a zone's table holds
 /// shop shelves that hold these maps, so a zone reference here would be a
 /// const cycle; [ScoutingMaps] is where an id is matched to its zone.
 class ScoutingMapItemDefinition extends ItemDefinition {
-  /// How much exploring a map of [quality] is worth: 5 minutes common,
-  /// 30 uncommon, an hour rare, 4 hours epic, 12 hours legendary.
+  /// How much of the zone's growth a map of [quality] is worth: 5 minutes
+  /// common, 30 uncommon, an hour rare, 4 hours epic, 12 hours legendary.
   static Duration durationFor(Rarity quality) => switch (quality) {
     Rarity.JUNK || Rarity.COMMON => const Duration(minutes: 5),
     Rarity.UNCOMMON => const Duration(minutes: 30),
@@ -26,20 +24,15 @@ class ScoutingMapItemDefinition extends ItemDefinition {
   /// The use line each rarity's maps carry in their description;
   /// [durationFor] is the source of truth, and a test holds them together.
   static const String commonUseText =
-      "Using it scouts 5 minutes' worth of explores there at once, at your "
-      "current explore speed.";
+      "Using it grows 5 minutes' worth of every farm found there, at once.";
   static const String uncommonUseText =
-      "Using it scouts 30 minutes' worth of explores there at once, at your "
-      "current explore speed.";
+      "Using it grows 30 minutes' worth of every farm found there, at once.";
   static const String rareUseText =
-      "Using it scouts an hour's worth of explores there at once, at your "
-      "current explore speed.";
+      "Using it grows an hour's worth of every farm found there, at once.";
   static const String epicUseText =
-      "Using it scouts 4 hours' worth of explores there at once, at your "
-      "current explore speed.";
+      "Using it grows 4 hours' worth of every farm found there, at once.";
   static const String legendaryUseText =
-      "Using it scouts 12 hours' worth of explores there at once, at your "
-      "current explore speed.";
+      "Using it grows 12 hours' worth of every farm found there, at once.";
 
   /// The use line a map of [quality] carries in its description.
   static String useTextFor(Rarity quality) => switch (quality) {
@@ -50,7 +43,7 @@ class ScoutingMapItemDefinition extends ItemDefinition {
     Rarity.LEGENDARY => legendaryUseText,
   };
 
-  /// How much exploring this map is worth.
+  /// How much of its zone's growth this map is worth.
   Duration get duration => durationFor(quality);
 
   const ScoutingMapItemDefinition({

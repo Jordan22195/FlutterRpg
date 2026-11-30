@@ -87,6 +87,18 @@ enum WeaponTypeId {
       damageScale: toolDamageScale,
     ),
   ),
+  // exploring is a fight against the zone's undiscovered nodes
+  // (design/EXPLORATION_NODES.md §7): the compass is its weapon, and
+  // Exploration the multiplier. Never required — a bare hand explores too.
+  COMPASS(
+    WeaponEquipmentParameters(
+      slot: ArmorSlots.TOOL,
+      fibOffset: 1,
+      actionInterval: MediumAttackSpeed,
+      skillRequirement: SkillId.EXPLORATION,
+      damageScale: toolDamageScale,
+    ),
+  ),
 
   // one-offs. A boss unique is the only thing of its shape in the game, so
   // its type carries what would otherwise be written on the item.

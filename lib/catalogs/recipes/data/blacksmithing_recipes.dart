@@ -236,6 +236,7 @@ const _tiers = <_Tier>[
 /// open mining long before herbalism or fishing.
 const _pieces = <_Piece>[
   _Piece(suffix: 'PICKAXE', rung: 1, bars: 1),
+  _Piece(suffix: 'COMPASS', rung: 1, bars: 1),
   _Piece(suffix: 'DAGGER', rung: 1, bars: 1, opensWithBar: true),
   _Piece(suffix: 'AXE', rung: 2, bars: 1),
   _Piece(suffix: 'FISHING_ROD', rung: 2, bars: 1),

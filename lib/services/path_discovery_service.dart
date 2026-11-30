@@ -1,28 +1,17 @@
-import 'dart:math';
-
 import '../catalogs/zones/zones.dart';
 import '../data/world_data.dart';
 
 /// Finding the roads between zones. A zone is reached only along a road the
-/// player has found: exploring a wild or skilling zone turns up a path to a
-/// neighbour as one of its finds, and a town's signpost lists each road out
-/// once the player's Exploration reaches it. Opening a path makes the road
+/// player has found: out in the wild a road is an explore target that opens
+/// once its hitpoints are spent (NodeService), and a town's signpost lists
+/// each road out once the player's Exploration reaches it. Opening a path makes the road
 /// known both ways and the zone at its end appear on the map.
 ///
 /// Every road has a discovery level ([ZoneTravelGraph.discoveryLevelOf]),
 /// by default the exploration level of the zone it leads to. The zone's own
 /// exploration level no longer gates entering it; finding the road does.
 class PathDiscoveryService {
-  /// The chance an explore turns up a path when one is there to find.
-  static double pathFindChance = 1 / 8;
-
-  /// Explores, with a path there to find, after which one is found for sure.
-  /// The counter is the zone's [Zone.pathPity].
-  static int pathPityExplores = 20;
-
-  final Random _random;
-
-  PathDiscoveryService({Random? random}) : _random = random ?? Random();
+  PathDiscoveryService();
 
   /// Whether [zone] finds its roads on a signpost rather than by exploring:
   /// a place with nothing to explore, which is what the explore screen
@@ -64,37 +53,6 @@ class PathDiscoveryService {
       known: roads.where((to) => world.isRoadKnown(zone, to)).length,
       total: roads.length,
     );
-  }
-
-  /// Rolls for a path at the end of [explores] explores of [zone]. On a find
-  /// the cheapest eligible road becomes a path tile in the zone and its pity
-  /// resets; otherwise the pity counts the explores. At most one path a call,
-  /// so a long offline settle still leaves each reveal to be seen.
-  ///
-  /// Null, touching nothing, in a town or when no road is there to find.
-  ZoneId? rollExplore(
-    ZoneId zone,
-    WorldData world,
-    int level, {
-    int explores = 1,
-  }) {
-    if (explores <= 0 || usesSignpost(zone)) return null;
-    final state = world.zones[zone];
-    if (state == null) return null;
-    final eligible = eligiblePaths(zone, world, level);
-    if (eligible.isEmpty) return null;
-
-    final remaining = pathPityExplores - state.pathPity;
-    final found =
-        explores >= remaining ||
-        _random.nextDouble() < 1 - pow(1 - pathFindChance, explores);
-    if (!found) {
-      state.pathPity = min(state.pathPity + explores, pathPityExplores - 1);
-      return null;
-    }
-    state.pathPity = 0;
-    state.pendingPaths.add(eligible.first);
-    return eligible.first;
   }
 
   /// Opens the path in [from] that leads to [to]: the road becomes known

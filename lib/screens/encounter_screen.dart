@@ -23,6 +23,7 @@ import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import '../widgets/action_dock.dart';
 import '../widgets/art_header.dart';
+import '../widgets/countdown_timer.dart';
 import '../widgets/scene_backdrop.dart';
 import '../widgets/boss_arena.dart';
 import '../widgets/floor_clear_panel.dart';
@@ -170,6 +171,11 @@ class CombatViewState {
   /// equipped — an axe for a tree. Null when nothing is missing.
   final SkillId? missingTool;
 
+  /// The entity's count and how far its next one is through growing back,
+  /// sampled by the stage's count ring; null for anything nodes don't fill
+  /// (a dungeon member, a fishing spot).
+  final ({int count, double? progress})? Function()? regenStatus;
+
   /// How far the entity is through its attack windup, 0..1. A getter rather
   /// than a value: the swing runs on wall clock between the attacks that
   /// notify, so the bar samples it every frame.
@@ -208,6 +214,7 @@ class CombatViewState {
     this.locked = false,
     this.missingTool,
     this.entityActionProgress,
+    this.regenStatus,
   });
 }
 
@@ -803,7 +810,13 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
       // it stands in a pool of the zone's own colour over the place's art
       spotlight: context.palette.scene,
       onTap: portraitTap(context, entity),
-      corner: StageCountPill(count: entity.count, borderColor: tint.border),
+      // a farm pool's count is ringed by its next one growing back
+      corner: StageCountPill(
+        count: entity.count,
+        borderColor: tint.border,
+        regen: view.regenStatus,
+        ringColor: entityBarColor(context, entity),
+      ),
       leading: view.queueRemaining.isEmpty
           ? null
           : SizedBox(
@@ -1404,6 +1417,34 @@ class EncounterScreen extends StatefulWidget {
 }
 
 class _EncounterScreenState extends CombatScreenState<EncounterScreen> {
+  /// A zone's farm pool with none standing waits on its nodes to regrow
+  /// (design/EXPLORATION_NODES.md §3): say when the next one is due, so the
+  /// running loop doesn't read as stuck.
+  @override
+  Widget? buildAboveFight(BuildContext context) {
+    final next = context.watch<EncounterController>().nextRegenAt;
+    if (next == null) return null;
+    final palette = context.palette;
+    return Padding(
+      key: const ValueKey('encounter-regrowing'),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Icon(Icons.hourglass_bottom, size: 14, color: palette.textMuted),
+          const SizedBox(width: 6),
+          Text(
+            'Regrowing · next in ',
+            style: HearthText.rowMeta.copyWith(
+              fontSize: 12,
+              color: palette.textMuted,
+            ),
+          ),
+          CountdownTimer(expirationTime: next, size: 12, showIcon: false),
+        ],
+      ),
+    );
+  }
+
   @override
   VoidCallback? portraitTap(BuildContext context, EncounterEntity entity) {
     // a gathering screen carries the same details in its info tab, so the
@@ -1451,6 +1492,7 @@ class _EncounterScreenState extends CombatScreenState<EncounterScreen> {
       locked: controller.viewedLocked(),
       missingTool: controller.viewedMissingTool(),
       entityActionProgress: controller.entityAttackProgress,
+      regenStatus: controller.regenStatus,
       // both gated on this screen being the one the actions fire on
       playerActionProgress: controller.playerActionProgress,
       playerActionInterval: controller.playerActionInterval,

@@ -2,6 +2,29 @@
 
 Status: design, not built. Brainstormed 2026-11-27. Numbers marked *(placeholder)* show the shape of the system and still need tuning.
 
+> **Revised 2026-11-27 (after the first build).** Nodes have no rarity tiers (§5). A target is picked by entering its explore encounter, which runs on the standard gathering screen; once that node is found, exploring stays on it and stocks it past its cap (2026-11-28); only a found road or dungeon entrance falls back on the whole zone, weakest first. The zone screen's Explore button explores the zone as a whole. There is no target picker and no defeat toast. At zero a fight waits on regen like gathering does: the player's action interval stands still, nothing swings, and the fight picks up when one grows back (2026-11-28). The zone view has no explore banner. Sections below that mention tiers or upgrades are superseded.
+>
+> **Node tiles (2026-11-27, later).** Node tiles are exploration's only. Every tile opens its node's explore encounter. A rumour's encounter finds it. A found node's encounter shows its stats (stock, cap, regen) and its Explore button **stocks that node**: every `damagePerStock` of damage adds one past the regen cap. This replaces "you can't explore toward one entity" (§8). The pick holds until something else is picked, live and offline. Fights and gathering run only from the entity's Farm card.
+
+> **Nodes are rates (2026-11-28, later).** A node holds no entities. It is a set of regen rates (`NodeDefinition.rates`, one `NodeRate` per entity), and it can feed several entities. Finding a node adds its rates to the zone's. Each farm pool grows at the zone's **total** rate for its entity, the sum over every found node that feeds it, lazily off a per-entity clock (`Zone.regenClocks`). A pool's cap is **24 hours of that rate** (`NodeService.capHours`). A find stands **an hour of the node's own rate** for each entity it feeds, at once (`NodeService.discoveryGrant`, 2026-11-29); the pool grows on from there. Exploring a found node adds one of a **random entity it feeds** (picked evenly) every `damagePerStock`. Stocking the whole zone lands on its pools weighted by their rates. Both stock past the cap, and regen pauses above it. A node's discovery HP is weighed off its first entity, the one it is drawn as. Southglen Meadow's nodes each feed a mix: their namesake at the full rate, and the others at half. Per-node stock, per-node caps and the "filled to its cap" fill (§3, §4, §8) are superseded.
+
+> **Surveys replace stocking (2026-11-28, latest).** Stocking is gone. Exploring a found node **surveys** it: a repeatable fight at the node's own fixed HP (`surveyHp` = its discovery HP, never growing), so easy nodes stay grindable.
+>
+> - **Rewards per survey defeat:**
+>   - Exploration XP: the find lump × the node's weight, so harder nodes pay more per defeat.
+>   - One drop from the main table of a random entity the node feeds. Equipment is left out for now.
+>   - A 2% chance at a hidden cache. Its tier follows the **node's** level (`tierForZoneLevel(nodeLevel)`), so harder nodes drop deeper caches. Caches no longer come from hits.
+>   - A 5% chance at a common scouting map of the zone.
+>   - A 1-in-8 chance to **upgrade** one of the node's rates, picked evenly.
+> - **Upgrade rarity odds:** common 60, uncommon 25, rare 10, epic 4, legendary 1. They add +2%, +5%, +10%, +25% or +50% of the rate's base.
+> - **Upgrades stack** with no diminishing returns (`NodeState.upgrades`). Each rate shows the rarity of the best upgrade it has rolled.
+> - **Targeting:** the zone's Explore takes undiscovered nodes and roads first, weakest first. Once none are left, it surveys the found node it finishes fastest. A picked found node is surveyed for as long as the pick holds.
+> - **Scouting maps add entities again.** Using one grows every pool a found node feeds by the map's duration of the zone's rate, at once and past the cap.
+>
+> All of these numbers are placeholders, set as constants on `NodeService` and `ExplorationSystem`.
+>
+> **Proposed 2026-11-29:** ZONE_NODES.md §7 changes the survey rewards above. Upgrades drop as Survey Stakes items that the player uses on an entity anywhere in that zone, and the main-table drop becomes zone materials paced by the node's regen. Not built yet.
+
 ## 1. Summary
 
 A zone is a set of **named nodes**, such as North Pasture, Grain Loft and Fieldstone Quarry. Each node holds one entity type and **regenerates up to a cap** over time.
@@ -85,22 +108,9 @@ Node HP and Defense are **derived, not authored**. They come from the zone's run
 
 Before a node is discovered, it shows as a **rumour**: a type icon and a hint ("??? — tracks lead north"). This is what lets the player pick a target. One or two rare nodes per zone can stay fully hidden until they are found.
 
-## 5. Rarity tiers
+## 5. Rarity tiers — removed
 
-Once a node is discovered, exploring it again raises it a tier. Each tier costs **×1.6** the previous one (about φ, so it follows the Fibonacci ladder).
-
-| Tier | HP multiplier | Cumulative |
-|---|---|---|
-| Common (discovery) | 1.0 | 1.0 |
-| Uncommon | 1.6 | 2.6 |
-| Rare | 2.56 | 5.2 |
-| Epic | 4.1 | 9.3 |
-| Legendary | 6.55 | 15.8 |
-
-- **Each tier raises the cap and the regen.** A placeholder is regen ×1.3 per tier, so legendary is about 2.9× common, plus a cap bump. *(placeholder)*
-- **An upgrade fills the node to its new cap,** so it pays out right away.
-- **Node cards use the item rarity colours.**
-- Taking a node to legendary costs about **16× its discovery cost**, so roughly 94% of a zone's exploring is upgrades. Discovery is the short opening and upgrading is the long game.
+Cut 2026-11-27 after the first build. Nodes have **no rarity and no tier progression**: every node is common, it is found once, and finding it is all the progression it has. Its cap and regen are fixed (derived as in §4). Exploring's long game is stocking (§8) and the roads out (§9). Saves written while tiers existed read any tier as "found".
 
 ## 6. Targeting: weakest-first
 
@@ -189,11 +199,16 @@ There's also a pacing decision to make. One night of offline exploring can cover
 
 ## 14. Open questions
 
-- Which target the farming fallback in §3 moves to when every node of a type is empty: the next type in the zone, or exploring.
-- Whether Defense subtracts a flat amount (two tools) or only lowers hit chance (one tool).
-- The offline exploring rate.
-- The value of X, the damage per stock, per zone.
-- Whether epic and legendary tiers add something besides numbers: an elite or rare spawn chance, a bonus drop roll, a higher gathering tier.
+Decided 2026-11-27, and built that way:
+
+- **Farming fallback:** none. When every node of a gathering type is empty, the farm keeps running and waits for the next regen; the encounter screen shows "Regrowing · next in …". A fight does not wait: it stops when its count hits zero (changed 2026-11-27).
+- **Defense:** works exactly as it does in combat — the same hit-chance and max-hit rolls, Exploration against the node's defence, with the compass's damage (a bare hand's without one). One tool.
+- **Offline exploring:** full rate.
+- **Node content:** every zone has named nodes now.
+
+Still open (built with placeholders in `NodeService` / `ExplorationSystem`):
+
+- The value of X, the damage per stock, per zone (placeholder: three on-level explores' worth).
 - Mixed nodes as rare specials ("Old Barn: rats with a scarecrow chance"). Not in v1, because they push the player toward idling on nodes and the queue it brings.
 
 ## 15. Example: Tutorial Farm (`TUTORIAL_FARM`)

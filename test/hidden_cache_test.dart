@@ -242,6 +242,13 @@ void main() {
     final save = session.saveGameData;
     final zone = save.playerData.currentZoneId;
     final cache = hiddenCacheOf(zone)!;
+    // a cache turns up off explore hits once its zone's level opens it
+    // (design/EXPLORATION_NODES.md §11): explore at that level
+    final unlock = zone.definition.discoverableEntities
+        .firstWhere((e) => e.id == cache)
+        .unlockLevel;
+    final skill = save.playerData.skillData[SkillId.EXPLORATION]!;
+    skill.xp = skill.xpTable[unlock < 1 ? 1 : unlock];
     final result = session.explorationSystem.explore(
       playerState: save.playerData,
       worldState: save.worldData,

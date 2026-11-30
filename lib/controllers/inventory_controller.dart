@@ -168,14 +168,10 @@ class InventoryController extends ChangeNotifier {
     return loot;
   }
 
-  /// What scouting map [id] would scout if used now, at the player's current
-  /// explore speed and level; null when [id] is not a map.
-  ({Duration duration, int explores, int finds})? scoutingPreview(ItemId id) =>
-      _explorationSystem.previewScoutingMap(
-        id: id,
-        playerState: _playerState,
-        exploreInterval: _exploreInterval(),
-      );
+  /// What scouting map [id] would add if used now: its duration of its
+  /// zone's rates; null when [id] is not a map.
+  ({Duration duration, int finds})? scoutingPreview(ItemId id) =>
+      _explorationSystem.previewScoutingMap(id: id, worldState: _worldState);
 
   /// Uses one [id] from the bag. For a scouting map that discovers its
   /// zone's entities and returns what turned up; null when [id] is not a map,

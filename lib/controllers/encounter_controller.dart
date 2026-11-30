@@ -196,6 +196,7 @@ class EncounterController extends ChangeNotifier {
       actionCount: count,
       offline: offline,
       at: at,
+      span: span,
     );
     actionSequence++;
     _recordOfflineResult();
@@ -216,9 +217,10 @@ class EncounterController extends ChangeNotifier {
   // basic gather conditions plus the herb's herbalism level gate
   bool _herbalismConditionsMet() {
     if (!_encounterService.herbalismConditionsMet(
-      _playerState,
-      _encounterState,
-    )) {
+          _playerState,
+          _encounterState,
+        ) &&
+        !_waitingOnRegen()) {
       return false;
     }
     return _encounterSystem.meetsLevelRequirement(
@@ -238,12 +240,40 @@ class EncounterController extends ChangeNotifier {
     return _encounterSystem.canWork(_playerState, _encounterState.entity!.id);
   }
 
+  /// The pool in front of the player is out, but it is a zone's farm pool
+  /// whose nodes are regrowing: the farm waits for the next one rather than
+  /// stopping (design/EXPLORATION_NODES.md §3). Still needs a live player.
+  bool _waitingOnRegen() {
+    final e = _encounterState.entity;
+    if (e == null || !_encounterState.isActive) return false;
+    if (e is CombatEntity && _playerState.hitpoints <= 0) return false;
+    return e.count <= 0 &&
+        _encounterSystem.waitsForRegen(_playerState, _worldState, e);
+  }
+
+  /// The entity in view's count and how far its next one is through
+  /// growing back, brought up to now: what the stage's count ring shows.
+  /// Null for anything nodes don't fill — a dungeon member, a fishing spot.
+  ({int count, double? progress})? regenStatus() {
+    final e = getActiveEntity();
+    return _encounterSystem.regenStatus(_playerState, _worldState, e);
+  }
+
+  /// When the next one grows back for the pool in front of the player,
+  /// while the farm waits on it; null otherwise.
+  DateTime? get nextRegenAt {
+    final e = _encounterState.entity;
+    if (e == null || e.count > 0) return null;
+    return _encounterSystem.nextRegenAt(_playerState, _worldState, e);
+  }
+
   // basic fight-or-gather conditions plus, for a tree or ore, the tool
   bool _encounterConditionsMet() {
     if (!_encounterService.encounterConditionsMet(
-      _playerState,
-      _encounterState,
-    )) {
+          _playerState,
+          _encounterState,
+        ) &&
+        !_waitingOnRegen()) {
       return false;
     }
     return _encounterSystem.hasRequiredTool(
@@ -879,6 +909,12 @@ class EncounterController extends ChangeNotifier {
     if (entity is! CombatEntity || _encounterState.respawning) {
       return;
     }
+    // none standing: the fight waits on the pool regrowing, and nothing
+    // swings. the next one to grow back starts a fresh swing timer
+    if (entity.count <= 0) {
+      _lastEntityAttackAt = null;
+      return;
+    }
 
     final now = DateTime.now();
     // first frame of combat starts the swing timer
@@ -956,6 +992,7 @@ class EncounterController extends ChangeNotifier {
     final entity = _encounterState.entity;
     final lastAttack = _lastEntityAttackAt;
     if (entity is! CombatEntity ||
+        entity.count <= 0 ||
         lastAttack == null ||
         entity.attackInterval <= 0 ||
         _encounterState.respawning) {
@@ -975,6 +1012,17 @@ class EncounterController extends ChangeNotifier {
   bool isInCombat() =>
       _encounterState.entity is CombatEntity &&
       _actionTimingController.isRunningAction(doEncounterAction);
+
+  /// The running encounter's farm pool is out and waiting on its nodes to
+  /// regrow: the action interval stands still until one is back. Brings the
+  /// pool up to now, so the frame one regrows on is the frame it moves on.
+  bool isWaitingOnRegen() {
+    if (!_isRunningAnyEncounterAction()) return false;
+    final e = _encounterState.entity;
+    if (e == null) return false;
+    final status = _encounterSystem.regenStatus(_playerState, _worldState, e);
+    return status != null && status.count <= 0;
+  }
 
   bool _isRunningAnyEncounterAction() {
     return _actionTimingController.isRunningAction(doEncounterAction) ||

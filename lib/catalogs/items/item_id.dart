@@ -11356,6 +11356,73 @@ enum ItemId {
     ),
   ),
 
+  // ── WEAPONS & TOOLS · COMPASS ───────────────────────────────────
+  // tier ascending. Exploration's tool: forged at the anvil beside the
+  // pickaxe, one per metal
+  COPPER_COMPASS(
+    WeaponItemDefinition(
+      name: "Copper Compass",
+      value: 10,
+      materialId: EquipmentMaterialId.COPPER,
+      weaponType: WeaponTypeId.COMPASS,
+      iconAsset: "assets/icons/items/copper_compass.png",
+    ),
+  ),
+  IRON_COMPASS(
+    WeaponItemDefinition(
+      name: "Iron Compass",
+      value: 25,
+      materialId: EquipmentMaterialId.IRON,
+      weaponType: WeaponTypeId.COMPASS,
+      iconAsset: "assets/icons/items/iron_compass.png",
+    ),
+  ),
+  STEEL_COMPASS(
+    WeaponItemDefinition(
+      name: "Steel Compass",
+      value: 60,
+      materialId: EquipmentMaterialId.STEEL,
+      weaponType: WeaponTypeId.COMPASS,
+      iconAsset: "assets/icons/items/steel_compass.png",
+    ),
+  ),
+  MITHRIL_COMPASS(
+    WeaponItemDefinition(
+      name: "Mithril Compass",
+      value: 150,
+      materialId: EquipmentMaterialId.MITHRIL,
+      weaponType: WeaponTypeId.COMPASS,
+      iconAsset: "assets/icons/items/mithril_compass.png",
+    ),
+  ),
+  ADAMANT_COMPASS(
+    WeaponItemDefinition(
+      name: "Adamant Compass",
+      value: 300,
+      materialId: EquipmentMaterialId.ADAMANT,
+      weaponType: WeaponTypeId.COMPASS,
+      iconAsset: "assets/icons/items/adamant_compass.png",
+    ),
+  ),
+  RUNE_COMPASS(
+    WeaponItemDefinition(
+      name: "Rune Compass",
+      value: 600,
+      materialId: EquipmentMaterialId.RUNE,
+      weaponType: WeaponTypeId.COMPASS,
+      iconAsset: "assets/icons/items/rune_compass.png",
+    ),
+  ),
+  DRAGON_COMPASS(
+    WeaponItemDefinition(
+      name: "Dragon Compass",
+      value: 1200,
+      materialId: EquipmentMaterialId.DRAGON,
+      weaponType: WeaponTypeId.COMPASS,
+      iconAsset: "assets/icons/items/dragon_compass.png",
+    ),
+  ),
+
   // ── WEAPONS & TOOLS · SICKLE ────────────────────────────────────
   // tier ascending
   COPPER_SICKLE(

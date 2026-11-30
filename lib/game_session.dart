@@ -34,6 +34,7 @@ import 'package:rpg/services/equipment_service.dart';
 import 'package:rpg/services/inventory_service.dart';
 import 'package:rpg/services/player_data_service.dart';
 import 'package:rpg/services/shop_service.dart';
+import 'package:rpg/services/node_service.dart';
 import 'package:rpg/services/path_discovery_service.dart';
 import 'package:rpg/controllers/shop_controller.dart';
 import 'package:rpg/controllers/world_controller.dart';
@@ -517,6 +518,9 @@ class GameSessionFactory {
       weightedDropTableService: weightedDropTableService,
       firemakingSystem: firemakingSystem,
     );
+    // one node service for both: exploring finds and raises a zone's
+    // nodes, and farming draws on them
+    final nodeService = NodeService(encounterService: encounterService);
     final encounterSystem = EncounterSystem(
       encounterService: encounterService,
       explorationService: explorationService,
@@ -524,13 +528,26 @@ class GameSessionFactory {
       dropTableService: weightedDropTableService,
       inventoryService: inventoryService,
       autoEatService: combatAutoEatService,
+      nodeService: nodeService,
     );
     final explorationSystem = ExplorationSystem(
       explorationService: explorationService,
       playerDataService: playerDataService,
       dropTableService: weightedDropTableService,
       inventoryService: inventoryService,
+      nodeService: nodeService,
+      encounterService: encounterService,
     );
+
+    // migration: a save from before exploration nodes may hold paths it had
+    // turned up and not opened. A road opens the moment its target falls
+    // now, so each is opened as it loads.
+    for (final zone in save.worldData.zones.values) {
+      for (final to in [...zone.pendingPaths]) {
+        save.worldData.discoverRoad(zone.id, to);
+      }
+      zone.pendingPaths.clear();
+    }
 
     // migration: a save from before roads were discovered keeps every zone
     // the old level gates had opened — the roads to each zone its
@@ -800,6 +817,9 @@ class GameSessionFactory {
     // the next floor starts on the frame that would have moved it on
     actionTimingController.onHoldExpired =
         encounterController.finishIntermission;
+
+    // a farm pool waiting on regen holds the action interval still
+    actionTimingController.isStalled = encounterController.isWaitingOnRegen;
 
     final settingsController = SettingsController(
       debugSettings: save.debugSettings,

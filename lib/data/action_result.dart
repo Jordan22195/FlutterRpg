@@ -3,6 +3,8 @@ import 'ObjectStack.dart';
 import 'skill_data.dart';
 import '../catalogs/entities/entities.dart';
 import '../catalogs/zones/zone_id.dart';
+import '../catalogs/zones/nodes/node_id.dart';
+import 'explore_target.dart';
 
 class EncounterActionResult {
   Map<SkillId, double> xp = {};
@@ -18,6 +20,10 @@ class EncounterActionResult {
   List<EquipmentItem> equipment = [];
 
   bool enemyDied = false;
+
+  /// A zone's farm pool had none standing and the action waited on its
+  /// nodes to regrow, rather than the loop stopping.
+  bool waitingForRegen = false;
   int damageDone = 0;
 
   /// How many a single live swing took down: one, or more when a heavy
@@ -59,25 +65,42 @@ class EncounterActionResult {
 
 /// What one explore action turned up.
 class ExploreResult {
-  /// Entities discovered, in the order they were found.
+  /// Stock the explores added, by entity type: a node found or raised fills
+  /// to its cap, and stocking lands one at a time.
   final List<ObjectStack<EntityId>> entities = [];
 
   /// Items found, already credited to the player and the zone tally.
   final List<ObjectStack<ItemId>> items = [];
 
-  /// Exploration xp awarded. Only the first find is worth xp, so this is
-  /// the xp of [entities].first and nothing else.
+  /// Exploration xp awarded: the zone's rate per explore, plus a lump for
+  /// each target defeated.
   double xp = 0;
 
-  /// How many finds the action rolled — 1 plus whatever the player's
-  /// exploration level over the zone earned.
-  int findCount = 0;
-
-  /// How many explores this result accounts for. A zone with nothing left to
-  /// find reports none, however many the settle handed it.
+  /// How many explores this result accounts for. A zone with nothing to
+  /// explore (a town) reports none, however many the settle handed it.
   int actionsPerformed = 0;
 
-  /// The neighbour a path found by this explore leads to, now waiting in
-  /// the zone as a path tile. Null when none turned up.
+  /// The road a defeated path target opened, by the zone it leads to.
+  /// Null when none fell.
   ZoneId? pathFound;
+
+  /// What the explores defeated: nodes found or raised, roads opened.
+  final List<NodeEvent> events = [];
+
+  /// The target a live explore swung at; null when it stocked the zone.
+  ExploreTarget? target;
+
+  /// A live explore's damage roll: 0 on a miss.
+  int damage = 0;
+
+  /// The top of a live explore's damage range, for reading [damage] as a
+  /// low or high roll.
+  int maxRoll = 0;
+
+  /// The entities stocking added one to the zone's pool of, in the order
+  /// they landed.
+  final List<EntityId> stocked = [];
+
+  /// Hidden caches the explores turned up.
+  int caches = 0;
 }

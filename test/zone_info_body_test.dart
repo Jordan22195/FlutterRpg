@@ -75,8 +75,11 @@ void main() {
         : rounded;
   }
 
-  String odds(ZoneDiscovery d) =>
-      '${(d.chance * 100).toStringAsFixed(d.chance < 0.01 ? 2 : 1)}%';
+  /// An entity row's column: how many nodes it stands in. A cache, which
+  /// is no node, and an item read as odds.
+  String odds(ZoneDiscovery d) => d.id is EntityId && d.minCount > 0
+      ? '${d.minCount} ${d.minCount == 1 ? 'node' : 'nodes'}'
+      : '${(d.chance * 100).toStringAsFixed(d.chance < 0.01 ? 2 : 1)}%';
 
   /// The row's title: a find that rolls a stack carries its range inline,
   /// as "Coins  5-50". Locked or not — the range is part of the name.
@@ -110,15 +113,18 @@ void main() {
   ) async {
     final session = await pumpZoneDetail(tester, explorationLevel: 1);
 
-    // at the zone's own level an explore turns up exactly one thing
+    // how much of the zone's nodes and roads are found: none yet
+    final total =
+        NodeId.inZone(ZoneId.TUTORIAL_FARM).length +
+        ZoneTravelGraph.neighbours(ZoneId.TUTORIAL_FARM).length;
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('info-finds')),
-        matching: find.text('1.00'),
+        matching: find.text('0 / $total'),
       ),
       findsOneWidget,
     );
-    expect(find.text('finds / explore'), findsOneWidget);
+    expect(find.text('nodes found'), findsOneWidget);
     // the xp pool is a tuning number, so read it off the catalog
     final pool = trim(ZoneId.TUTORIAL_FARM.definition.xpPerExplore.toDouble());
     expect(
@@ -155,7 +161,7 @@ void main() {
       findsOneWidget,
     );
     expect(inRow(EntityId.TRANQUIL_POND, find.text('FISHING')), findsOne);
-    expect(find.text('chance · xp'), findsOneWidget);
+    expect(find.text('nodes · xp'), findsOneWidget);
 
     double top(ZoneDiscovery d) => tester.getTopLeft(row(d.id)).dy;
     final unfoundOpen = open.skip(1).toList();
@@ -234,14 +240,9 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('outlevelling the zone raises finds and clears the locks', (
-    tester,
-  ) async {
+  testWidgets('outlevelling the zone clears the locks', (tester) async {
     final session = await pumpZoneDetail(tester, explorationLevel: 21);
     final details = detailsOf(session, ZoneId.TUTORIAL_FARM);
-
-    // 1 + (21 - 1) / 10 = 3.00
-    expect(find.text('3.00'), findsOneWidget);
 
     // nothing is locked any more: every row rolls at its real odds
     expect(details.lockedCount, 0);

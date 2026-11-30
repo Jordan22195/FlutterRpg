@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import '../utilities/image_resolver.dart';
+import 'empty_state.dart';
 import 'icon_renderer.dart';
 import 'place_tile.dart';
 import 'progress_bars.dart';
@@ -19,13 +20,47 @@ class ZoneEntityTile extends StatelessWidget {
     required this.semanticsLabel,
     this.leadingCorner,
     this.count,
+    this.countOf,
     this.fallbackSprite,
     this.locked = false,
     this.dimmed = false,
     this.active = false,
     this.onTap,
     this.onLongPress,
+    this.outlineColor,
+    this.dashed = false,
+    this.silhouette = false,
+    this.badge,
+    this.footBar,
+    this.foot,
+    this.nameStyle,
   });
+
+  /// Shown after [count] as "count / of": a node's stock against its cap.
+  final int? countOf;
+
+  /// Rings the tile in this, 2px, in place of the plain border — a node's
+  /// rarity, or the explore target's gold. [active] still wins.
+  final Color? outlineColor;
+
+  /// A rumour: a dashed edge on a fainter fill.
+  final bool dashed;
+
+  /// Draws the sprite as a black silhouette: a rumour's entity, not yet seen.
+  final bool silhouette;
+
+  /// Pinned to the top-right corner, e.g. the tier the target is heading to.
+  final Widget? badge;
+
+  /// A thin bar along the foot, e.g. a node's regen or the target's HP.
+  /// [active]'s action bar takes the place when both are set.
+  final Widget? footBar;
+
+  /// Drawn in place of the level-and-count line, e.g. a rumour's HP.
+  final Widget? foot;
+
+  /// Overrides the name's style, e.g. a rumour's "? ? ?".
+  final TextStyle? nameStyle;
 
   /// Whose sprite fills the top.
   final Enum id;
@@ -69,13 +104,30 @@ class ZoneEntityTile extends StatelessWidget {
             child: Center(child: IconRenderer(id: sprite, size: 32)),
           );
 
-    final tile = Material(
+    Widget sprited(Widget child) => silhouette
+        ? Opacity(
+            opacity: 0.5,
+            child: ColorFiltered(
+              colorFilter: const ColorFilter.mode(
+                Color(0xFF000000),
+                BlendMode.srcIn,
+              ),
+              child: child,
+            ),
+          )
+        : child;
+
+    Widget tile = Material(
       // the zone's art shows through, as the station cards' does
-      color: palette.surface.withValues(alpha: 0.6),
+      color: palette.surface.withValues(alpha: dashed ? 0.3 : 0.6),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: active
             ? BorderSide(color: palette.accent, width: 2)
+            : outlineColor != null
+            ? BorderSide(color: outlineColor!, width: 2)
+            : dashed
+            ? BorderSide.none
             : BorderSide(color: palette.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -94,15 +146,17 @@ class ZoneEntityTile extends StatelessWidget {
                   child: SizedBox.square(
                     key: const ValueKey('zone-entity-sprite'),
                     dimension: spriteSize,
-                    child: image == null
-                        ? fallback
-                        : Image(
-                            image: image,
-                            fit: BoxFit.contain,
-                            // pixel art: smoothing would blur it
-                            filterQuality: FilterQuality.none,
-                            errorBuilder: (_, _, _) => fallback,
-                          ),
+                    child: sprited(
+                      image == null
+                          ? fallback
+                          : Image(
+                              image: image,
+                              fit: BoxFit.contain,
+                              // pixel art: smoothing would blur it
+                              filterQuality: FilterQuality.none,
+                              errorBuilder: (_, _, _) => fallback,
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -117,38 +171,49 @@ class ZoneEntityTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: HearthText.rowTitle.copyWith(
-                    fontSize: 13,
-                    height: 1.15,
-                    color: palette.text,
-                  ),
+                  style:
+                      nameStyle ??
+                      HearthText.rowTitle.copyWith(
+                        fontSize: 13,
+                        height: 1.15,
+                        color: palette.text,
+                      ),
                 ),
               ),
+              if (foot != null)
+                Positioned(left: 6, right: 6, bottom: 8, child: foot!),
               // the level and the count side by side, centred under the
               // name
-              if (leadingCorner != null || count != null)
+              if (foot == null && (leadingCorner != null || count != null))
                 Positioned(
                   left: 6,
                   right: 6,
                   bottom: 7,
-                  child: Row(
-                    key: const ValueKey('zone-entity-foot'),
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ?leadingCorner,
-                      if (leadingCorner != null && count != null)
-                        const SizedBox(width: 8),
-                      if (count != null)
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(minWidth: 22),
-                          child: CountPill(
-                            count: count!,
-                            borderColor: palette.border,
-                            height: 20,
-                            fontSize: 11.5,
+                  // scaled down when a long count against its cap would
+                  // run past the tile, rather than overflowing it
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      key: const ValueKey('zone-entity-foot'),
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ?leadingCorner,
+                        if (leadingCorner != null && count != null)
+                          const SizedBox(width: 8),
+                        if (count != null)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 22),
+                            child: CountPill(
+                              count: count!,
+                              of: countOf,
+                              borderColor: palette.border,
+                              height: 20,
+                              fontSize: 11.5,
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               if (active)
@@ -159,12 +224,25 @@ class ZoneEntityTile extends StatelessWidget {
                   child: ActiveProgressBar(
                     key: ValueKey('place-tile-progress'),
                   ),
-                ),
+                )
+              else if (footBar != null)
+                Positioned(left: 12, right: 12, bottom: 2, child: footBar!),
+              if (badge != null) Positioned(top: 4, right: 4, child: badge!),
             ],
           ),
         ),
       ),
     );
+
+    if (dashed) {
+      tile = CustomPaint(
+        foregroundPainter: DashedBorderPainter(
+          color: palette.borderStrong,
+          radius: 14,
+        ),
+        child: tile,
+      );
+    }
 
     return Semantics(
       button: true,

@@ -27,6 +27,7 @@ class EncounterInfoPanel extends StatefulWidget {
     required this.emptyLootLabel,
     this.skills,
     this.infoEntity,
+    this.infoBody,
   });
 
   /// Skills the activity trains on its own; the action loop's three are
@@ -37,6 +38,11 @@ class EncounterInfoPanel extends StatefulWidget {
   /// The entity whose details fill the info tab. Null drops the tab, for
   /// screens that reach the same details through the portrait popup.
   final EncounterEntity? infoEntity;
+
+  /// A page of the screen's own for the info tab, in place of
+  /// [infoEntity]'s details — what a screen with no real entity behind it
+  /// (an explore target) has to say about itself.
+  final Widget? infoBody;
 
   /// Drops collected this session (world) or this run (dungeon).
   final List<ObjectStack> drops;
@@ -69,7 +75,7 @@ class _EncounterInfoPanelState extends State<EncounterInfoPanel> {
     final tabs = <_PanelTab>[
       _PanelTab.loot,
       if (widget.skills != null) _PanelTab.skills,
-      if (widget.infoEntity != null) _PanelTab.info,
+      if (widget.infoEntity != null || widget.infoBody != null) _PanelTab.info,
     ];
 
     // a tab that this screen doesn't offer (or that just went away) falls
@@ -123,7 +129,9 @@ class _EncounterInfoPanelState extends State<EncounterInfoPanel> {
         // dock's fade to fall on
         return Padding(
           padding: const EdgeInsets.only(bottom: 32),
-          child: EntityInfoBody(entity: widget.infoEntity!, showImage: false),
+          child:
+              widget.infoBody ??
+              EntityInfoBody(entity: widget.infoEntity!, showImage: false),
         );
 
       case _PanelTab.loot:

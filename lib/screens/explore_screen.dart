@@ -17,7 +17,6 @@ import '../data/skill_data.dart';
 import '../data/bound_action.dart';
 import '../controllers/encounter_controller.dart';
 import '../controllers/action_timing_controller.dart';
-import '../data/level_standing.dart';
 import '../controllers/inventory_controller.dart';
 import '../controllers/player_data_controller.dart';
 import '../systems/exploration_system.dart';
@@ -33,7 +32,6 @@ import '../widgets/place_tile.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/travel_row.dart';
-import '../widgets/entity_info_dialog.dart';
 import '../widgets/chest_info_dialog.dart';
 import '../widgets/chest_loot_dialog.dart';
 import '../catalogs/hidden_cache_loot.dart';
@@ -44,15 +42,22 @@ import '../widgets/skill_ring_row.dart';
 import '../widgets/zone_backdrop.dart';
 import '../widgets/zone_header.dart';
 import '../widgets/zone_info_body.dart';
-import '../widgets/station_card.dart';
+import '../widgets/station_tile.dart';
 import '../widgets/zone_entity_tile.dart';
-import '../widgets/icon_renderer.dart';
 import '../widgets/fill_bar.dart';
+import '../data/level_standing.dart';
+import '../widgets/icon_renderer.dart';
+import '../widgets/node_tile.dart';
+import '../widgets/progress_bars.dart';
+import '../data/node_view.dart';
+import '../data/explore_target.dart';
+import '../utilities/shell_page_route.dart';
+import 'explore_node_screen.dart';
 
 /// What the zone list is showing: the permanent things you can walk into
 /// or work for materials, what exploring has turned up here, or the zone's
 /// own difficulty and discovery tables.
-enum _ExploreTab { entities, loot, info }
+enum _ExploreTab { entities, exploration, loot, info }
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -85,6 +90,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return SegmentedTabs<_ExploreTab>(
       segments: [
         const TabSegment(value: _ExploreTab.entities, label: 'Entities'),
+        const TabSegment(value: _ExploreTab.exploration, label: 'Exploration'),
         if (ExplorationSystem.itemFindsEnabled)
           TabSegment(value: _ExploreTab.loot, label: 'Loot · $lootCount'),
         const TabSegment(value: _ExploreTab.info, label: 'Info'),
@@ -134,7 +140,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// going, or the level the next one opens at once they all are. A cold
   /// slot is not a place of its own, so none shows; a zone without fire
   /// slots shows nothing.
-  List<Widget> _fireCards(WorldController worldController, List<Entity> all) {
+  List<Widget> _fireTiles(WorldController worldController, List<Entity> all) {
     final slots = [
       for (final e in all)
         if (e is FirePitEntity) e,
@@ -182,7 +188,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       skillDisplayName(e.craftingSkill),
       if (lit && fire.canCook) skillDisplayName(SkillId.COOKING),
     ].join(' · ');
-    return StationCard(
+    return StationTile(
       key: ValueKey(e.id),
       id: lit ? fire.id : e.id,
       fallbackIcon: Icons.local_fire_department,
@@ -232,7 +238,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     void open() => worldController.navigateToEntity(e.id, context);
     final active = _isActive(worldController, e);
     if (e is CraftingEntity) {
-      return StationCard(
+      return StationTile(
         key: ValueKey(e.id),
         id: e.id,
         name: e.name,
@@ -241,7 +247,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         onTap: open,
       );
     }
-    return StationCard(
+    return StationTile(
       key: ValueKey(e.id),
       id: e.id,
       name: e.name,
@@ -252,10 +258,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  /// Something fought or gathered, as a discoveries tile: a fight's level by
-  /// a sword in its difficulty colour, a node's as "Lv N", and how many are
-  /// standing. One shut by a level or a missing tool wears a lock.
-  Widget _encounterTile(WorldController worldController, EncounterEntity e) {
+  /// The level corner [e]'s tiles and cards carry: a fight's level by a
+  /// sword in its difficulty colour, a node's as "Lv N", a lock when a level
+  /// or a tool shuts it.
+  Widget _entityCorner(WorldController worldController, EncounterEntity e) {
     final colors = context.gameColors;
     final palette = context.palette;
     final player = context.watch<PlayerDataController>();
@@ -263,17 +269,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final missingTool = worldController.missingToolFor(e.id);
     final underLevel = !worldController.meetsEntityRequirement(e.id);
     final locked = underLevel || missingTool != null;
-    final xp = worldController.xpPerUnit(e);
-    final requires = underLevel
-        ? '${skillDisplayName(e.entityType)} '
-              '${worldController.requiredLevelFor(e.id)}'
-        : noToolEquipped(missingTool ?? e.entityType);
     final lock = Icon(Icons.lock_outline, size: 11, color: palette.textMuted);
-
-    final Widget corner;
     if (e is CombatEntity) {
       final standing = LevelStanding.of(level, player.getCombatLevel());
-      corner = TileCorner(
+      return TileCorner(
         icon: locked ? lock : IconRenderer(id: SkillId.ATTACK, size: 15),
         fontSize: 15,
         text: '$level',
@@ -283,87 +282,149 @@ class _ExploreScreenState extends State<ExploreScreen> {
           LevelStanding.easy => colors.levelEasy,
         },
       );
-    } else {
-      corner = TileCorner(
-        icon: locked ? lock : null,
-        text: 'Lv $level',
-        color: palette.textMuted,
-      );
     }
+    return TileCorner(
+      icon: locked ? lock : IconRenderer(id: e.entityType, size: 12),
+      text: 'Lv $level',
+      color: palette.textMuted,
+    );
+  }
 
-    return FindFlash(
-      key: ValueKey('find-flash-${e.id.name}'),
-      sequence: worldController.exploreFindSequence,
-      hit: worldController.lastFoundEntityIds.contains(e.id),
-      foundAt: worldController.lastFoundAt,
-      child: ZoneEntityTile(
-        key: ValueKey(e.id),
-        id: e.id,
-        name: e.name,
-        fallbackSprite: e is CombatEntity ? SkillId.ATTACK : e.entityType,
-        leadingCorner: corner,
-        count: e.count,
-        // only a level dims it; a missing tool shows the lock alone
-        locked: underLevel,
-        // a used-up node reads like a locked one, without the lock
-        dimmed: e.count <= 0,
-        active: _isActive(worldController, e),
-        semanticsLabel: [
-          e.name,
-          if (underLevel)
-            'requires $requires'
-          else if (locked)
-            requires.toLowerCase()
-          else
-            'level $level',
-          '${Util.formatShortCount(e.count)} left',
-          '${Util.formatShortCount((xp * e.count).round())} xp',
-        ].join(', '),
-        onTap: () => worldController.navigateToEntity(e.id, context),
-        onLongPress: () => showEntityInfoDialog(context, e),
+  /// The Encounters section (design/EXPLORATION_NODES.md §3): one tile per
+  /// entity type found here, three to a row, with its level corner (a lock
+  /// when a level or a tool shuts it) and what stands across all its nodes. Farming is by type, so the tile is what
+  /// starts it; the zone's fishing spot sits with them, never running out.
+  List<Widget> _encounterTiles(
+    WorldController worldController,
+    ZoneId zoneId,
+    List<Entity> entities,
+  ) {
+    return [
+      for (final g in worldController.farmGroups(zoneId))
+        ZoneEntityTile(
+          key: ValueKey('farm-${g.pool.id.name}'),
+          id: g.pool.id,
+          name: g.pool.name,
+          fallbackSprite: g.pool.id,
+          leadingCorner: _entityCorner(worldController, g.pool),
+          count: g.pool.count,
+          active: _isActive(worldController, g.pool),
+          semanticsLabel:
+              '${g.pool.name}, ${g.pool.count} standing across ${g.nodes} '
+              '${g.nodes == 1 ? 'node' : 'nodes'}',
+          onTap: () => worldController.navigateToEntity(g.pool.id, context),
+        ),
+      for (final e in entities)
+        if (e is FishingEntity)
+          ZoneEntityTile(
+            key: ValueKey('farm-${e.id.name}'),
+            id: e.id,
+            name: e.name,
+            fallbackSprite: e.id,
+            leadingCorner: _entityCorner(worldController, e),
+            active: _isActive(worldController, e),
+            semanticsLabel: '${e.name}, Fishing, never runs out',
+            onTap: () => worldController.navigateToEntity(e.id, context),
+          ),
+    ];
+  }
+
+  /// The zone's nodes as a list of cards, one to a row, in the order they
+  /// open: each card names the node and its Exploration level over what it
+  /// feeds. After them, a Roads section listing the roads still to find,
+  /// then a slot for whatever hides here and [extra] (the zone's caches). A
+  /// node card opens its explore encounter; a locked one opens nothing.
+  List<Widget> _nodeGroups(
+    WorldController worldController,
+    ZoneId zoneId, {
+    List<Widget> extra = const [],
+  }) {
+    final catalog = {for (final (i, n) in NodeId.inZone(zoneId).indexed) n: i};
+    final views = worldController.nodeViews(zoneId).toList()
+      ..sort((a, b) {
+        final byLevel = a.unlockLevel.compareTo(b.unlockLevel);
+        if (byLevel != 0) return byLevel;
+        return catalog[a.node]!.compareTo(catalog[b.node]!);
+      });
+    final shown = views.where((v) => v.kind != NodeTileKind.hidden).toList();
+    final hidden = views.length - shown.length;
+    final current = worldController.exploreTarget(zoneId);
+    final roads = [
+      ...worldController.exploreTargetOrder(zoneId).order,
+      ...worldController.exploreTargetOrder(zoneId).stalled,
+    ].where((t) => t.kind == ExploreTargetKind.path);
+
+    final out = <Widget>[];
+    if (shown.isNotEmpty) {
+      out
+        ..add(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: StationGrid.gap,
+            children: [
+              for (final v in shown)
+                NodeTile(
+                  view: v,
+                  // a node card is exploration's: lit while exploring it,
+                  // and tapped into its explore encounter. Fights and
+                  // gathering run from the entity's encounter tile
+                  active:
+                      v.isCurrentTarget && worldController.isExploringViewed(),
+                  // a node beyond the player's Exploration can't be picked
+                  onTap: v.kind == NodeTileKind.locked
+                      ? null
+                      : () => _openNode(v.node),
+                ),
+            ],
+          ),
+        )
+        ..add(const SizedBox(height: 14));
+    }
+    // the roads out still to find get a section of their own, listed as
+    // the nodes are
+    final roadList = roads.toList();
+    if (roadList.isNotEmpty) {
+      out
+        ..add(RoadsHeader(count: roadList.length))
+        ..add(const SizedBox(height: 6))
+        ..add(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: StationGrid.gap,
+            children: [
+              for (final t in roadList)
+                PathTargetTile(
+                  target: t,
+                  current: current?.key == t.key,
+                  onTap: () => _openPath(t.path!),
+                ),
+            ],
+          ),
+        )
+        ..add(const SizedBox(height: 14));
+    }
+    final rest = [if (hidden > 0) HiddenNodesTile(count: hidden), ...extra];
+    if (rest.isNotEmpty) out.add(StationGrid(tiles: rest));
+    return out;
+  }
+
+  /// Opens the explore encounter on [node].
+  void _openNode(NodeId node) {
+    Navigator.of(context).push(
+      ShellPageRoute(
+        settings: const RouteSettings(name: ExploreNodeScreen.routeName),
+        builder: (_) => ExploreNodeScreen(node: node),
       ),
     );
   }
 
-  /// The zone's fishing spot, as a discoveries tile. It never runs out, so
-  /// it carries no count; it asks for a Fishing level and a rod, and wears a
-  /// lock until it has both.
-  Widget _fishingTile(WorldController worldController, FishingEntity e) {
-    final palette = context.palette;
-    final underLevel = !worldController.meetsEntityRequirement(e.id);
-    final noRod = worldController.missingToolFor(e.id) != null;
-    final required = worldController.requiredLevelFor(e.id);
-    final locked = underLevel || noRod;
-    return ZoneEntityTile(
-      key: ValueKey(e.id),
-      id: e.id,
-      name: e.name,
-      fallbackSprite: SkillId.FISHING,
-      leadingCorner: locked
-          ? TileCorner(
-              icon: Icon(
-                Icons.lock_outline,
-                size: 11,
-                color: palette.textMuted,
-              ),
-              color: palette.textMuted,
-            )
-          : required > 0
-          ? TileCorner(text: 'Lv $required', color: palette.textMuted)
-          : null,
-      // only a level dims it; a missing rod shows the lock alone
-      locked: underLevel,
-      active: _isActive(worldController, e),
-      semanticsLabel: [
-        e.name,
-        if (underLevel)
-          'requires Fishing $required'
-        else if (noRod)
-          noToolEquipped(SkillId.FISHING).toLowerCase()
-        else if (required > 0)
-          'level $required',
-      ].join(', '),
-      onTap: () => worldController.navigateToEntity(e.id, context),
+  /// Opens the explore encounter on the road to [to].
+  void _openPath(ZoneId to) {
+    Navigator.of(context).push(
+      ShellPageRoute(
+        settings: const RouteSettings(name: ExploreNodeScreen.routeName),
+        builder: (_) => ExploreNodeScreen(path: to),
+      ),
     );
   }
 
@@ -381,12 +442,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
       sequence: worldController.exploreFindSequence,
       hit: worldController.lastFoundEntityIds.contains(e.id),
       foundAt: worldController.lastFoundAt,
-      child: ZoneEntityTile(
+      child: StationTile(
         key: ValueKey(e.id),
         id: e.id,
         name: e.name,
-        fallbackSprite: SkillId.EXPLORATION,
-        count: e.count,
+        subtitle: '${e.count} waiting',
+        trailing: CountPill(
+          count: e.count,
+          borderColor: context.palette.border,
+          height: 20,
+          fontSize: 11.5,
+        ),
+        fallbackIcon: Icons.inventory_2_outlined,
         semanticsLabel: '${e.name}, ${e.count} waiting',
         onTap: () => showDialog<void>(
           context: context,
@@ -452,30 +519,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
         const SizedBox(height: 8),
       ],
       const SizedBox(height: 10),
-    ];
-  }
-
-  /// The zone's roads as discovery tiles: one for each path exploring has
-  /// turned up and not yet opened — tapping it opens the road and plays the
-  /// reveal on the map. A path is used up once opened; the road it found
-  /// is walked from the map, and the tile does not come back.
-  List<Widget> _pathTiles(WorldController worldController, ZoneId zoneId) {
-    return [
-      for (final to in worldController.openablePaths(zoneId))
-        FindFlash(
-          key: ValueKey('path-flash-${to.name}'),
-          sequence: worldController.exploreFindSequence,
-          hit: worldController.lastFoundPath == to,
-          foundAt: worldController.lastFoundAt,
-          child: ZoneEntityTile(
-            key: ValueKey('path-tile-${to.name}'),
-            id: SkillId.EXPLORATION,
-            name: 'Unexplored path',
-            fallbackSprite: SkillId.EXPLORATION,
-            semanticsLabel: 'Unexplored path, tap to follow it',
-            onTap: () => worldController.openPath(zoneId, to),
-          ),
-        ),
     ];
   }
 
@@ -716,55 +759,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
         if (!_isStation(e) && e is! DungeonEntity) e,
     ];
 
-    // the zone's table, and how much of it is standing here now
-    final tableIds = {for (final d in zoneDef.discoverableEntities) d.id};
-    final foundCount = entities.where((e) => tableIds.contains(e.id)).length;
-    // the zone's own fishing spot and dungeons count toward the total too:
-    // always there, so always found
-    final fixedCount = zoneDef.permanentEntities
-        .where((id) => !_isStation(id.build()))
-        .length;
+    final zoneId = worldController.viewedZoneId;
+    final caches = [
+      for (final e in found)
+        if (e is HiddenCacheEntity) _hiddenCacheTile(worldController, e),
+    ];
 
-    // the grid clusters by kind: combat first, then the gathering skills in
-    // skill order. fights run easiest first, by combat level; the gathering
-    // kinds keep the zone's own table order, ties falling back to it too
-    final tableOrder = {
-      for (var i = 0; i < zoneDef.discoverableEntities.length; i++)
-        zoneDef.discoverableEntities[i].id: i,
-    };
-    SkillId group(Entity e) => switch (e) {
-      CombatEntity() => SkillId.ATTACK,
-      EncounterEntity(:final entityType) => entityType,
-      _ => SkillId.EXPLORATION,
-    };
-    int groupRank(SkillId key) => key == SkillId.ATTACK ? -1 : key.index;
-    int level(Entity e) =>
-        e is EncounterEntity ? worldController.entityLevel(e) : 0;
-    int slot(Entity e) => tableOrder[e.id] ?? tableOrder.length;
-    found.sort((a, b) {
-      final byGroup = groupRank(group(a)).compareTo(groupRank(group(b)));
-      if (byGroup != 0) return byGroup;
-      if (group(a) == SkillId.ATTACK) {
-        final byLevel = level(a).compareTo(level(b));
-        if (byLevel != 0) return byLevel;
-      }
-      return slot(a).compareTo(slot(b));
-    });
-
-    Widget tileFor(Entity e) => switch (e) {
-      final FishingEntity f => _fishingTile(worldController, f),
-      final EncounterEntity enc => _encounterTile(worldController, enc),
-      final HiddenCacheEntity c => _hiddenCacheTile(worldController, c),
-      _ => const SizedBox.shrink(),
-    };
-
-    final fireCards = _fireCards(worldController, stations);
-    final craftingCards = [
+    final fireTiles = _fireTiles(worldController, stations);
+    final craftingTiles = [
       for (final e in stations)
         if (e is CraftingEntity && e is! FirePitEntity)
           _stationCard(worldController, e),
     ];
-    final shopCards = [
+    final shopTiles = [
       for (final e in stations)
         if (e is ShopEntity) _stationCard(worldController, e),
     ];
@@ -773,16 +780,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        if (fireCards.isNotEmpty || craftingCards.isNotEmpty) ...[
+        if (fireTiles.isNotEmpty || craftingTiles.isNotEmpty) ...[
           _sectionLabel('Stations'),
           const SizedBox(height: 8),
-          StationGrid(cards: [...fireCards, ...craftingCards]),
+          StationGrid(tiles: [...fireTiles, ...craftingTiles]),
           const SizedBox(height: 18),
         ],
-        if (shopCards.isNotEmpty) ...[
+        if (shopTiles.isNotEmpty) ...[
           _sectionLabel('Shops'),
           const SizedBox(height: 8),
-          StationGrid(cards: shopCards),
+          StationGrid(tiles: shopTiles),
           const SizedBox(height: 18),
         ],
         ..._signpostSection(worldController, worldController.viewedZoneId),
@@ -807,50 +814,76 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ],
     );
 
-    // the zone's roads count among its discoveries: one found is one known,
-    // or one exploring has turned up and is waiting to be opened
-    final zoneId = worldController.viewedZoneId;
-    final roads = worldController.zoneRoadCount(zoneId);
-    final pendingPaths = isTown
-        ? 0
-        : worldController.openablePaths(zoneId).length;
-    final roadsFound = roads.known + pendingPaths;
-    final pathTiles = isTown
+    // the zone's nodes and roads are its discoveries: found once a node is
+    // found or a road known (design/EXPLORATION_NODES.md)
+    final nodeCount = isTown
+        ? (found: 0, total: 0)
+        : worldController.nodesFoundIn(zoneId);
+    final nodeGroups = isTown
         ? const <Widget>[]
-        : _pathTiles(worldController, zoneId);
+        : _nodeGroups(worldController, zoneId, extra: caches);
+    final encounterTiles = isTown
+        ? const <Widget>[]
+        : _encounterTiles(worldController, zoneId, entities);
+    final anyNodeFound = worldController
+        .nodeViews(zoneId)
+        .any((v) => v.kind == NodeTileKind.found);
 
-    final stationCards = [...fireCards, ...craftingCards, ...shopCards];
+    final stationTiles = [...fireTiles, ...craftingTiles, ...shopTiles];
     final dungeons = entities.whereType<DungeonEntity>().toList();
     final Widget entitiesBody = Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (stationCards.isNotEmpty) ...[
+          if (stationTiles.isNotEmpty) ...[
             _sectionLabel('Stations & Shops'),
             const SizedBox(height: 8),
-            StationGrid(cards: stationCards),
+            StationGrid(tiles: stationTiles),
             const SizedBox(height: 18),
           ],
-          _discoveredHeader(
-            foundCount + fixedCount + roadsFound,
-            tableIds.length + fixedCount + roads.total,
-            // the Pond and a dungeon being there is no find, nor is the road
-            // you came in on: grey until the first real one
-            started: foundCount > 0 || pendingPaths > 0,
-          ),
-          const SizedBox(height: 10),
+          if (encounterTiles.isNotEmpty) ...[
+            _sectionLabel('Encounters'),
+            const SizedBox(height: 8),
+            PlaceGrid(tiles: encounterTiles),
+            const SizedBox(height: 18),
+          ],
           // dungeons stand over the grid, one banner each, so a dungeon
           // reads as a place to go into
           for (final e in dungeons) ...[
             _dungeonBanner(worldController, e),
             const SizedBox(height: 10),
           ],
-          if (found.isNotEmpty || pathTiles.isNotEmpty)
-            PlaceGrid(tiles: [for (final e in found) tileFor(e), ...pathTiles]),
-          if (foundCount == 0 && pendingPaths == 0) ...[
-            if (found.isNotEmpty || pathTiles.isNotEmpty)
-              const SizedBox(height: 10),
+          if (stationTiles.isEmpty &&
+              encounterTiles.isEmpty &&
+              dungeons.isEmpty)
+            _emptyBody(
+              context,
+              'Nothing found here yet',
+              icon: Icons.travel_explore,
+            ),
+        ],
+      ),
+    );
+
+    // the zone's nodes, roads and caches: what exploring it takes on, each
+    // tile opening its explore encounter (design/EXPLORATION_NODES.md)
+    final Widget explorationBody = Padding(
+      key: const ValueKey('explore-tab-exploration'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _discoveredHeader(
+            nodeCount.found,
+            nodeCount.total,
+            // the road you came in on is no find: grey until a node is
+            started: anyNodeFound,
+          ),
+          const SizedBox(height: 10),
+          ...nodeGroups,
+          if (!anyNodeFound) ...[
+            const SizedBox(height: 10),
             _nothingFound(zoneDef),
           ],
         ],
@@ -861,6 +894,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ? townBody
         : switch (_tab) {
             _ExploreTab.entities => entitiesBody,
+            _ExploreTab.exploration => explorationBody,
 
             // items turned up by exploring, kept per-zone
             _ExploreTab.loot =>
@@ -1032,10 +1066,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       // exploring is wandering the zone, so the button wears the
                       // compass the activity button shows for it
                       idleIcon: Icons.explore_outlined,
-                      isActive: worldController.isExploringViewed,
-                      startActionFunction: () {
-                        worldController.startExplore();
-                      },
+                      // the zone's own button explores the zone, weakest
+                      // first: a target is picked on its explore encounter
+                      isActive: worldController.isExploringZoneViewed,
+                      startActionFunction: worldController.exploreZone,
                     ),
             ),
           ),
@@ -1106,10 +1140,10 @@ class _LightFireCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = context.palette.textMuted;
     final full = onTap == null;
-    return StationCard(
+    return StationTile(
       leading: Icon(
         full ? Icons.lock_outline : Icons.add_circle_outline,
-        size: StationCard.spriteSize,
+        size: StationTile.spriteSize,
         color: muted,
       ),
       name: full ? 'Fires full' : 'Light a fire',

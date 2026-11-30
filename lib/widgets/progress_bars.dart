@@ -414,12 +414,17 @@ class CountPill extends StatelessWidget {
   const CountPill({
     super.key,
     required this.count,
+    this.of,
     this.borderColor,
     this.height = 16,
     this.fontSize = 11,
   });
 
   final int count;
+
+  /// Read as "count / of", the second half muted — a node's stock against
+  /// its cap. Null shows the count alone.
+  final int? of;
 
   /// 16 tall with 11pt figures over a sprite; a discovery tile's line sets
   /// it a touch larger, where it sits on its own.
@@ -441,8 +446,17 @@ class CountPill extends StatelessWidget {
         border: Border.all(color: borderColor ?? palette.borderOverArt),
       ),
       alignment: Alignment.center,
-      child: Text(
-        Util.formatShortCount(count),
+      child: Text.rich(
+        TextSpan(
+          text: Util.formatShortCount(count),
+          children: [
+            if (of != null)
+              TextSpan(
+                text: '/${Util.formatShortCount(of!)}',
+                style: TextStyle(color: palette.textMuted),
+              ),
+          ],
+        ),
         style: HearthText.timer.copyWith(
           fontSize: fontSize,
           height: 1.0,

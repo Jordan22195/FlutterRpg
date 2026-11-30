@@ -1,0 +1,701 @@
+import 'dart:math';
+
+import '../catalogs/entities/entities.dart';
+import '../catalogs/zones/zones.dart';
+import '../data/combat_tuning.dart';
+import '../data/explore_target.dart';
+import '../data/world_data.dart';
+import 'encounter_service.dart';
+import 'path_discovery_service.dart';
+
+/// A zone's named nodes (design/EXPLORATION_NODES.md): what each one's
+/// stats are, how it fills back up, and the pool of targets exploring
+/// spends its damage on.
+///
+/// Every number here is derived — from the zone's level and the entity's own
+/// stats — rather than authored, so content only names the areas. The
+/// constants are placeholders the spec leaves to tuning.
+///
+/// Nodes hold nothing: each is a set of regen rates. The zone's farm pool
+/// for an entity type (its [EncounterEntity] in [Zone.discoveredEntities])
+/// is what stands, and what the encounter screen and the action loop work,
+/// unchanged. [settle] grows it at the zone's total rate for the type — the
+/// sum over its found nodes — up to [capHours] of that rate.
+class NodeService {
+  final EncounterService _encounterService;
+
+  NodeService({EncounterService? encounterService})
+    : _encounterService = encounterService ?? EncounterService();
+
+  // ---- tuning (placeholders, see the spec) ----
+
+  /// On-level explores a weight-1 node takes to find, bare-handed. Sets
+  /// every node's hitpoints, so the first one in a zone falls inside a
+  /// minute of exploring at 3s an explore.
+  static const double exploresPerDiscovery = 20;
+
+  /// A road's weight: harder to find than the zone's plainest node.
+  static const double pathWeight = 2.5;
+
+  /// A dungeon entrance's weight.
+  static const double dungeonWeight = 3;
+
+  /// The share of the time a lone node keeps an on-level player busy: its
+  /// regen period is the time to kill one over this.
+  static const double singleNodeUptime = 0.4;
+
+  /// The action interval regen periods are measured against.
+  static const double referenceActionSeconds = 3;
+
+  /// How much of a node's own regen finding it stands at once, for each
+  /// entity it feeds.
+  static const Duration discoveryGrant = Duration(hours: 1);
+
+  /// The chance a survey rolls an upgrade on one of the node's rates.
+  static const double upgradeChance = 0.125;
+
+  /// How likely each upgrade rarity is, once an upgrade rolls.
+  static const Map<Rarity, double> upgradeOdds = {
+    Rarity.COMMON: 60,
+    Rarity.UNCOMMON: 25,
+    Rarity.RARE: 10,
+    Rarity.EPIC: 4,
+    Rarity.LEGENDARY: 1,
+  };
+
+  /// What an upgrade of each rarity adds to the rate, as a share of its
+  /// base. Upgrades stack with no diminishing returns.
+  static const Map<Rarity, double> upgradeBonus = {
+    Rarity.COMMON: 0.02,
+    Rarity.UNCOMMON: 0.05,
+    Rarity.RARE: 0.10,
+    Rarity.EPIC: 0.25,
+    Rarity.LEGENDARY: 0.50,
+  };
+
+  /// Below this chance to land a swing, a target is not worth attacking:
+  /// weakest-first passes it over.
+  static const double stallHitChance = 0.05;
+
+  // ---- what a zone holds ----
+
+  /// The zone's nodes, in catalog order.
+  List<NodeId> nodesIn(ZoneId zone) => NodeId.inZone(zone);
+
+  /// Whether [node] holds a dungeon entrance: found once, no stock.
+  static bool isDungeon(NodeId node) => node.definition.entities.any(
+    (e) => e.definition is DungeonEntityDefinition,
+  );
+
+  /// The Exploration level [node] opens at: its own, set on its definition.
+  int unlockLevel(NodeId node) => node.definition.unlockLevel;
+
+  /// The level the node is pitched at: the zone's own, or later for an
+  /// entity that opens later there.
+  int nodeLevel(NodeId node) {
+    final zoneLevel = node.definition.zone.definition.explorationLevel;
+    return max(zoneLevel, unlockLevel(node));
+  }
+
+  static int _entityHp(EntityId id) {
+    final def = id.definition;
+    return def is EncounterEntityDefinition ? def.hitpoints : 1;
+  }
+
+  static bool _isHerb(EntityId id) => id.definition is HerbEntityDefinition;
+
+  /// How much harder than the zone's plainest node this one is to find: a
+  /// cow field is harder than a rat loft. Off the hitpoints of the entity
+  /// it is drawn as (its first) against the zone's weakest non-herb one, so
+  /// what else it feeds never slows the find.
+  double weight(NodeId node) {
+    if (isDungeon(node)) return dungeonWeight;
+    final entity = node.definition.entity;
+    if (_isHerb(entity)) return 1;
+    var weakest = 0;
+    for (final n in NodeId.inZone(node.definition.zone)) {
+      final id = n.definition.entity;
+      if (isDungeon(n) || _isHerb(id)) continue;
+      final hp = _entityHp(id);
+      if (weakest == 0 || hp < weakest) weakest = hp;
+    }
+    if (weakest <= 0) return 1;
+    final w = pow(_entityHp(entity) / weakest, 0.7).toDouble();
+    return w.clamp(1.0, 6.0);
+  }
+
+  /// A bare-handed, on-level explore's expected damage at [level]: what
+  /// the zone's hitpoints are measured in.
+  double onLevelDamage(int level) {
+    final l = max(level, 1);
+    final hit = _encounterService.chanceToHit(l, l);
+    final maxHit = _encounterService.weaponMaxHit(
+      damage: unarmedDamage,
+      attack: l,
+      defense: l,
+    );
+    return hit * (1 + maxHit) / 2;
+  }
+
+  /// Hitpoints to survey [node] once found: the same as finding it, and
+  /// they never grow, so an easy node stays easy to grind.
+  int surveyHp(NodeId node) => discoveryHp(node);
+
+  /// Hitpoints to find [node].
+  int discoveryHp(NodeId node) => max(
+    1,
+    (exploresPerDiscovery * weight(node) * onLevelDamage(nodeLevel(node)))
+        .round(),
+  );
+
+  /// The defence [node] has while it is still to find: its level, so an on-level
+  /// explorer lands at parity, as against a monster of their own level.
+  int defenceOf(NodeId node) => nodeLevel(node);
+
+  /// Hours of the zone's total rate a farm pool fills to before regen
+  /// stops: what stands is capped at a day's growth.
+  static const double capHours = 24;
+
+  /// Seconds for an on-level player to take one of [entity] down: hits to
+  /// clear its hitpoints at parity, or a single pick for a herb.
+  double _onLevelKillSeconds(EntityId entity) {
+    final def = entity.definition;
+    if (def is! EncounterEntityDefinition || def is HerbEntityDefinition) {
+      return referenceActionSeconds;
+    }
+    final attack = max(
+      1,
+      def is CombatEntityDefinition ? def.level : max(def.defence, 1),
+    );
+    final hit = _encounterService.chanceToHit(attack, def.defence);
+    final maxHit = _encounterService.computeMaxHit(
+      attack: attack,
+      defense: def.defence,
+    );
+    final perAction = hit * (1 + maxHit) / 2;
+    if (perAction <= 0) return referenceActionSeconds;
+    return max(1, def.hitpoints / perAction) * referenceActionSeconds;
+  }
+
+  /// Per minute, what one unscaled node adds for [entity]: set off the time
+  /// to kill one, never flat, so an on-level player is regen-bound on a
+  /// lone node and every extra node adds income.
+  double _baseRate(EntityId entity) {
+    final seconds = (_onLevelKillSeconds(entity) / singleNodeUptime).clamp(
+      5.0,
+      1800.0,
+    );
+    return 60 / seconds;
+  }
+
+  /// The entities [node] adds regen to; none for a dungeon entrance.
+  Iterable<EntityId> fedBy(NodeId node) =>
+      isDungeon(node) ? const [] : node.definition.entities.toSet();
+
+  /// Per minute, what [node] adds to its zone's rate for [entity] once
+  /// found, with the upgrades its [state] has rolled on that rate; 0 for an
+  /// entity it does not feed.
+  double rateOf(NodeId node, EntityId entity, {NodeState? state}) {
+    if (isDungeon(node)) return 0;
+    var sum = 0.0;
+    for (final r in node.definition.rates) {
+      if (r.entity == entity) sum += _baseRate(entity) * r.scale;
+    }
+    return sum * (1 + (state?.upgrades[entity]?.bonus ?? 0));
+  }
+
+  /// Per minute, everything [node] adds between its entities, with its
+  /// [state]'s upgrades.
+  double regenPerMinute(NodeId node, {NodeState? state}) {
+    var sum = 0.0;
+    for (final e in fedBy(node)) {
+      sum += rateOf(node, e, state: state);
+    }
+    return sum;
+  }
+
+  /// How often [node] alone adds one, across its entities: the period of
+  /// [regenPerMinute]. Zero for a dungeon entrance.
+  Duration periodOf(NodeId node, {NodeState? state}) {
+    final rate = regenPerMinute(node, state: state);
+    return rate <= 0
+        ? Duration.zero
+        : Duration(microseconds: (60e6 / rate).round());
+  }
+
+  /// The rarity [node]'s rate for [entity] shows in [zone]: the rarest
+  /// upgrade surveying has rolled on it, or common with none.
+  Rarity rarityOf(Zone zone, NodeId node, EntityId entity) =>
+      zone.nodes[node]?.upgrades[entity]?.best ?? Rarity.COMMON;
+
+  // ---- regen and the farm pool ----
+
+  /// The farm pool for [entity] in [zone], made on first need.
+  EncounterEntity? poolFor(Zone zone, EntityId entity, {bool create = false}) {
+    for (final e in zone.discoveredEntities) {
+      if (e.id == entity && e is EncounterEntity) return e;
+    }
+    if (!create) return null;
+    final built = entity.build();
+    if (built is! EncounterEntity) return null;
+    built.count = 0;
+    zone.discoveredEntities.add(built);
+    return built;
+  }
+
+  /// The found nodes in [zone] that feed [entity], in catalog order.
+  List<NodeId> foundNodesOf(Zone zone, EntityId entity) => [
+    for (final n in NodeId.inZone(zone.id))
+      if (!isDungeon(n) &&
+          n.definition.feeds(entity) &&
+          (zone.nodes[n]?.discovered ?? false))
+        n,
+  ];
+
+  /// Every entity some found node in [zone] feeds, in catalog order.
+  List<EntityId> fedEntities(Zone zone) {
+    final out = <EntityId>{};
+    for (final n in NodeId.inZone(zone.id)) {
+      if (zone.nodes[n]?.discovered ?? false) out.addAll(fedBy(n));
+    }
+    return out.toList();
+  }
+
+  /// Whether [entity] is a farm pool here that nodes keep filling — what
+  /// lets farming it wait for regen rather than stop.
+  bool isNodeBacked(Zone zone, EncounterEntity entity) =>
+      identical(poolFor(zone, entity.id), entity) &&
+      foundNodesOf(zone, entity.id).isNotEmpty;
+
+  /// The zone's rate for [entity], per minute: what its found nodes add
+  /// between them.
+  double typeRegenPerMinute(Zone zone, EntityId entity) {
+    var sum = 0.0;
+    for (final n in foundNodesOf(zone, entity)) {
+      sum += rateOf(n, entity, state: zone.nodes[n]);
+    }
+    return sum;
+  }
+
+  /// How long [zone] takes to grow one more [entity]; null with no found
+  /// node feeding it.
+  Duration? typePeriod(Zone zone, EntityId entity) {
+    final rate = typeRegenPerMinute(zone, entity);
+    if (rate <= 0) return null;
+    return Duration(microseconds: (60e6 / rate).round());
+  }
+
+  /// How many of [entity] stand in [zone] before regen stops: [capHours]
+  /// of its rate. Stocking can still bank past it.
+  int capOfType(Zone zone, EntityId entity) {
+    final rate = typeRegenPerMinute(zone, entity);
+    if (rate <= 0) return 0;
+    return max(1, (rate * 60 * capHours).floor());
+  }
+
+  /// Brings every farm pool in [zone] that nodes feed up to [now], at the
+  /// zone's rate for it, up to its cap.
+  void settle(Zone zone, DateTime now) {
+    for (final entity in fedEntities(zone)) {
+      final pool = poolFor(zone, entity, create: true);
+      if (pool != null) _regen(zone, entity, pool, now);
+    }
+  }
+
+  /// Whole periods since the pool's clock, up to the cap. Below the cap the
+  /// clock moves on by exactly the periods added, so a part-period already
+  /// waited is kept; at or over the cap regen is paused and the clock just
+  /// follows [now].
+  void _regen(Zone zone, EntityId entity, EncounterEntity pool, DateTime now) {
+    final clock = zone.regenClocks[entity];
+    final period = typePeriod(zone, entity);
+    final cap = capOfType(zone, entity);
+    if (clock == null || period == null || pool.count >= cap) {
+      zone.regenClocks[entity] = now;
+      return;
+    }
+    final waited = now.difference(clock);
+    if (waited.isNegative) {
+      zone.regenClocks[entity] = now;
+      return;
+    }
+    final periods = waited.inMicroseconds ~/ period.inMicroseconds;
+    if (periods <= 0) return;
+    final add = min(periods, cap - pool.count);
+    pool.count += add;
+    zone.regenClocks[entity] = pool.count >= cap
+        ? now
+        : clock.add(period * add);
+  }
+
+  /// When the next of [entity] grows in [zone], or null when its pool is
+  /// at or over its cap (or nothing feeds it).
+  DateTime? nextRegenOfType(Zone zone, EntityId entity) {
+    final pool = poolFor(zone, entity);
+    final period = typePeriod(zone, entity);
+    final clock = zone.regenClocks[entity];
+    if (pool == null || period == null || clock == null) return null;
+    if (pool.count >= capOfType(zone, entity)) return null;
+    return clock.add(period);
+  }
+
+  /// How far the next of [entity] is through growing back, 0..1. Null when
+  /// its pool is at or over its cap, so nothing is regrowing.
+  double? regenProgressOfType(Zone zone, EntityId entity, DateTime now) {
+    final at = nextRegenOfType(zone, entity);
+    final period = typePeriod(zone, entity);
+    if (at == null || period == null || period <= Duration.zero) return null;
+    final left = at.difference(now).inMicroseconds;
+    return (1 - left / period.inMicroseconds).clamp(0.0, 1.0);
+  }
+
+  /// An offline farm segment of [span] on [pool]: the regen the zone would
+  /// grow over the span is lent to the pool up front, ignoring the cap, so
+  /// the batch can kill up to stock plus regen — the spec's closed form,
+  /// `stock + min(kill rate, regen) × time`. Returns what was lent, for
+  /// [endRegenWindow].
+  int beginRegenWindow(Zone zone, EncounterEntity pool, Duration span) {
+    if (!isNodeBacked(zone, pool)) return 0;
+    final period = typePeriod(zone, pool.id);
+    if (period == null || period <= Duration.zero) return 0;
+    final lent = span.inMicroseconds ~/ period.inMicroseconds;
+    pool.count += lent;
+    return lent;
+  }
+
+  /// Closes a window [beginRegenWindow] opened: the regen that was not
+  /// killed stays, up to the cap — and stock already over the cap from
+  /// stocking is kept, less what was killed.
+  void endRegenWindow(Zone zone, EncounterEntity pool, int lent, DateTime end) {
+    if (foundNodesOf(zone, pool.id).isEmpty) return;
+    final cap = capOfType(zone, pool.id);
+    // count is start + lent - killed: what is left of the start alone is
+    // count - lent, and regen fills only up to the cap
+    pool.count = max(pool.count - lent, min(cap, pool.count));
+    if (pool.count < 0) pool.count = 0;
+    zone.regenClocks[pool.id] = end;
+  }
+
+  // ---- the target pool ----
+
+  /// Every target exploring [zone] can spend damage on at [level]:
+  /// undiscovered nodes and the roads out not yet found.
+  /// Nodes whose entity opens above [level] are left out.
+  List<ExploreTarget> targets(Zone zone, WorldData world, int level) {
+    final out = <ExploreTarget>[];
+    for (final n in NodeId.inZone(zone.id)) {
+      if (unlockLevel(n) > level) continue;
+      final state = zone.nodes[n];
+      if (state?.discovered ?? false) continue;
+      out.add(
+        ExploreTarget(
+          kind: ExploreTargetKind.discover,
+          node: n,
+          maxHp: discoveryHp(n),
+          damage: state?.damage ?? 0,
+          defence: defenceOf(n),
+        ),
+      );
+    }
+    if (!PathDiscoveryService.usesSignpost(zone.id)) {
+      for (final to in ZoneTravelGraph.neighbours(zone.id)) {
+        if (world.isRoadKnown(zone.id, to)) continue;
+        final at = ZoneTravelGraph.discoveryLevelOf(zone.id, to);
+        if (at > level) continue;
+        out.add(
+          ExploreTarget(
+            kind: ExploreTargetKind.path,
+            path: to,
+            maxHp: pathHp(at),
+            damage: zone.pathDamage[to] ?? 0,
+            defence: max(at, 1),
+            priority: true,
+          ),
+        );
+      }
+    }
+    return out;
+  }
+
+  /// Hitpoints to find a road whose discovery level is [level]: off the
+  /// destination's rung, so a road toward a harder zone is harder to find.
+  int pathHp(int level) => max(
+    1,
+    (exploresPerDiscovery * pathWeight * onLevelDamage(level)).round(),
+  );
+
+  /// The nodes still out of reach at [level]: each with the level it opens.
+  List<({NodeId node, int level})> lockedNodes(Zone zone, int level) => [
+    for (final n in NodeId.inZone(zone.id))
+      if (unlockLevel(n) > level && !(zone.nodes[n]?.discovered ?? false))
+        (node: n, level: unlockLevel(n)),
+  ];
+
+  /// How a swing at [target] lands for an explorer with [attack] and a tool
+  /// dealing [weaponDamage]: the same rolls as combat.
+  ({double hitChance, int maxHit, double perExplore}) swingAt(
+    ExploreTarget target, {
+    required int attack,
+    required double weaponDamage,
+  }) {
+    final hit = _encounterService.chanceToHit(attack, target.defence);
+    final maxHit = _encounterService.weaponMaxHit(
+      damage: weaponDamage,
+      attack: attack,
+      defense: target.defence,
+    );
+    return (hitChance: hit, maxHit: maxHit, perExplore: hit * (1 + maxHit) / 2);
+  }
+
+  /// Explores [target] has left at the explorer's stats; infinite when no
+  /// swing can land.
+  double exploresLeft(
+    ExploreTarget target, {
+    required int attack,
+    required double weaponDamage,
+  }) {
+    final s = swingAt(target, attack: attack, weaponDamage: weaponDamage);
+    if (s.perExplore <= 0) return double.infinity;
+    return target.remaining / s.perExplore;
+  }
+
+  /// [targets] in the order exploring takes them: roads first, then the
+  /// weakest — fewest explores left at the explorer's stats — with catalog
+  /// order breaking ties. Targets under [stallHitChance] are left out.
+  List<ExploreTarget> ordered(
+    List<ExploreTarget> targets, {
+    required int attack,
+    required double weaponDamage,
+  }) {
+    final viable = [
+      for (final (i, t) in targets.indexed)
+        if (swingAt(t, attack: attack, weaponDamage: weaponDamage).hitChance >=
+            stallHitChance)
+          (
+            i: i,
+            t: t,
+            left: exploresLeft(t, attack: attack, weaponDamage: weaponDamage),
+          ),
+    ];
+    viable.sort((a, b) {
+      if (a.t.priority != b.t.priority) return a.t.priority ? -1 : 1;
+      final c = a.left.compareTo(b.left);
+      return c != 0 ? c : a.i.compareTo(b.i);
+    });
+    return [for (final v in viable) v.t];
+  }
+
+  /// Whether any target in [targets] is beyond the explorer: under
+  /// [stallHitChance], so weakest-first passes it over.
+  bool anyStalled(
+    List<ExploreTarget> targets, {
+    required int attack,
+    required double weaponDamage,
+  }) => targets.any(
+    (t) =>
+        swingAt(t, attack: attack, weaponDamage: weaponDamage).hitChance <
+        stallHitChance,
+  );
+
+  /// The survey target on [node]: once found, exploring it defeats it
+  /// again and again for rewards, at [surveyHp] each time. Null while it is
+  /// still to find, and for a dungeon entrance, which feeds nothing.
+  ExploreTarget? surveyTarget(Zone zone, NodeId node) {
+    final state = zone.nodes[node];
+    if (state == null || !state.discovered || isDungeon(node)) return null;
+    return ExploreTarget(
+      kind: ExploreTargetKind.survey,
+      node: node,
+      maxHp: surveyHp(node),
+      damage: state.damage,
+      defence: defenceOf(node),
+    );
+  }
+
+  /// Every found node in [zone] that can be surveyed, as targets.
+  List<ExploreTarget> surveyTargets(Zone zone) => [
+    for (final n in NodeId.inZone(zone.id))
+      if (surveyTarget(zone, n) case final t?) t,
+  ];
+
+  /// The target the next explore in [zone] swings at: the player's pick
+  /// while it stands — a found node's survey stands for good — else the
+  /// first of [ordered], and once nothing is left to find, the survey the
+  /// explorer finishes fastest. Null when nothing at all is worth
+  /// attacking.
+  ExploreTarget? currentTarget(
+    Zone zone,
+    WorldData world, {
+    required int level,
+    required int attack,
+    required double weaponDamage,
+  }) {
+    final all = targets(zone, world, level);
+    final picked = zone.pickedTarget;
+    if (picked != null) {
+      for (final t in all) {
+        if (t.key == picked) return t;
+      }
+      for (final n in NodeId.inZone(zone.id)) {
+        if ('node:${n.name}' != picked) continue;
+        final survey = surveyTarget(zone, n);
+        if (survey != null) return survey;
+      }
+      zone.pickedTarget = null;
+    }
+    final order = ordered(all, attack: attack, weaponDamage: weaponDamage);
+    if (order.isNotEmpty) return order.first;
+    final surveys = ordered(
+      surveyTargets(zone),
+      attack: attack,
+      weaponDamage: weaponDamage,
+    );
+    return surveys.isEmpty ? null : surveys.first;
+  }
+
+  /// Deals [damage] to [target] in [zone]. Returns what fell, or null while
+  /// it still stands. A node found adds its rates to the zone's from [now]
+  /// on (the pools it feeds are brought up to [now] at the old rate first);
+  /// it stands [discoveryGrant] of its rates on the spot. A survey that falls may upgrade
+  /// one of the node's rates ([rng] rolls it). A road is opened both ways.
+  NodeEvent? applyDamage(
+    Zone zone,
+    WorldData world,
+    ExploreTarget target,
+    int damage,
+    DateTime now, {
+    Random? rng,
+  }) {
+    if (damage <= 0) return null;
+    final node = target.node;
+    if (target.kind == ExploreTargetKind.survey && node != null) {
+      return _survey(zone, node, damage, now, rng ?? Random());
+    }
+    if (node != null) {
+      final state = zone.nodes.putIfAbsent(node, () => NodeState());
+      state.damage += damage;
+      if (state.damage < target.maxHp) return null;
+      // settle first, so the time before the find grows at the old rate
+      settle(zone, now);
+      state.damage = 0;
+      state.discovered = true;
+      // a picked node goes on being explored once found: the same key now
+      // reads as its survey target. a dungeon entrance has no stock, so
+      // exploring falls back on the zone
+      if (zone.pickedTarget == target.key && isDungeon(node)) {
+        zone.pickedTarget = null;
+      }
+      _placeEntities(zone, world, node, now);
+      return NodeEvent(kind: target.kind, node: node);
+    }
+    final to = target.path!;
+    final dealt = (zone.pathDamage[to] ?? 0) + damage;
+    if (dealt < target.maxHp) {
+      zone.pathDamage[to] = dealt;
+      return null;
+    }
+    zone.pathDamage.remove(to);
+    world.discoverRoad(zone.id, to);
+    world.zones[to]?.pathDamage.remove(zone.id);
+    if (zone.pickedTarget == target.key) zone.pickedTarget = null;
+    return NodeEvent(kind: ExploreTargetKind.path, path: to);
+  }
+
+  /// Deals [damage] toward surveying [node]. When the survey falls, one
+  /// upgrade may land on a random rate of the node; the zone is brought up
+  /// to [now] at the old rates first.
+  NodeEvent? _survey(
+    Zone zone,
+    NodeId node,
+    int damage,
+    DateTime now,
+    Random rng,
+  ) {
+    final state = zone.nodes[node];
+    if (state == null || !state.discovered || isDungeon(node)) return null;
+    state.damage += damage;
+    if (state.damage < surveyHp(node)) return null;
+    state.damage = 0;
+    state.surveys++;
+    final upgrade = rollUpgrade(node, rng);
+    if (upgrade != null) {
+      settle(zone, now);
+      applyUpgrade(state, upgrade);
+    }
+    return NodeEvent(
+      kind: ExploreTargetKind.survey,
+      node: node,
+      upgrade: upgrade,
+    );
+  }
+
+  /// An upgrade for one of [node]'s rates, picked evenly, at
+  /// [upgradeChance]; null when none rolls.
+  RateUpgrade? rollUpgrade(NodeId node, Random rng) {
+    final fed = fedBy(node).toList();
+    if (fed.isEmpty || rng.nextDouble() >= upgradeChance) return null;
+    final total = upgradeOdds.values.fold<double>(0, (s, w) => s + w);
+    var roll = rng.nextDouble() * total;
+    var rarity = Rarity.COMMON;
+    for (final MapEntry(:key, :value) in upgradeOdds.entries) {
+      roll -= value;
+      if (roll < 0) {
+        rarity = key;
+        break;
+      }
+    }
+    return RateUpgrade(
+      entity: fed[rng.nextInt(fed.length)],
+      rarity: rarity,
+      bonus: upgradeBonus[rarity]!,
+    );
+  }
+
+  /// Adds [upgrade] to [state]'s rate for its entity.
+  void applyUpgrade(NodeState state, RateUpgrade upgrade) {
+    final up = state.upgrades.putIfAbsent(upgrade.entity, RateUpgrades.new);
+    up.bonus += upgrade.bonus;
+    up.count++;
+    if (upgrade.rarity.index > up.best.index) up.best = upgrade.rarity;
+  }
+
+  /// Makes what [node] feeds stand in the zone once it is found: a farm
+  /// pool (and its regen clock) for each creature or resource, grown at
+  /// once by [discoveryGrant] of the node's rate for it, and the entrance
+  /// for a dungeon.
+  void _placeEntities(Zone zone, WorldData world, NodeId node, DateTime now) {
+    if (isDungeon(node)) {
+      for (final entity in node.definition.entities) {
+        world.seenEntities.add(entity);
+        if (!zone.discoveredEntities.any((e) => e.id == entity)) {
+          zone.discoveredEntities.add(entity.build());
+        }
+      }
+      return;
+    }
+    for (final entity in fedBy(node)) {
+      world.seenEntities.add(entity);
+      final pool = poolFor(zone, entity, create: true);
+      zone.regenClocks.putIfAbsent(entity, () => now);
+      if (pool != null) pool.count += foundGrant(node, entity);
+    }
+  }
+
+  /// What finding [node] stands of [entity] on the spot: [discoveryGrant]
+  /// of the node's own rate for it.
+  int foundGrant(NodeId node, EntityId entity) =>
+      (rateOf(node, entity) *
+              discoveryGrant.inMicroseconds /
+              Duration.microsecondsPerMinute)
+          .floor();
+
+  /// How many of [zone]'s nodes are found, and how many roads are known,
+  /// against what it has — the Discovered count.
+  ({int found, int total}) discoveredCount(Zone zone, WorldData world) {
+    final nodes = NodeId.inZone(zone.id);
+    final found = nodes.where((n) => zone.nodes[n]?.discovered ?? false).length;
+    final roads = ZoneTravelGraph.neighbours(zone.id);
+    final known = roads.where((to) => world.isRoadKnown(zone.id, to)).length;
+    return (found: found + known, total: nodes.length + roads.length);
+  }
+}

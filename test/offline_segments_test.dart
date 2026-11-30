@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rpg/systems/exploration_system.dart';
 
 import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
@@ -786,7 +787,7 @@ void main() {
       tearDownSession(session);
     });
 
-    test('explore xp is flat per action, so the total is exact', () {
+    test('explore xp is flat per action, plus whole lumps for defeats', () {
       final session = buildSession();
       final save = session.saveGameData;
       session.worldController.startExplore();
@@ -794,10 +795,14 @@ void main() {
       final perExplore = save.playerData.currentZoneId.definition.xpPerExplore;
       final report = settle(session, 300);
 
-      expect(
-        report.xp[SkillId.EXPLORATION],
-        closeTo(perExplore * report.actionCount, 1e-6),
-      );
+      // every explore pays the zone's rate; each node found or raised, and
+      // each road opened, pays a whole number of defeat lumps on top
+      // (design/EXPLORATION_NODES.md §12)
+      final flat = perExplore * report.actionCount;
+      final extra = report.xp[SkillId.EXPLORATION]! - flat;
+      final lump = perExplore * ExplorationSystem.defeatXpExplores;
+      expect(extra, greaterThanOrEqualTo(0));
+      expect(extra / lump, closeTo((extra / lump).roundToDouble(), 1e-6));
       tearDownSession(session);
     });
   });

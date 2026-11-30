@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rpg/services/node_service.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rpg/catalogs/entities/entities.dart';
@@ -690,15 +691,17 @@ void main() {
           player.skillData[SkillId.EXPLORATION]!.xpTable[10];
       player.stamina = 200;
 
-      // something worth walking to, standing in the next zone over. a
-      // town shows only its stations, so the next zone is a wild one
-      final tree = EntityId.TREE.build() as EncounterEntity;
-      session
-          .saveGameData
-          .worldData
-          .zones[ZoneId.REEDWATER_VALE]!
-          .discoveredEntities
-          .add(tree);
+      // something worth walking to, standing in the next zone over: a node
+      // found there, which its Farm card works. a town shows only its
+      // stations, so the next zone is a wild one
+      final world = session.saveGameData.worldData;
+      final reedwater = world.zones[ZoneId.REEDWATER_VALE]!;
+      final nodes = NodeService();
+      final pond = nodes
+          .targets(reedwater, world, 999)
+          .firstWhere((t) => t.node == NodeId.REEDWATER_STILL_POND);
+      nodes.applyDamage(reedwater, world, pond, pond.maxHp, DateTime.now());
+      session.worldController.refresh();
       await settle(tester);
 
       await select(tester, 'REEDWATER_VALE');
@@ -708,9 +711,9 @@ void main() {
       // open the tree from a zone away — the encounter screen resolves it
       // in the zone on screen, not the one the player is standing in. the
       // zone's art opens as a full square, so scroll the tile into view
-      await tester.ensureVisible(find.text('Tree').first);
+      await tester.ensureVisible(find.text('Water Strider').first);
       await settle(tester);
-      await tester.tap(find.text('Tree').first);
+      await tester.tap(find.text('Water Strider').first);
       await settle(tester);
 
       // hold the travel button all the way there, and keep holding it
@@ -724,7 +727,7 @@ void main() {
       await settle(tester);
 
       // arrived — and standing there. the finger never came off the button
-      // and the tree was on screen the whole way, and still nothing swings:
+      // and the farm was on screen the whole way, and still nothing swings:
       // where to go and what to do there are two decisions
       expect(session.worldController.currentZoneId, ZoneId.REEDWATER_VALE);
       expect(session.actionTimingController.isRunning, isFalse);
@@ -747,7 +750,7 @@ void main() {
       expect(session.actionTimingController.isRunning, isTrue);
       expect(
         session.saveGameData.actionTimingData.boundAction?.entityId,
-        EntityId.TREE,
+        EntityId.WATER_STRIDER,
       );
 
       session.actionTimingController.stop();
@@ -856,17 +859,35 @@ void main() {
     Future<WorldController> openFarmPath(WidgetTester tester) async {
       await pumpMap(tester, allRoads: false);
       final session = sessionOf(tester);
-      session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!.pendingPaths
-          .add(ZoneId.SOUTHWOOD_FOREST);
+      final save = session.saveGameData;
+      // a road is an explore target: one hit short of falling, picked, and
+      // an explorer who cannot miss it
+      final exploration = save.playerData.skillData[SkillId.EXPLORATION]!;
+      exploration.xp = exploration.xpTable[99];
+      final farm = save.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+      final road = NodeService()
+          .targets(farm, save.worldData, 999)
+          .firstWhere((t) => t.path == ZoneId.SOUTHWOOD_FOREST);
+      farm.pathDamage[ZoneId.SOUTHWOOD_FOREST] = road.maxHp - 1;
+      farm.pickedTarget = road.key;
       await select(tester, 'TUTORIAL_FARM');
       await tester.tap(find.text('Enter'));
       await settle(tester);
+      await tester.tap(find.text('Exploration'));
+      await settle(tester);
 
-      // the path is a tile among the meadow's discoveries
-      final tile = find.byKey(const ValueKey('path-tile-SOUTHWOOD_FOREST'));
+      // its road target stands among the meadow's discoveries, on the
+      // Exploration tab
+      final tile = find.byKey(const ValueKey('path-target-SOUTHWOOD_FOREST'));
       await tester.ensureVisible(tile);
       await settle(tester);
-      await tester.tap(tile);
+      // the explore that brings it down
+      while (!save.worldData.isRoadKnown(
+        ZoneId.TUTORIAL_FARM,
+        ZoneId.SOUTHWOOD_FOREST,
+      )) {
+        session.worldController.doExplore(1);
+      }
       await tester.pump();
       await tester.pump();
       return session.worldController;

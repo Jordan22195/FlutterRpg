@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rpg/screens/explore_screen.dart';
+import 'package:rpg/services/node_service.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rpg/catalogs/entities/entities.dart';
@@ -67,14 +69,23 @@ Future<({GameSession session, EncounterEntity chicken})> openChickenFight(
   );
   await settle(tester);
 
-  // a chicken turned up in the starting zone
+  // a chicken's node found in the starting zone: its farm pool is the
+  // chicken the Farm section's card opens (design/EXPLORATION_NODES.md)
   const zoneId = ZoneId.TUTORIAL_FARM;
   final session = Provider.of<GameSession>(
     tester.element(find.byType(MapScreen)),
     listen: false,
   );
-  final chicken = EntityId.CHICKEN.build() as EncounterEntity;
-  session.saveGameData.worldData.zones[zoneId]!.discoveredEntities.add(chicken);
+  final world = session.saveGameData.worldData;
+  final zone = world.zones[zoneId]!;
+  final nodes = NodeService();
+  final coop = nodes
+      .targets(zone, world, 999)
+      .firstWhere((t) => t.entity == EntityId.CHICKEN);
+  nodes.applyDamage(zone, world, coop, coop.maxHp, DateTime.now());
+  final chicken = nodes.poolFor(zone, EntityId.CHICKEN)!;
+  // a found node stands nothing on the spot: give the farm some standing
+  chicken.count = 10;
 
   await tester.tap(find.byKey(ValueKey('map-node-${zoneId.name}')));
   await settle(tester);
@@ -100,6 +111,86 @@ Future<({GameSession session, EncounterEntity chicken})> openChickenFight(
 }
 
 void main() {
+  testWidgets('a farm pool\'s count is ringed by its next one regrowing', (
+    tester,
+  ) async {
+    final (:session, :chicken) = await openChickenFight(tester);
+    final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+    final nodes = NodeService();
+
+    // full: the count sits in its circle with no arc
+    final ring = find.byKey(const ValueKey('stage-count-regen'));
+    expect(ring, findsOneWidget);
+    chicken.count = nodes.capOfType(zone, EntityId.CHICKEN);
+    expect(
+      session.encounterController.regenStatus()?.progress,
+      isNull,
+      reason: 'a pool at its cap has nothing regrowing',
+    );
+
+    // farm most of them: the next is regrowing, part way
+    chicken.count = 8;
+    final now = DateTime.now();
+    nodes.settle(zone, now);
+    final period = nodes.typePeriod(zone, EntityId.CHICKEN)!;
+    zone.regenClocks[EntityId.CHICKEN] = now.subtract(period * 0.5);
+    await tester.pump(const Duration(milliseconds: 300));
+    final status = session.encounterController.regenStatus()!;
+    expect(status.count, chicken.count);
+    expect(status.progress, closeTo(0.5, 0.05));
+    expect(
+      find.descendant(of: ring, matching: find.text('${chicken.count}')),
+      findsOneWidget,
+    );
+    expect(tester.getSemantics(ring).label, contains('percent grown'));
+  });
+
+  testWidgets('the action interval stands still while none are alive', (
+    tester,
+  ) async {
+    final (:session, :chicken) = await openChickenFight(tester);
+    final world = session.saveGameData.worldData;
+    final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+    final nodes = NodeService();
+    final timing = session.saveGameData.actionTimingData;
+    expect(
+      session.encounterController.startEncounterActionFor(chicken),
+      isTrue,
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(timing.actionProgressPercentComplete, greaterThan(0));
+
+    // none left, and the next a long way off
+    final now = DateTime.now();
+    chicken.count = 0;
+    zone.regenClocks[EntityId.CHICKEN] = now;
+    nodes.settle(zone, now);
+    await tester.pump(const Duration(milliseconds: 16));
+    final held = timing.actionProgressPercentComplete;
+    final swings = session.encounterController.entityAttackSequence;
+    final hp = session.saveGameData.playerData.hitpoints;
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(timing.running, isTrue, reason: 'the fight waits, not stops');
+    expect(timing.actionProgressPercentComplete, held);
+    expect(session.encounterController.entityAttackSequence, swings);
+    expect(session.saveGameData.playerData.hitpoints, hp);
+
+    // one grows back: the interval moves on from where it stood
+    zone.regenClocks[EntityId.CHICKEN] = now.subtract(
+      nodes.typePeriod(zone, EntityId.CHICKEN)!,
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(chicken.count, greaterThan(0));
+    expect(timing.actionProgressPercentComplete, isNot(held));
+    session.actionTimingController.stop();
+  });
+
   testWidgets('a boosted stat is tinted part way up and held full', (
     tester,
   ) async {
@@ -300,6 +391,8 @@ void main() {
       tester.element(find.byType(MapScreen)),
       listen: false,
     );
+    // the rare variant stands in no zone's table, so it has no node to be
+    // found by: it is put in the zone and its screen opened directly
     final rare = EntityId.ROTWOOD_SCARECROW_1.build() as EncounterEntity;
     session.saveGameData.worldData.zones[zoneId]!.discoveredEntities.add(rare);
 
@@ -307,20 +400,10 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Enter'));
     await settle(tester);
-    final tile = find.byKey(const ValueKey(EntityId.ROTWOOD_SCARECROW_1));
-    await tester.scrollUntilVisible(
-      tile,
-      100,
-      scrollable: find
-          .descendant(
-            of: find.byType(CustomScrollView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+    session.worldController.navigateToEntity(
+      EntityId.ROTWOOD_SCARECROW_1,
+      tester.element(find.byType(ExploreScreen)),
     );
-    await tester.ensureVisible(tile);
-    await settle(tester);
-    await tester.tap(tile);
     await settle(tester);
     expect(find.byType(EncounterScreen), findsOneWidget);
 

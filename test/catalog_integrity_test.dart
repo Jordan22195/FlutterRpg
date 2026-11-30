@@ -26,6 +26,14 @@ import 'package:rpg/data/equipment_data.dart';
 /// should only ever shrink: `python3 tools/generate_assets_rd.py --list`
 /// prints the same set. Adding to it is a deliberate act.
 const knownMissingArt = <String>{
+  // exploration's compass, one per metal (design/EXPLORATION_NODES.md §7)
+  'assets/icons/items/copper_compass.png',
+  'assets/icons/items/iron_compass.png',
+  'assets/icons/items/steel_compass.png',
+  'assets/icons/items/mithril_compass.png',
+  'assets/icons/items/adamant_compass.png',
+  'assets/icons/items/rune_compass.png',
+  'assets/icons/items/dragon_compass.png',
   // hidden caches: prompts are in tools/rd_prompt_overrides.json
   'assets/images/entities/hidden_cache.png',
   'assets/images/entities/buried_cache.png',

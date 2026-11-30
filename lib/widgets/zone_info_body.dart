@@ -6,7 +6,7 @@ import '../catalogs/zones/zones.dart';
 import '../controllers/world_controller.dart';
 import 'explore_card.dart';
 import '../data/zone_details.dart';
-import '../services/path_discovery_service.dart';
+import '../services/node_service.dart';
 import '../systems/exploration_system.dart';
 import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
@@ -72,6 +72,7 @@ class ZoneInfoBody extends StatelessWidget {
     // exploring has turned one up to open
     final roads = worldController.zoneRoads(zoneId);
     final roadsFound = roads.where((r) => r.known || r.pending).length;
+    final nodes = worldController.nodesFoundIn(zoneId);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,8 +81,8 @@ class ZoneInfoBody extends StatelessWidget {
           children: [
             _StatTile(
               key: const ValueKey('info-finds'),
-              value: details.findsPerExplore.toStringAsFixed(2),
-              label: 'finds / explore',
+              value: '${nodes.found} / ${nodes.total}',
+              label: 'nodes found',
             ),
             const SizedBox(width: 8),
             _StatTile(
@@ -103,7 +104,7 @@ class ZoneInfoBody extends StatelessWidget {
             label:
                 'Discoveries · ${foundCount + fixed.length + roadsFound} / '
                 '${entities.length + fixed.length + roads.length}',
-            hint: 'chance · xp',
+            hint: 'nodes · xp',
             rows: [
               for (final e in fixed) _FixedRow(entity: e),
               for (final r in roads)
@@ -346,7 +347,9 @@ class _PathRow extends StatelessWidget {
           ),
       ],
     );
-    final chance = PathDiscoveryService.pathFindChance;
+    // a road is an explore target: what stands between you and it is its
+    // hitpoints, off the level of the zone it leads to
+    final hp = NodeService().pathHp(level);
     final List<Widget> trailing = locked && !known && !pending
         ? [_LockPill(level: level)]
         : [
@@ -355,7 +358,7 @@ class _PathRow extends StatelessWidget {
                   ? 'PATH'
                   : pending
                   ? 'FOUND'
-                  : '${(chance * 100).toStringAsFixed(1)}%',
+                  : '$hp HP',
               style: known || pending
                   ? HearthText.sectionLabel.copyWith(
                       fontSize: 10,
@@ -488,7 +491,11 @@ class _DiscoveryRow extends StatelessWidget {
             SizedBox(
               width: 58,
               child: Text(
-                '${(d.chance * 100).toStringAsFixed(d.chance < 0.01 ? 2 : 1)}%',
+                // an entity's column is how many nodes it stands in; an
+                // item's, its share of the forage table
+                d.id is EntityId && d.minCount > 0
+                    ? '${d.minCount} ${d.minCount == 1 ? 'node' : 'nodes'}'
+                    : '${(d.chance * 100).toStringAsFixed(d.chance < 0.01 ? 2 : 1)}%',
                 textAlign: TextAlign.right,
                 style: HearthText.timer.copyWith(
                   fontSize: 14,

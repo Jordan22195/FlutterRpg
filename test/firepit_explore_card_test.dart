@@ -19,7 +19,7 @@ import 'package:rpg/screens/explore_screen.dart';
 import 'package:rpg/utilities/image_resolver.dart';
 import 'package:rpg/widgets/countdown_timer.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
-import 'package:rpg/widgets/station_card.dart';
+import 'package:rpg/widgets/station_tile.dart';
 
 // The explore list is the only place that tells you a fire can be cooked at,
 // so the firepit card has to change with what is burning in it.
@@ -138,7 +138,7 @@ void main() {
 
     // it leads the stations
     final grid = tester.widget<StationGrid>(find.byType(StationGrid));
-    expect(grid.cards.first.key, const ValueKey('light-fire-tile'));
+    expect(grid.tiles.first.key, const ValueKey('light-fire-tile'));
 
     session.dispose();
   });
@@ -151,17 +151,17 @@ void main() {
     final light = find.byKey(const ValueKey('light-fire-tile'));
     expect(fire, findsOneWidget);
     expect(light, findsOneWidget);
-    expect(tester.widget(fire), isA<StationCard>());
+    expect(tester.widget(fire), isA<StationTile>());
     // the lit fire first, the empty slot next to it
     expect(tester.getRect(fire).top, tester.getRect(light).top);
     expect(tester.getRect(fire).left, lessThan(tester.getRect(light).left));
     // on a warm edge
-    final card = tester.widget<StationCard>(fire);
+    final card = tester.widget<StationTile>(fire);
     expect(card.borderColor, isNotNull);
 
     // five cards now: the odd one out at the end takes the whole row
     final grid = find.byType(StationGrid);
-    final cards = tester.widget<StationGrid>(grid).cards;
+    final cards = tester.widget<StationGrid>(grid).tiles;
     expect(cards.length, 5);
     expect(
       tester.getRect(find.byKey(cards.last.key!)).width,

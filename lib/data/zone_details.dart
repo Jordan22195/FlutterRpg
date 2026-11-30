@@ -20,16 +20,17 @@ class ZoneDiscovery {
   /// Whether the player's exploration level currently reaches it.
   final bool locked;
 
-  /// Share of the unlocked table this discovery accounts for (0..1). Zero
-  /// while locked, since a locked entry contributes no weight.
+  /// For an item, the share of the unlocked table it accounts for (0..1);
+  /// for an entity, the share of the zone's nodes it stands in.
   final double chance;
 
-  /// Exploration xp for turning this up as an explore's first find. Zero
+  /// For an entity, the Exploration xp finding its first node pays. Zero
   /// for item finds, which grant no exploration xp.
   final double xp;
 
-  /// Smallest and largest stack an entry yields, mirroring
-  /// [EntityDropChance] so the same "1-10" formatting applies.
+  /// For an item, the smallest and largest stack an entry yields, mirroring
+  /// [EntityDropChance] so the same "1-10" formatting applies. For an
+  /// entity, how many nodes it stands in (both the same).
   final int minCount;
   final int maxCount;
 
@@ -58,9 +59,8 @@ class ZoneDetails {
   /// level the gates themselves are checked against.
   final int explorationLevel;
 
-  /// Average things one explore turns up here right now. 1.00 at the
-  /// zone's own level, climbing without a ceiling from there.
-  final double findsPerExplore;
+  /// Exploration xp every explore here pays, before any defeat's lump.
+  final double xpPerExplore;
 
   /// Entities an explore can turn up, baseline entries first and then in
   /// unlock order.
@@ -73,7 +73,7 @@ class ZoneDetails {
   const ZoneDetails({
     required this.zone,
     required this.explorationLevel,
-    required this.findsPerExplore,
+    required this.xpPerExplore,
     required this.entities,
     required this.items,
   });
