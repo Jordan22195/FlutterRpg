@@ -5,6 +5,7 @@ import 'package:rpg/catalogs/entities/entity_id.dart';
 import 'package:rpg/catalogs/rarity.dart';
 import 'package:rpg/catalogs/entities/combat_archetype.dart';
 import 'package:rpg/catalogs/entities/combat_type.dart';
+import 'package:rpg/catalogs/entities/loot_class.dart';
 import 'package:rpg/catalogs/entities/model/combat_entity.dart';
 import 'package:rpg/catalogs/entities/definition/encounter_entity_definition.dart';
 import 'package:rpg/utilities/util.dart';
@@ -99,12 +100,42 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
   static final Expando<List<ItemDropType>> _itemDropsCache = Expando();
   static final Expando<List<DropRoll>> _bonusDropsCache = Expando();
 
-  /// The main table: [ownItemDrops] if written, otherwise the archetype's
-  /// scaled by [lootSteps] ([WeightedDrops.scaledBy] — more of each stack,
-  /// equipment a rung up per step), then [extraItemDrops] on top.
+  /// The table this monster writes or inherits: [ownItemDrops] if written,
+  /// otherwise the archetype's scaled by [lootSteps]
+  /// ([WeightedDrops.scaledBy] — more of each stack, equipment a rung up per
+  /// step). The part of [itemDrops] that is not derived.
+  List<ItemDropType> get baseItemDrops =>
+      ownItemDrops ?? archetype.itemDrops.scaledBy(lootSteps);
+
+  /// The lines its [LootClass] derives from this rung, less any item
+  /// [baseItemDrops] already lists: the class fills in what the written
+  /// table lacks rather than giving one item two lines (and two rows on the
+  /// info screen) at different counts. A class table nested in one line
+  /// is opened up first, so a goblin that carries its own cooked fish
+  /// still gets the class's other foods.
+  List<ItemDropType> get classItemDrops {
+    final written = {for (final drop in baseItemDrops.flattened) drop.id};
+    return [
+      for (final drop
+          in archetype.lootClass
+              .itemDrops(fibLevel, boss: isDungeonBoss)
+              .flattened)
+        if (!written.contains(drop.id)) drop,
+    ];
+  }
+
+  /// The archetype's junk, scaled like [baseItemDrops] but never below as
+  /// written, so a monster that writes its own table still drops it.
+  List<ItemDropType> get junkDrops =>
+      archetype.junk.scaledBy(lootSteps < 0 ? 0 : lootSteps);
+
+  /// The main table: [baseItemDrops], then [classItemDrops], [junkDrops]
+  /// and [extraItemDrops] on top.
   @override
   List<ItemDropType> get itemDrops => _itemDropsCache[this] ??= [
-    ...ownItemDrops ?? archetype.itemDrops.scaledBy(lootSteps),
+    ...baseItemDrops,
+    ...classItemDrops,
+    ...junkDrops,
     ...extraItemDrops,
   ];
 
@@ -172,8 +203,12 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
   }
 
   @override
-  List<DropRoll> get rolledBonusDrops =>
-      _rolledBonusCache[this] ??= [...bonusDrops, ?reagentDrop, ?hideDrop];
+  List<DropRoll> get rolledBonusDrops => _rolledBonusCache[this] ??= [
+    ...bonusDrops,
+    ...archetype.lootClass.bonusDrops(fibLevel),
+    ?reagentDrop,
+    ?hideDrop,
+  ];
 
   @override
   String get iconAsset => archetype.iconAsset;

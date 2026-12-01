@@ -6,7 +6,7 @@ import '../catalogs/zones/zones.dart';
 import '../controllers/world_controller.dart';
 import 'explore_card.dart';
 import '../data/zone_details.dart';
-import '../services/node_service.dart';
+import '../services/path_discovery_service.dart';
 import '../systems/exploration_system.dart';
 import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
@@ -109,6 +109,7 @@ class ZoneInfoBody extends StatelessWidget {
               for (final e in fixed) _FixedRow(entity: e),
               for (final r in roads)
                 _PathRow(
+                  from: zoneId,
                   to: r.to,
                   level: r.level,
                   known: r.known,
@@ -303,6 +304,7 @@ class _FixedRow extends StatelessWidget {
 /// shows the Exploration level that lets it be found.
 class _PathRow extends StatelessWidget {
   const _PathRow({
+    required this.from,
     required this.to,
     required this.level,
     required this.known,
@@ -310,6 +312,7 @@ class _PathRow extends StatelessWidget {
     required this.locked,
   });
 
+  final ZoneId from;
   final ZoneId to;
   final int level;
   final bool known;
@@ -347,9 +350,11 @@ class _PathRow extends StatelessWidget {
           ),
       ],
     );
-    // a road is an explore target: what stands between you and it is its
-    // hitpoints, off the level of the zone it leads to
-    final hp = NodeService().pathHp(level);
+    // a road is never fought: it opens once enough of the zone's nodes
+    // are found
+    final need = PathDiscoveryService.usesSignpost(from)
+        ? 0
+        : PathDiscoveryService.nodesToOpen(from, to);
     final List<Widget> trailing = locked && !known && !pending
         ? [_LockPill(level: level)]
         : [
@@ -358,7 +363,9 @@ class _PathRow extends StatelessWidget {
                   ? 'PATH'
                   : pending
                   ? 'FOUND'
-                  : '$hp HP',
+                  : need > 0
+                  ? '$need NODES'
+                  : 'SIGNPOST',
               style: known || pending
                   ? HearthText.sectionLabel.copyWith(
                       fontSize: 10,

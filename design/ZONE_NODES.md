@@ -2,6 +2,8 @@
 
 Status: **design only, not built.** Started 2026-11-29. This doc is about *content*: which nodes a zone has, what each one feeds, and what it unlocks. For how nodes work (rates, surveys, upgrades, reveal), see EXPLORATION_NODES.md and NODE_REVEAL.md. Numbers marked *(placeholder)* still need tuning.
 
+> **2026-11-30:** every zone's nodes are now consolidated to one node per entity, each node feeding 2–5 entities, with each entity's Σ unchanged. Southglen has six nodes (§4). For the other zones the built layout is in NODE_CONSOLIDATION.md, which supersedes the per-zone tables below.
+
 The first two zones are worked through in §4 and §5. They replace the node lists in `node_id.dart` for `TUTORIAL_FARM` and `SOUTHWOOD_FOREST`.
 
 ## 1. Philosophy
@@ -106,41 +108,36 @@ Fishing spots, crafting stations and dungeon entrances are no longer permanent. 
 | Tree | wc 1 | Less common 0.5 | 2 |
 | Copper Vein | mine 1 | Less common 0.5 | 1 |
 
-| # | Node | Id | Exp | Feeds (headline first) | Unlocks | Hint |
+**Consolidated to six nodes (built 2026-11-30).** Scales go above a band's 1.0 where one node now carries what several did, so that each entity's Σ still meets the tally below. Unlocks have not been built yet; the column shows where each one would go.
+
+| # | Node | Id | Exp | Feeds (headline first) | Unlocks (planned) | Hint |
 |---|---|---|---|---|---|---|
-| 1 | Root Cellar | `SOUTHGLEN_ROOT_CELLAR` | 1 | Rat 1.0, Copper 0.5 | — | Gnawed turnips by the cellar door |
-| 2 | Fieldstone Quarry | `SOUTHGLEN_FIELDSTONE_QUARRY` | 1 | Copper 0.5, Rat 1.0 | **Anvil** | Green streaks in the stone; an anvil rings by the cut |
-| 3 | Hedgerow | `SOUTHGLEN_HEDGEROW` | 2 | Meadowsweet 1.0, Tree 0.5 | — | A sweet smell along the lane |
-| 4 | Millstream Bank | `SOUTHGLEN_MILLSTREAM_BANK` | 2 | Meadowsweet 1.0, Tree 0.5 | **Tranquil Pond** | White flowers by still water |
-| 5 | Orchard | `SOUTHGLEN_ORCHARD` | 2 | Tree 0.5, Chicken 1.0 | — | Fallen apples in the grass |
-| 6 | Hen House | `SOUTHGLEN_HEN_HOUSE` | 2 | Chicken 1.0, Rat 1.0 | — | Clucking behind the barn |
-| 7 | North Pasture | `SOUTHGLEN_NORTH_PASTURE` | 3 | Cow 0.5, Chicken 1.0, Meadowsweet 1.0 | — | A bell on the hill |
-| 8 | Lower Pasture | `SOUTHGLEN_LOWER_PASTURE` | 3 | Cow 0.5, Rat 1.0 | **Tannery** | Hides drying on the low fence |
-| 9 | Scarecrow Field | `SOUTHGLEN_SCARECROW_FIELD` | 4 | Scarecrow 0.25, Chicken 1.0 | — | Something stands very still in the wheat |
-| 10 | Grainery Yard | `SOUTHGLEN_GRAINERY_YARD` *new* | 4 | **Grainery entrance**, Scarecrow 0.25, Rat 1.0 | (dungeon) | The big barn's doors hang open |
-| 11 | Hayrick *(hidden)* | `SOUTHGLEN_HAYRICK` | 5 | Scarecrow 0.25, Cow 0.5, Chicken 1.0, Meadowsweet 1.0 | — | — |
-| R1 | Southwood Track | `SOUTHGLEN_ROAD_TO_SOUTHWOOD` *new* | 5 | — (road) | **Road → Southwood Forest** | Cart ruts run toward the dark trees |
+| 1 | Root Cellar | `SOUTHGLEN_ROOT_CELLAR` | 1 | Rat 2.0, Copper 0.5 | — | Gnawed turnips by the cellar door |
+| 2 | Fieldstone Quarry | `SOUTHGLEN_FIELDSTONE_QUARRY` | 1 | Copper 0.5, Rat 1.0 | **Anvil** | Green streaks in the stone wall |
+| 3 | Hedgerow | `SOUTHGLEN_HEDGEROW` | 2 | Meadowsweet 2.0, Tree 1.0, Chicken 1.0 | **Tranquil Pond** | A sweet smell along the lane |
+| 4 | Orchard | `SOUTHGLEN_ORCHARD` | 2 | Chicken 2.0, Tree 0.5, Rat 1.0 | — | Hens scratching under the apple trees |
+| 5 | North Pasture | `SOUTHGLEN_NORTH_PASTURE` | 3 | Cow 1.5, Chicken 1.0, Meadowsweet 1.0 | **Tannery** | A bell on the hill |
+| 6 | Scarecrow Field | `SOUTHGLEN_SCARECROW_FIELD` | 4 | Scarecrow 0.75, Chicken 1.0, Meadowsweet 1.0, Rat 1.0 | — | Something stands very still in the wheat |
 
 **Tally when mapped:**
 
 | Entity | Fed by | Σ scale | Band target |
 |---|---|---|---|
-| Rat | Cellar, Quarry, Hen House, Lower Pasture, Grainery Yard | 5.0 | ✓ common, top end |
-| Chicken | Orchard, Hen House, North Pasture, Scarecrow Field, Hayrick | 5.0 | ✓ common, top end |
-| Cow | North Pasture, Lower Pasture, Hayrick | 1.5 | ✓ |
-| Scarecrow | Scarecrow Field, Grainery Yard, Hayrick | 0.75 | ✓ |
-| Meadowsweet | Hedgerow, Millstream, North Pasture, Hayrick | 4.0 | ✓ |
-| Tree | Hedgerow, Millstream, Orchard | 1.5 | ✓ |
-| Copper | Cellar, Quarry | 1.0 | Slightly under. That's deliberate, see below |
+| Rat | Cellar, Quarry, Orchard, Scarecrow Field | 5.0 | ✓ common, top end |
+| Chicken | Hedgerow, Orchard, North Pasture, Scarecrow Field | 5.0 | ✓ common, top end |
+| Cow | North Pasture | 1.5 | ✓ |
+| Scarecrow | Scarecrow Field | 0.75 | ✓ |
+| Meadowsweet | Hedgerow, North Pasture, Scarecrow Field | 4.0 | ✓ |
+| Tree | Hedgerow, Orchard | 1.5 | ✓ |
+| Copper | Cellar, Quarry | 1.0 | Slightly under on purpose (see below) |
 
 **Notes**
 
-- The first minute plays out as **Root Cellar, then Fieldstone Quarry**. Both open at Exploration 1. Copper arrives with the anvil, so the first bar can be smelted right away.
-- **Copper's Σ of 1.0 is low on purpose.** It makes the opening smithing loop a little regen-bound, which teaches surveys and maps. Southwood adds more copper. If playtesting says it's too slow, raise copper's band to common in this zone, not on more nodes.
-- The **tannery is on the Lower Pasture**, one of the zone's two cow nodes. Both open at Exploration 3 and cost the same cow HP, since HP is weighed off the headline alone. Weakest-first breaks the tie by catalog order, so put the Lower Pasture first and the tannery arrives with the first hides.
-- **The Hayrick is hidden.** It's the meadow in miniature, the one 4-entity node in the zone, and it shows the **SECRET FOUND** reveal.
-- **Retired:** `SOUTHGLEN_WINDBREAK_ROW` (merged into the Hedgerow), `SOUTHGLEN_COOP_YARD` (the Hen House), `SOUTHGLEN_GRAIN_LOFT` and `SOUTHGLEN_FEED_SHED` (the Cellar, the Hen House and the Grainery Yard). All four were mixes that another node already covered.
-- **Now behind nodes:** Anvil, Tannery, Tranquil Pond, Grainery. **Still permanent:** Firepit, Farmer's Stall (§6.1).
+- The first minute plays out as **Root Cellar, then Fieldstone Quarry**. Both open at Exploration 1.
+- **Copper's Σ of 1.0 is low on purpose.** It makes the opening smithing loop a little regen-bound, which teaches surveys and maps. Southwood adds more copper.
+- **Tree has no node of its own.** It rides on the Hedgerow and the Orchard. Seven entities don't fit as headlines on six nodes, and the tree is the one that gives way.
+- **Retired** (saves move their state to the successor through `NodeId.retiredSuccessor`): Grain Loft, Feed Shed and Hayrick → Root Cellar; Millstream Bank and Windbreak Row → Hedgerow; Hen House and Coop Yard → Orchard; Lower Pasture → North Pasture.
+- **Not built:** the Grainery Yard dungeon node and the Southwood Track road from the earlier draft. Adding the Yard would make seven nodes, and its rates would need taking out of the tally above.
 
 ## 5. Southwood Forest (`SOUTHWOOD_FOREST`, Exploration 5)
 

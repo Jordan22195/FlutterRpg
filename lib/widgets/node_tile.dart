@@ -4,9 +4,7 @@ import '../catalogs/entities/entities.dart';
 import '../data/skill_data.dart';
 import '../utilities/image_resolver.dart';
 
-import '../data/explore_target.dart';
 import '../data/node_view.dart';
-import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import 'fill_bar.dart';
@@ -229,6 +227,10 @@ class NodeTile extends StatelessWidget {
                     ],
                   ),
                   if (v.rates.isNotEmpty) ...[const SizedBox(height: 8), chips],
+                  if (found && v.progress != null) ...[
+                    const SizedBox(height: 8),
+                    NodeProgressBar(progress: v.progress!),
+                  ],
                 ],
               ),
             ),
@@ -260,6 +262,7 @@ class NodeTile extends StatelessWidget {
       NodeTileKind.found => [
         v.definition.name,
         '${v.stock} of ${v.cap}',
+        if (v.progress != null) NodeProgressBar.spoken(v.progress!),
         if (current) 'stocking it now',
       ],
       NodeTileKind.rumour => [
@@ -289,6 +292,55 @@ class NodeTile extends StatelessWidget {
         ),
         child: locked ? Opacity(opacity: 0.6, child: tile) : tile,
       ),
+    );
+  }
+}
+
+/// A found node's progress bar: each survey fills a step, and a full bar
+/// doubles the node's rates. The percentage sits beside it, or "Rates ×2"
+/// in gold once full.
+class NodeProgressBar extends StatelessWidget {
+  const NodeProgressBar({super.key, required this.progress});
+
+  /// 0..1.
+  final double progress;
+
+  bool get full => progress >= 1;
+
+  static String label(double progress) =>
+      progress >= 1 ? 'Rates ×2' : '${(progress * 100).round()}%';
+
+  static String spoken(double progress) => progress >= 1
+      ? 'progress full, rates doubled'
+      : 'progress ${(progress * 100).round()} percent';
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final gold = context.gameColors.exploration;
+    return Row(
+      key: const ValueKey('node-progress'),
+      children: [
+        Expanded(
+          child: FillBar(
+            value: progress.clamp(0.0, 1.0),
+            height: 6,
+            backgroundColor: palette.track,
+            foregroundColor: gold,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          label(progress),
+          key: const ValueKey('node-progress-label'),
+          style: HearthText.rowMeta.copyWith(
+            fontSize: 12,
+            height: 1.15,
+            fontWeight: FontWeight.w800,
+            color: full ? gold : palette.textMuted,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -374,124 +426,6 @@ class _RateChip extends StatelessWidget {
                 : style,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A road out of the zone not yet found, as an explore target: a signpost
-/// on a striped border, and the HP to find it.
-/// Roads jump the weakest-first queue.
-class PathTargetTile extends StatelessWidget {
-  const PathTargetTile({
-    super.key,
-    required this.target,
-    this.current = false,
-    this.onTap,
-  });
-
-  final ExploreTarget target;
-  final bool current;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final gold = context.gameColors.exploration;
-    return Semantics(
-      button: true,
-      label: [
-        'Undiscovered road, ${target.remaining} HP, explored first',
-        if (current) 'exploring it now',
-      ].join(', '),
-      excludeSemantics: true,
-      child: Container(
-        key: ValueKey('path-target-${target.path!.name}'),
-        height: StationTile.height,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment(-0.6, -0.4),
-            colors: [GameColors.bossFrame, GameColors.bossFrameOuter],
-            stops: [0.5, 0.5],
-            tileMode: TileMode.repeated,
-          ),
-        ),
-        child: Material(
-          color: palette.surface,
-          borderRadius: BorderRadius.circular(8),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    children: [
-                      SizedBox.square(
-                        dimension: StationTile.spriteSize,
-                        child: Icon(
-                          Icons.signpost_outlined,
-                          size: 28,
-                          color: gold,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'A road out',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: HearthText.rowTitle.copyWith(
-                                fontSize: 14,
-                                height: 1.15,
-                                color: GameColors.bossLabel,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${target.remaining} HP · first',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: HearthText.rowMeta.copyWith(
-                                fontSize: 11,
-                                height: 1.15,
-                                fontWeight: FontWeight.w700,
-                                color: palette.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (current)
-                  Positioned(
-                    left: 10,
-                    right: 10,
-                    bottom: 2,
-                    child: FillBar(
-                      value: target.maxHp <= 0
-                          ? 0
-                          : target.remaining / target.maxHp,
-                      height: 4,
-                      borderRadius: 2,
-                      backgroundColor: palette.track,
-                      foregroundColor: gold,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

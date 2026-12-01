@@ -16,6 +16,8 @@ const testArchetype = CombatArchetype(
   iconAsset: '',
   lootFibLevel: 0,
   combatType: CombatType.CLOTH_DPS,
+  // derives no lines of its own, so the table under test is all there is
+  lootClass: LootClass.FIEND,
   attackInterval: 1,
 );
 

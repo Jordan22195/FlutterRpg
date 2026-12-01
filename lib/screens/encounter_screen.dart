@@ -303,12 +303,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
       trigger: view.actionSequence,
       autoplay: false,
       rise: isMax ? 24 : 18,
-      color: switch (tier) {
-        HitTier.miss => GameColors.hitMiss,
-        HitTier.low => GameColors.hitLow,
-        HitTier.high => GameColors.hitHigh,
-        HitTier.max => GameColors.hitMax,
-      },
+      color: hitColor(tier),
       style: HearthText.title.copyWith(
         fontSize: 26,
         height: 1,
@@ -323,6 +318,14 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
     );
   }
 
+  /// The colour a hit of [tier] floats in. Screens may recolour it.
+  Color hitColor(HitTier tier) => switch (tier) {
+    HitTier.miss => GameColors.hitMiss,
+    HitTier.low => GameColors.hitLow,
+    HitTier.high => GameColors.hitHigh,
+    HitTier.max => GameColors.hitMax,
+  };
+
   Widget _maxHitNumber(BuildContext context, int damage) {
     return Text(
       Util.formatShortCount(damage),
@@ -331,7 +334,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
         fontSize: 32,
         fontWeight: FontWeight.w800,
         height: 1.1,
-        color: GameColors.hitMax,
+        color: hitColor(HitTier.max),
         fontFeatures: const [FontFeature.tabularFigures()],
         shadows: [
           Shadow(

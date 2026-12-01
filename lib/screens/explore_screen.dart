@@ -34,6 +34,7 @@ import '../widgets/segmented_tabs.dart';
 import '../widgets/travel_row.dart';
 import '../widgets/chest_info_dialog.dart';
 import '../widgets/chest_loot_dialog.dart';
+import '../widgets/road_dialog.dart';
 import '../catalogs/hidden_cache_loot.dart';
 import '../widgets/dungeon_banner.dart';
 import '../widgets/find_flash.dart';
@@ -50,8 +51,6 @@ import '../widgets/icon_renderer.dart';
 import '../widgets/node_tile.dart';
 import '../widgets/progress_bars.dart';
 import '../data/node_view.dart';
-import '../data/explore_target.dart';
-import '../utilities/shell_page_route.dart';
 import 'explore_node_screen.dart';
 
 /// What the zone list is showing: the permanent things you can walk into
@@ -299,21 +298,51 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ZoneId zoneId,
     List<Entity> entities,
   ) {
+    final groups = {
+      for (final g in worldController.farmGroups(zoneId)) g.pool.id: g,
+    };
+    final muted = HearthText.rowTitle.copyWith(
+      fontSize: 13,
+      height: 1.15,
+      color: context.palette.textMuted,
+    );
     return [
-      for (final g in worldController.farmGroups(zoneId))
-        ZoneEntityTile(
-          key: ValueKey('farm-${g.pool.id.name}'),
-          id: g.pool.id,
-          name: g.pool.name,
-          fallbackSprite: g.pool.id,
-          leadingCorner: _entityCorner(worldController, g.pool),
-          count: g.pool.count,
-          active: _isActive(worldController, g.pool),
-          semanticsLabel:
-              '${g.pool.name}, ${g.pool.count} standing across ${g.nodes} '
-              '${g.nodes == 1 ? 'node' : 'nodes'}',
-          onTap: () => worldController.navigateToEntity(g.pool.id, context),
-        ),
+      // every entity the zone's nodes feed, in catalog order: a found one
+      // as its farm tile, one still unfound as a black silhouette
+      for (final id in worldController.zoneEncounterRoster(zoneId))
+        if (groups[id] case final g?)
+          ZoneEntityTile(
+            key: ValueKey('farm-${g.pool.id.name}'),
+            id: g.pool.id,
+            name: g.pool.name,
+            fallbackSprite: g.pool.id,
+            leadingCorner: _entityCorner(worldController, g.pool),
+            count: g.pool.count,
+            active: _isActive(worldController, g.pool),
+            semanticsLabel:
+                '${g.pool.name}, ${g.pool.count} standing across ${g.nodes} '
+                '${g.nodes == 1 ? 'node' : 'nodes'}',
+            onTap: () => worldController.navigateToEntity(g.pool.id, context),
+          )
+        else
+          ZoneEntityTile(
+            key: ValueKey('unfound-${id.name}'),
+            id: id,
+            name: '???',
+            nameStyle: muted,
+            fallbackSprite: id,
+            silhouette: true,
+            foot: Text(
+              '???',
+              textAlign: TextAlign.center,
+              style: HearthText.rowMeta.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: context.palette.textMuted,
+              ),
+            ),
+            semanticsLabel: 'Undiscovered',
+          ),
       for (final e in entities)
         if (e is FishingEntity)
           ZoneEntityTile(
@@ -348,11 +377,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       });
     final shown = views.where((v) => v.kind != NodeTileKind.hidden).toList();
     final hidden = views.length - shown.length;
-    final current = worldController.exploreTarget(zoneId);
-    final roads = [
-      ...worldController.exploreTargetOrder(zoneId).order,
-      ...worldController.exploreTargetOrder(zoneId).stalled,
-    ].where((t) => t.kind == ExploreTargetKind.path);
+    final roads = worldController.roadsToOpen(zoneId);
 
     final out = <Widget>[];
     if (shown.isNotEmpty) {
@@ -380,25 +405,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
         )
         ..add(const SizedBox(height: 14));
     }
-    // the roads out still to find get a section of their own, listed as
-    // the nodes are
-    final roadList = roads.toList();
-    if (roadList.isNotEmpty) {
+    // the roads out still to find get a section of their own: never
+    // fought, each opens off its tile once enough nodes here are found
+    if (roads.isNotEmpty) {
       out
-        ..add(RoadsHeader(count: roadList.length))
+        ..add(RoadsHeader(count: roads.length))
         ..add(const SizedBox(height: 6))
         ..add(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: StationGrid.gap,
-            children: [
-              for (final t in roadList)
-                PathTargetTile(
-                  target: t,
-                  current: current?.key == t.key,
-                  onTap: () => _openPath(t.path!),
-                ),
-            ],
+          StationGrid(
+            tiles: [for (final r in roads) _roadTile(worldController, r)],
           ),
         )
         ..add(const SizedBox(height: 14));
@@ -410,20 +425,46 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   /// Opens the explore encounter on [node].
   void _openNode(NodeId node) {
-    Navigator.of(context).push(
-      ShellPageRoute(
-        settings: const RouteSettings(name: ExploreNodeScreen.routeName),
-        builder: (_) => ExploreNodeScreen(node: node),
-      ),
-    );
+    Navigator.of(context).push(ExploreNodeScreen.route(node: node));
   }
 
-  /// Opens the explore encounter on the road to [to].
-  void _openPath(ZoneId to) {
-    Navigator.of(context).push(
-      ShellPageRoute(
-        settings: const RouteSettings(name: ExploreNodeScreen.routeName),
-        builder: (_) => ExploreNodeScreen(path: to),
+  /// A road out of the zone not yet found: a tile like a chest's, locked
+  /// with the nodes it wants found until it can open. Tapping it shows the
+  /// road's details, whose Open button unlocks the zone at its end and
+  /// plays the reveal on the map.
+  Widget _roadTile(
+    WorldController worldController,
+    ({ZoneId to, int level, int need, int found, bool open, bool locked}) r,
+  ) {
+    final from = worldController.viewedZoneId;
+    const name = 'Unexplored road';
+    final subtitle = r.open
+        ? 'Ready to open'
+        : r.found < r.need
+        ? '${r.found} / ${r.need} nodes found'
+        : 'Needs Exploration ${r.level}';
+    return StationTile(
+      key: ValueKey('road-to-open-${r.to.name}'),
+      name: name,
+      subtitle: subtitle,
+      leading: Icon(
+        Icons.signpost_outlined,
+        size: 28,
+        color: r.open
+            ? context.gameColors.exploration
+            : context.palette.textMuted,
+      ),
+      locked: !r.open,
+      borderColor: r.open ? context.gameColors.exploration : null,
+      semanticsLabel: '$name, $subtitle',
+      onTap: () => showRoadDialog(
+        context,
+        need: r.need,
+        found: r.found,
+        level: r.level,
+        levelMet: !r.locked,
+        // the reveal plays on the map, which the shell brings into view
+        onOpen: () => worldController.openPath(from, r.to),
       ),
     );
   }
@@ -470,6 +511,55 @@ class _ExploreScreenState extends State<ExploreScreen> {
           title: '${e.name} · ${zoneId.definition.name}',
           rolls: hiddenCacheRolls(e.id, zoneId),
         ),
+      ),
+    );
+  }
+
+  /// The zone's explorer's chest: the one-time reward for filling every
+  /// node's progress bar here. Locked with the count to go until then;
+  /// tapping it once ready opens it in the chest dialog. Holding it shows
+  /// what it holds. Gone once opened.
+  Widget? _explorersChestTile(WorldController worldController) {
+    final zoneId = worldController.viewedZoneId;
+    if (worldController.explorersChestClaimed) return null;
+    final (:done, :total) = worldController.nodesExploredIn(zoneId);
+    if (total == 0) return null;
+    final ready = worldController.explorersChestWaiting;
+    const name = "Explorer's Chest";
+    final subtitle = ready
+        ? 'Every node explored. Ready to open'
+        : '$done/$total nodes fully explored';
+    return StationTile(
+      key: const ValueKey('explorers-chest'),
+      id: explorersChestIcon(zoneId),
+      name: name,
+      subtitle: subtitle,
+      locked: !ready,
+      trailing: ready
+          ? CountPill(
+              count: 1,
+              borderColor: context.palette.border,
+              height: 20,
+              fontSize: 11.5,
+            )
+          : null,
+      fallbackIcon: Icons.inventory_2_outlined,
+      semanticsLabel: '$name, $subtitle',
+      onTap: ready
+          ? () => showDialog<void>(
+              context: context,
+              builder: (_) => ChestLootDialog(
+                title: name,
+                startWithAll: true,
+                remaining: () => worldController.explorersChestWaiting ? 1 : 0,
+                open: ({int? max}) => worldController.openExplorersChest(),
+              ),
+            )
+          : null,
+      onLongPress: () => showChestInfoDialog(
+        context,
+        title: '$name · ${zoneId.definition.name}',
+        rolls: explorersChestRolls(zoneId),
       ),
     );
   }
@@ -761,6 +851,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     final zoneId = worldController.viewedZoneId;
     final caches = [
+      ?_explorersChestTile(worldController),
       for (final e in found)
         if (e is HiddenCacheEntity) _hiddenCacheTile(worldController, e),
     ];

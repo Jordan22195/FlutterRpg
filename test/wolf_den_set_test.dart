@@ -114,14 +114,15 @@ void main() {
   test('the grotto boss hauls bulk herbs, mushrooms and logs, and a ring', () {
     final boss =
         EntityId.GROTTO_FUNGAL_MONSTER.definition as CombatEntityDefinition;
-    expect(boss.itemDrops.map((e) => e.id), {
+    // its written haul; the class lines, junk and its 2–4 Sturdy Ichor
+    // (reagentDrop) come on top
+    expect(boss.baseItemDrops.map((e) => e.id), {
       ItemId.MEADOWSWEET,
       ItemId.DUSKTHORN,
-      ItemId.STURDY_ICHOR,
       ItemId.OAK_LOGS,
       ItemId.MAPLE_LOGS,
     });
-    for (final e in boss.itemDrops) {
+    for (final e in boss.baseItemDrops) {
       expect(e.lowCount, 50, reason: e.id.name);
       expect(e.highCount, 150, reason: e.id.name);
     }

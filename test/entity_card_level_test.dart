@@ -47,24 +47,30 @@ void main() {
   /// The zone the explore screen is showing, for [entityTile].
   var tileZone = ZoneId.TUTORIAL_FARM;
 
+  /// [id]'s first node in the zone on screen.
+  /// (drawn as it, else the first that feeds it at all).
+  NodeId firstNode(EntityId id) {
+    final zoneNodes = NodeId.inZone(tileZone);
+    return zoneNodes.firstWhere(
+      (n) => n.definition.entity == id,
+      orElse: () => zoneNodes.firstWhere((n) => n.definition.feeds(id)),
+    );
+  }
+
   /// [id]'s tile on the Explore tab: a node entity's first node in the zone
   /// on screen (nodes are the grid's tiles now — design/EXPLORATION_NODES.md),
   /// and anything else — a station, a banner — under its own id.
   Finder entityTile(Object id) {
     if (id is EntityId) {
       for (final n in NodeId.inZone(tileZone)) {
-        if (n.definition.entity == id && !NodeService.isDungeon(n)) {
-          return find.byKey(ValueKey('node-${n.name}'));
+        if (n.definition.feeds(id) && !NodeService.isDungeon(n)) {
+          return find.byKey(ValueKey('node-${firstNode(id).name}'));
         }
       }
       return find.byKey(ValueKey<EntityId>(id));
     }
     return find.byKey(ValueKey(id));
   }
-
-  /// [id]'s first node in the zone on screen.
-  NodeId firstNode(EntityId id) =>
-      NodeId.inZone(tileZone).firstWhere((n) => n.definition.entity == id);
 
   /// The pond's card in the Farm section: fishing sits with the farms.
   Finder pondCard() => find.byKey(const ValueKey('farm-TRANQUIL_POND'));
@@ -73,8 +79,7 @@ void main() {
   void discoverNode(GameSession session, Zone zone, EntityId entity) {
     final nodes = NodeService();
     for (final t in nodes.targets(zone, session.saveGameData.worldData, 999)) {
-      if (t.node?.definition.entity == entity &&
-          t.kind == ExploreTargetKind.discover) {
+      if (t.node == firstNode(entity) && t.kind == ExploreTargetKind.discover) {
         nodes.applyDamage(
           zone,
           session.saveGameData.worldData,
@@ -535,9 +540,7 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('discoveries are horizontal tiles, two to a row', (
-    tester,
-  ) async {
+  testWidgets('discoveries are horizontal tiles, two to a row', (tester) async {
     final session = await pumpExplore(tester);
 
     final width = (1000 - 2 * 16 - StationGrid.gap) / 2;
@@ -604,8 +607,17 @@ void main() {
     await tester.tap(entityTile(EntityId.CHICKEN));
     await tester.pumpAndSettle();
 
-    // the node's stats, its entity in full, and a live Explore
+    // the node's stats sit in the Info tab, with the hit chance; its
+    // entity stands in full, and Explore is live
+    expect(find.byKey(const ValueKey('explore-node-stats')), findsNothing);
+    await tester.ensureVisible(find.text('Info'));
+    await tester.tap(find.text('Info'));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('explore-node-stats')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('explore-node-explores-left')),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('explore-node-silhouette')), findsNothing);
     expect(find.text(node.definition.name), findsWidgets);
     final button = tester.widget<ActionOrTravelButton>(
@@ -1186,7 +1198,7 @@ void main() {
       final session = await pumpExplore(tester);
       final world = session.worldController;
       final zone = session.saveGameData.worldData.zones[world.viewedZoneId]!;
-      zone.pickedTarget = 'node:SOUTHGLEN_HAYRICK';
+      zone.pickedTarget = 'node:SOUTHGLEN_FIELDSTONE_QUARRY';
       await tester.tap(find.byType(ActionOrTravelButton));
       await settle(tester);
       expect(zone.pickedTarget, isNull);
@@ -1200,10 +1212,10 @@ void main() {
       final session = await pumpExplore(tester, nested: true);
       final world = session.worldController;
       final zone = session.saveGameData.worldData.zones[world.viewedZoneId]!;
-      const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       final hp = NodeService().discoveryHp(loft);
       zone.nodes.putIfAbsent(loft, () => NodeState()).damage = hp ~/ 4;
-      final tile = find.byKey(const ValueKey('node-SOUTHGLEN_GRAIN_LOFT'));
+      final tile = find.byKey(const ValueKey('node-SOUTHGLEN_ROOT_CELLAR'));
       await tester.ensureVisible(tile);
       await tester.tap(tile);
       await tester.pumpAndSettle();
@@ -1222,7 +1234,7 @@ void main() {
       final session = await pumpExplore(tester, nested: true);
       final world = session.worldController;
       final zone = session.saveGameData.worldData.zones[world.viewedZoneId]!;
-      final tile = find.byKey(const ValueKey('node-SOUTHGLEN_GRAIN_LOFT'));
+      final tile = find.byKey(const ValueKey('node-SOUTHGLEN_ROOT_CELLAR'));
       await tester.ensureVisible(tile);
       await tester.tap(tile);
       await tester.pumpAndSettle();
@@ -1238,7 +1250,7 @@ void main() {
       // its own button picks it
       await tester.tap(find.byType(ActionOrTravelButton).last);
       await settle(tester);
-      expect(zone.pickedTarget, 'node:SOUTHGLEN_GRAIN_LOFT');
+      expect(zone.pickedTarget, 'node:SOUTHGLEN_ROOT_CELLAR');
       session.dispose();
     });
 

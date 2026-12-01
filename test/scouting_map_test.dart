@@ -124,11 +124,11 @@ void main() {
       isNull,
       reason: 'nothing found there yet',
     );
-    findNode(session, NodeId.SOUTHGLEN_GRAIN_LOFT);
+    findNode(session, NodeId.SOUTHGLEN_ROOT_CELLAR);
     final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
     final nodes = system.nodeService;
     final before = {
-      for (final e in [EntityId.FIELD_RAT, EntityId.CHICKEN])
+      for (final e in [EntityId.FIELD_RAT, EntityId.COPPER])
         e: nodes.poolFor(zone, e)!.count,
     };
     final result = system.scoutZone(
@@ -136,7 +136,7 @@ void main() {
       worldState: world,
       span: const Duration(hours: 1),
     )!;
-    for (final e in [EntityId.FIELD_RAT, EntityId.CHICKEN]) {
+    for (final e in [EntityId.FIELD_RAT, EntityId.COPPER]) {
       final grown = (nodes.typeRegenPerMinute(zone, e) * 60).floor();
       expect(
         result.entities.singleWhere((s) => s.id == e).count,

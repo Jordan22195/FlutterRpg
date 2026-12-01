@@ -1,6 +1,8 @@
 # Node reveal
 
-Status: **A2 built on the explore stage** 2026-11-28 (`lib/data/node_reveal.dart`, `lib/widgets/node_reveal.dart`, hooked into `ExploreNodeScreen`; tests in `test/node_reveal_test.dart`). Not built yet: the off-stage parts (§3: tile reveal, `revealSeen`, offline Discoveries), streaks (§5) and the zone-mapped capstone. Timings are marked *(placeholder)* until they've been tried on a device.
+Status: **Removed 2026-11-30.** The user asked for no animation after a find, so the A2 reveal and its tally were deleted, and finding a node now leaves the explore stage as it was. The rest of this doc is kept as a record only.
+
+Was: **A2 built on the explore stage** 2026-11-28 (`lib/data/node_reveal.dart`, `lib/widgets/node_reveal.dart`, hooked into `ExploreNodeScreen`; tests in `test/node_reveal_test.dart`). Not built yet: the off-stage parts (§3: tile reveal, `revealSeen`, offline Discoveries), streaks (§5) and the zone-mapped capstone. Timings are marked *(placeholder)* until they've been tried on a device.
 
 As built, A2 differs from the text below in three ways. The herd size comes from the find's significance (dungeon 1, road 3, another node 4, new farm or secret 5), not the cap, because caps are 24h of regen and would always clamp to 5. There is no stock count-up, because a find adds no stock. The name locks on the stage's foot, not in the screen title.
 

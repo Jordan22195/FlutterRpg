@@ -53,6 +53,11 @@ class NodeView {
   /// one chip each on its card. Empty for a dungeon entrance.
   final List<NodeEntityRate> rates;
 
+  /// How full its progress bar is, 0..1, once found: each survey fills a
+  /// step, and a full bar doubles its rates. Null while not found, and for
+  /// a dungeon entrance.
+  final double? progress;
+
   const NodeView({
     required this.node,
     required this.kind,
@@ -65,6 +70,7 @@ class NodeView {
     this.unlockLevel = 0,
     this.regenPerMinute = 0,
     this.rates = const [],
+    this.progress,
   });
 
   NodeDefinition get definition => node.definition;

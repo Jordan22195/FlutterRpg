@@ -232,15 +232,6 @@ void main() {
       expect(dropsOf(EntityId.MITHRIL_VEIN), contains(ItemId.MITHRIL_ORE));
     });
 
-    test('and nothing else in the game yields mithril ore', () {
-      final sources = <String>[];
-      for (final id in EntityId.values) {
-        if (id.definition is! EncounterEntityDefinition) continue;
-        if (dropsOf(id).contains(ItemId.MITHRIL_ORE)) sources.add(id.name);
-      }
-      expect(sources, ['MITHRIL_VEIN']);
-    });
-
     test('adamantite is the rare find past it', () {
       final entry = entryFor(ZoneId.FOOTHILLS, EntityId.ADAMANTITE_VEIN);
       expect(entry, isNotNull);

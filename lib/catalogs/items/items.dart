@@ -14,6 +14,7 @@ export 'definition/fire_reagent_definition.dart';
 export 'definition/food_item_definition.dart';
 export 'definition/item_definition.dart';
 export 'definition/leather_tier.dart';
+export 'definition/meat_tier.dart';
 export 'definition/potion_definition.dart';
 export 'definition/scouting_map_item_definition.dart';
 export 'definition/skilling_gear_definition.dart';

@@ -985,12 +985,6 @@ enum EntityId {
           lowCount: 20,
           highCount: 50,
         ),
-        ItemDropType(
-          id: ItemId.THIN_HIDE,
-          weight: 1,
-          lowCount: 20,
-          highCount: 50,
-        ),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -1148,10 +1142,7 @@ enum EntityId {
       name: "Thicket Weaver",
       isDungeonBoss: true,
       rarity: Rarity.RARE,
-      // the thicket's venom in bulk, the way its silk and venom used to come
-      itemDrops: [
-        ItemDropType(id: ItemId.THICK_VENOM, lowCount: 3, highCount: 6),
-      ],
+      itemDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1323,9 +1314,7 @@ enum EntityId {
       name: "Murder King",
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
-      itemDrops: [
-        ItemDropType(id: ItemId.HEAVY_FEATHER, lowCount: 20, highCount: 40),
-      ],
+      itemDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1613,7 +1602,6 @@ enum EntityId {
       itemDrops: [
         ItemDropType(id: ItemId.MEADOWSWEET, lowCount: 50, highCount: 150),
         ItemDropType(id: ItemId.DUSKTHORN, lowCount: 50, highCount: 150),
-        ItemDropType(id: ItemId.STURDY_ICHOR, lowCount: 50, highCount: 150),
         ItemDropType(id: ItemId.OAK_LOGS, lowCount: 50, highCount: 150),
         ItemDropType(id: ItemId.MAPLE_LOGS, lowCount: 50, highCount: 150),
       ],
@@ -1661,9 +1649,7 @@ enum EntityId {
       fibLevel: 8,
       name: "Primordial Ooze",
       isDungeonBoss: true,
-      itemDrops: [
-        ItemDropType(id: ItemId.HEAVY_ICHOR, lowCount: 20, highCount: 40),
-      ],
+      itemDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1706,20 +1692,7 @@ enum EntityId {
       name: "Murkjaw Matriarch",
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
-      itemDrops: [
-        ItemDropType(
-          id: ItemId.TOUGH_PELT,
-          lowCount: 3,
-          highCount: 8,
-          weight: 0.5,
-        ),
-        ItemDropType(
-          id: ItemId.ANCIENT_FANG,
-          lowCount: 2,
-          highCount: 5,
-          weight: 0.5,
-        ),
-      ],
+      itemDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1934,22 +1907,8 @@ enum EntityId {
       name: "Sabertooth Alpha",
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
-      itemDrops: [
-        ItemDropType(
-          id: ItemId.PRIMAL_FANG,
-          lowCount: 3,
-          highCount: 5,
-          weight: 0.5,
-        ),
-      ],
-      bonusDrops: [
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.WILD_PELT, lowCount: 5, highCount: 13),
-          ],
-        ),
-      ],
+      itemDrops: [],
+      bonusDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -2229,7 +2188,6 @@ enum EntityId {
       crab,
       fibLevel: 7,
       name: "Shore Crab",
-      extraItemDrops: [ItemDropType(id: ItemId.THICK_SHELL, weight: 0.5)],
       bonusDrops: [DropRoll(chance: 0.05, entries: oceanReagentDropTable)],
     ),
   ),
@@ -2272,7 +2230,6 @@ enum EntityId {
       rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(id: ItemId.TOAD_LEGS, lowCount: 20, highCount: 40),
-        ItemDropType(id: ItemId.THICK_VENOM, lowCount: 5, highCount: 13),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2316,7 +2273,6 @@ enum EntityId {
       rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(id: ItemId.TURTLE_MEAT, lowCount: 20, highCount: 40),
-        ItemDropType(id: ItemId.THICK_SHELL, lowCount: 5, highCount: 13),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2359,7 +2315,6 @@ enum EntityId {
       rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(id: ItemId.CRAB_MEAT, lowCount: 20, highCount: 40),
-        ItemDropType(id: ItemId.HEAVY_SHELL, lowCount: 5, highCount: 13),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2398,10 +2353,7 @@ enum EntityId {
       name: "Wallow Bull",
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
-      itemDrops: [
-        ItemDropType(id: ItemId.RUGGED_PELT, lowCount: 5, highCount: 13),
-        ItemDropType(id: ItemId.HEAVY_HORN, lowCount: 3, highCount: 8),
-      ],
+      itemDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -2442,20 +2394,7 @@ enum EntityId {
       name: "Mudmaw",
       isDungeonBoss: true,
       rarity: Rarity.RARE,
-      itemDrops: [
-        ItemDropType(
-          id: ItemId.RUGGED_PELT,
-          lowCount: 3,
-          highCount: 8,
-          weight: 0.5,
-        ),
-        ItemDropType(
-          id: ItemId.HEAVY_FANG,
-          lowCount: 2,
-          highCount: 5,
-          weight: 0.5,
-        ),
-      ],
+      itemDrops: [],
       // replaces the crocodile's heavy-leather roll, which would count as
       // eight more uniques: a bundle of steel bars on a tenth of kills
       bonusDrops: [
@@ -2508,14 +2447,7 @@ enum EntityId {
       name: "Brinecrusher",
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
-      itemDrops: [
-        ItemDropType(
-          id: ItemId.ANCIENT_SHELL,
-          lowCount: 3,
-          highCount: 5,
-          weight: 0.5,
-        ),
-      ],
+      itemDrops: [],
       bonusDrops: [
         DropRoll(
           chance: 0.1,
@@ -2617,22 +2549,8 @@ enum EntityId {
       name: "Leviathan",
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
-      itemDrops: [
-        ItemDropType(
-          id: ItemId.TOUGH_PELT,
-          lowCount: 3,
-          highCount: 5,
-          weight: 0.5,
-        ),
-      ],
-      bonusDrops: [
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.ANCIENT_FANG, lowCount: 3, highCount: 8),
-          ],
-        ),
-      ],
+      itemDrops: [],
+      bonusDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -2685,12 +2603,6 @@ enum EntityId {
       rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(id: ItemId.CHICKEN_MEAT, weight: 1),
-        ItemDropType(
-          id: ItemId.SMALL_FEATHER,
-          weight: 1,
-          lowCount: 25,
-          highCount: 50,
-        ),
         ItemDropType(
           id: ItemId.CHICKEN_MEAT,
           weight: 1,
@@ -2831,10 +2743,7 @@ enum EntityId {
       name: "Spider Broodmother",
       isDungeonBoss: true,
       rarity: Rarity.EPIC,
-      // the den's venom in bulk, the way its silk and venom used to come
-      itemDrops: [
-        ItemDropType(id: ItemId.HEAVY_VENOM, lowCount: 6, highCount: 12),
-      ],
+      itemDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -2919,14 +2828,7 @@ enum EntityId {
       name: "Orc Warlord",
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
-      itemDrops: [
-        ItemDropType(
-          id: ItemId.PRIMAL_HORN,
-          lowCount: 3,
-          highCount: 5,
-          weight: 0.5,
-        ),
-      ],
+      itemDrops: [],
       bonusDrops: [
         DropRoll(
           chance: 0.1,
@@ -2975,14 +2877,7 @@ enum EntityId {
       name: "Tempest",
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
-      itemDrops: [
-        ItemDropType(
-          id: ItemId.PRIMAL_ICHOR,
-          lowCount: 3,
-          highCount: 5,
-          weight: 0.5,
-        ),
-      ],
+      itemDrops: [],
       bonusDrops: [
         DropRoll(chance: 0.1, entries: [ItemDropType(id: ItemId.STORM_SHARD)]),
       ],
@@ -3832,12 +3727,6 @@ enum EntityId {
           highCount: 5,
           weight: 1,
         ),
-        ItemDropType(
-          id: ItemId.PRIMAL_ICHOR,
-          lowCount: 3,
-          highCount: 5,
-          weight: 1,
-        ),
         NestedDrop(mithrilMinorArmorDropTable, rarity: Rarity.RARE, weight: .5),
         NestedDrop(mithrilMajorArmorDropTable, rarity: Rarity.RARE, weight: .3),
       ],
@@ -3928,12 +3817,6 @@ enum EntityId {
           highCount: 5,
           weight: 1,
         ),
-        ItemDropType(
-          id: ItemId.PRIMAL_ICHOR,
-          lowCount: 5,
-          highCount: 13,
-          weight: 1,
-        ),
       ],
       bonusDrops: [
         DropRoll(
@@ -3984,12 +3867,6 @@ enum EntityId {
           id: ItemId.ENCHANTING_RUNE,
           lowCount: 3,
           highCount: 5,
-          weight: 1,
-        ),
-        ItemDropType(
-          id: ItemId.PRIMAL_ICHOR,
-          lowCount: 5,
-          highCount: 13,
           weight: 1,
         ),
       ],
@@ -4165,12 +4042,6 @@ enum EntityId {
       isDungeonBoss: true,
       rarity: Rarity.UNCOMMON,
       itemDrops: [
-        ItemDropType(
-          id: ItemId.ANCIENT_FEATHER,
-          lowCount: 5,
-          highCount: 13,
-          weight: 1,
-        ),
         ItemDropType(
           id: ItemId.ANCIENT_FANG,
           lowCount: 3,
@@ -4534,12 +4405,6 @@ enum EntityId {
       isDungeonBoss: true,
       rarity: Rarity.RARE,
       itemDrops: [
-        ItemDropType(
-          id: ItemId.PRIMAL_FEATHER,
-          lowCount: 5,
-          highCount: 13,
-          weight: 1,
-        ),
         ItemDropType(
           id: ItemId.ADAMANTITE_BAR,
           lowCount: 3,

@@ -60,6 +60,1202 @@ enum ItemId {
       iconAsset: "assets/icons/items/burnt_food.png",
     ),
   ),
+
+  // ── MONSTER JUNK ────────────────────────────────────────────────
+  // two per combat archetype, written on CombatArchetype.junk: sells and
+  // nothing else. Icons are generated from tinted family sprites
+  // (tool/loot_icons). design/MONSTER_LOOT_CLASSES.md §6b
+  // chicken
+  EGGSHELL_SHARDS(
+    ItemDefinition(
+      name: "Eggshell Shards",
+      value: 3,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/eggshell_shards.png",
+    ),
+  ),
+  CHICKEN_FOOT(
+    ItemDefinition(
+      name: "Chicken Foot",
+      value: 9,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/chicken_foot.png",
+    ),
+  ),
+  // bigRed
+  COCKSCOMB(
+    ItemDefinition(
+      name: "Cockscomb",
+      value: 5,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/cockscomb.png",
+    ),
+  ),
+  PRIZE_RIBBON(
+    ItemDefinition(
+      name: "Prize Ribbon",
+      value: 15,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/prize_ribbon.png",
+    ),
+  ),
+  // cow
+  MATTED_TAIL(
+    ItemDefinition(
+      name: "Matted Tail",
+      value: 5,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/matted_tail.png",
+    ),
+  ),
+  COWBELL(
+    ItemDefinition(
+      name: "Cowbell",
+      value: 15,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/cowbell.png",
+    ),
+  ),
+  // giantRat
+  GNAWED_BUTTON(
+    ItemDefinition(
+      name: "Gnawed Button",
+      value: 24,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/gnawed_button.png",
+    ),
+  ),
+  // fieldRat
+  CHEWED_TWINE(
+    ItemDefinition(
+      name: "Chewed Twine",
+      value: 1,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/chewed_twine.png",
+    ),
+  ),
+  NIBBLED_GRAIN(
+    ItemDefinition(
+      name: "Nibbled Grain",
+      value: 3,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/nibbled_grain.png",
+    ),
+  ),
+  // scarecrow
+  STRAW_STUFFING(
+    ItemDefinition(
+      name: "Straw Stuffing",
+      value: 8,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/straw_stuffing.png",
+    ),
+  ),
+  MOTH_EATEN_HAT(
+    ItemDefinition(
+      name: "Moth-Eaten Hat",
+      value: 24,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/moth_eaten_hat.png",
+    ),
+  ),
+  // riverToad
+  SLIMY_PEBBLE(
+    ItemDefinition(
+      name: "Slimy Pebble",
+      value: 39,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/slimy_pebble.png",
+    ),
+  ),
+  // waterStrider
+  POND_SCUM(
+    ItemDefinition(
+      name: "Pond Scum",
+      value: 13,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/pond_scum.png",
+    ),
+  ),
+  // spider
+  WEB_CLUMP(
+    ItemDefinition(
+      name: "Web Clump",
+      value: 21,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/web_clump.png",
+    ),
+  ),
+  HUSKED_FLY(
+    ItemDefinition(
+      name: "Husked Fly",
+      value: 63,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/husked_fly.png",
+    ),
+  ),
+  // spiderBroodmother
+  EGG_SAC_HUSK(
+    ItemDefinition(
+      name: "Egg Sac Husk",
+      value: 21,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/egg_sac_husk.png",
+    ),
+  ),
+  SILK_WRAPPED_BONES(
+    ItemDefinition(
+      name: "Silk-Wrapped Bones",
+      value: 63,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/silk_wrapped_bones.png",
+    ),
+  ),
+  // wolf
+  TUFTED_FUR(
+    ItemDefinition(
+      name: "Tufted Fur",
+      value: 21,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/tufted_fur.png",
+    ),
+  ),
+  // giantBat
+  GUANO_CLUMP(
+    ItemDefinition(
+      name: "Guano Clump",
+      value: 34,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/guano_clump.png",
+    ),
+  ),
+  // carrionCrow
+  BLACK_QUILL(
+    ItemDefinition(
+      name: "Black Quill",
+      value: 34,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/black_quill.png",
+    ),
+  ),
+  SHINY_BAUBLE(
+    ItemDefinition(
+      name: "Shiny Bauble",
+      value: 102,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/shiny_bauble.png",
+    ),
+  ),
+  // harpy
+  TANGLED_HAIR(
+    ItemDefinition(
+      name: "Tangled Hair",
+      value: 55,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/tangled_hair.png",
+    ),
+  ),
+  STOLEN_TRINKET(
+    ItemDefinition(
+      name: "Stolen Trinket",
+      value: 165,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/stolen_trinket.png",
+    ),
+  ),
+  // crab
+  CRACKED_CARAPACE(
+    ItemDefinition(
+      name: "Cracked Carapace",
+      value: 21,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/cracked_carapace.png",
+    ),
+  ),
+  BARNACLE_CLUSTER(
+    ItemDefinition(
+      name: "Barnacle Cluster",
+      value: 63,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/barnacle_cluster.png",
+    ),
+  ),
+  // snappingTurtle
+  SHELL_FLAKE(
+    ItemDefinition(
+      name: "Shell Flake",
+      value: 34,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/shell_flake.png",
+    ),
+  ),
+  // bear
+  MATTED_FUR(
+    ItemDefinition(
+      name: "Matted Fur",
+      value: 21,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/matted_fur.png",
+    ),
+  ),
+  // murkjaw
+  SCALY_PLATE_SHARD(
+    ItemDefinition(
+      name: "Scaly Plate Shard",
+      value: 165,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/scaly_plate_shard.png",
+    ),
+  ),
+  // mireHippo
+  TUSK_CHIP(
+    ItemDefinition(
+      name: "Tusk Chip",
+      value: 102,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/tusk_chip.png",
+    ),
+  ),
+  // rockRam
+  BURR_MATTED_WOOL(
+    ItemDefinition(
+      name: "Burr-Matted Wool",
+      value: 55,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/burr_matted_wool.png",
+    ),
+  ),
+  HORN_SHAVINGS(
+    ItemDefinition(
+      name: "Horn Shavings",
+      value: 165,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/horn_shavings.png",
+    ),
+  ),
+  // crocodile
+  SWALLOWED_STONE(
+    ItemDefinition(
+      name: "Swallowed Stone",
+      value: 165,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/swallowed_stone.png",
+    ),
+  ),
+  // rattlesnake
+  SHED_SKIN(
+    ItemDefinition(
+      name: "Shed Skin",
+      value: 55,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/shed_skin.png",
+    ),
+  ),
+  // giantScorpion
+  CHITIN_FLAKE(
+    ItemDefinition(
+      name: "Chitin Flake",
+      value: 89,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/chitin_flake.png",
+    ),
+  ),
+  STINGER_TIP(
+    ItemDefinition(
+      name: "Stinger Tip",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/stinger_tip.png",
+    ),
+  ),
+  // sabertooth
+  FROZEN_PELT_SCRAP(
+    ItemDefinition(
+      name: "Frozen Pelt Scrap",
+      value: 89,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/frozen_pelt_scrap.png",
+    ),
+  ),
+  BROKEN_SABER_TIP(
+    ItemDefinition(
+      name: "Broken Saber Tip",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/broken_saber_tip.png",
+    ),
+  ),
+  // seaSerpent
+  SEA_WORN_SCALE(
+    ItemDefinition(
+      name: "Sea-Worn Scale",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/sea_worn_scale.png",
+    ),
+  ),
+  // basilisk
+  MOLTED_CREST(
+    ItemDefinition(
+      name: "Molted Crest",
+      value: 144,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/molted_crest.png",
+    ),
+  ),
+  PETRIFIED_MOUSE(
+    ItemDefinition(
+      name: "Petrified Mouse",
+      value: 432,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/petrified_mouse.png",
+    ),
+  ),
+  // cliffChimera
+  SINGED_MANE_TUFT(
+    ItemDefinition(
+      name: "Singed Mane Tuft",
+      value: 144,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/singed_mane_tuft.png",
+    ),
+  ),
+  GOAT_BELL(
+    ItemDefinition(
+      name: "Goat Bell",
+      value: 432,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/goat_bell.png",
+    ),
+  ),
+  // griffin
+  GRIFFIN_DOWN(
+    ItemDefinition(
+      name: "Griffin Down",
+      value: 233,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/griffin_down.png",
+    ),
+  ),
+  LIONS_TAIL_TUFT(
+    ItemDefinition(
+      name: "Lion's Tail Tuft",
+      value: 699,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/lions_tail_tuft.png",
+    ),
+  ),
+  // yeti
+  FROZEN_FUR_CLUMP(
+    ItemDefinition(
+      name: "Frozen Fur Clump",
+      value: 377,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/frozen_fur_clump.png",
+    ),
+  ),
+  ICICLE_SHARD(
+    ItemDefinition(
+      name: "Icicle Shard",
+      value: 1131,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/icicle_shard.png",
+    ),
+  ),
+  // roc
+  NEST_TWIGS(
+    ItemDefinition(
+      name: "Nest Twigs",
+      value: 377,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/nest_twigs.png",
+    ),
+  ),
+  ROC_EGGSHELL(
+    ItemDefinition(
+      name: "Roc Eggshell",
+      value: 1131,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/roc_eggshell.png",
+    ),
+  ),
+  // wyvern
+  SCORCHED_SCALE(
+    ItemDefinition(
+      name: "Scorched Scale",
+      value: 377,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/scorched_scale.png",
+    ),
+  ),
+  BARBED_TAIL_TIP(
+    ItemDefinition(
+      name: "Barbed Tail Tip",
+      value: 1131,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/barbed_tail_tip.png",
+    ),
+  ),
+  // drake
+  DULL_SCALE(
+    ItemDefinition(
+      name: "Dull Scale",
+      value: 377,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/dull_scale.png",
+    ),
+  ),
+  EMBER_BLACKENED_CLAW(
+    ItemDefinition(
+      name: "Ember-Blackened Claw",
+      value: 1131,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/ember_blackened_claw.png",
+    ),
+  ),
+  // kraken
+  SUCKER_RING(
+    ItemDefinition(
+      name: "Sucker Ring",
+      value: 610,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/sucker_ring.png",
+    ),
+  ),
+  INK_STAINED_SHELL(
+    ItemDefinition(
+      name: "Ink-Stained Shell",
+      value: 1830,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/ink_stained_shell.png",
+    ),
+  ),
+  // dragon
+  CHARRED_BONE(
+    ItemDefinition(
+      name: "Charred Bone",
+      value: 610,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/charred_bone.png",
+    ),
+  ),
+  TARNISHED_HOARD_GOBLET(
+    ItemDefinition(
+      name: "Tarnished Hoard Goblet",
+      value: 1830,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/tarnished_hoard_goblet.png",
+    ),
+  ),
+  // frostWyrm
+  FROSTBITTEN_SCALE(
+    ItemDefinition(
+      name: "Frostbitten Scale",
+      value: 610,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/frostbitten_scale.png",
+    ),
+  ),
+  HOARFROST_CRYSTAL(
+    ItemDefinition(
+      name: "Hoarfrost Crystal",
+      value: 1830,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/hoarfrost_crystal.png",
+    ),
+  ),
+  // thunderbird
+  SCORCHED_FEATHER(
+    ItemDefinition(
+      name: "Scorched Feather",
+      value: 610,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/scorched_feather.png",
+    ),
+  ),
+  FULGURITE(
+    ItemDefinition(
+      name: "Fulgurite",
+      value: 1830,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/fulgurite.png",
+    ),
+  ),
+  // rockCrawler
+  CHITIN_SCRAP(
+    ItemDefinition(
+      name: "Chitin Scrap",
+      value: 89,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/chitin_scrap.png",
+    ),
+  ),
+  GNAWED_PEBBLE(
+    ItemDefinition(
+      name: "Gnawed Pebble",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/gnawed_pebble.png",
+    ),
+  ),
+  // gemCrawler
+  GLITTERING_GRIT(
+    ItemDefinition(
+      name: "Glittering Grit",
+      value: 89,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/glittering_grit.png",
+    ),
+  ),
+  CLOUDY_GEM_CHIP(
+    ItemDefinition(
+      name: "Cloudy Gem Chip",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/cloudy_gem_chip.png",
+    ),
+  ),
+  // theBorer
+  BORE_DUST(
+    ItemDefinition(
+      name: "Bore Dust",
+      value: 89,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/bore_dust.png",
+    ),
+  ),
+  RINGED_PLATE_CHIP(
+    ItemDefinition(
+      name: "Ringed Plate Chip",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/ringed_plate_chip.png",
+    ),
+  ),
+  // earthElemental
+  LOOSE_GRAVEL(
+    ItemDefinition(
+      name: "Loose Gravel",
+      value: 233,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/loose_gravel.png",
+    ),
+  ),
+  FOSSIL_FRAGMENT(
+    ItemDefinition(
+      name: "Fossil Fragment",
+      value: 699,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/fossil_fragment.png",
+    ),
+  ),
+  // fireElemental
+  CINDERS(
+    ItemDefinition(
+      name: "Cinders",
+      value: 233,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/cinders.png",
+    ),
+  ),
+  MELTED_SLAG_BEAD(
+    ItemDefinition(
+      name: "Melted Slag Bead",
+      value: 699,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/melted_slag_bead.png",
+    ),
+  ),
+  // waterElemental
+  SMOOTH_RIVER_STONE(
+    ItemDefinition(
+      name: "Smooth River Stone",
+      value: 233,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/smooth_river_stone.png",
+    ),
+  ),
+  // dustDevil
+  TUMBLEWEED(
+    ItemDefinition(
+      name: "Tumbleweed",
+      value: 89,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/tumbleweed.png",
+    ),
+  ),
+  SAND_SCOURED_GLASS(
+    ItemDefinition(
+      name: "Sand-Scoured Glass",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/sand_scoured_glass.png",
+    ),
+  ),
+  // tempest
+  FUSED_SAND(
+    ItemDefinition(
+      name: "Fused Sand",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/fused_sand.png",
+    ),
+  ),
+  // slime
+  SLIME_RESIDUE(
+    ItemDefinition(
+      name: "Slime Residue",
+      value: 34,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/slime_residue.png",
+    ),
+  ),
+  DISSOLVED_COIN(
+    ItemDefinition(
+      name: "Dissolved Coin",
+      value: 102,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/dissolved_coin.png",
+    ),
+  ),
+  // ooze
+  OOZE_FILM(
+    ItemDefinition(
+      name: "Ooze Film",
+      value: 55,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/ooze_film.png",
+    ),
+  ),
+  CORRODED_BUCKLE(
+    ItemDefinition(
+      name: "Corroded Buckle",
+      value: 165,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/corroded_buckle.png",
+    ),
+  ),
+  // fungalMonster
+  SPORE_PUFF(
+    ItemDefinition(
+      name: "Spore Puff",
+      value: 55,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/spore_puff.png",
+    ),
+  ),
+  // mossGolem
+  MOSSY_CLUMP(
+    ItemDefinition(
+      name: "Mossy Clump",
+      value: 233,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/mossy_clump.png",
+    ),
+  ),
+  TWIG_BUNDLE(
+    ItemDefinition(
+      name: "Twig Bundle",
+      value: 699,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/twig_bundle.png",
+    ),
+  ),
+  // stoneGolem
+  RUBBLE(
+    ItemDefinition(
+      name: "Rubble",
+      value: 233,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/rubble.png",
+    ),
+  ),
+  RUNED_PEBBLE(
+    ItemDefinition(
+      name: "Runed Pebble",
+      value: 699,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/runed_pebble.png",
+    ),
+  ),
+  // ironGolem
+  RUSTED_RIVET(
+    ItemDefinition(
+      name: "Rusted Rivet",
+      value: 377,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/rusted_rivet.png",
+    ),
+  ),
+  BENT_PLATE(
+    ItemDefinition(
+      name: "Bent Plate",
+      value: 1131,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/bent_plate.png",
+    ),
+  ),
+  // steelGolem
+  SHEARED_BOLT(
+    ItemDefinition(
+      name: "Sheared Bolt",
+      value: 377,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/sheared_bolt.png",
+    ),
+  ),
+  GEAR_FRAGMENT(
+    ItemDefinition(
+      name: "Gear Fragment",
+      value: 1131,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/gear_fragment.png",
+    ),
+  ),
+  // lodeGolem
+  SLAG_LUMP(
+    ItemDefinition(
+      name: "Slag Lump",
+      value: 144,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/slag_lump.png",
+    ),
+  ),
+  SPENT_FUSE(
+    ItemDefinition(
+      name: "Spent Fuse",
+      value: 432,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/spent_fuse.png",
+    ),
+  ),
+  // gargoyle
+  CHIPPED_STONEWORK(
+    ItemDefinition(
+      name: "Chipped Stonework",
+      value: 144,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/chipped_stonework.png",
+    ),
+  ),
+  PIGEON_NEST(
+    ItemDefinition(
+      name: "Pigeon Nest",
+      value: 432,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/pigeon_nest.png",
+    ),
+  ),
+  // goblin
+  RUSTY_SPOON(
+    ItemDefinition(
+      name: "Rusty Spoon",
+      value: 13,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/rusty_spoon.png",
+    ),
+  ),
+  CRUDE_TOTEM(
+    ItemDefinition(
+      name: "Crude Totem",
+      value: 39,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/crude_totem.png",
+    ),
+  ),
+  // goblinScout
+  SCOUTS_SCRIBBLES(
+    ItemDefinition(
+      name: "Scout's Scribbles",
+      value: 5,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/scouts_scribbles.png",
+    ),
+  ),
+  BENT_SPYGLASS(
+    ItemDefinition(
+      name: "Bent Spyglass",
+      value: 15,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/bent_spyglass.png",
+    ),
+  ),
+  // goblinSeargent
+  TIN_MEDAL(
+    ItemDefinition(
+      name: "Tin Medal",
+      value: 8,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/tin_medal.png",
+    ),
+  ),
+  BROKEN_WAR_HORN(
+    ItemDefinition(
+      name: "Broken War Horn",
+      value: 24,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/broken_war_horn.png",
+    ),
+  ),
+  // goblinQueen
+  PASTE_JEWEL(
+    ItemDefinition(
+      name: "Paste Jewel",
+      value: 34,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/paste_jewel.png",
+    ),
+  ),
+  TARNISHED_SCEPTRE_HEAD(
+    ItemDefinition(
+      name: "Tarnished Sceptre Head",
+      value: 102,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/tarnished_sceptre_head.png",
+    ),
+  ),
+  // kobold
+  CANDLE_STUB(
+    ItemDefinition(
+      name: "Candle Stub",
+      value: 34,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/candle_stub.png",
+    ),
+  ),
+  CHIPPED_PICKHEAD(
+    ItemDefinition(
+      name: "Chipped Pickhead",
+      value: 102,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/chipped_pickhead.png",
+    ),
+  ),
+  // orc
+  RUSTY_CHAIN_LINKS(
+    ItemDefinition(
+      name: "Rusty Chain Links",
+      value: 55,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/rusty_chain_links.png",
+    ),
+  ),
+  CRUDE_WAR_PAINT(
+    ItemDefinition(
+      name: "Crude War Paint",
+      value: 165,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/crude_war_paint.png",
+    ),
+  ),
+  // orcWarlord
+  DENTED_BATTLE_STANDARD(
+    ItemDefinition(
+      name: "Dented Battle Standard",
+      value: 89,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/dented_battle_standard.png",
+    ),
+  ),
+  TROPHY_SKULL(
+    ItemDefinition(
+      name: "Trophy Skull",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/trophy_skull.png",
+    ),
+  ),
+  // troll
+  TROLL_TOENAIL(
+    ItemDefinition(
+      name: "Troll Toenail",
+      value: 144,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/troll_toenail.png",
+    ),
+  ),
+  GNAWED_FEMUR(
+    ItemDefinition(
+      name: "Gnawed Femur",
+      value: 432,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/gnawed_femur.png",
+    ),
+  ),
+  // ogre
+  GREASY_BONE(
+    ItemDefinition(
+      name: "Greasy Bone",
+      value: 233,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/greasy_bone.png",
+    ),
+  ),
+  SPIT_POLISHED_SKULL(
+    ItemDefinition(
+      name: "Spit-Polished Skull",
+      value: 699,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/spit_polished_skull.png",
+    ),
+  ),
+  // minotaur
+  LABYRINTH_CHALK(
+    ItemDefinition(
+      name: "Labyrinth Chalk",
+      value: 144,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/labyrinth_chalk.png",
+    ),
+  ),
+  NOSE_RING(
+    ItemDefinition(
+      name: "Nose Ring",
+      value: 432,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/nose_ring.png",
+    ),
+  ),
+  // hillGiant
+  BOULDER_CHIP(
+    ItemDefinition(
+      name: "Boulder Chip",
+      value: 233,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/boulder_chip.png",
+    ),
+  ),
+  GIANTS_TOOTHPICK(
+    ItemDefinition(
+      name: "Giant's Toothpick",
+      value: 699,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/giants_toothpick.png",
+    ),
+  ),
+  // cloudGiant
+  WISP_OF_CLOUD(
+    ItemDefinition(
+      name: "Wisp of Cloud",
+      value: 377,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/wisp_of_cloud.png",
+    ),
+  ),
+  OVERSIZED_BUTTON(
+    ItemDefinition(
+      name: "Oversized Button",
+      value: 1131,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/oversized_button.png",
+    ),
+  ),
+  // frostGiant
+  FROZEN_BEARD_BRAID(
+    ItemDefinition(
+      name: "Frozen Beard Braid",
+      value: 610,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/frozen_beard_braid.png",
+    ),
+  ),
+  ICE_LOCKED_PEBBLE(
+    ItemDefinition(
+      name: "Ice-Locked Pebble",
+      value: 1830,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/ice_locked_pebble.png",
+    ),
+  ),
+  // stormGiant
+  RAIN_SOAKED_RAG(
+    ItemDefinition(
+      name: "Rain-Soaked Rag",
+      value: 610,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/rain_soaked_rag.png",
+    ),
+  ),
+  LIGHTNING_STRUCK_STONE(
+    ItemDefinition(
+      name: "Lightning-Struck Stone",
+      value: 1830,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/lightning_struck_stone.png",
+    ),
+  ),
+  // centaur
+  BROKEN_ARROW(
+    ItemDefinition(
+      name: "Broken Arrow",
+      value: 89,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/broken_arrow.png",
+    ),
+  ),
+  // naga
+  SHED_SCALE(
+    ItemDefinition(
+      name: "Shed Scale",
+      value: 55,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/shed_scale.png",
+    ),
+  ),
+  CORAL_FRAGMENT(
+    ItemDefinition(
+      name: "Coral Fragment",
+      value: 165,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/coral_fragment.png",
+    ),
+  ),
+  // mudlurc
+  FISH_SKELETON(
+    ItemDefinition(
+      name: "Fish Skeleton",
+      value: 34,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/fish_skeleton.png",
+    ),
+  ),
+  // darkWizard
+  SPOILED_SCROLL(
+    ItemDefinition(
+      name: "Spoiled Scroll",
+      value: 144,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/spoiled_scroll.png",
+    ),
+  ),
+  BURNT_OUT_WAND(
+    ItemDefinition(
+      name: "Burnt-Out Wand",
+      value: 432,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/burnt_out_wand.png",
+    ),
+  ),
+  // skeleton
+  BONE_FRAGMENT(
+    ItemDefinition(
+      name: "Bone Fragment",
+      value: 34,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/bone_fragment.png",
+    ),
+  ),
+  RUSTED_BUCKLE(
+    ItemDefinition(
+      name: "Rusted Buckle",
+      value: 102,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/rusted_buckle.png",
+    ),
+  ),
+  // zombie
+  TORN_BURIAL_SHROUD(
+    ItemDefinition(
+      name: "Torn Burial Shroud",
+      value: 165,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/torn_burial_shroud.png",
+    ),
+  ),
+  // wraith
+  ECTOPLASM_SMEAR(
+    ItemDefinition(
+      name: "Ectoplasm Smear",
+      value: 144,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/ectoplasm_smear.png",
+    ),
+  ),
+  // banshee
+  TEAR_STAINED_VEIL(
+    ItemDefinition(
+      name: "Tear-Stained Veil",
+      value: 144,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/tear_stained_veil.png",
+    ),
+  ),
+  WAILING_LOCKET(
+    ItemDefinition(
+      name: "Wailing Locket",
+      value: 432,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/wailing_locket.png",
+    ),
+  ),
+  // lich
+  MOLDERING_TOME_PAGE(
+    ItemDefinition(
+      name: "Moldering Tome Page",
+      value: 377,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/moldering_tome_page.png",
+    ),
+  ),
+  CRACKED_PHYLACTERY_SHARD(
+    ItemDefinition(
+      name: "Cracked Phylactery Shard",
+      value: 1131,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/cracked_phylactery_shard.png",
+    ),
+  ),
+  // imp
+  BRIMSTONE_CHIP(
+    ItemDefinition(
+      name: "Brimstone Chip",
+      value: 89,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/brimstone_chip.png",
+    ),
+  ),
+  TORN_CONTRACT(
+    ItemDefinition(
+      name: "Torn Contract",
+      value: 267,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/torn_contract.png",
+    ),
+  ),
+  // lesserDemon
+  SMOULDERING_ASH(
+    ItemDefinition(
+      name: "Smouldering Ash",
+      value: 610,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/smouldering_ash.png",
+    ),
+  ),
+  CRACKED_HORN_TIP(
+    ItemDefinition(
+      name: "Cracked Horn Tip",
+      value: 1830,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/cracked_horn_tip.png",
+    ),
+  ),
+  // greaterDemon
+  CHARRED_CHAIN(
+    ItemDefinition(
+      name: "Charred Chain",
+      value: 610,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/charred_chain.png",
+    ),
+  ),
+  INFERNAL_SIGIL(
+    ItemDefinition(
+      name: "Infernal Sigil",
+      value: 1830,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/infernal_sigil.png",
+    ),
+  ),
   // ── LEGACY HIDES ────────────────────────────────────────────────
   // the named hides beasts dropped before hides went generic by tier. No
   // longer dropped; a stack a save still holds tans into the leather of the
@@ -1161,7 +2357,8 @@ enum ItemId {
   RAT_TAIL(
     ItemDefinition(
       name: "Rat Tail",
-      value: 1,
+      value: 8,
+      quality: Rarity.JUNK,
       iconAsset: "assets/icons/items/rat_tail.png",
     ),
   ),
@@ -1203,14 +2400,16 @@ enum ItemId {
   WOLF_CLAW(
     ItemDefinition(
       name: "Wolf Claw",
-      value: 6,
+      value: 63,
+      quality: Rarity.JUNK,
       iconAsset: "assets/icons/items/wolf_claw.png",
     ),
   ),
   BEAR_CLAW(
     ItemDefinition(
       name: "Bear Claw",
-      value: 6,
+      value: 63,
+      quality: Rarity.JUNK,
       iconAsset: "assets/icons/items/bear_claw.png",
     ),
   ),
@@ -1225,6 +2424,7 @@ enum ItemId {
     ItemDefinition(
       name: "Rotten Flesh",
       value: 3,
+      quality: Rarity.JUNK,
       description: "Past saving. Dropped by the dark forest's dead.",
       iconAsset: "assets/icons/items/rotten_flesh.png",
     ),
@@ -1232,7 +2432,8 @@ enum ItemId {
   GRAVE_MOSS(
     ItemDefinition(
       name: "Grave Moss",
-      value: 6,
+      value: 432,
+      quality: Rarity.JUNK,
       description: "Pale moss that only grows where something was buried.",
       iconAsset: "assets/icons/items/grave_moss.png",
     ),
@@ -1240,7 +2441,8 @@ enum ItemId {
   BAT_WING(
     ItemDefinition(
       name: "Bat Wing",
-      value: 5,
+      value: 102,
+      quality: Rarity.JUNK,
       description: "A leathery wing, still twitching.",
       iconAsset: "assets/icons/items/bat_wing.png",
     ),
@@ -1272,7 +2474,8 @@ enum ItemId {
   RED_CAP_MUSHROOM(
     ItemDefinition(
       name: "Red Cap Mushroom",
-      value: 8,
+      value: 165,
+      quality: Rarity.JUNK,
       description: "Bright, spotted and best left uneaten.",
       iconAsset: "assets/icons/items/red_cap_mushroom.png",
     ),
@@ -1282,7 +2485,8 @@ enum ItemId {
   LEECH(
     ItemDefinition(
       name: "Leech",
-      value: 10,
+      value: 55,
+      quality: Rarity.JUNK,
       description: "Fat and still wriggling. Draws out what ails you.",
       iconAsset: "assets/icons/items/leech.png",
     ),
@@ -1298,7 +2502,8 @@ enum ItemId {
   MARSH_FROG(
     ItemDefinition(
       name: "Marsh Frog",
-      value: 14,
+      value: 102,
+      quality: Rarity.JUNK,
       description: "All leg and no sense. Kicks like a mule.",
       iconAsset: "assets/icons/items/marsh_frog.png",
     ),
@@ -1316,7 +2521,8 @@ enum ItemId {
   TOAD_WART(
     ItemDefinition(
       name: "Toad Wart",
-      value: 8,
+      value: 13,
+      quality: Rarity.JUNK,
       description: "A lumpy nodule that weeps something bitter.",
       iconAsset: "assets/icons/items/toad_wart.png",
     ),
@@ -1324,7 +2530,8 @@ enum ItemId {
   STRIDER_LEG(
     ItemDefinition(
       name: "Strider Leg",
-      value: 8,
+      value: 39,
+      quality: Rarity.JUNK,
       description: "Long, hair-fine and impossibly light.",
       iconAsset: "assets/icons/items/strider_leg.png",
     ),
@@ -1356,7 +2563,8 @@ enum ItemId {
   CROCODILE_TOOTH(
     ItemDefinition(
       name: "Crocodile Tooth",
-      value: 45,
+      value: 55,
+      quality: Rarity.JUNK,
       description: "One of many. It grows another.",
       iconAsset: "assets/icons/items/crocodile_tooth.png",
     ),
@@ -1364,7 +2572,8 @@ enum ItemId {
   SERPENT_FANG(
     ItemDefinition(
       name: "Serpent Fang",
-      value: 80,
+      value: 165,
+      quality: Rarity.JUNK,
       description: "As long as a dagger, and salt-white.",
       iconAsset: "assets/icons/items/serpent_fang.png",
     ),
@@ -1398,7 +2607,8 @@ enum ItemId {
   CENTAUR_HOOF(
     ItemDefinition(
       name: "Centaur Hoof",
-      value: 22,
+      value: 267,
+      quality: Rarity.JUNK,
       description: "A worn hoof, still shod in iron.",
       iconAsset: "assets/icons/items/centaur_hoof.png",
     ),
@@ -1406,7 +2616,8 @@ enum ItemId {
   WIND_MOTE(
     ItemDefinition(
       name: "Wind Mote",
-      value: 30,
+      value: 89,
+      quality: Rarity.JUNK,
       description: "A speck of grit that will not stop spinning.",
       iconAsset: "assets/icons/items/wind_mote.png",
     ),
@@ -1451,7 +2662,8 @@ enum ItemId {
   CREEK_MOSS(
     ItemDefinition(
       name: "Creek Moss",
-      value: 8,
+      value: 102,
+      quality: Rarity.JUNK,
       description: "A green fist of it, torn off a streambed stone.",
       iconAsset: "assets/icons/items/creek_moss.png",
     ),
@@ -1467,7 +2679,8 @@ enum ItemId {
   DUCKWEED(
     ItemDefinition(
       name: "Duckweed",
-      value: 30,
+      value: 34,
+      quality: Rarity.JUNK,
       description: "A dripping mat of tiny leaves, thick as felt.",
       iconAsset: "assets/icons/items/duckweed.png",
     ),
@@ -1475,7 +2688,8 @@ enum ItemId {
   LAKE_SPONGE(
     ItemDefinition(
       name: "Lake Sponge",
-      value: 45,
+      value: 699,
+      quality: Rarity.JUNK,
       description: "Soft, pale and full of cold deep water.",
       iconAsset: "assets/icons/items/lake_sponge.png",
     ),
@@ -1483,7 +2697,8 @@ enum ItemId {
   SEA_KELP(
     ItemDefinition(
       name: "Sea Kelp",
-      value: 55,
+      value: 89,
+      quality: Rarity.JUNK,
       description: "A long ribbon of brown kelp, slick with salt.",
       iconAsset: "assets/icons/items/sea_kelp.png",
     ),
@@ -2590,6 +3805,80 @@ enum ItemId {
     ),
   ),
 
+  // ── RAW FOOD · TIERED MEAT ──────────────────────────────────────
+  // one per MeatTier, the meat a beast on that tier drops
+  // (LootClass.BEAST), tier ascending
+  SCRAWNY_MEAT(
+    ItemDefinition(
+      name: "Scrawny Meat",
+      value: 2,
+      iconAsset: "assets/icons/items/scrawny_meat.png",
+    ),
+  ),
+  GAMEY_MEAT(
+    ItemDefinition(
+      name: "Gamey Meat",
+      value: 3,
+      iconAsset: "assets/icons/items/gamey_meat.png",
+    ),
+  ),
+  LEAN_MEAT(
+    ItemDefinition(
+      name: "Lean Meat",
+      value: 6,
+      iconAsset: "assets/icons/items/lean_meat.png",
+    ),
+  ),
+  MARBLED_MEAT(
+    ItemDefinition(
+      name: "Marbled Meat",
+      value: 12,
+      iconAsset: "assets/icons/items/marbled_meat.png",
+    ),
+  ),
+  HEARTY_MEAT(
+    ItemDefinition(
+      name: "Hearty Meat",
+      value: 18,
+      iconAsset: "assets/icons/items/hearty_meat.png",
+    ),
+  ),
+  PRIME_MEAT(
+    ItemDefinition(
+      name: "Prime Meat",
+      value: 25,
+      iconAsset: "assets/icons/items/prime_meat.png",
+    ),
+  ),
+  WILD_MEAT(
+    ItemDefinition(
+      name: "Wild Meat",
+      value: 35,
+      iconAsset: "assets/icons/items/wild_meat.png",
+    ),
+  ),
+  ANCIENT_MEAT(
+    ItemDefinition(
+      name: "Ancient Meat",
+      value: 50,
+      iconAsset: "assets/icons/items/ancient_meat.png",
+    ),
+  ),
+  PRIMAL_MEAT(
+    ItemDefinition(
+      name: "Primal Meat",
+      value: 75,
+      iconAsset: "assets/icons/items/primal_meat.png",
+    ),
+  ),
+  MYTHIC_MEAT(
+    ItemDefinition(
+      name: "Mythic Meat",
+      value: 100,
+      iconAsset: "assets/icons/items/mythic_meat.png",
+    ),
+  ),
+
   // ── RAW FOOD · FISH ─────────────────────────────────────────────
   // fishing level ascending
   //
@@ -2872,6 +4161,145 @@ enum ItemId {
       restoreAmount: 610,
       xpValue: 1000,
       iconAsset: "assets/icons/items/cooked_shark.png",
+    ),
+  ),
+
+  // cooked species meats, same order as their raw entries
+  COOKED_BEAR_RUMP(
+    FoodItemDefinition(
+      name: "Cooked Bear Rump",
+      value: 10,
+      restoreAmount: 13,
+      xpValue: 60,
+      iconAsset: "assets/icons/items/cooked_bear_rump.png",
+    ),
+  ),
+  COOKED_TOAD_LEGS(
+    FoodItemDefinition(
+      name: "Cooked Toad Legs",
+      value: 8,
+      restoreAmount: 7,
+      xpValue: 40,
+      iconAsset: "assets/icons/items/cooked_toad_legs.png",
+    ),
+  ),
+  COOKED_CRAB_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Crab Meat",
+      value: 10,
+      restoreAmount: 12,
+      xpValue: 60,
+      iconAsset: "assets/icons/items/cooked_crab_meat.png",
+    ),
+  ),
+  COOKED_TURTLE_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Turtle Meat",
+      value: 18,
+      restoreAmount: 21,
+      xpValue: 95,
+      iconAsset: "assets/icons/items/cooked_turtle_meat.png",
+    ),
+  ),
+  COOKED_HIPPO_RUMP(
+    FoodItemDefinition(
+      name: "Cooked Hippo Rump",
+      value: 20,
+      restoreAmount: 22,
+      xpValue: 100,
+      iconAsset: "assets/icons/items/cooked_hippo_rump.png",
+    ),
+  ),
+
+  // cooked tiered meat, same order as the raw tiers
+  COOKED_SCRAWNY_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Scrawny Meat",
+      value: 4,
+      restoreAmount: 3,
+      xpValue: 10,
+      iconAsset: "assets/icons/items/cooked_scrawny_meat.png",
+    ),
+  ),
+  COOKED_GAMEY_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Gamey Meat",
+      value: 6,
+      restoreAmount: 5,
+      xpValue: 20,
+      iconAsset: "assets/icons/items/cooked_gamey_meat.png",
+    ),
+  ),
+  COOKED_LEAN_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Lean Meat",
+      value: 15,
+      restoreAmount: 13,
+      xpValue: 75,
+      iconAsset: "assets/icons/items/cooked_lean_meat.png",
+    ),
+  ),
+  COOKED_MARBLED_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Marbled Meat",
+      value: 30,
+      restoreAmount: 34,
+      xpValue: 150,
+      iconAsset: "assets/icons/items/cooked_marbled_meat.png",
+    ),
+  ),
+  COOKED_HEARTY_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Hearty Meat",
+      value: 45,
+      restoreAmount: 55,
+      xpValue: 200,
+      iconAsset: "assets/icons/items/cooked_hearty_meat.png",
+    ),
+  ),
+  COOKED_PRIME_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Prime Meat",
+      value: 60,
+      restoreAmount: 89,
+      xpValue: 260,
+      iconAsset: "assets/icons/items/cooked_prime_meat.png",
+    ),
+  ),
+  COOKED_WILD_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Wild Meat",
+      value: 90,
+      restoreAmount: 144,
+      xpValue: 350,
+      iconAsset: "assets/icons/items/cooked_wild_meat.png",
+    ),
+  ),
+  COOKED_ANCIENT_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Ancient Meat",
+      value: 130,
+      restoreAmount: 233,
+      xpValue: 500,
+      iconAsset: "assets/icons/items/cooked_ancient_meat.png",
+    ),
+  ),
+  COOKED_PRIMAL_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Primal Meat",
+      value: 190,
+      restoreAmount: 377,
+      xpValue: 800,
+      iconAsset: "assets/icons/items/cooked_primal_meat.png",
+    ),
+  ),
+  COOKED_MYTHIC_MEAT(
+    FoodItemDefinition(
+      name: "Cooked Mythic Meat",
+      value: 260,
+      restoreAmount: 610,
+      xpValue: 1100,
+      iconAsset: "assets/icons/items/cooked_mythic_meat.png",
     ),
   ),
 

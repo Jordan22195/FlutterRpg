@@ -6,7 +6,6 @@ import '../data/combat_tuning.dart';
 import '../data/explore_target.dart';
 import '../data/world_data.dart';
 import 'encounter_service.dart';
-import 'path_discovery_service.dart';
 
 /// A zone's named nodes (design/EXPLORATION_NODES.md): what each one's
 /// stats are, how it fills back up, and the pool of targets exploring
@@ -34,9 +33,6 @@ class NodeService {
   /// minute of exploring at 3s an explore.
   static const double exploresPerDiscovery = 20;
 
-  /// A road's weight: harder to find than the zone's plainest node.
-  static const double pathWeight = 2.5;
-
   /// A dungeon entrance's weight.
   static const double dungeonWeight = 3;
 
@@ -50,6 +46,19 @@ class NodeService {
   /// How much of a node's own regen finding it stands at once, for each
   /// entity it feeds.
   static const Duration discoveryGrant = Duration(hours: 1);
+
+  /// Whether surveys roll rate upgrades, and whether upgrades already
+  /// rolled count toward a rate. Off: a node's progress bar doubles its
+  /// rates instead ([surveysToFill]). Saved upgrades are kept, so turning
+  /// this back on restores them.
+  static bool rateUpgradesEnabled = false;
+
+  /// How many surveys fill a node's progress bar. Each survey (a defeat of
+  /// the found node) adds an equal share.
+  static const int surveysToFill = 10;
+
+  /// What a node's rates are multiplied by once its progress bar is full.
+  static const double filledRateMultiplier = 2;
 
   /// The chance a survey rolls an upgrade on one of the node's rates.
   static const double upgradeChance = 0.125;
@@ -201,7 +210,41 @@ class NodeService {
     for (final r in node.definition.rates) {
       if (r.entity == entity) sum += _baseRate(entity) * r.scale;
     }
-    return sum * (1 + (state?.upgrades[entity]?.bonus ?? 0));
+    final bonus = rateUpgradesEnabled
+        ? (state?.upgrades[entity]?.bonus ?? 0)
+        : 0.0;
+    final filled = isFilled(state) ? filledRateMultiplier : 1.0;
+    return sum * (1 + bonus) * filled;
+  }
+
+  /// How full [state]'s node's progress bar is, 0..1: its surveys out of
+  /// [surveysToFill].
+  static double progressOf(NodeState? state) =>
+      ((state?.surveys ?? 0) / surveysToFill).clamp(0.0, 1.0);
+
+  /// Whether [state]'s node's progress bar is full, doubling its rates.
+  static bool isFilled(NodeState? state) =>
+      (state?.surveys ?? 0) >= surveysToFill;
+
+  /// How many of [zone]'s nodes are fully explored, out of how many it has:
+  /// a node counts once found and, unless it is a dungeon entrance (which
+  /// is never surveyed), once its progress bar is full.
+  static ({int done, int total}) exploredCount(Zone zone) {
+    final all = NodeId.inZone(zone.id);
+    var done = 0;
+    for (final n in all) {
+      final state = zone.nodes[n];
+      if (state == null || !state.discovered) continue;
+      if (isDungeon(n) || isFilled(state)) done++;
+    }
+    return (done: done, total: all.length);
+  }
+
+  /// Whether every node in [zone] is fully explored ([exploredCount]). A
+  /// zone with no nodes never is.
+  static bool isFullyExplored(Zone zone) {
+    final (:done, :total) = exploredCount(zone);
+    return total > 0 && done == total;
   }
 
   /// Per minute, everything [node] adds between its entities, with its
@@ -226,7 +269,9 @@ class NodeService {
   /// The rarity [node]'s rate for [entity] shows in [zone]: the rarest
   /// upgrade surveying has rolled on it, or common with none.
   Rarity rarityOf(Zone zone, NodeId node, EntityId entity) =>
-      zone.nodes[node]?.upgrades[entity]?.best ?? Rarity.COMMON;
+      rateUpgradesEnabled
+      ? zone.nodes[node]?.upgrades[entity]?.best ?? Rarity.COMMON
+      : Rarity.COMMON;
 
   // ---- regen and the farm pool ----
 
@@ -378,8 +423,8 @@ class NodeService {
 
   // ---- the target pool ----
 
-  /// Every target exploring [zone] can spend damage on at [level]:
-  /// undiscovered nodes and the roads out not yet found.
+  /// Every target exploring [zone] can spend damage on at [level]: its
+  /// undiscovered nodes.
   /// Nodes whose entity opens above [level] are left out.
   List<ExploreTarget> targets(Zone zone, WorldData world, int level) {
     final out = <ExploreTarget>[];
@@ -397,32 +442,10 @@ class NodeService {
         ),
       );
     }
-    if (!PathDiscoveryService.usesSignpost(zone.id)) {
-      for (final to in ZoneTravelGraph.neighbours(zone.id)) {
-        if (world.isRoadKnown(zone.id, to)) continue;
-        final at = ZoneTravelGraph.discoveryLevelOf(zone.id, to);
-        if (at > level) continue;
-        out.add(
-          ExploreTarget(
-            kind: ExploreTargetKind.path,
-            path: to,
-            maxHp: pathHp(at),
-            damage: zone.pathDamage[to] ?? 0,
-            defence: max(at, 1),
-            priority: true,
-          ),
-        );
-      }
-    }
+    // roads are no targets: each opens off a tile once enough nodes here
+    // are found (PathDiscoveryService.nodesToOpen)
     return out;
   }
-
-  /// Hitpoints to find a road whose discovery level is [level]: off the
-  /// destination's rung, so a road toward a harder zone is harder to find.
-  int pathHp(int level) => max(
-    1,
-    (exploresPerDiscovery * pathWeight * onLevelDamage(level)).round(),
-  );
 
   /// The nodes still out of reach at [level]: each with the level it opens.
   List<({NodeId node, int level})> lockedNodes(Zone zone, int level) => [
@@ -601,9 +624,10 @@ class NodeService {
     return NodeEvent(kind: ExploreTargetKind.path, path: to);
   }
 
-  /// Deals [damage] toward surveying [node]. When the survey falls, one
-  /// upgrade may land on a random rate of the node; the zone is brought up
-  /// to [now] at the old rates first.
+  /// Deals [damage] toward surveying [node]. When the survey falls it
+  /// fills the node's progress bar a step; the step that fills it doubles
+  /// the node's rates, the zone brought up to [now] at the old rates first.
+  /// With [rateUpgradesEnabled], one upgrade may also land on a random rate.
   NodeEvent? _survey(
     Zone zone,
     NodeId node,
@@ -616,8 +640,11 @@ class NodeService {
     state.damage += damage;
     if (state.damage < surveyHp(node)) return null;
     state.damage = 0;
+    final wasFilled = isFilled(state);
+    // the time before the bar fills grows at the old rates
+    if (state.surveys + 1 >= surveysToFill && !wasFilled) settle(zone, now);
     state.surveys++;
-    final upgrade = rollUpgrade(node, rng);
+    final upgrade = rateUpgradesEnabled ? rollUpgrade(node, rng) : null;
     if (upgrade != null) {
       settle(zone, now);
       applyUpgrade(state, upgrade);
@@ -626,6 +653,7 @@ class NodeService {
       kind: ExploreTargetKind.survey,
       node: node,
       upgrade: upgrade,
+      filled: !wasFilled && isFilled(state),
     );
   }
 

@@ -354,6 +354,7 @@ class ExplorationSystem {
         path: event.path,
         bonusXp: bonus,
         upgrade: event.upgrade,
+        filled: event.filled,
       ),
     );
     if (event.kind == ExploreTargetKind.path) result.pathFound = event.path;

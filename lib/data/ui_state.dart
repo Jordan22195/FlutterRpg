@@ -14,11 +14,16 @@ class UiState {
   /// Floor index the dungeon's encounter route was showing, or -1.
   int dungeonSlot;
 
+  /// The explore encounter's target key ('node:NAME' or 'path:ZONE') when
+  /// one is on the stack, or ''.
+  String exploreTarget;
+
   UiState({
     this.tabIndex = 0,
     List<String>? mapRouteStack,
     this.dungeonId = DungeonId.NULL,
     this.dungeonSlot = -1,
+    this.exploreTarget = '',
   }) : mapRouteStack = mapRouteStack ?? [];
 
   Map<String, dynamic> toJson() {
@@ -27,6 +32,7 @@ class UiState {
       'mapRouteStack': mapRouteStack,
       'dungeonId': dungeonId.name,
       'dungeonSlot': dungeonSlot,
+      'exploreTarget': exploreTarget,
     };
   }
 
@@ -36,6 +42,7 @@ class UiState {
     final rawStack = json['mapRouteStack'];
     final rawDungeonId = json['dungeonId'];
     final rawSlot = json['dungeonSlot'];
+    final rawExplore = json['exploreTarget'];
 
     return UiState(
       tabIndex: json['tabIndex'] is int ? json['tabIndex'] as int : 0,
@@ -49,6 +56,7 @@ class UiState {
             )
           : DungeonId.NULL,
       dungeonSlot: rawSlot is int ? rawSlot : -1,
+      exploreTarget: rawExplore is String ? rawExplore : '',
     );
   }
 }

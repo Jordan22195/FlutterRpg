@@ -53,9 +53,14 @@ void main() {
       // the grotto boss has a haul of its own, covered in wolf_den_set_test
       if (b.boss != EntityId.GROTTO_FUNGAL_MONSTER)
         test('drops what its family does', () {
+          // the written table; the class lines follow each one's own rung
           expect(
-            def.itemDrops.map((d) => (d.id, d.count, d.highCount, d.weight)),
-            base.itemDrops.map((d) => (d.id, d.count, d.highCount, d.weight)),
+            def.baseItemDrops.map(
+              (d) => (d.id, d.count, d.highCount, d.weight),
+            ),
+            base.baseItemDrops.map(
+              (d) => (d.id, d.count, d.highCount, d.weight),
+            ),
           );
           // and keeps any roll the family makes on top
           for (final roll in base.bonusDrops) {

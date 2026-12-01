@@ -119,3 +119,66 @@ EntityId? hiddenCacheOf(ZoneId zone) {
   }
   return null;
 }
+
+/// The one-time chest a zone pays once every node in it is fully explored
+/// (`NodeService.isFullyExplored`): a big haul of the zone's own crafting
+/// resources and a guaranteed Explorer's piece a tier above its caches'.
+
+/// How many picks of the zone's resources the chest makes, as a multiple of
+/// its caches' [HiddenCacheEntityDefinition.liningRolls].
+const int explorersChestLiningMultiplier = 5;
+
+/// How much bigger each of the chest's resource stacks is than the same
+/// resource's stack in a cache.
+const int explorersChestStackMultiplier = 3;
+
+/// The Explorer's set tier [zone]'s chest pays: one above the tier its
+/// hidden caches hold, capped at the top.
+SkillingGearTier explorersChestTier(ZoneId zone) {
+  final cacheTier = HiddenCacheEntityDefinition.tierForZoneLevel(
+    zone.definition.explorationLevel,
+  );
+  final next = cacheTier.index + 1;
+  return next < SkillingGearTier.values.length
+      ? SkillingGearTier.values[next]
+      : cacheTier;
+}
+
+/// The hidden cache of [tier].
+EntityId _cacheOfTier(SkillingGearTier tier) {
+  for (final id in EntityId.values) {
+    final def = id.definition;
+    if (def is HiddenCacheEntityDefinition && def.tier == tier) return id;
+  }
+  return EntityId.HIDDEN_CACHE;
+}
+
+/// The cache art the chest wears: the cache of the tier it pays.
+EntityId explorersChestIcon(ZoneId zone) =>
+    _cacheOfTier(explorersChestTier(zone));
+
+/// What opening [zone]'s chest rolls: the zone's cache lining, many more
+/// picks at bigger stacks, and one Explorer's piece of [explorersChestTier]
+/// for certain. Empty for a zone with nothing to line it.
+List<DropRoll> explorersChestRolls(ZoneId zone) {
+  final lining = [
+    for (final line in zoneResourceDropTable(zone))
+      line.copyWith(
+        lowCount: line.lowCount * explorersChestStackMultiplier,
+        highCount: line.highCount * explorersChestStackMultiplier,
+      ),
+  ];
+  final cache =
+      _cacheOfTier(
+            HiddenCacheEntityDefinition.tierForZoneLevel(
+              zone.definition.explorationLevel,
+            ),
+          ).definition
+          as HiddenCacheEntityDefinition;
+  final picks = cache.liningRolls * explorersChestLiningMultiplier;
+  return [
+    if (lining.isNotEmpty)
+      for (var i = 0; i < picks; i++) DropRoll(entries: lining),
+    DropRoll(entries: explorersGearDropTable(explorersChestTier(zone))),
+  ];
+}

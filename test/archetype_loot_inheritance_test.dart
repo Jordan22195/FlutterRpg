@@ -38,6 +38,9 @@ const testBird = CombatArchetype(
   iconAsset: 'assets/images/entities/chicken.png',
   lootFibLevel: 2,
   combatType: CombatType.LEATHER_DPS,
+  // the one class that derives no lines of its own, so only what is
+  // written here is inherited
+  lootClass: LootClass.FIEND,
   itemDrops: [
     ItemDropType(id: ItemId.CHICKEN_MEAT, weight: 1),
     ItemDropType(id: ItemId.ANIMAL_PELT, lowCount: 1, highCount: 5, weight: 1),
@@ -117,7 +120,7 @@ void main() {
       final chicken = combat(EntityId.CHICKEN);
       expect(chicken.lootSteps, 0);
       expect(
-        describe(chicken.itemDrops),
+        describe(chicken.baseItemDrops),
         describe(chicken.archetype.itemDrops),
       );
     });
@@ -181,7 +184,7 @@ void main() {
 
     test('a stub archetype hands down a stub table', () {
       expect(combat(EntityId.MINOTAUR).archetype.itemDrops, isEmpty);
-      expect(raised(EntityId.MINOTAUR, 2).itemDrops, isEmpty);
+      expect(raised(EntityId.MINOTAUR, 2).baseItemDrops, isEmpty);
     });
   });
 
@@ -194,7 +197,7 @@ void main() {
 
     test('replaces the inherited table with itemDrops', () {
       // a hand-written monster keeps exactly what it wrote
-      final elder = combat(EntityId.FOREST_WOLF_UNCOMMON).itemDrops;
+      final elder = combat(EntityId.FOREST_WOLF_UNCOMMON).baseItemDrops;
       expect(elder.map((d) => d.id), [ItemId.THIN_HIDE]);
       expect(only(elder, ItemId.THIN_HIDE).highCount, 5);
     });

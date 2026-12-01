@@ -182,7 +182,7 @@ class WorldController extends ChangeNotifier {
         isCurrentTarget: isCurrent,
         unlockLevel: unlock,
         regenPerMinute: _nodes.regenPerMinute(n),
-        rates: _nodeRates(n),
+        rates: _nodeRates(n, null),
       );
     }
     // a node holds nothing: what it shows standing is the zone's pool of
@@ -200,16 +200,23 @@ class WorldController extends ChangeNotifier {
       nextRegenAt: _nodes.nextRegenOfType(z, entity),
       isCurrentTarget: isCurrent,
       unlockLevel: _nodes.unlockLevel(n),
-      regenPerMinute: _nodes.regenPerMinute(n),
-      rates: _nodeRates(n),
+      regenPerMinute: _nodes.regenPerMinute(n, state: state),
+      rates: _nodeRates(n, state),
+      progress: NodeService.isDungeon(n) ? null : NodeService.progressOf(state),
     );
   }
 
-  /// What [n] adds a minute for each entity it feeds.
-  List<NodeEntityRate> _nodeRates(NodeId n) => [
+  /// What [n] adds a minute for each entity it feeds, with its progress
+  /// bar's doubling once full.
+  List<NodeEntityRate> _nodeRates(NodeId n, NodeState? state) => [
     for (final e in _nodes.fedBy(n))
-      (entity: e, perMinute: _nodes.rateOf(n, e)),
+      (entity: e, perMinute: _nodes.rateOf(n, e, state: state)),
   ];
+
+  /// How full [node]'s progress bar is in [zone], 0..1: each survey fills
+  /// a step, and a full bar doubles its rates.
+  double nodeProgress(ZoneId zone, NodeId node) =>
+      NodeService.progressOf(_worldState.zones[zone]?.nodes[node]);
 
   /// [node]'s rates as its encounter screen shows them, in authored order:
   /// what it adds for each entity, the upgrades surveying has rolled, and
@@ -224,7 +231,9 @@ class WorldController extends ChangeNotifier {
       for (final e in _nodes.fedBy(node))
         () {
           final zoneRate = _nodes.typeRegenPerMinute(z, e);
-          final up = state?.upgrades[e];
+          final up = NodeService.rateUpgradesEnabled
+              ? state?.upgrades[e]
+              : null;
           return NodeRateView(
             entity: e,
             known: _worldState.seenEntities.contains(e),
@@ -247,6 +256,12 @@ class WorldController extends ChangeNotifier {
   /// How many times [node] in [zone] has been surveyed.
   int surveysOf(ZoneId zone, NodeId node) =>
       _worldState.zones[zone]?.nodes[node]?.surveys ?? 0;
+
+  /// Every entity type some node in [zone] feeds, found or not, in catalog
+  /// order: the Encounters grid's full roster, the unfound ones drawn as
+  /// silhouettes. Dungeon entrances feed nothing, so they're not here.
+  List<EntityId> zoneEncounterRoster(ZoneId zone) =>
+      {for (final n in NodeId.inZone(zone)) ..._nodes.fedBy(n)}.toList();
 
   /// One card per entity type found in [zone], for the Farm section: its
   /// farm pool, how many nodes feed it, and their regen between them.
@@ -322,6 +337,34 @@ class WorldController extends ChangeNotifier {
   /// weakest-first.
   String? pickedExploreTarget(ZoneId zone) =>
       _worldState.zones[zone]?.pickedTarget;
+
+  /// What the running explore is on, for the dock's activity tile: its zone
+  /// and the node or road picked there, both null when the zone is explored
+  /// as a whole. Null when nothing is being explored.
+  ({ZoneId zone, NodeId? node, ZoneId? path})? exploringPick() {
+    final zone = _exploreZoneId;
+    if (zone == null || !_actionTimingController.isRunningAction(doExplore)) {
+      return null;
+    }
+    final key = pickedExploreTarget(zone);
+    final parts = key?.split(':');
+    if (parts == null || parts.length != 2) {
+      return (zone: zone, node: null, path: null);
+    }
+    return switch (parts[0]) {
+      'node' => (
+        zone: zone,
+        node: NodeId.values.asNameMap()[parts[1]],
+        path: null,
+      ),
+      'path' => (
+        zone: zone,
+        node: null,
+        path: ZoneId.values.asNameMap()[parts[1]],
+      ),
+      _ => (zone: zone, node: null, path: null),
+    };
+  }
 
   /// Picks [key] as [zone]'s next target — a one-off; null goes back to
   /// weakest-first.
@@ -411,6 +454,32 @@ class WorldController extends ChangeNotifier {
     return loot;
   }
 
+  /// Whether the zone on screen's explorer's chest waits to be opened.
+  bool get explorersChestWaiting =>
+      _hiddenCacheSystem.explorersChestWaiting(viewedZoneId, _worldState);
+
+  /// Whether the zone on screen's explorer's chest has been opened.
+  bool get explorersChestClaimed =>
+      _worldState.zones[viewedZoneId]?.explorersChestClaimed ?? false;
+
+  /// How many of [zone]'s nodes are fully explored, out of how many.
+  ({int done, int total}) nodesExploredIn(ZoneId zone) {
+    final z = _worldState.zones[zone];
+    return z == null ? (done: 0, total: 0) : NodeService.exploredCount(z);
+  }
+
+  /// Opens the zone on screen's explorer's chest into the bag and returns
+  /// the haul.
+  List<ChestLoot> openExplorersChest() {
+    final loot = _hiddenCacheSystem.openExplorersChest(
+      zoneId: viewedZoneId,
+      worldState: _worldState,
+      playerInventory: _inventoryState,
+    );
+    notifyListeners();
+    return loot;
+  }
+
   // ---- paths between zones ----
 
   /// The paths waiting to be opened in [zone]: those exploring there has
@@ -448,6 +517,32 @@ class WorldController extends ChangeNotifier {
           locked: ZoneTravelGraph.discoveryLevelOf(zone, to) > level,
         ),
     ]..sort((a, b) => a.level.compareTo(b.level));
+  }
+
+  /// The roads out of wild [zone] not yet found, for its exploration tab:
+  /// each with the nodes it wants found ([PathDiscoveryService.nodesToOpen])
+  /// against those found, its discovery level, and whether it can be
+  /// opened now. Cheapest first.
+  List<({ZoneId to, int level, int need, int found, bool open, bool locked})>
+  roadsToOpen(ZoneId zone) {
+    final level = playerExplorationLevel;
+    final open = openablePaths(zone);
+    final found = PathDiscoveryService.nodesFound(zone, _worldState);
+    return [
+      for (final to in ZoneTravelGraph.neighbours(zone))
+        if (!_worldState.isRoadKnown(zone, to))
+          (
+            to: to,
+            level: ZoneTravelGraph.discoveryLevelOf(zone, to),
+            need: PathDiscoveryService.nodesToOpen(zone, to),
+            found: found,
+            open: open.contains(to),
+            locked: ZoneTravelGraph.discoveryLevelOf(zone, to) > level,
+          ),
+    ]..sort((a, b) {
+      final byNeed = a.need.compareTo(b.need);
+      return byNeed != 0 ? byNeed : a.level.compareTo(b.level);
+    });
   }
 
   /// The road the last opened path revealed, waiting for the map to draw

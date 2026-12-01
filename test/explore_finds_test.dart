@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rpg/data/explore_target.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/skill_data.dart';
@@ -106,11 +107,19 @@ void main() {
     skill.xp = skill.xpTable.last;
 
     world.startExplore();
-    for (var i = 0; i < 300; i++) {
+    // finding the zone turns up nothing; a survey (once every node is
+    // found) pays its entities' drops, which is not an item find, so the
+    // check stops there
+    var explores = 0;
+    for (; explores < 300; explores++) {
       world.doExplore(1);
+      final surveyed = world.lastExploreResult!.events.any(
+        (e) => e.kind == ExploreTargetKind.survey,
+      );
+      if (surveyed) break;
+      expect(world.viewedZoneItems(), isEmpty);
+      expect(save.inventoryData.itemMap, isEmpty);
     }
-
-    expect(world.viewedZoneItems(), isEmpty);
-    expect(save.inventoryData.itemMap, isEmpty);
+    expect(explores, greaterThan(20));
   });
 }

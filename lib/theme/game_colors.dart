@@ -130,6 +130,11 @@ class GameColors extends ThemeExtension<GameColors> {
   static const Color hitHigh = Color(0xFFE5533D);
   static const Color hitMax = Color(0xFFA3171B);
 
+  /// The explore node screen's big hit and max hit: green, not red, since
+  /// exploring isn't a fight.
+  static const Color exploreHitHigh = Color(0xFF5FC36A);
+  static const Color exploreHitMax = Color(0xFF2E8B3E);
+
   /// A boss fight's arena, and the floor summary that takes its place: the
   /// crimson glow the boss stands in, the dark gold edging the arena's hp
   /// bar and the tile a record was beaten on, and the boss's name. Its

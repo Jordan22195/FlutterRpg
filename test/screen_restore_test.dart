@@ -10,6 +10,8 @@ import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/screens/encounter_screen.dart';
+import 'package:rpg/screens/explore_node_screen.dart';
+import 'package:rpg/screens/explore_screen.dart';
 import 'package:rpg/screens/inventory_screen.dart';
 import 'package:rpg/services/file_manager_service.dart';
 
@@ -83,6 +85,50 @@ void main() {
     // explore screen restored, encounter screen skipped
     expect(find.text(zoneId.definition.name), findsWidgets);
     expect(find.text('Action'), findsNothing);
+  });
+
+  testWidgets('relaunch restores the explore encounter on its node', (
+    tester,
+  ) async {
+    final save = newSave();
+    final zoneId = save.playerData.currentZoneId;
+    final node = NodeId.inZone(zoneId).first;
+    save.uiState.tabIndex = 0;
+    save.uiState.mapRouteStack = ['explore', ExploreNodeScreen.routeName];
+    save.uiState.exploreTarget = 'node:${node.name}';
+
+    await tester.pumpWidget(
+      MyApp(rawSave: toRawSave(save), fileManagerService: FileManagerService()),
+    );
+    await settle(tester);
+
+    final screen = tester.widget<ExploreNodeScreen>(
+      find.byType(ExploreNodeScreen),
+    );
+    expect(screen.node, node);
+
+    // the zone sits under it
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back).last);
+    await settle(tester);
+    expect(find.byType(ExploreNodeScreen), findsNothing);
+    expect(find.byType(ExploreScreen), findsOneWidget);
+  });
+
+  testWidgets('an explore target that no longer exists stops at the zone', (
+    tester,
+  ) async {
+    final save = newSave();
+    save.uiState.tabIndex = 0;
+    save.uiState.mapRouteStack = ['explore', ExploreNodeScreen.routeName];
+    save.uiState.exploreTarget = 'node:NOT_A_NODE';
+
+    await tester.pumpWidget(
+      MyApp(rawSave: toRawSave(save), fileManagerService: FileManagerService()),
+    );
+    await settle(tester);
+
+    expect(find.byType(ExploreNodeScreen), findsNothing);
+    expect(find.byType(ExploreScreen), findsOneWidget);
   });
 
   testWidgets('relaunch restores a dungeon floor mid-fight', (tester) async {

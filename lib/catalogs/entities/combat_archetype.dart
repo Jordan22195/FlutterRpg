@@ -1,5 +1,6 @@
 import 'package:rpg/catalogs/drop_tables.dart';
 import 'package:rpg/catalogs/entities/combat_type.dart';
+import 'package:rpg/catalogs/entities/loot_class.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/rarity.dart';
 import 'package:rpg/data/item_drop_type.dart';
@@ -69,6 +70,16 @@ class CombatArchetype {
   /// troll leaves nothing a tannery wants.
   final bool dropsHide;
 
+  /// What kind of loot it leaves (design/MONSTER_LOOT_CLASSES.md): the
+  /// lines every monster on it adds to its main table and bonus rolls,
+  /// derived from the monster's rung (`CombatEntityDefinition.itemDrops`).
+  final LootClass lootClass;
+
+  /// Its two junk items, the common one first: sells and nothing else.
+  /// Written for [lootFibLevel] and scaled like [itemDrops], but kept apart
+  /// from it so a monster that writes its own table still drops them.
+  final List<ItemDropType> junk;
+
   const CombatArchetype({
     required this.iconAsset,
     required this.lootFibLevel,
@@ -78,6 +89,8 @@ class CombatArchetype {
     this.bonusDrops = const [],
     this.reagentFamily,
     this.dropsHide = false,
+    required this.lootClass,
+    this.junk = const [],
   });
 }
 
@@ -90,6 +103,16 @@ class CombatArchetype {
 // Chicken · roster tier 1 · farm
 const chicken = CombatArchetype(
   iconAsset: 'assets/images/entities/chicken.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.EGGSHELL_SHARDS,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.CHICKEN_FOOT, weight: 1),
+  ],
   lootFibLevel: 2,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FEATHER,
@@ -101,6 +124,11 @@ const chicken = CombatArchetype(
 // Cow · roster tier 1 · farm
 const cow = CombatArchetype(
   iconAsset: 'assets/images/entities/cow.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.MATTED_TAIL, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.COWBELL, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 3,
   combatType: CombatType.PLATE_DPS,
@@ -113,6 +141,11 @@ const cow = CombatArchetype(
 // Giant Rat · roster tier 1 · farm
 const giantRat = CombatArchetype(
   iconAsset: 'assets/images/entities/giant_rat.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.RAT_TAIL, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.GNAWED_BUTTON, weight: 1),
+  ],
   lootFibLevel: 4,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FANG,
@@ -124,6 +157,16 @@ const giantRat = CombatArchetype(
 // Rotwood Scarecrow · roster tier 1 · farm
 const scarecrow = CombatArchetype(
   iconAsset: 'assets/images/entities/rotwood_scarecrow.png',
+  lootClass: LootClass.GOLEM,
+  junk: [
+    ItemDropType(
+      id: ItemId.STRAW_STUFFING,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.MOTH_EATEN_HAT, weight: 1),
+  ],
   lootFibLevel: 4,
   combatType: CombatType.PLATE_TANK,
   reagentFamily: ReagentFamily.ICHOR,
@@ -141,6 +184,11 @@ const scarecrow = CombatArchetype(
 // River Toad · reedwater vale. The vale's starter: tough-skinned and slow.
 const riverToad = CombatArchetype(
   iconAsset: 'assets/images/entities/river_toad.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.TOAD_WART, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.SLIMY_PEBBLE, weight: 1),
+  ],
   lootFibLevel: 5,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.VENOM,
@@ -154,6 +202,11 @@ const riverToad = CombatArchetype(
 // Water Strider · reedwater vale. Fast and fragile.
 const waterStrider = CombatArchetype(
   iconAsset: 'assets/images/entities/water_strider.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.POND_SCUM, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.STRIDER_LEG, weight: 1),
+  ],
   lootFibLevel: 5,
   combatType: CombatType.GLASS_CANNON,
   reagentFamily: ReagentFamily.VENOM,
@@ -166,6 +219,11 @@ const waterStrider = CombatArchetype(
 // Giant Spider · roster tier 2 · forest
 const spider = CombatArchetype(
   iconAsset: 'assets/images/entities/giant_spider.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.WEB_CLUMP, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.HUSKED_FLY, weight: 1),
+  ],
   lootFibLevel: 6,
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.VENOM,
@@ -174,6 +232,11 @@ const spider = CombatArchetype(
 // Forest Wolf · roster tier 2 · forest
 const wolf = CombatArchetype(
   iconAsset: 'assets/images/entities/wolf.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.TUFTED_FUR, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.WOLF_CLAW, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 6,
   combatType: CombatType.LEATHER_DPS,
@@ -183,6 +246,11 @@ const wolf = CombatArchetype(
 // Giant Bat · roster tier 2 · mine
 const giantBat = CombatArchetype(
   iconAsset: 'assets/images/entities/giant_bat.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.GUANO_CLUMP, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.BAT_WING, weight: 1),
+  ],
   lootFibLevel: 7,
   combatType: CombatType.GLASS_CANNON,
   reagentFamily: ReagentFamily.FEATHER,
@@ -192,6 +260,16 @@ const giantBat = CombatArchetype(
 // Slime · roster tier 2 · mine
 const slime = CombatArchetype(
   iconAsset: 'assets/images/entities/slime.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(
+      id: ItemId.SLIME_RESIDUE,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.DISSOLVED_COIN, weight: 1),
+  ],
   lootFibLevel: 7,
   combatType: CombatType.ROCK_CRAB,
   reagentFamily: ReagentFamily.ICHOR,
@@ -203,6 +281,11 @@ const slime = CombatArchetype(
 // Carrion Crow · swamp
 const carrionCrow = CombatArchetype(
   iconAsset: 'assets/images/entities/carrion_crow.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.BLACK_QUILL, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.SHINY_BAUBLE, weight: 1),
+  ],
   lootFibLevel: 7,
   combatType: CombatType.GLASS_CANNON,
   reagentFamily: ReagentFamily.FEATHER,
@@ -214,6 +297,16 @@ const carrionCrow = CombatArchetype(
 // it, inheriting the table scaled and adding the sea's kelp.
 const crab = CombatArchetype(
   iconAsset: 'assets/images/entities/crab.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.CRACKED_CARAPACE,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.BARNACLE_CLUSTER, weight: 1),
+  ],
   lootFibLevel: 6,
   combatType: CombatType.ROCK_CRAB,
   reagentFamily: ReagentFamily.SHELL,
@@ -229,6 +322,11 @@ const crab = CombatArchetype(
 // Goblin · roster tier 2 · forest
 const goblin = CombatArchetype(
   iconAsset: 'assets/images/entities/goblin.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(id: ItemId.RUSTY_SPOON, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.CRUDE_TOTEM, weight: 1),
+  ],
   lootFibLevel: 5,
   combatType: CombatType.CLOTH_DPS,
   attackInterval: 2.0,
@@ -247,6 +345,11 @@ const goblin = CombatArchetype(
 // Bear · roster tier 2 · forest
 const bear = CombatArchetype(
   iconAsset: 'assets/images/entities/bear.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.MATTED_FUR, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.BEAR_CLAW, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 6,
   combatType: CombatType.LEATHER_TANK,
@@ -257,6 +360,16 @@ const bear = CombatArchetype(
 // Mudlurc · roster tier 2 · swamp
 const mudlurc = CombatArchetype(
   iconAsset: 'assets/images/entities/mudlurc.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.FISH_SKELETON,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.MARSH_FROG, weight: 1),
+  ],
   lootFibLevel: 7,
   combatType: CombatType.CLOTH_DPS,
   reagentFamily: ReagentFamily.SHELL,
@@ -276,6 +389,11 @@ const mudlurc = CombatArchetype(
 // Fungal Monster · roster tier 2 · swamp
 const fungalMonster = CombatArchetype(
   iconAsset: 'assets/images/entities/fungal_monster.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(id: ItemId.SPORE_PUFF, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.RED_CAP_MUSHROOM, weight: 1),
+  ],
   lootFibLevel: 8,
   combatType: CombatType.SHELL,
   reagentFamily: ReagentFamily.ICHOR,
@@ -291,6 +409,11 @@ const fungalMonster = CombatArchetype(
 // Ooze · swamp. The slime a rung further on: slower still, and harder.
 const ooze = CombatArchetype(
   iconAsset: 'assets/images/entities/ooze.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(id: ItemId.OOZE_FILM, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.CORRODED_BUCKLE, weight: 1),
+  ],
   lootFibLevel: 8,
   combatType: CombatType.ROCK_CRAB,
   reagentFamily: ReagentFamily.ICHOR,
@@ -300,6 +423,11 @@ const ooze = CombatArchetype(
 // Murkjaw · swamp. The bog's rare ambusher, a slow and tanky crocodilian.
 const murkjaw = CombatArchetype(
   iconAsset: 'assets/images/entities/murkjaw.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.LEECH, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.SCALY_PLATE_SHARD, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 8,
   combatType: CombatType.LEATHER_TANK,
@@ -309,6 +437,11 @@ const murkjaw = CombatArchetype(
 // Kobold · roster tier 2 · mine
 const kobold = CombatArchetype(
   iconAsset: 'assets/images/entities/kobold.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(id: ItemId.CANDLE_STUB, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.CHIPPED_PICKHEAD, weight: 1),
+  ],
   lootFibLevel: 7,
   combatType: CombatType.LEATHER_DPS,
   attackInterval: 1.5,
@@ -320,6 +453,11 @@ const kobold = CombatArchetype(
 // Snapping Turtle · reedwater vale. The vale's top end: all shell.
 const snappingTurtle = CombatArchetype(
   iconAsset: 'assets/images/entities/snapping_turtle.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.SHELL_FLAKE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.CREEK_MOSS, weight: 1),
+  ],
   lootFibLevel: 7,
   combatType: CombatType.SHELL,
   reagentFamily: ReagentFamily.SHELL,
@@ -334,6 +472,11 @@ const snappingTurtle = CombatArchetype(
 // Mire Hippo · mudmouth delta. Slow, huge and very hard to put down.
 const mireHippo = CombatArchetype(
   iconAsset: 'assets/images/entities/mire_hippo.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.DUCKWEED, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.TUSK_CHIP, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 7,
   combatType: CombatType.LEATHER_TANK,
@@ -349,6 +492,16 @@ const mireHippo = CombatArchetype(
 // Skeleton · roster tier 3 · dark forest
 const skeleton = CombatArchetype(
   iconAsset: 'assets/images/entities/skeleton.png',
+  lootClass: LootClass.UNDEAD,
+  junk: [
+    ItemDropType(
+      id: ItemId.BONE_FRAGMENT,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.RUSTED_BUCKLE, weight: 1),
+  ],
   lootFibLevel: 7,
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.ICHOR,
@@ -364,6 +517,11 @@ const skeleton = CombatArchetype(
 // Zombie · roster tier 3 · dark forest
 const zombie = CombatArchetype(
   iconAsset: 'assets/images/entities/zombie.png',
+  lootClass: LootClass.UNDEAD,
+  junk: [
+    ItemDropType(id: ItemId.ROTTEN_FLESH, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.TORN_BURIAL_SHROUD, weight: 1),
+  ],
   lootFibLevel: 8,
   combatType: CombatType.ROCK_CRAB,
   reagentFamily: ReagentFamily.ICHOR,
@@ -374,6 +532,11 @@ const zombie = CombatArchetype(
 // Harpy · roster tier 3 · unplaced (cut from Ironroot Hills; id kept for saves)
 const harpy = CombatArchetype(
   iconAsset: 'assets/images/entities/harpy.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.TANGLED_HAIR, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.STOLEN_TRINKET, weight: 1),
+  ],
   lootFibLevel: 8,
   combatType: CombatType.GLASS_CANNON,
   reagentFamily: ReagentFamily.FEATHER,
@@ -384,6 +547,16 @@ const harpy = CombatArchetype(
 // slow, heavy hits, a pelt for the leatherworker
 const rockRam = CombatArchetype(
   iconAsset: 'assets/images/entities/rock_ram.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.BURR_MATTED_WOOL,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.HORN_SHAVINGS, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 8,
   combatType: CombatType.LEATHER_DPS,
@@ -393,6 +566,11 @@ const rockRam = CombatArchetype(
 // Naga · roster tier 3 · coast
 const naga = CombatArchetype(
   iconAsset: 'assets/images/entities/naga.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(id: ItemId.SHED_SCALE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.CORAL_FRAGMENT, weight: 1),
+  ],
   lootFibLevel: 8,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.SHELL,
@@ -404,13 +582,25 @@ const naga = CombatArchetype(
       highCount: 2,
       weight: 1,
     ),
-    NestedDrop(oceanReagentDropTable, weight: 1),
+    // the ocean's bonfire reagent. Not the whole oceanReagentDropTable: its
+    // other half is the Heavy Shell the naga's reagentDrop already pays
+    ItemDropType(id: ItemId.AMBERGRIS, weight: 0.5),
     NestedDrop(ironWeaponsDropTable, weight: 0.2),
   ],
 );
 // Crocodile · mudmouth delta. The delta's top end, and its biggest bite.
 const crocodile = CombatArchetype(
   iconAsset: 'assets/images/entities/crocodile.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.CROCODILE_TOOTH,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.SWALLOWED_STONE, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 8,
   combatType: CombatType.LEATHER_TANK,
@@ -423,6 +613,16 @@ const crocodile = CombatArchetype(
 // 89 warband
 const orc = CombatArchetype(
   iconAsset: 'assets/images/entities/orc.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.RUSTY_CHAIN_LINKS,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.CRUDE_WAR_PAINT, weight: 1),
+  ],
   lootFibLevel: 8,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.HORN,
@@ -432,6 +632,11 @@ const orc = CombatArchetype(
 // Rattlesnake · roster tier 3 · stormgrass prairie
 const rattlesnake = CombatArchetype(
   iconAsset: 'assets/images/entities/rattlesnake.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.SHED_SKIN, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.SERPENT_FANG, weight: 1),
+  ],
   lootFibLevel: 8,
   combatType: CombatType.GLASS_CANNON,
   reagentFamily: ReagentFamily.VENOM,
@@ -443,6 +648,11 @@ const rattlesnake = CombatArchetype(
 // Giant Scorpion · roster tier 3 · copperdust flats
 const giantScorpion = CombatArchetype(
   iconAsset: 'assets/images/entities/giant_scorpion.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.CHITIN_FLAKE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.STINGER_TIP, weight: 1),
+  ],
   lootFibLevel: 9,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.VENOM,
@@ -452,6 +662,16 @@ const giantScorpion = CombatArchetype(
 // Imp · roster tier 3 · ironroot hills
 const imp = CombatArchetype(
   iconAsset: 'assets/images/entities/imp.png',
+  lootClass: LootClass.FIEND,
+  junk: [
+    ItemDropType(
+      id: ItemId.BRIMSTONE_CHIP,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.TORN_CONTRACT, weight: 1),
+  ],
   lootFibLevel: 9,
   combatType: CombatType.GLASS_CANNON,
   reagentFamily: ReagentFamily.ICHOR,
@@ -468,6 +688,16 @@ const imp = CombatArchetype(
 // Sabertooth · roster tier 3 · stormgrass prairie
 const sabertooth = CombatArchetype(
   iconAsset: 'assets/images/entities/sabertooth.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.FROZEN_PELT_SCRAP,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.BROKEN_SABER_TIP, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 9,
   combatType: CombatType.LEATHER_DPS,
@@ -477,6 +707,11 @@ const sabertooth = CombatArchetype(
 // Centaur · roster tier 3 · stormgrass prairie
 const centaur = CombatArchetype(
   iconAsset: 'assets/images/entities/centaur.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(id: ItemId.BROKEN_ARROW, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.CENTAUR_HOOF, weight: 1),
+  ],
   lootFibLevel: 9,
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.HORN,
@@ -488,6 +723,11 @@ const centaur = CombatArchetype(
 // to stand behind
 const dustDevil = CombatArchetype(
   iconAsset: 'assets/images/entities/dust_devil.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(id: ItemId.TUMBLEWEED, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.SAND_SCOURED_GLASS, weight: 1),
+  ],
   lootFibLevel: 9,
   combatType: CombatType.CLOTH_DPS,
   reagentFamily: ReagentFamily.ICHOR,
@@ -504,6 +744,11 @@ const dustDevil = CombatArchetype(
 // Sea Serpent · saltwind coast. The coast's top end.
 const seaSerpent = CombatArchetype(
   iconAsset: 'assets/images/entities/sea_serpent.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.SEA_KELP, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.SEA_WORN_SCALE, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 9,
   combatType: CombatType.LEATHER_DPS,
@@ -517,6 +762,16 @@ const seaSerpent = CombatArchetype(
 // Wraith · roster tier 4 · dark forest
 const wraith = CombatArchetype(
   iconAsset: 'assets/images/entities/wraith.png',
+  lootClass: LootClass.UNDEAD,
+  junk: [
+    ItemDropType(
+      id: ItemId.ECTOPLASM_SMEAR,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.GRAVE_MOSS, weight: 1),
+  ],
   lootFibLevel: 10,
   combatType: CombatType.CLOTH_DPS,
   reagentFamily: ReagentFamily.ICHOR,
@@ -529,6 +784,16 @@ const wraith = CombatArchetype(
 // Banshee · roster tier 4 · dark forest
 const banshee = CombatArchetype(
   iconAsset: 'assets/images/entities/banshee.png',
+  lootClass: LootClass.UNDEAD,
+  junk: [
+    ItemDropType(
+      id: ItemId.TEAR_STAINED_VEIL,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.WAILING_LOCKET, weight: 1),
+  ],
   lootFibLevel: 10,
   combatType: CombatType.GLASS_CANNON,
   reagentFamily: ReagentFamily.ICHOR,
@@ -538,6 +803,16 @@ const banshee = CombatArchetype(
 // Troll · roster tier 4 · ironroot hills
 const troll = CombatArchetype(
   iconAsset: 'assets/images/entities/troll.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.TROLL_TOENAIL,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.GNAWED_FEMUR, weight: 1),
+  ],
   lootFibLevel: 10,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.HORN,
@@ -546,6 +821,16 @@ const troll = CombatArchetype(
 // Minotaur · roster tier 4 · mine
 const minotaur = CombatArchetype(
   iconAsset: 'assets/images/entities/minotaur.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.LABYRINTH_CHALK,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.NOSE_RING, weight: 1),
+  ],
   lootFibLevel: 10,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.HORN,
@@ -554,6 +839,11 @@ const minotaur = CombatArchetype(
 // Basilisk · roster tier 4 · redwall bluffs
 const basilisk = CombatArchetype(
   iconAsset: 'assets/images/entities/basilisk.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.MOLTED_CREST, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.PETRIFIED_MOUSE, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 10,
   combatType: CombatType.BALANCE,
@@ -563,6 +853,16 @@ const basilisk = CombatArchetype(
 // Dark Wizard · roster tier 4 · crypt
 const darkWizard = CombatArchetype(
   iconAsset: 'assets/images/entities/dark_wizard.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.SPOILED_SCROLL,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.BURNT_OUT_WAND, weight: 1),
+  ],
   lootFibLevel: 10,
   combatType: CombatType.CLOTH_DPS,
   reagentFamily: ReagentFamily.ICHOR,
@@ -571,6 +871,16 @@ const darkWizard = CombatArchetype(
 // Gargoyle · roster tier 4 · redwall bluffs
 const gargoyle = CombatArchetype(
   iconAsset: 'assets/images/entities/gargoyle.png',
+  lootClass: LootClass.GOLEM,
+  junk: [
+    ItemDropType(
+      id: ItemId.CHIPPED_STONEWORK,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.PIGEON_NEST, weight: 1),
+  ],
   lootFibLevel: 10,
   combatType: CombatType.SHELL,
   reagentFamily: ReagentFamily.SHELL,
@@ -580,6 +890,16 @@ const gargoyle = CombatArchetype(
 // Cliff Chimera · roster tier 4 · redwall bluffs
 const cliffChimera = CombatArchetype(
   iconAsset: 'assets/images/entities/cliff_chimera.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.SINGED_MANE_TUFT,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.GOAT_BELL, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 10,
   combatType: CombatType.SHELL,
@@ -591,6 +911,11 @@ const cliffChimera = CombatArchetype(
 // Moss Golem · roster tier 5 · swamp
 const mossGolem = CombatArchetype(
   iconAsset: 'assets/images/entities/moss_golem.png',
+  lootClass: LootClass.GOLEM,
+  junk: [
+    ItemDropType(id: ItemId.MOSSY_CLUMP, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.TWIG_BUNDLE, weight: 1),
+  ],
   lootFibLevel: 11,
   combatType: CombatType.PLATE_TANK,
   reagentFamily: ReagentFamily.ICHOR,
@@ -617,6 +942,11 @@ const mossGolem = CombatArchetype(
 // Hill Giant · roster tier 5 · ironroot hills
 const hillGiant = CombatArchetype(
   iconAsset: 'assets/images/entities/hill_giant.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(id: ItemId.BOULDER_CHIP, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.GIANTS_TOOTHPICK, weight: 1),
+  ],
   lootFibLevel: 11,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.HORN,
@@ -629,6 +959,11 @@ const hillGiant = CombatArchetype(
 // Earth Elemental · roster tier 5 · mine
 const earthElemental = CombatArchetype(
   iconAsset: 'assets/images/entities/earth_elemental.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(id: ItemId.LOOSE_GRAVEL, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.FOSSIL_FRAGMENT, weight: 1),
+  ],
   lootFibLevel: 11,
   combatType: CombatType.SHELL,
   reagentFamily: ReagentFamily.ICHOR,
@@ -637,6 +972,11 @@ const earthElemental = CombatArchetype(
 // Ogre · roster tier 5 · mountains
 const ogre = CombatArchetype(
   iconAsset: 'assets/images/entities/ogre.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(id: ItemId.GREASY_BONE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.SPIT_POLISHED_SKULL, weight: 1),
+  ],
   lootFibLevel: 11,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.HORN,
@@ -645,6 +985,11 @@ const ogre = CombatArchetype(
 // Stone Golem · roster tier 5 · mountains
 const stoneGolem = CombatArchetype(
   iconAsset: 'assets/images/entities/stone_golem.png',
+  lootClass: LootClass.GOLEM,
+  junk: [
+    ItemDropType(id: ItemId.RUBBLE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.RUNED_PEBBLE, weight: 1),
+  ],
   lootFibLevel: 11,
   combatType: CombatType.PLATE_TANK,
   reagentFamily: ReagentFamily.SHELL,
@@ -653,6 +998,11 @@ const stoneGolem = CombatArchetype(
 // Griffin · roster tier 5 · redwall bluffs
 const griffin = CombatArchetype(
   iconAsset: 'assets/images/entities/griffin.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.GRIFFIN_DOWN, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.LIONS_TAIL_TUFT, weight: 1),
+  ],
   lootFibLevel: 11,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FEATHER,
@@ -661,6 +1011,11 @@ const griffin = CombatArchetype(
 // Fire Elemental · roster tier 5 · volcanic
 const fireElemental = CombatArchetype(
   iconAsset: 'assets/images/entities/fire_elemental.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(id: ItemId.CINDERS, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.MELTED_SLAG_BEAD, weight: 1),
+  ],
   lootFibLevel: 11,
   combatType: CombatType.GLASS_CANNON,
   reagentFamily: ReagentFamily.ICHOR,
@@ -669,6 +1024,16 @@ const fireElemental = CombatArchetype(
 // Water Elemental · roster tier 5 · coast
 const waterElemental = CombatArchetype(
   iconAsset: 'assets/images/entities/water_elemental.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(
+      id: ItemId.SMOOTH_RIVER_STONE,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.LAKE_SPONGE, weight: 1),
+  ],
   lootFibLevel: 11,
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.ICHOR,
@@ -679,6 +1044,16 @@ const waterElemental = CombatArchetype(
 // Yeti · roster tier 6 · frozen peaks
 const yeti = CombatArchetype(
   iconAsset: 'assets/images/entities/yeti.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.FROZEN_FUR_CLUMP,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.ICICLE_SHARD, weight: 1),
+  ],
   lootFibLevel: 12,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.FANG,
@@ -687,6 +1062,11 @@ const yeti = CombatArchetype(
 // Iron Golem · roster tier 6 · volcanic
 const ironGolem = CombatArchetype(
   iconAsset: 'assets/images/entities/iron_golem.png',
+  lootClass: LootClass.GOLEM,
+  junk: [
+    ItemDropType(id: ItemId.RUSTED_RIVET, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.BENT_PLATE, weight: 1),
+  ],
   lootFibLevel: 12,
   combatType: CombatType.PLATE_TANK,
   reagentFamily: ReagentFamily.SHELL,
@@ -695,6 +1075,11 @@ const ironGolem = CombatArchetype(
 // Steel Golem · roster tier 6 · mine
 const steelGolem = CombatArchetype(
   iconAsset: 'assets/images/entities/steel_golem.png',
+  lootClass: LootClass.GOLEM,
+  junk: [
+    ItemDropType(id: ItemId.SHEARED_BOLT, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.GEAR_FRAGMENT, weight: 1),
+  ],
   lootFibLevel: 12,
   combatType: CombatType.SHELL,
   reagentFamily: ReagentFamily.SHELL,
@@ -703,6 +1088,16 @@ const steelGolem = CombatArchetype(
 // Lich · roster tier 6 · crypt
 const lich = CombatArchetype(
   iconAsset: 'assets/images/entities/lich.png',
+  lootClass: LootClass.UNDEAD,
+  junk: [
+    ItemDropType(
+      id: ItemId.MOLDERING_TOME_PAGE,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.CRACKED_PHYLACTERY_SHARD, weight: 1),
+  ],
   lootFibLevel: 12,
   combatType: CombatType.CLOTH_DPS,
   reagentFamily: ReagentFamily.ICHOR,
@@ -711,6 +1106,16 @@ const lich = CombatArchetype(
 // Cloud Giant · roster tier 6 · mountains
 const cloudGiant = CombatArchetype(
   iconAsset: 'assets/images/entities/cloud_giant.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.WISP_OF_CLOUD,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.OVERSIZED_BUTTON, weight: 1),
+  ],
   lootFibLevel: 12,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.HORN,
@@ -719,6 +1124,11 @@ const cloudGiant = CombatArchetype(
 // Roc · roster tier 6 · frozen peaks
 const roc = CombatArchetype(
   iconAsset: 'assets/images/entities/roc.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.NEST_TWIGS, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.ROC_EGGSHELL, weight: 1),
+  ],
   lootFibLevel: 12,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FEATHER,
@@ -727,6 +1137,16 @@ const roc = CombatArchetype(
 // Wyvern · roster tier 6 · volcanic
 const wyvern = CombatArchetype(
   iconAsset: 'assets/images/entities/wyvern.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.SCORCHED_SCALE,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.BARBED_TAIL_TIP, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 12,
   combatType: CombatType.LEATHER_DPS,
@@ -736,6 +1156,11 @@ const wyvern = CombatArchetype(
 // Drake · roster tier 6 · volcanic
 const drake = CombatArchetype(
   iconAsset: 'assets/images/entities/drake.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.DULL_SCALE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.EMBER_BLACKENED_CLAW, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 12,
   combatType: CombatType.BALANCE,
@@ -747,6 +1172,11 @@ const drake = CombatArchetype(
 // Kraken · roster tier 7 · deep water dungeon
 const kraken = CombatArchetype(
   iconAsset: 'assets/images/entities/kraken.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.SUCKER_RING, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.INK_STAINED_SHELL, weight: 1),
+  ],
   lootFibLevel: 13,
   combatType: CombatType.PLATE_TANK,
   reagentFamily: ReagentFamily.SHELL,
@@ -755,6 +1185,11 @@ const kraken = CombatArchetype(
 // Dragon · roster tier 7 · dragon's lair
 const dragon = CombatArchetype(
   iconAsset: 'assets/images/entities/dragon.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.CHARRED_BONE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.TARNISHED_HOARD_GOBLET, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 13,
   combatType: CombatType.BALANCE,
@@ -764,6 +1199,16 @@ const dragon = CombatArchetype(
 // Lesser Demon · roster tier 7 · underworld
 const lesserDemon = CombatArchetype(
   iconAsset: 'assets/images/entities/lesser_demon.png',
+  lootClass: LootClass.FIEND,
+  junk: [
+    ItemDropType(
+      id: ItemId.SMOULDERING_ASH,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.CRACKED_HORN_TIP, weight: 1),
+  ],
   lootFibLevel: 13,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.ICHOR,
@@ -772,6 +1217,16 @@ const lesserDemon = CombatArchetype(
 // Greater Demon · roster tier 7 · underworld
 const greaterDemon = CombatArchetype(
   iconAsset: 'assets/images/entities/greater_demon.png',
+  lootClass: LootClass.FIEND,
+  junk: [
+    ItemDropType(
+      id: ItemId.CHARRED_CHAIN,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.INFERNAL_SIGIL, weight: 1),
+  ],
   lootFibLevel: 13,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.ICHOR,
@@ -780,6 +1235,16 @@ const greaterDemon = CombatArchetype(
 // Frost Giant · roster tier 7 · frostcrown peaks
 const frostGiant = CombatArchetype(
   iconAsset: 'assets/images/entities/frost_giant.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.FROZEN_BEARD_BRAID,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.ICE_LOCKED_PEBBLE, weight: 1),
+  ],
   lootFibLevel: 13,
   combatType: CombatType.PLATE_TANK,
   reagentFamily: ReagentFamily.HORN,
@@ -788,6 +1253,16 @@ const frostGiant = CombatArchetype(
 // Frost Wyrm · roster tier 7 · frostcrown peaks
 const frostWyrm = CombatArchetype(
   iconAsset: 'assets/images/entities/frost_wyrm.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.FROSTBITTEN_SCALE,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.HOARFROST_CRYSTAL, weight: 1),
+  ],
   dropsHide: true,
   lootFibLevel: 13,
   combatType: CombatType.PLATE_DPS,
@@ -797,6 +1272,16 @@ const frostWyrm = CombatArchetype(
 // Thunderbird · roster tier 7 · stormcrown peaks
 const thunderbird = CombatArchetype(
   iconAsset: 'assets/images/entities/thunderbird.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.SCORCHED_FEATHER,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.FULGURITE, weight: 1),
+  ],
   lootFibLevel: 13,
   combatType: CombatType.GLASS_CANNON,
   reagentFamily: ReagentFamily.FEATHER,
@@ -805,6 +1290,16 @@ const thunderbird = CombatArchetype(
 // Storm Giant · roster tier 7 · stormcrown peaks
 const stormGiant = CombatArchetype(
   iconAsset: 'assets/images/entities/storm_giant.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.RAIN_SOAKED_RAG,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.LIGHTNING_STRUCK_STONE, weight: 1),
+  ],
   lootFibLevel: 13,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.HORN,
@@ -818,6 +1313,11 @@ const stormGiant = CombatArchetype(
 // The level-1 starter, older than the roster and kept off it.
 const fieldRat = CombatArchetype(
   iconAsset: 'assets/images/entities/field_rat.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.CHEWED_TWINE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.NIBBLED_GRAIN, weight: 1),
+  ],
   lootFibLevel: 0,
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.FANG,
@@ -830,6 +1330,11 @@ const fieldRat = CombatArchetype(
 // A named chicken, level 8.
 const bigRed = CombatArchetype(
   iconAsset: 'assets/images/entities/big_red.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.COCKSCOMB, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.PRIZE_RIBBON, weight: 1),
+  ],
   lootFibLevel: 3,
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FEATHER,
@@ -837,18 +1342,38 @@ const bigRed = CombatArchetype(
 );
 const goblinScout = CombatArchetype(
   iconAsset: 'assets/images/entities/goblin_scout.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.SCOUTS_SCRIBBLES,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.BENT_SPYGLASS, weight: 1),
+  ],
   lootFibLevel: 3,
   combatType: CombatType.LEATHER_DPS,
   attackInterval: 2.0,
 );
 const goblinSeargent = CombatArchetype(
   iconAsset: 'assets/images/entities/goblin_scout.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(id: ItemId.TIN_MEDAL, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.BROKEN_WAR_HORN, weight: 1),
+  ],
   lootFibLevel: 4,
   combatType: CombatType.LEATHER_DPS,
   attackInterval: 2.0,
 );
 const spiderBroodmother = CombatArchetype(
   iconAsset: 'assets/images/entities/spider_broodmother.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.EGG_SAC_HUSK, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.SILK_WRAPPED_BONES, weight: 1),
+  ],
   lootFibLevel: 6,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.VENOM,
@@ -856,6 +1381,11 @@ const spiderBroodmother = CombatArchetype(
 );
 const goblinQueen = CombatArchetype(
   iconAsset: 'assets/images/entities/goblin_queen.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(id: ItemId.PASTE_JEWEL, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.TARNISHED_SCEPTRE_HEAD, weight: 1),
+  ],
   lootFibLevel: 7,
   combatType: CombatType.LEATHER_TANK,
   attackInterval: 2.5,
@@ -863,6 +1393,16 @@ const goblinQueen = CombatArchetype(
 // Tempest Reach's first boss, level 144. It fights unlike its orcs — a wall to wear down rather than a brawler.
 const orcWarlord = CombatArchetype(
   iconAsset: 'assets/images/entities/orc_warlord.png',
+  lootClass: LootClass.HUMANOID,
+  junk: [
+    ItemDropType(
+      id: ItemId.DENTED_BATTLE_STANDARD,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.TROPHY_SKULL, weight: 1),
+  ],
   lootFibLevel: 9,
   combatType: CombatType.PLATE_TANK,
   reagentFamily: ReagentFamily.HORN,
@@ -872,6 +1412,11 @@ const orcWarlord = CombatArchetype(
 // and it swings faster than any dust devil.
 const tempest = CombatArchetype(
   iconAsset: 'assets/images/entities/tempest.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(id: ItemId.WIND_MOTE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.FUSED_SAND, weight: 1),
+  ],
   lootFibLevel: 9,
   combatType: CombatType.CLOTH_DPS,
   reagentFamily: ReagentFamily.ICHOR,
@@ -887,6 +1432,11 @@ const tempest = CombatArchetype(
 // through, level 89.
 const rockCrawler = CombatArchetype(
   iconAsset: 'assets/images/entities/rock_crawler.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.CHITIN_SCRAP, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.GNAWED_PEBBLE, weight: 1),
+  ],
   lootFibLevel: 9,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.SHELL,
@@ -895,6 +1445,16 @@ const rockCrawler = CombatArchetype(
 // The Mother Lode's crawler, grown a crust of raw gems, level 89.
 const gemCrawler = CombatArchetype(
   iconAsset: 'assets/images/entities/gem_crawler.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(
+      id: ItemId.GLITTERING_GRIT,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.CLOUDY_GEM_CHIP, weight: 1),
+  ],
   lootFibLevel: 9,
   combatType: CombatType.SHELL,
   reagentFamily: ReagentFamily.SHELL,
@@ -904,6 +1464,11 @@ const gemCrawler = CombatArchetype(
 // tunnels, a brawler rather than a wall.
 const theBorer = CombatArchetype(
   iconAsset: 'assets/images/entities/the_borer.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.BORE_DUST, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.RINGED_PLATE_CHIP, weight: 1),
+  ],
   lootFibLevel: 9,
   combatType: CombatType.PLATE_DPS,
   reagentFamily: ReagentFamily.ICHOR,
@@ -913,6 +1478,11 @@ const theBorer = CombatArchetype(
 // wear down, slow and heavy.
 const lodeGolem = CombatArchetype(
   iconAsset: 'assets/images/entities/lode_golem.png',
+  lootClass: LootClass.GOLEM,
+  junk: [
+    ItemDropType(id: ItemId.SLAG_LUMP, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.SPENT_FUSE, weight: 1),
+  ],
   lootFibLevel: 10,
   combatType: CombatType.PLATE_TANK,
   reagentFamily: ReagentFamily.SHELL,

@@ -45,6 +45,11 @@ class Zone {
   /// GameSessionFactory.create opens whatever a save brings in.
   final List<ZoneId> pendingPaths;
 
+  /// Whether the zone's explorer's chest has been opened: the one-time
+  /// reward for filling every node's progress bar here. Waiting while the
+  /// zone is fully explored and this is false.
+  bool explorersChestClaimed;
+
   Zone({
     required this.id,
     required this.name,
@@ -56,6 +61,7 @@ class Zone {
     Map<ZoneId, int>? pathDamage,
     this.pickedTarget,
     List<ZoneId>? pendingPaths,
+    this.explorersChestClaimed = false,
   }) : discoveredItems = discoveredItems ?? InventoryData(itemMap: {}),
        nodes = nodes ?? <NodeId, NodeState>{},
        regenClocks = regenClocks ?? <EntityId, DateTime>{},
@@ -81,6 +87,7 @@ class Zone {
           key.name: value,
       },
       if (pickedTarget != null) 'pickedTarget': pickedTarget,
+      if (explorersChestClaimed) 'explorersChestClaimed': true,
     };
   }
 
@@ -144,16 +151,31 @@ class Zone {
       }
     }
 
-    // a node the catalog no longer has, or that has moved to another zone,
-    // is dropped
+    // a retired node hands its state on to its successor; any other node
+    // the catalog no longer has, or that has moved to another zone, is
+    // dropped
     final nodes = <NodeId, NodeState>{};
+    final retired = <NodeId, List<NodeState>>{};
     final rawNodes = json['nodes'];
     if (rawNodes is Map) {
       for (final MapEntry(:key, :value) in rawNodes.entries) {
-        final node = key is String ? NodeId.byName(key) : null;
+        if (key is! String) continue;
+        final successor = NodeId.retiredSuccessor[key];
+        final node = successor ?? NodeId.byName(key);
         if (node == null || node.definition.zone != zoneId) continue;
         final state = NodeState.tryFromJson(value);
-        if (state != null) nodes[node] = state;
+        if (state == null) continue;
+        if (successor != null) {
+          (retired[node] ??= []).add(state);
+        } else {
+          nodes[node] = state;
+        }
+      }
+      for (final MapEntry(key: node, value: states) in retired.entries) {
+        final into = nodes[node] ??= NodeState();
+        for (final s in states) {
+          into.absorb(s, node.definition.entities);
+        }
       }
     } else {
       _migrateToNodes(zoneId, discoveredEntities, nodes);
@@ -207,9 +229,19 @@ class Zone {
       nodes: nodes,
       regenClocks: regenClocks,
       pathDamage: pathDamage,
-      pickedTarget: rawPicked is String ? rawPicked : null,
+      pickedTarget: rawPicked is String ? _successorTarget(rawPicked) : null,
       pendingPaths: pendingPaths,
+      explorersChestClaimed: json['explorersChestClaimed'] == true,
     );
+  }
+
+  /// A picked explore target naming a retired node points at its
+  /// successor instead.
+  static String _successorTarget(String picked) {
+    const prefix = 'node:';
+    if (!picked.startsWith(prefix)) return picked;
+    final successor = NodeId.retiredSuccessor[picked.substring(prefix.length)];
+    return successor == null ? picked : '$prefix${successor.name}';
   }
 
   /// A save from before nodes: each entity exploring had turned up finds

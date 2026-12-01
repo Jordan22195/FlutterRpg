@@ -7,18 +7,19 @@ import '../catalogs/zones/zones.dart';
 import '../controllers/player_data_controller.dart';
 import '../controllers/world_controller.dart';
 import '../data/explore_target.dart';
-import '../data/node_reveal.dart';
 import '../data/node_view.dart';
 import '../data/skill_data.dart';
 import '../services/node_service.dart';
 import '../systems/exploration_system.dart';
+import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
-import '../widgets/node_reveal.dart';
+import '../utilities/shell_page_route.dart';
 import '../widgets/item_stack_tile.dart';
 import '../widgets/encounter_info_panel.dart';
 import '../widgets/action_timer.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/node_tile.dart';
 import '../widgets/sprite_frame.dart';
 import '../widgets/stage_buff_icons.dart';
 import '../widgets/stage_panel.dart';
@@ -61,6 +62,38 @@ class ExploreNodeScreen extends StatefulWidget {
 
   static const String routeName = 'explore-node';
 
+  /// The route that opens the explore encounter on [node] or the road to
+  /// [path]. It carries the target's key as its arguments, so the map tab's
+  /// stack can be saved and rebuilt on relaunch.
+  static Route<void> route({NodeId? node, ZoneId? path}) => ShellPageRoute(
+    settings: RouteSettings(
+      name: routeName,
+      arguments: node != null ? 'node:${node.name}' : 'path:${path!.name}',
+    ),
+    builder: (_) => node != null
+        ? ExploreNodeScreen(node: node)
+        : ExploreNodeScreen(path: path),
+  );
+
+  /// [route] for a saved target key; null when it names nothing that
+  /// still exists.
+  static Route<void>? routeForKey(String key) {
+    final i = key.indexOf(':');
+    if (i < 0) return null;
+    final name = key.substring(i + 1);
+    return switch (key.substring(0, i)) {
+      'node' => switch (NodeId.values.asNameMap()[name]) {
+        final n? => route(node: n),
+        null => null,
+      },
+      'path' => switch (ZoneId.values.asNameMap()[name]) {
+        final z? => route(path: z),
+        null => null,
+      },
+      _ => null,
+    };
+  }
+
   @override
   State<ExploreNodeScreen> createState() => _ExploreNodeScreenState();
 }
@@ -97,84 +130,14 @@ class _ExploreTargetEntity extends EncounterEntity {
   Rarity get rarity => Rarity.COMMON;
 }
 
-class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen>
-    with SingleTickerProviderStateMixin {
-  /// The find's reveal (design/NODE_REVEAL.md, A2): the herd on the stage
-  /// while it plays, and its tally under the stage for the rest of the
-  /// visit.
-  late final NodeRevealPlayer _reveal = NodeRevealPlayer(vsync: this);
-
-  late final WorldController _world;
-
-  /// The last explore this screen has looked at, so a find from before it
-  /// opened never replays.
-  late int _seenSequence;
-
+class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen> {
+  /// A big hit and a max hit float green here, not red.
   @override
-  void initState() {
-    super.initState();
-    _world = context.read<WorldController>();
-    _seenSequence = _world.exploreSequence;
-    _world.addListener(_onWorld);
-    _reveal.controller.addStatusListener((status) {
-      // the herd hands the stage back once the rays fade
-      if (status == AnimationStatus.completed && mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _world.removeListener(_onWorld);
-    _reveal.dispose();
-    super.dispose();
-  }
-
-  /// Starts the reveal when an explore on this screen's target finds it.
-  void _onWorld() {
-    final world = _world;
-    if (world.exploreSequence == _seenSequence || !mounted) return;
-    _seenSequence = world.exploreSequence;
-    final last = world.lastExploreResult;
-    if (last == null || last.events.isEmpty || !_exploringThis(world)) return;
-    NodeEvent? event;
-    for (final e in last.events) {
-      final ours =
-          _zoneMode || (_node != null ? e.node == _node : e.path == _path);
-      if (ours) event = e;
-    }
-    if (event == null) return;
-    final reveal = NodeReveal.fromEvent(
-      event,
-      farmsAfter: world.farmGroups(_zone(world)),
-    );
-    if (reveal == null) return;
-    setState(
-      () =>
-          _reveal.play(reveal, still: MediaQuery.disableAnimationsOf(context)),
-    );
-  }
-
-  /// The stage while the herd holds it: jolted on each pop.
-  Widget _revealPortrait(BuildContext context, Widget? hit) {
-    final palette = context.palette;
-    final tint = SpriteFrame.tintFor(context, SpriteKind.gathering);
-    return AnimatedBuilder(
-      animation: _reveal.controller,
-      builder: (context, child) => Transform.translate(
-        offset: _reveal.shakeAt(_reveal.ms),
-        child: child,
-      ),
-      child: StagePanel(
-        key: const ValueKey('node-reveal-stage'),
-        tint: tint,
-        spotlight: palette.scene,
-        isBoss: _reveal.reveal?.kind == NodeRevealKind.dungeon,
-        sprite: SizedBox.expand(child: NodeRevealHerd(player: _reveal)),
-        hit: hit,
-        buffs: StageBuffIcons.ifAny(context),
-      ),
-    );
-  }
+  Color hitColor(HitTier tier) => switch (tier) {
+    HitTier.high => GameColors.exploreHitHigh,
+    HitTier.max => GameColors.exploreHitMax,
+    _ => super.hitColor(tier),
+  };
 
   NodeId? get _node => widget.node;
   ZoneId? get _path => widget.path;
@@ -343,7 +306,6 @@ class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen>
     final palette = context.palette;
     final node = _node;
     final world = context.watch<WorldController>();
-    if (_reveal.playing) return _revealPortrait(context, hit);
     if (_zoneMode) return _zonePortrait(context, world, hit);
     final found = _view(world)?.kind == NodeTileKind.found;
     final Widget sprite;
@@ -447,24 +409,13 @@ class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen>
   /// In the info panel's place: for an undiscovered node or a road, what finding it gives
   /// and how long it has left at your stats; for a found node, its stats
   /// and what exploring it adds.
-  ///
-  /// The last find's tally stands on top, for the rest of the visit.
   @override
   Widget buildInfoPanel(
     BuildContext context,
     CombatViewState view,
     List<SkillId> trainedSkills,
   ) {
-    final panel = _infoPanel(context);
-    if (_reveal.reveal == null) return panel;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        NodeRevealTally(player: _reveal),
-        const SizedBox(height: 6),
-        panel,
-      ],
-    );
+    return _infoPanel(context);
   }
 
   Widget _infoPanel(BuildContext context) {
@@ -478,15 +429,15 @@ class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (target != null) ...[
-          _Footnote(target: target),
-          const SizedBox(height: 12),
+        if (found && !hidden && !NodeService.isDungeon(node)) ...[
+          _NodeProgress(progress: world.nodeProgress(zone, node)),
+          const SizedBox(height: 14),
         ],
-        if (node != null && !hidden && !NodeService.isDungeon(node))
-          _NodeRates(node: node, zone: zone, found: found)
-        else if (target != null)
+        if ((node == null || hidden || NodeService.isDungeon(node)) &&
+            target != null) ...[
           _Reveals(node: node, zone: zone, hidden: hidden),
-        const SizedBox(height: 14),
+          const SizedBox(height: 14),
+        ],
         // what this visit has turned up, what exploring trains, and what a
         // find or a survey pays — the tabs every encounter screen has
         EncounterInfoPanel(
@@ -494,9 +445,24 @@ class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen>
           lootLabel: 'Loot',
           emptyLootLabel: 'Nothing found this visit',
           skills: const [SkillId.EXPLORATION],
-          infoBody: node != null && !hidden && !NodeService.isDungeon(node)
-              ? _NodeDropTable(node: node, zone: zone, found: found)
-              : _Reveals(node: node, zone: zone, hidden: hidden),
+          // the Info tab: the hit chance, then the node's entity rates
+          // and drop table, or what finding the target gives
+          infoBody: Column(
+            key: const ValueKey('explore-node-info'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (target != null) ...[
+                _Footnote(target: target),
+                const SizedBox(height: 12),
+              ],
+              if (node != null && !hidden && !NodeService.isDungeon(node)) ...[
+                _NodeRates(node: node, zone: zone, found: found),
+                const SizedBox(height: 6),
+                _NodeDropTable(node: node, zone: zone, found: found),
+              ] else
+                _Reveals(node: node, zone: zone, hidden: hidden),
+            ],
+          ),
         ),
       ],
     );
@@ -581,27 +547,15 @@ class _Footnote extends StatelessWidget {
       fontSize: 12,
       color: palette.textMuted,
     );
-    return Row(
-      children: [
-        Icon(Icons.shield_moon_outlined, size: 14, color: palette.textMuted),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            "It doesn't fight back",
-            key: const ValueKey('explore-node-no-damage'),
-            style: style,
-          ),
-        ),
-        Text(
-          left == null
-              ? 'Beyond you for now'
-              : '~$left ${left == 1 ? 'explore' : 'explores'}'
-                    '${target.kind == ExploreTargetKind.survey ? ' to the next survey' : ''} · '
-                    '${(swing.hitChance * 100).round()}% to hit',
-          key: const ValueKey('explore-node-explores-left'),
-          style: style,
-        ),
-      ],
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        left == null
+            ? 'Beyond you for now'
+            : '${(swing.hitChance * 100).round()}% to hit',
+        key: const ValueKey('explore-node-explores-left'),
+        style: style,
+      ),
     );
   }
 }
@@ -706,6 +660,54 @@ class _Reveals extends StatelessWidget {
   }
 }
 
+/// A found node's progress bar, over its rates: how many surveys it has
+/// had of the [NodeService.surveysToFill] that fill it, and what a full bar
+/// does.
+class _NodeProgress extends StatelessWidget {
+  const _NodeProgress({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final surveys = (progress * NodeService.surveysToFill).round();
+    final full = progress >= 1;
+    return Column(
+      key: const ValueKey('explore-node-progress'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'PROGRESS',
+                style: HearthText.sectionLabel.copyWith(
+                  fontSize: 11,
+                  letterSpacing: 1.5,
+                  color: palette.textSubtitle,
+                ),
+              ),
+            ),
+            Text(
+              full
+                  ? 'Full · its rates are doubled'
+                  : '$surveys of ${NodeService.surveysToFill} surveys · '
+                        'full doubles its rates',
+              style: HearthText.rowMeta.copyWith(
+                fontSize: 12,
+                color: palette.textMuted,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        NodeProgressBar(progress: progress),
+      ],
+    );
+  }
+}
+
 /// A node's rates. Found: what it adds a minute for each entity, in the
 /// rarity of its best upgrade, with its base, its upgrades and the zone's
 /// pool. Not yet found: what finding it would add, against the zone's rate
@@ -734,14 +736,16 @@ class _NodeRates extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                found ? 'ITS RATES' : 'FINDING IT ADDS',
-                style: HearthText.sectionLabel.copyWith(
-                  fontSize: 11,
-                  letterSpacing: 1.5,
-                  color: palette.textSubtitle,
-                ),
-              ),
+              child: found
+                  ? const SizedBox.shrink()
+                  : Text(
+                      'FINDING IT ADDS',
+                      style: HearthText.sectionLabel.copyWith(
+                        fontSize: 11,
+                        letterSpacing: 1.5,
+                        color: palette.textSubtitle,
+                      ),
+                    ),
             ),
             Text(
               '${_rate(total)} /min',
@@ -794,12 +798,17 @@ class _RateRow extends StatelessWidget {
     );
     final String detail;
     if (found) {
-      final ups = r.upgrades == 0
-          ? 'no upgrades yet'
-          : '+${(r.bonus * 100).round()}% from ${r.upgrades} '
-                '${r.upgrades == 1 ? 'upgrade' : 'upgrades'}';
+      final String ups;
+      if (NodeService.rateUpgradesEnabled) {
+        ups = r.upgrades == 0
+            ? ' · no upgrades yet'
+            : ' · +${(r.bonus * 100).round()}% from ${r.upgrades} '
+                  '${r.upgrades == 1 ? 'upgrade' : 'upgrades'}';
+      } else {
+        ups = r.rate > r.baseRate * 1.5 ? ' · ×2 from progress' : '';
+      }
       detail =
-          '${_rate(r.baseRate)} base · $ups · '
+          '${_rate(r.baseRate)} base$ups · '
           '${_count(r.standing)} of ${_count(r.cap)} standing';
     } else if (r.isNew) {
       detail = 'NEW · nothing here grows it yet';
@@ -1049,21 +1058,22 @@ class _NodeDropTable extends StatelessWidget {
           const SizedBox(height: 10),
           Text('CHANCES ON TOP', style: label),
           const SizedBox(height: 8),
-          _DropRow(
-            icon: Icon(
-              Icons.diamond_outlined,
-              size: 30,
-              color: rarityBorderColor(Rarity.RARE),
+          if (NodeService.rateUpgradesEnabled)
+            _DropRow(
+              icon: Icon(
+                Icons.diamond_outlined,
+                size: 30,
+                color: rarityBorderColor(Rarity.RARE),
+              ),
+              title: 'Rate upgrade',
+              detail: [
+                for (final MapEntry(:key, :value) in odds.entries)
+                  '${key.name[0]}${key.name.substring(1).toLowerCase()} '
+                      '+${(NodeService.upgradeBonus[key]! * 100).round()}% '
+                      '(${(value / oddsTotal * 100).round()}%)',
+              ].join(' · '),
+              chanceText: '1 in ${(1 / NodeService.upgradeChance).round()}',
             ),
-            title: 'Rate upgrade',
-            detail: [
-              for (final MapEntry(:key, :value) in odds.entries)
-                '${key.name[0]}${key.name.substring(1).toLowerCase()} '
-                    '+${(NodeService.upgradeBonus[key]! * 100).round()}% '
-                    '(${(value / oddsTotal * 100).round()}%)',
-            ].join(' · '),
-            chanceText: '1 in ${(1 / NodeService.upgradeChance).round()}',
-          ),
           if (map != null)
             _DropRow(
               icon: SpriteFrame.sprite(map, size: 32),
@@ -1177,11 +1187,7 @@ class _DropRow extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
+  const _Cell({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;

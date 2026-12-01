@@ -16,6 +16,7 @@ export 'definition/shop_entity_definition.dart';
 export 'definition/shop_stock_entry.dart';
 export 'combat_archetype.dart';
 export 'combat_type.dart';
+export 'loot_class.dart';
 export 'drop_sources.dart';
 export 'entity_id.dart';
 export 'fire_slots.dart';

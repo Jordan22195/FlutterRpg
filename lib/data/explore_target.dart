@@ -87,12 +87,17 @@ class NodeEvent {
   /// other defeat.
   final RateUpgrade? upgrade;
 
+  /// Whether this survey filled the node's progress bar, doubling its
+  /// rates.
+  final bool filled;
+
   const NodeEvent({
     required this.kind,
     this.node,
     this.path,
     this.bonusXp = 0,
     this.upgrade,
+    this.filled = false,
   });
 
   String get name =>

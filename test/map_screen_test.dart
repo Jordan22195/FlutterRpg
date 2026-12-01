@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rpg/catalogs/zones/model/node_state.dart';
+import 'package:rpg/catalogs/zones/nodes/node_id.dart';
 import 'package:rpg/services/node_service.dart';
+import 'package:rpg/services/path_discovery_service.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rpg/catalogs/entities/entities.dart';
@@ -860,34 +863,33 @@ void main() {
       await pumpMap(tester, allRoads: false);
       final session = sessionOf(tester);
       final save = session.saveGameData;
-      // a road is an explore target: one hit short of falling, picked, and
-      // an explorer who cannot miss it
+      // a road opens once enough of the meadow's nodes are found, at an
+      // Exploration that reaches it
       final exploration = save.playerData.skillData[SkillId.EXPLORATION]!;
       exploration.xp = exploration.xpTable[99];
       final farm = save.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-      final road = NodeService()
-          .targets(farm, save.worldData, 999)
-          .firstWhere((t) => t.path == ZoneId.SOUTHWOOD_FOREST);
-      farm.pathDamage[ZoneId.SOUTHWOOD_FOREST] = road.maxHp - 1;
-      farm.pickedTarget = road.key;
+      final need = PathDiscoveryService.nodesToOpen(
+        ZoneId.TUTORIAL_FARM,
+        ZoneId.SOUTHWOOD_FOREST,
+      );
+      for (final n in NodeId.inZone(ZoneId.TUTORIAL_FARM).take(need)) {
+        farm.nodes[n] = NodeState(discovered: true);
+      }
       await select(tester, 'TUTORIAL_FARM');
       await tester.tap(find.text('Enter'));
       await settle(tester);
       await tester.tap(find.text('Exploration'));
       await settle(tester);
 
-      // its road target stands among the meadow's discoveries, on the
-      // Exploration tab
-      final tile = find.byKey(const ValueKey('path-target-SOUTHWOOD_FOREST'));
+      // its road tile stands among the meadow's discoveries, on the
+      // Exploration tab; tapping it shows the road, whose Open opens it
+      final tile = find.byKey(const ValueKey('road-to-open-SOUTHWOOD_FOREST'));
       await tester.ensureVisible(tile);
       await settle(tester);
-      // the explore that brings it down
-      while (!save.worldData.isRoadKnown(
-        ZoneId.TUTORIAL_FARM,
-        ZoneId.SOUTHWOOD_FOREST,
-      )) {
-        session.worldController.doExplore(1);
-      }
+      await tester.tap(tile);
+      await settle(tester);
+      expect(find.text('Unexplored road'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('road-open')));
       await tester.pump();
       await tester.pump();
       return session.worldController;

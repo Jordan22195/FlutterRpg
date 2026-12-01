@@ -1,0 +1,1405 @@
+[
+ {
+  "id": "EGGSHELL_SHARDS",
+  "name": "Eggshell Shards",
+  "archetype": "chicken",
+  "kind": "common",
+  "value": 3,
+  "family": "shell",
+  "tint": "#c69a89"
+ },
+ {
+  "id": "CHICKEN_FOOT",
+  "name": "Chicken Foot",
+  "archetype": "chicken",
+  "kind": "scarcer",
+  "value": 9,
+  "family": "bone",
+  "tint": "#e8e9e1"
+ },
+ {
+  "id": "COCKSCOMB",
+  "name": "Cockscomb",
+  "archetype": "bigRed",
+  "kind": "common",
+  "value": 5,
+  "family": "feather",
+  "tint": "#d84a66"
+ },
+ {
+  "id": "PRIZE_RIBBON",
+  "name": "Prize Ribbon",
+  "archetype": "bigRed",
+  "kind": "scarcer",
+  "value": 15,
+  "family": "cloth",
+  "tint": "#db565f"
+ },
+ {
+  "id": "MATTED_TAIL",
+  "name": "Matted Tail",
+  "archetype": "cow",
+  "kind": "common",
+  "value": 5,
+  "family": "fur",
+  "tint": "#b9986e"
+ },
+ {
+  "id": "COWBELL",
+  "name": "Cowbell",
+  "archetype": "cow",
+  "kind": "scarcer",
+  "value": 15,
+  "family": "trinket",
+  "tint": "#d89a26"
+ },
+ {
+  "id": "RAT_TAIL",
+  "name": "Rat Tail",
+  "archetype": "giantRat",
+  "kind": "common",
+  "value": 8,
+  "revived": true
+ },
+ {
+  "id": "GNAWED_BUTTON",
+  "name": "Gnawed Button",
+  "archetype": "giantRat",
+  "kind": "scarcer",
+  "value": 24,
+  "family": "trinket",
+  "tint": "#e2b25e"
+ },
+ {
+  "id": "CHEWED_TWINE",
+  "name": "Chewed Twine",
+  "archetype": "fieldRat",
+  "kind": "common",
+  "value": 1,
+  "family": "cloth",
+  "tint": "#c3b99c"
+ },
+ {
+  "id": "NIBBLED_GRAIN",
+  "name": "Nibbled Grain",
+  "archetype": "fieldRat",
+  "kind": "scarcer",
+  "value": 3,
+  "family": "twig",
+  "tint": "#9964b4"
+ },
+ {
+  "id": "STRAW_STUFFING",
+  "name": "Straw Stuffing",
+  "archetype": "scarecrow",
+  "kind": "common",
+  "value": 8,
+  "family": "twig",
+  "tint": "#a6a13f"
+ },
+ {
+  "id": "MOTH_EATEN_HAT",
+  "name": "Moth-Eaten Hat",
+  "archetype": "scarecrow",
+  "kind": "scarcer",
+  "value": 24,
+  "family": "cloth",
+  "tint": "#b89e89"
+ },
+ {
+  "id": "TOAD_WART",
+  "name": "Toad Wart",
+  "archetype": "riverToad",
+  "kind": "common",
+  "value": 13,
+  "revived": true
+ },
+ {
+  "id": "SLIMY_PEBBLE",
+  "name": "Slimy Pebble",
+  "archetype": "riverToad",
+  "kind": "scarcer",
+  "value": 39,
+  "family": "stone",
+  "tint": "#288a31"
+ },
+ {
+  "id": "POND_SCUM",
+  "name": "Pond Scum",
+  "archetype": "waterStrider",
+  "kind": "common",
+  "value": 13,
+  "family": "goo",
+  "tint": "#7ec945"
+ },
+ {
+  "id": "STRIDER_LEG",
+  "name": "Strider Leg",
+  "archetype": "waterStrider",
+  "kind": "scarcer",
+  "value": 39,
+  "revived": true
+ },
+ {
+  "id": "WEB_CLUMP",
+  "name": "Web Clump",
+  "archetype": "spider",
+  "kind": "common",
+  "value": 21,
+  "family": "cloth",
+  "tint": "#bfba95"
+ },
+ {
+  "id": "HUSKED_FLY",
+  "name": "Husked Fly",
+  "archetype": "spider",
+  "kind": "scarcer",
+  "value": 63,
+  "family": "shell",
+  "tint": "#c09e7c"
+ },
+ {
+  "id": "EGG_SAC_HUSK",
+  "name": "Egg Sac Husk",
+  "archetype": "spiderBroodmother",
+  "kind": "common",
+  "value": 21,
+  "family": "shell",
+  "tint": "#c89f8d"
+ },
+ {
+  "id": "SILK_WRAPPED_BONES",
+  "name": "Silk-Wrapped Bones",
+  "archetype": "spiderBroodmother",
+  "kind": "scarcer",
+  "value": 63,
+  "family": "bone",
+  "tint": "#d7d5ca"
+ },
+ {
+  "id": "TUFTED_FUR",
+  "name": "Tufted Fur",
+  "archetype": "wolf",
+  "kind": "common",
+  "value": 21,
+  "family": "fur",
+  "tint": "#c39983"
+ },
+ {
+  "id": "WOLF_CLAW",
+  "name": "Wolf Claw",
+  "archetype": "wolf",
+  "kind": "scarcer",
+  "value": 63,
+  "revived": true
+ },
+ {
+  "id": "GUANO_CLUMP",
+  "name": "Guano Clump",
+  "archetype": "giantBat",
+  "kind": "common",
+  "value": 34,
+  "family": "dust",
+  "tint": "#596a39"
+ },
+ {
+  "id": "BAT_WING",
+  "name": "Bat Wing",
+  "archetype": "giantBat",
+  "kind": "scarcer",
+  "value": 102,
+  "revived": true
+ },
+ {
+  "id": "BLACK_QUILL",
+  "name": "Black Quill",
+  "archetype": "carrionCrow",
+  "kind": "common",
+  "value": 34,
+  "family": "feather",
+  "tint": "#22222a"
+ },
+ {
+  "id": "SHINY_BAUBLE",
+  "name": "Shiny Bauble",
+  "archetype": "carrionCrow",
+  "kind": "scarcer",
+  "value": 102,
+  "family": "trinket",
+  "tint": "#e8ee6c"
+ },
+ {
+  "id": "TANGLED_HAIR",
+  "name": "Tangled Hair",
+  "archetype": "harpy",
+  "kind": "common",
+  "value": 55,
+  "family": "fur",
+  "tint": "#a18e4d"
+ },
+ {
+  "id": "STOLEN_TRINKET",
+  "name": "Stolen Trinket",
+  "archetype": "harpy",
+  "kind": "scarcer",
+  "value": 165,
+  "family": "trinket",
+  "tint": "#3c9e8e"
+ },
+ {
+  "id": "CRACKED_CARAPACE",
+  "name": "Cracked Carapace",
+  "archetype": "crab",
+  "kind": "common",
+  "value": 21,
+  "family": "shell",
+  "tint": "#cbb394"
+ },
+ {
+  "id": "BARNACLE_CLUSTER",
+  "name": "Barnacle Cluster",
+  "archetype": "crab",
+  "kind": "scarcer",
+  "value": 63,
+  "family": "shell",
+  "tint": "#afa459"
+ },
+ {
+  "id": "SHELL_FLAKE",
+  "name": "Shell Flake",
+  "archetype": "snappingTurtle",
+  "kind": "common",
+  "value": 34,
+  "family": "shell",
+  "tint": "#ada056"
+ },
+ {
+  "id": "CREEK_MOSS",
+  "name": "Creek Moss",
+  "archetype": "snappingTurtle",
+  "kind": "scarcer",
+  "value": 102,
+  "revived": true
+ },
+ {
+  "id": "MATTED_FUR",
+  "name": "Matted Fur",
+  "archetype": "bear",
+  "kind": "common",
+  "value": 21,
+  "family": "fur",
+  "tint": "#9e8c4c"
+ },
+ {
+  "id": "BEAR_CLAW",
+  "name": "Bear Claw",
+  "archetype": "bear",
+  "kind": "scarcer",
+  "value": 63,
+  "revived": true
+ },
+ {
+  "id": "LEECH",
+  "name": "Leech",
+  "archetype": "murkjaw",
+  "kind": "common",
+  "value": 55,
+  "revived": true
+ },
+ {
+  "id": "SCALY_PLATE_SHARD",
+  "name": "Scaly Plate Shard",
+  "archetype": "murkjaw",
+  "kind": "scarcer",
+  "value": 165,
+  "family": "scale",
+  "tint": "#3d7f6b"
+ },
+ {
+  "id": "DUCKWEED",
+  "name": "Duckweed",
+  "archetype": "mireHippo",
+  "kind": "common",
+  "value": 34,
+  "revived": true
+ },
+ {
+  "id": "TUSK_CHIP",
+  "name": "Tusk Chip",
+  "archetype": "mireHippo",
+  "kind": "scarcer",
+  "value": 102,
+  "family": "horn",
+  "tint": "#bfa395"
+ },
+ {
+  "id": "BURR_MATTED_WOOL",
+  "name": "Burr-Matted Wool",
+  "archetype": "rockRam",
+  "kind": "common",
+  "value": 55,
+  "family": "fur",
+  "tint": "#b4a764"
+ },
+ {
+  "id": "HORN_SHAVINGS",
+  "name": "Horn Shavings",
+  "archetype": "rockRam",
+  "kind": "scarcer",
+  "value": 165,
+  "family": "horn",
+  "tint": "#d6c5bc"
+ },
+ {
+  "id": "CROCODILE_TOOTH",
+  "name": "Crocodile Tooth",
+  "archetype": "crocodile",
+  "kind": "common",
+  "value": 55,
+  "revived": true
+ },
+ {
+  "id": "SWALLOWED_STONE",
+  "name": "Swallowed Stone",
+  "archetype": "crocodile",
+  "kind": "scarcer",
+  "value": 165,
+  "family": "stone",
+  "tint": "#9c9a90"
+ },
+ {
+  "id": "SHED_SKIN",
+  "name": "Shed Skin",
+  "archetype": "rattlesnake",
+  "kind": "common",
+  "value": 55,
+  "family": "scale",
+  "tint": "#4a9a57"
+ },
+ {
+  "id": "SERPENT_FANG",
+  "name": "Serpent Fang",
+  "archetype": "rattlesnake",
+  "kind": "scarcer",
+  "value": 165,
+  "revived": true
+ },
+ {
+  "id": "CHITIN_FLAKE",
+  "name": "Chitin Flake",
+  "archetype": "giantScorpion",
+  "kind": "common",
+  "value": 89,
+  "family": "shell",
+  "tint": "#ac9b52"
+ },
+ {
+  "id": "STINGER_TIP",
+  "name": "Stinger Tip",
+  "archetype": "giantScorpion",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "horn",
+  "tint": "#cbbea8"
+ },
+ {
+  "id": "FROZEN_PELT_SCRAP",
+  "name": "Frozen Pelt Scrap",
+  "archetype": "sabertooth",
+  "kind": "common",
+  "value": 89,
+  "family": "fur",
+  "tint": "#cbdfeb"
+ },
+ {
+  "id": "BROKEN_SABER_TIP",
+  "name": "Broken Saber Tip",
+  "archetype": "sabertooth",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "horn",
+  "tint": "#dcdac5"
+ },
+ {
+  "id": "SEA_KELP",
+  "name": "Sea Kelp",
+  "archetype": "seaSerpent",
+  "kind": "common",
+  "value": 89,
+  "revived": true
+ },
+ {
+  "id": "SEA_WORN_SCALE",
+  "name": "Sea-Worn Scale",
+  "archetype": "seaSerpent",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "scale",
+  "tint": "#3f8f8a"
+ },
+ {
+  "id": "MOLTED_CREST",
+  "name": "Molted Crest",
+  "archetype": "basilisk",
+  "kind": "common",
+  "value": 144,
+  "family": "scale",
+  "tint": "#459061"
+ },
+ {
+  "id": "PETRIFIED_MOUSE",
+  "name": "Petrified Mouse",
+  "archetype": "basilisk",
+  "kind": "scarcer",
+  "value": 432,
+  "family": "bone",
+  "tint": "#dad2cd"
+ },
+ {
+  "id": "SINGED_MANE_TUFT",
+  "name": "Singed Mane Tuft",
+  "archetype": "cliffChimera",
+  "kind": "common",
+  "value": 144,
+  "family": "fur",
+  "tint": "#6e202d"
+ },
+ {
+  "id": "GOAT_BELL",
+  "name": "Goat Bell",
+  "archetype": "cliffChimera",
+  "kind": "scarcer",
+  "value": 432,
+  "family": "trinket",
+  "tint": "#e5c86f"
+ },
+ {
+  "id": "GRIFFIN_DOWN",
+  "name": "Griffin Down",
+  "archetype": "griffin",
+  "kind": "common",
+  "value": 233,
+  "family": "feather",
+  "tint": "#4b4d66"
+ },
+ {
+  "id": "LIONS_TAIL_TUFT",
+  "name": "Lion's Tail Tuft",
+  "archetype": "griffin",
+  "kind": "scarcer",
+  "value": 699,
+  "family": "fur",
+  "tint": "#c39483"
+ },
+ {
+  "id": "FROZEN_FUR_CLUMP",
+  "name": "Frozen Fur Clump",
+  "archetype": "yeti",
+  "kind": "common",
+  "value": 377,
+  "family": "fur",
+  "tint": "#dae4f0"
+ },
+ {
+  "id": "ICICLE_SHARD",
+  "name": "Icicle Shard",
+  "archetype": "yeti",
+  "kind": "scarcer",
+  "value": 1131,
+  "family": "crystal",
+  "tint": "#a2c0db"
+ },
+ {
+  "id": "NEST_TWIGS",
+  "name": "Nest Twigs",
+  "archetype": "roc",
+  "kind": "common",
+  "value": 377,
+  "family": "twig",
+  "tint": "#c49d63"
+ },
+ {
+  "id": "ROC_EGGSHELL",
+  "name": "Roc Eggshell",
+  "archetype": "roc",
+  "kind": "scarcer",
+  "value": 1131,
+  "family": "shell",
+  "tint": "#b7b16a"
+ },
+ {
+  "id": "SCORCHED_SCALE",
+  "name": "Scorched Scale",
+  "archetype": "wyvern",
+  "kind": "common",
+  "value": 377,
+  "family": "scale",
+  "tint": "#562819"
+ },
+ {
+  "id": "BARBED_TAIL_TIP",
+  "name": "Barbed Tail Tip",
+  "archetype": "wyvern",
+  "kind": "scarcer",
+  "value": 1131,
+  "family": "horn",
+  "tint": "#bcb98f"
+ },
+ {
+  "id": "DULL_SCALE",
+  "name": "Dull Scale",
+  "archetype": "drake",
+  "kind": "common",
+  "value": 377,
+  "family": "scale",
+  "tint": "#489765"
+ },
+ {
+  "id": "EMBER_BLACKENED_CLAW",
+  "name": "Ember-Blackened Claw",
+  "archetype": "drake",
+  "kind": "scarcer",
+  "value": 1131,
+  "family": "horn",
+  "tint": "#923b2a"
+ },
+ {
+  "id": "SUCKER_RING",
+  "name": "Sucker Ring",
+  "archetype": "kraken",
+  "kind": "common",
+  "value": 610,
+  "family": "horn",
+  "tint": "#d8d7bf"
+ },
+ {
+  "id": "INK_STAINED_SHELL",
+  "name": "Ink-Stained Shell",
+  "archetype": "kraken",
+  "kind": "scarcer",
+  "value": 1830,
+  "family": "shell",
+  "tint": "#388d93"
+ },
+ {
+  "id": "CHARRED_BONE",
+  "name": "Charred Bone",
+  "archetype": "dragon",
+  "kind": "common",
+  "value": 610,
+  "family": "bone",
+  "tint": "#532c18"
+ },
+ {
+  "id": "TARNISHED_HOARD_GOBLET",
+  "name": "Tarnished Hoard Goblet",
+  "archetype": "dragon",
+  "kind": "scarcer",
+  "value": 1830,
+  "family": "trinket",
+  "tint": "#896042"
+ },
+ {
+  "id": "FROSTBITTEN_SCALE",
+  "name": "Frostbitten Scale",
+  "archetype": "frostWyrm",
+  "kind": "common",
+  "value": 610,
+  "family": "scale",
+  "tint": "#d6e7ef"
+ },
+ {
+  "id": "HOARFROST_CRYSTAL",
+  "name": "Hoarfrost Crystal",
+  "archetype": "frostWyrm",
+  "kind": "scarcer",
+  "value": 1830,
+  "family": "crystal",
+  "tint": "#97c3d7"
+ },
+ {
+  "id": "SCORCHED_FEATHER",
+  "name": "Scorched Feather",
+  "archetype": "thunderbird",
+  "kind": "common",
+  "value": 610,
+  "family": "feather",
+  "tint": "#532918"
+ },
+ {
+  "id": "FULGURITE",
+  "name": "Fulgurite",
+  "archetype": "thunderbird",
+  "kind": "scarcer",
+  "value": 1830,
+  "family": "crystal",
+  "tint": "#a090c9"
+ },
+ {
+  "id": "CHITIN_SCRAP",
+  "name": "Chitin Scrap",
+  "archetype": "rockCrawler",
+  "kind": "common",
+  "value": 89,
+  "family": "shell",
+  "tint": "#ac7852"
+ },
+ {
+  "id": "GNAWED_PEBBLE",
+  "name": "Gnawed Pebble",
+  "archetype": "rockCrawler",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "stone",
+  "tint": "#a19d95"
+ },
+ {
+  "id": "GLITTERING_GRIT",
+  "name": "Glittering Grit",
+  "archetype": "gemCrawler",
+  "kind": "common",
+  "value": 89,
+  "family": "dust",
+  "tint": "#efc270"
+ },
+ {
+  "id": "CLOUDY_GEM_CHIP",
+  "name": "Cloudy Gem Chip",
+  "archetype": "gemCrawler",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "crystal",
+  "tint": "#efb870"
+ },
+ {
+  "id": "BORE_DUST",
+  "name": "Bore Dust",
+  "archetype": "theBorer",
+  "kind": "common",
+  "value": 89,
+  "family": "dust",
+  "tint": "#7e6f6b"
+ },
+ {
+  "id": "RINGED_PLATE_CHIP",
+  "name": "Ringed Plate Chip",
+  "archetype": "theBorer",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "shell",
+  "tint": "#b6ac67"
+ },
+ {
+  "id": "LOOSE_GRAVEL",
+  "name": "Loose Gravel",
+  "archetype": "earthElemental",
+  "kind": "common",
+  "value": 233,
+  "family": "stone",
+  "tint": "#484327"
+ },
+ {
+  "id": "FOSSIL_FRAGMENT",
+  "name": "Fossil Fragment",
+  "archetype": "earthElemental",
+  "kind": "scarcer",
+  "value": 699,
+  "family": "stone",
+  "tint": "#959288"
+ },
+ {
+  "id": "CINDERS",
+  "name": "Cinders",
+  "archetype": "fireElemental",
+  "kind": "common",
+  "value": 233,
+  "family": "dust",
+  "tint": "#9e492d"
+ },
+ {
+  "id": "MELTED_SLAG_BEAD",
+  "name": "Melted Slag Bead",
+  "archetype": "fireElemental",
+  "kind": "scarcer",
+  "value": 699,
+  "family": "crystal",
+  "tint": "#523923"
+ },
+ {
+  "id": "SMOOTH_RIVER_STONE",
+  "name": "Smooth River Stone",
+  "archetype": "waterElemental",
+  "kind": "common",
+  "value": 233,
+  "family": "stone",
+  "tint": "#7f7470"
+ },
+ {
+  "id": "LAKE_SPONGE",
+  "name": "Lake Sponge",
+  "archetype": "waterElemental",
+  "kind": "scarcer",
+  "value": 699,
+  "revived": true
+ },
+ {
+  "id": "TUMBLEWEED",
+  "name": "Tumbleweed",
+  "archetype": "dustDevil",
+  "kind": "common",
+  "value": 89,
+  "family": "twig",
+  "tint": "#c59f67"
+ },
+ {
+  "id": "SAND_SCOURED_GLASS",
+  "name": "Sand-Scoured Glass",
+  "archetype": "dustDevil",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "crystal",
+  "tint": "#bd283e"
+ },
+ {
+  "id": "WIND_MOTE",
+  "name": "Wind Mote",
+  "archetype": "tempest",
+  "kind": "common",
+  "value": 89,
+  "revived": true
+ },
+ {
+  "id": "FUSED_SAND",
+  "name": "Fused Sand",
+  "archetype": "tempest",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "crystal",
+  "tint": "#673c2c"
+ },
+ {
+  "id": "SLIME_RESIDUE",
+  "name": "Slime Residue",
+  "archetype": "slime",
+  "kind": "common",
+  "value": 34,
+  "family": "goo",
+  "tint": "#4dcb57"
+ },
+ {
+  "id": "DISSOLVED_COIN",
+  "name": "Dissolved Coin",
+  "archetype": "slime",
+  "kind": "scarcer",
+  "value": 102,
+  "family": "trinket",
+  "tint": "#d7e467"
+ },
+ {
+  "id": "OOZE_FILM",
+  "name": "Ooze Film",
+  "archetype": "ooze",
+  "kind": "common",
+  "value": 55,
+  "family": "goo",
+  "tint": "#41a630"
+ },
+ {
+  "id": "CORRODED_BUCKLE",
+  "name": "Corroded Buckle",
+  "archetype": "ooze",
+  "kind": "scarcer",
+  "value": 165,
+  "family": "metal",
+  "tint": "#972420"
+ },
+ {
+  "id": "SPORE_PUFF",
+  "name": "Spore Puff",
+  "archetype": "fungalMonster",
+  "kind": "common",
+  "value": 55,
+  "family": "dust",
+  "tint": "#81736e"
+ },
+ {
+  "id": "RED_CAP_MUSHROOM",
+  "name": "Red Cap Mushroom",
+  "archetype": "fungalMonster",
+  "kind": "scarcer",
+  "value": 165,
+  "revived": true
+ },
+ {
+  "id": "MOSSY_CLUMP",
+  "name": "Mossy Clump",
+  "archetype": "mossGolem",
+  "kind": "common",
+  "value": 233,
+  "family": "stone",
+  "tint": "#67a23d"
+ },
+ {
+  "id": "TWIG_BUNDLE",
+  "name": "Twig Bundle",
+  "archetype": "mossGolem",
+  "kind": "scarcer",
+  "value": 699,
+  "family": "twig",
+  "tint": "#ad6541"
+ },
+ {
+  "id": "RUBBLE",
+  "name": "Rubble",
+  "archetype": "stoneGolem",
+  "kind": "common",
+  "value": 233,
+  "family": "stone",
+  "tint": "#9f9b92"
+ },
+ {
+  "id": "RUNED_PEBBLE",
+  "name": "Runed Pebble",
+  "archetype": "stoneGolem",
+  "kind": "scarcer",
+  "value": 699,
+  "family": "stone",
+  "tint": "#89827a"
+ },
+ {
+  "id": "RUSTED_RIVET",
+  "name": "Rusted Rivet",
+  "archetype": "ironGolem",
+  "kind": "common",
+  "value": 377,
+  "family": "metal",
+  "tint": "#8f341e"
+ },
+ {
+  "id": "BENT_PLATE",
+  "name": "Bent Plate",
+  "archetype": "ironGolem",
+  "kind": "scarcer",
+  "value": 1131,
+  "family": "metal",
+  "tint": "#955931"
+ },
+ {
+  "id": "SHEARED_BOLT",
+  "name": "Sheared Bolt",
+  "archetype": "steelGolem",
+  "kind": "common",
+  "value": 377,
+  "family": "metal",
+  "tint": "#d35430"
+ },
+ {
+  "id": "GEAR_FRAGMENT",
+  "name": "Gear Fragment",
+  "archetype": "steelGolem",
+  "kind": "scarcer",
+  "value": 1131,
+  "family": "metal",
+  "tint": "#c3754b"
+ },
+ {
+  "id": "SLAG_LUMP",
+  "name": "Slag Lump",
+  "archetype": "lodeGolem",
+  "kind": "common",
+  "value": 144,
+  "family": "stone",
+  "tint": "#6b362d"
+ },
+ {
+  "id": "SPENT_FUSE",
+  "name": "Spent Fuse",
+  "archetype": "lodeGolem",
+  "kind": "scarcer",
+  "value": 432,
+  "family": "metal",
+  "tint": "#805937"
+ },
+ {
+  "id": "CHIPPED_STONEWORK",
+  "name": "Chipped Stonework",
+  "archetype": "gargoyle",
+  "kind": "common",
+  "value": 144,
+  "family": "stone",
+  "tint": "#a39e98"
+ },
+ {
+  "id": "PIGEON_NEST",
+  "name": "Pigeon Nest",
+  "archetype": "gargoyle",
+  "kind": "scarcer",
+  "value": 432,
+  "family": "twig",
+  "tint": "#bb804d"
+ },
+ {
+  "id": "RUSTY_SPOON",
+  "name": "Rusty Spoon",
+  "archetype": "goblin",
+  "kind": "common",
+  "value": 13,
+  "family": "metal",
+  "tint": "#b42b26"
+ },
+ {
+  "id": "CRUDE_TOTEM",
+  "name": "Crude Totem",
+  "archetype": "goblin",
+  "kind": "scarcer",
+  "value": 39,
+  "family": "twig",
+  "tint": "#c4a363"
+ },
+ {
+  "id": "SCOUTS_SCRIBBLES",
+  "name": "Scout's Scribbles",
+  "archetype": "goblinScout",
+  "kind": "common",
+  "value": 5,
+  "family": "paper",
+  "tint": "#ddd0c0"
+ },
+ {
+  "id": "BENT_SPYGLASS",
+  "name": "Bent Spyglass",
+  "archetype": "goblinScout",
+  "kind": "scarcer",
+  "value": 15,
+  "family": "metal",
+  "tint": "#913a30"
+ },
+ {
+  "id": "TIN_MEDAL",
+  "name": "Tin Medal",
+  "archetype": "goblinSeargent",
+  "kind": "common",
+  "value": 8,
+  "family": "trinket",
+  "tint": "#d4da2e"
+ },
+ {
+  "id": "BROKEN_WAR_HORN",
+  "name": "Broken War Horn",
+  "archetype": "goblinSeargent",
+  "kind": "scarcer",
+  "value": 24,
+  "family": "horn",
+  "tint": "#d3c8b5"
+ },
+ {
+  "id": "PASTE_JEWEL",
+  "name": "Paste Jewel",
+  "archetype": "goblinQueen",
+  "kind": "common",
+  "value": 34,
+  "family": "trinket",
+  "tint": "#eac042"
+ },
+ {
+  "id": "TARNISHED_SCEPTRE_HEAD",
+  "name": "Tarnished Sceptre Head",
+  "archetype": "goblinQueen",
+  "kind": "scarcer",
+  "value": 102,
+  "family": "trinket",
+  "tint": "#7f623d"
+ },
+ {
+  "id": "CANDLE_STUB",
+  "name": "Candle Stub",
+  "archetype": "kobold",
+  "kind": "common",
+  "value": 34,
+  "family": "trinket",
+  "tint": "#db9a33"
+ },
+ {
+  "id": "CHIPPED_PICKHEAD",
+  "name": "Chipped Pickhead",
+  "archetype": "kobold",
+  "kind": "scarcer",
+  "value": 102,
+  "family": "metal",
+  "tint": "#8d462f"
+ },
+ {
+  "id": "RUSTY_CHAIN_LINKS",
+  "name": "Rusty Chain Links",
+  "archetype": "orc",
+  "kind": "common",
+  "value": 55,
+  "family": "metal",
+  "tint": "#b07925"
+ },
+ {
+  "id": "CRUDE_WAR_PAINT",
+  "name": "Crude War Paint",
+  "archetype": "orc",
+  "kind": "scarcer",
+  "value": 165,
+  "family": "dust",
+  "tint": "#d75445"
+ },
+ {
+  "id": "DENTED_BATTLE_STANDARD",
+  "name": "Dented Battle Standard",
+  "archetype": "orcWarlord",
+  "kind": "common",
+  "value": 89,
+  "family": "cloth",
+  "tint": "#bda192"
+ },
+ {
+  "id": "TROPHY_SKULL",
+  "name": "Trophy Skull",
+  "archetype": "orcWarlord",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "bone",
+  "tint": "#ebe9e4"
+ },
+ {
+  "id": "TROLL_TOENAIL",
+  "name": "Troll Toenail",
+  "archetype": "troll",
+  "kind": "common",
+  "value": 144,
+  "family": "horn",
+  "tint": "#dcd3c5"
+ },
+ {
+  "id": "GNAWED_FEMUR",
+  "name": "Gnawed Femur",
+  "archetype": "troll",
+  "kind": "scarcer",
+  "value": 432,
+  "family": "bone",
+  "tint": "#e7e5de"
+ },
+ {
+  "id": "GREASY_BONE",
+  "name": "Greasy Bone",
+  "archetype": "ogre",
+  "kind": "common",
+  "value": 233,
+  "family": "bone",
+  "tint": "#e4e4db"
+ },
+ {
+  "id": "SPIT_POLISHED_SKULL",
+  "name": "Spit-Polished Skull",
+  "archetype": "ogre",
+  "kind": "scarcer",
+  "value": 699,
+  "family": "bone",
+  "tint": "#d1d0c1"
+ },
+ {
+  "id": "LABYRINTH_CHALK",
+  "name": "Labyrinth Chalk",
+  "archetype": "minotaur",
+  "kind": "common",
+  "value": 144,
+  "family": "dust",
+  "tint": "#736f62"
+ },
+ {
+  "id": "NOSE_RING",
+  "name": "Nose Ring",
+  "archetype": "minotaur",
+  "kind": "scarcer",
+  "value": 432,
+  "family": "trinket",
+  "tint": "#e1ab5a"
+ },
+ {
+  "id": "BOULDER_CHIP",
+  "name": "Boulder Chip",
+  "archetype": "hillGiant",
+  "kind": "common",
+  "value": 233,
+  "family": "stone",
+  "tint": "#79736b"
+ },
+ {
+  "id": "GIANTS_TOOTHPICK",
+  "name": "Giant's Toothpick",
+  "archetype": "hillGiant",
+  "kind": "scarcer",
+  "value": 699,
+  "family": "horn",
+  "tint": "#cfc2af"
+ },
+ {
+  "id": "WISP_OF_CLOUD",
+  "name": "Wisp of Cloud",
+  "archetype": "cloudGiant",
+  "kind": "common",
+  "value": 377,
+  "family": "goo",
+  "tint": "#e7eaed"
+ },
+ {
+  "id": "OVERSIZED_BUTTON",
+  "name": "Oversized Button",
+  "archetype": "cloudGiant",
+  "kind": "scarcer",
+  "value": 1131,
+  "family": "trinket",
+  "tint": "#c8dd40"
+ },
+ {
+  "id": "FROZEN_BEARD_BRAID",
+  "name": "Frozen Beard Braid",
+  "archetype": "frostGiant",
+  "kind": "common",
+  "value": 610,
+  "family": "fur",
+  "tint": "#c3dbe8"
+ },
+ {
+  "id": "ICE_LOCKED_PEBBLE",
+  "name": "Ice-Locked Pebble",
+  "archetype": "frostGiant",
+  "kind": "scarcer",
+  "value": 1830,
+  "family": "stone",
+  "tint": "#bcd6e5"
+ },
+ {
+  "id": "RAIN_SOAKED_RAG",
+  "name": "Rain-Soaked Rag",
+  "archetype": "stormGiant",
+  "kind": "common",
+  "value": 610,
+  "family": "cloth",
+  "tint": "#8989c6"
+ },
+ {
+  "id": "LIGHTNING_STRUCK_STONE",
+  "name": "Lightning-Struck Stone",
+  "archetype": "stormGiant",
+  "kind": "scarcer",
+  "value": 1830,
+  "family": "stone",
+  "tint": "#817cc0"
+ },
+ {
+  "id": "BROKEN_ARROW",
+  "name": "Broken Arrow",
+  "archetype": "centaur",
+  "kind": "common",
+  "value": 89,
+  "family": "twig",
+  "tint": "#c29e60"
+ },
+ {
+  "id": "CENTAUR_HOOF",
+  "name": "Centaur Hoof",
+  "archetype": "centaur",
+  "kind": "scarcer",
+  "value": 267,
+  "revived": true
+ },
+ {
+  "id": "SHED_SCALE",
+  "name": "Shed Scale",
+  "archetype": "naga",
+  "kind": "common",
+  "value": 55,
+  "family": "scale",
+  "tint": "#438d77"
+ },
+ {
+  "id": "CORAL_FRAGMENT",
+  "name": "Coral Fragment",
+  "archetype": "naga",
+  "kind": "scarcer",
+  "value": 165,
+  "family": "shell",
+  "tint": "#326985"
+ },
+ {
+  "id": "FISH_SKELETON",
+  "name": "Fish Skeleton",
+  "archetype": "mudlurc",
+  "kind": "common",
+  "value": 34,
+  "family": "bone",
+  "tint": "#e2e0d8"
+ },
+ {
+  "id": "MARSH_FROG",
+  "name": "Marsh Frog",
+  "archetype": "mudlurc",
+  "kind": "scarcer",
+  "value": 102,
+  "revived": true
+ },
+ {
+  "id": "SPOILED_SCROLL",
+  "name": "Spoiled Scroll",
+  "archetype": "darkWizard",
+  "kind": "common",
+  "value": 144,
+  "family": "paper",
+  "tint": "#d7d4b6"
+ },
+ {
+  "id": "BURNT_OUT_WAND",
+  "name": "Burnt-Out Wand",
+  "archetype": "darkWizard",
+  "kind": "scarcer",
+  "value": 432,
+  "family": "twig",
+  "tint": "#722a21"
+ },
+ {
+  "id": "BONE_FRAGMENT",
+  "name": "Bone Fragment",
+  "archetype": "skeleton",
+  "kind": "common",
+  "value": 34,
+  "family": "bone",
+  "tint": "#d9dacd"
+ },
+ {
+  "id": "RUSTED_BUCKLE",
+  "name": "Rusted Buckle",
+  "archetype": "skeleton",
+  "kind": "scarcer",
+  "value": 102,
+  "family": "metal",
+  "tint": "#b04125"
+ },
+ {
+  "id": "ROTTEN_FLESH",
+  "name": "Rotten Flesh",
+  "archetype": "zombie",
+  "kind": "common",
+  "value": 55,
+  "revived": true
+ },
+ {
+  "id": "TORN_BURIAL_SHROUD",
+  "name": "Torn Burial Shroud",
+  "archetype": "zombie",
+  "kind": "scarcer",
+  "value": 165,
+  "family": "cloth",
+  "tint": "#e7ebed"
+ },
+ {
+  "id": "ECTOPLASM_SMEAR",
+  "name": "Ectoplasm Smear",
+  "archetype": "wraith",
+  "kind": "common",
+  "value": 144,
+  "family": "goo",
+  "tint": "#e7ebed"
+ },
+ {
+  "id": "GRAVE_MOSS",
+  "name": "Grave Moss",
+  "archetype": "wraith",
+  "kind": "scarcer",
+  "value": 432,
+  "revived": true
+ },
+ {
+  "id": "TEAR_STAINED_VEIL",
+  "name": "Tear-Stained Veil",
+  "archetype": "banshee",
+  "kind": "common",
+  "value": 144,
+  "family": "cloth",
+  "tint": "#e7eced"
+ },
+ {
+  "id": "WAILING_LOCKET",
+  "name": "Wailing Locket",
+  "archetype": "banshee",
+  "kind": "scarcer",
+  "value": 432,
+  "family": "trinket",
+  "tint": "#db8c33"
+ },
+ {
+  "id": "MOLDERING_TOME_PAGE",
+  "name": "Moldering Tome Page",
+  "archetype": "lich",
+  "kind": "common",
+  "value": 377,
+  "family": "paper",
+  "tint": "#e0d8c6"
+ },
+ {
+  "id": "CRACKED_PHYLACTERY_SHARD",
+  "name": "Cracked Phylactery Shard",
+  "archetype": "lich",
+  "kind": "scarcer",
+  "value": 1131,
+  "family": "crystal",
+  "tint": "#c7e4e0"
+ },
+ {
+  "id": "BRIMSTONE_CHIP",
+  "name": "Brimstone Chip",
+  "archetype": "imp",
+  "kind": "common",
+  "value": 89,
+  "family": "crystal",
+  "tint": "#763122"
+ },
+ {
+  "id": "TORN_CONTRACT",
+  "name": "Torn Contract",
+  "archetype": "imp",
+  "kind": "scarcer",
+  "value": 267,
+  "family": "paper",
+  "tint": "#cdcca2"
+ },
+ {
+  "id": "SMOULDERING_ASH",
+  "name": "Smouldering Ash",
+  "archetype": "lesserDemon",
+  "kind": "common",
+  "value": 610,
+  "family": "dust",
+  "tint": "#6e3220"
+ },
+ {
+  "id": "CRACKED_HORN_TIP",
+  "name": "Cracked Horn Tip",
+  "archetype": "lesserDemon",
+  "kind": "scarcer",
+  "value": 1830,
+  "family": "horn",
+  "tint": "#cbc2a8"
+ },
+ {
+  "id": "CHARRED_CHAIN",
+  "name": "Charred Chain",
+  "archetype": "greaterDemon",
+  "kind": "common",
+  "value": 610,
+  "family": "metal",
+  "tint": "#823d25"
+ },
+ {
+  "id": "INFERNAL_SIGIL",
+  "name": "Infernal Sigil",
+  "archetype": "greaterDemon",
+  "kind": "scarcer",
+  "value": 1830,
+  "family": "trinket",
+  "tint": "#6e2a20"
+ }
+]

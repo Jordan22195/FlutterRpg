@@ -69,6 +69,28 @@ class NodeState {
     this.surveys = 0,
   }) : upgrades = upgrades ?? <EntityId, RateUpgrades>{};
 
+  /// Folds a retired node's [other] state into this one, its successor:
+  /// found if either was, the surveys and the upgrades on the rates this
+  /// node keeps (in [keep]) added together, the further damage kept.
+  void absorb(NodeState other, Iterable<EntityId> keep) {
+    discovered = discovered || other.discovered;
+    damage = damage > other.damage ? damage : other.damage;
+    surveys += other.surveys;
+    final kept = keep.toSet();
+    for (final MapEntry(:key, :value) in other.upgrades.entries) {
+      if (!kept.contains(key)) continue;
+      final mine = upgrades[key];
+      if (mine == null) {
+        upgrades[key] = value;
+        continue;
+      }
+      mine
+        ..bonus += value.bonus
+        ..count += value.count
+        ..best = value.best.index > mine.best.index ? value.best : mine.best;
+    }
+  }
+
   Map<String, dynamic> toJson() => {
     if (discovered) 'found': true,
     'damage': damage,

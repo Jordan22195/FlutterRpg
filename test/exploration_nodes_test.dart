@@ -6,6 +6,7 @@ import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/encounter_data.dart';
 import 'package:rpg/data/explore_target.dart';
+import 'package:rpg/data/node_view.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/data/world_data.dart';
 import 'package:rpg/game_session.dart';
@@ -104,10 +105,36 @@ void main() {
       }
     });
 
-    test('a cow field is harder to find than a rat loft', () {
+    test('a zone has one node per entity, each feeding 2 to 5', () {
+      const devZones = {ZoneId.DEV_FOREST, ZoneId.DEV_DUNGEON_TESTING};
+      for (final zone in ZoneId.values) {
+        if (devZones.contains(zone)) continue;
+        final farm = [
+          for (final n in NodeId.inZone(zone))
+            if (!NodeService.isDungeon(n)) n,
+        ];
+        if (farm.isEmpty) continue;
+        final heads = farm.map((n) => n.definition.entity).toList();
+        expect(heads.toSet().length, heads.length, reason: zone.name);
+        for (final n in farm) {
+          expect(
+            n.definition.entities.toSet().length,
+            inInclusiveRange(2, 5),
+            reason: n.name,
+          );
+          // everything a node feeds is some node's headline in the zone,
+          // but for Southglen, kept to six nodes for seven entities: its
+          // tree rides on the Hedgerow and the Orchard
+          if (zone == ZoneId.TUTORIAL_FARM) continue;
+          expect(heads, containsAll(n.definition.entities), reason: n.name);
+        }
+      }
+    });
+
+    test('a cow field is harder to find than a rat cellar', () {
       expect(
         nodes.discoveryHp(NodeId.SOUTHGLEN_NORTH_PASTURE),
-        greaterThan(nodes.discoveryHp(NodeId.SOUTHGLEN_GRAIN_LOFT)),
+        greaterThan(nodes.discoveryHp(NodeId.SOUTHGLEN_ROOT_CELLAR)),
       );
       expect(
         nodes.discoveryHp(NodeId.SOUTHGLEN_SCARECROW_FIELD),
@@ -132,7 +159,7 @@ void main() {
       expect(explores, lessThanOrEqualTo(25));
     });
 
-    test('roads jump the queue, then weakest first, ties by catalog', () {
+    test('weakest first, ties by catalog', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       final order = nodes.ordered(
@@ -151,18 +178,16 @@ void main() {
           ),
         );
       }
-      // the four rat lofts weigh as rats, whatever else they feed: they are
-      // equal, so they come in catalog order
-      final rats = nodeTargets
-          .where((t) => t.entity == EntityId.FIELD_RAT)
-          .map((t) => t.node)
-          .toList();
-      expect(rats, [
-        NodeId.SOUTHGLEN_GRAIN_LOFT,
-        NodeId.SOUTHGLEN_ROOT_CELLAR,
-        NodeId.SOUTHGLEN_FEED_SHED,
-        NodeId.SOUTHGLEN_HAYRICK,
-      ]);
+      // nodes that cost the same come in catalog order
+      final catalog = NodeId.inZone(ZoneId.TUTORIAL_FARM);
+      for (var i = 1; i < nodeTargets.length; i++) {
+        final a = nodeTargets[i - 1], b = nodeTargets[i];
+        if (nodes.exploresLeft(a, attack: 10, weaponDamage: 2) !=
+            nodes.exploresLeft(b, attack: 10, weaponDamage: 2)) {
+          continue;
+        }
+        expect(catalog.indexOf(a.node!), lessThan(catalog.indexOf(b.node!)));
+      }
     });
 
     test('a node whose entity opens above you is not a target', () {
@@ -190,7 +215,7 @@ void main() {
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       final hayrick = nodes
           .targets(zone, world, 1)
-          .firstWhere((t) => t.node == NodeId.SOUTHGLEN_HAYRICK);
+          .firstWhere((t) => t.node == NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
       zone.pickedTarget = hayrick.key;
       final current = nodes.currentTarget(
         zone,
@@ -199,7 +224,7 @@ void main() {
         attack: 1,
         weaponDamage: 2,
       );
-      expect(current?.node, NodeId.SOUTHGLEN_HAYRICK);
+      expect(current?.node, NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
       nodes.applyDamage(zone, world, current!, current.maxHp, t0);
       expect(zone.pickedTarget, hayrick.key);
       final next = nodes.currentTarget(
@@ -210,7 +235,7 @@ void main() {
         weaponDamage: 2,
       );
       expect(next?.kind, ExploreTargetKind.survey);
-      expect(next?.node, NodeId.SOUTHGLEN_HAYRICK);
+      expect(next?.node, NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
     });
 
     test('a picked dungeon entrance clears when found', () {
@@ -231,7 +256,7 @@ void main() {
     test('finding a node adds its rate, and stands an hour of it', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       expect(nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT), 0);
       find(zone, world, loft);
       // an hour of the loft's own rate for each entity it feeds
@@ -253,17 +278,19 @@ void main() {
     test('a second node of the same type adds its rate to the same pool', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      find(zone, world, NodeId.SOUTHGLEN_GRAIN_LOFT);
-      final one = nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT);
-      final cap = nodes.capOfType(zone, EntityId.FIELD_RAT);
       find(zone, world, NodeId.SOUTHGLEN_ROOT_CELLAR);
+      final one = nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT);
+      find(zone, world, NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
+      final both =
+          one +
+          nodes.rateOf(NodeId.SOUTHGLEN_FIELDSTONE_QUARRY, EntityId.FIELD_RAT);
       expect(
         nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
-        closeTo(one * 2, 1e-9),
+        closeTo(both, 1e-9),
       );
       expect(
         nodes.capOfType(zone, EntityId.FIELD_RAT),
-        inInclusiveRange(cap * 2, cap * 2 + 1),
+        (both * 60 * 24).floor(),
       );
       expect(
         zone.discoveredEntities.where((e) => e.id == EntityId.FIELD_RAT),
@@ -274,7 +301,7 @@ void main() {
     test('nodes have no tiers: a found node has no target left', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       find(zone, world, loft);
       expect(zone.nodes[loft]!.discovered, isTrue);
       expect(
@@ -283,27 +310,16 @@ void main() {
       );
     });
 
-    test('defeating a road opens it both ways', () {
-      final world = freshWorld();
-      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      final road = nodes
-          .targets(zone, world, 999)
-          .firstWhere((t) => t.kind == ExploreTargetKind.path);
-      final event = nodes.applyDamage(zone, world, road, road.maxHp, t0);
-      expect(event?.kind, ExploreTargetKind.path);
-      expect(world.isRoadKnown(ZoneId.TUTORIAL_FARM, road.path!), isTrue);
-    });
-
     test('damage toward a target is kept when another is picked', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       final loft = nodes
           .targets(zone, world, 1)
-          .firstWhere((t) => t.node == NodeId.SOUTHGLEN_GRAIN_LOFT);
+          .firstWhere((t) => t.node == NodeId.SOUTHGLEN_ROOT_CELLAR);
       nodes.applyDamage(zone, world, loft, 5, t0);
       final again = nodes
           .targets(zone, world, 1)
-          .firstWhere((t) => t.node == NodeId.SOUTHGLEN_GRAIN_LOFT);
+          .firstWhere((t) => t.node == NodeId.SOUTHGLEN_ROOT_CELLAR);
       expect(again.damage, 5);
     });
   });
@@ -312,7 +328,7 @@ void main() {
     test('a pool grows at the zone rate, a part-period kept', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      find(zone, world, NodeId.SOUTHGLEN_GRAIN_LOFT);
+      find(zone, world, NodeId.SOUTHGLEN_ROOT_CELLAR);
       final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!;
       final base = pool.count;
       final period = nodes.typePeriod(zone, EntityId.FIELD_RAT)!;
@@ -329,32 +345,35 @@ void main() {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       find(zone, world, NodeId.SOUTHGLEN_ROOT_CELLAR);
-      find(zone, world, NodeId.SOUTHGLEN_FEED_SHED);
+      find(zone, world, NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
       final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!;
       final base = pool.count;
-      // what one cellar alone takes to grow a rat
-      final onePeriod = Duration(
-        microseconds:
-            (60e6 /
-                    nodes.rateOf(
-                      NodeId.SOUTHGLEN_ROOT_CELLAR,
-                      EntityId.FIELD_RAT,
-                    ))
-                .round(),
+      // the cellar's rate and the quarry's, added together
+      expect(
+        nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
+        closeTo(
+          nodes.rateOf(NodeId.SOUTHGLEN_ROOT_CELLAR, EntityId.FIELD_RAT) +
+              nodes.rateOf(
+                NodeId.SOUTHGLEN_FIELDSTONE_QUARRY,
+                EntityId.FIELD_RAT,
+              ),
+          1e-9,
+        ),
       );
-      nodes.settle(zone, t0.add(onePeriod * 3 + const Duration(seconds: 1)));
-      expect(pool.count, base + 6);
+      final period = nodes.typePeriod(zone, EntityId.FIELD_RAT)!;
+      nodes.settle(zone, t0.add(period * 3 + const Duration(seconds: 1)));
+      expect(pool.count, base + 3);
     });
 
     test('a pool stops at a day of its rate', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      find(zone, world, NodeId.SOUTHGLEN_GRAIN_LOFT);
+      find(zone, world, NodeId.SOUTHGLEN_ROOT_CELLAR);
       final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!;
       final rate = nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT);
       final cap = nodes.capOfType(zone, EntityId.FIELD_RAT);
       expect(cap, (rate * 60 * 24).floor());
-      nodes.settle(zone, t0.add(const Duration(hours: 23)));
+      nodes.settle(zone, t0.add(const Duration(hours: 22)));
       expect(pool.count, lessThan(cap));
       nodes.settle(zone, t0.add(const Duration(hours: 48)));
       expect(pool.count, cap);
@@ -362,9 +381,12 @@ void main() {
     });
 
     test('an upgrade grows only its own rate, by its rarity', () {
+      // rate upgrades are off for now: the progress bar replaced them
+      NodeService.rateUpgradesEnabled = true;
+      addTearDown(() => NodeService.rateUpgradesEnabled = false);
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       find(zone, world, loft);
       final state = zone.nodes[loft]!;
       final rat = nodes.rateOf(loft, EntityId.FIELD_RAT, state: state);
@@ -407,7 +429,7 @@ void main() {
 
     test('upgrade rolls follow their odds, on the node\'s own rates', () {
       final rng = Random(5);
-      const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       const rolls = 200000;
       final rolled = [
         for (var i = 0; i < rolls; i++) nodes.rollUpgrade(loft, rng),
@@ -433,7 +455,7 @@ void main() {
     test('an offline stretch kills up to stock plus regen, no more', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      find(zone, world, NodeId.SOUTHGLEN_GRAIN_LOFT);
+      find(zone, world, NodeId.SOUTHGLEN_ROOT_CELLAR);
       final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!..count = 0;
       final span = nodes.typePeriod(zone, EntityId.FIELD_RAT)! * 10;
 
@@ -449,7 +471,7 @@ void main() {
     test('a slow offline farm leaves the pool full, not overfull', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      find(zone, world, NodeId.SOUTHGLEN_GRAIN_LOFT);
+      find(zone, world, NodeId.SOUTHGLEN_ROOT_CELLAR);
       final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!;
       final cap = nodes.capOfType(zone, EntityId.FIELD_RAT);
       pool.count = cap;
@@ -463,7 +485,7 @@ void main() {
     test('stock banked over the cap is kept offline, less the kills', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      find(zone, world, NodeId.SOUTHGLEN_GRAIN_LOFT);
+      find(zone, world, NodeId.SOUTHGLEN_ROOT_CELLAR);
       final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!;
       final cap = nodes.capOfType(zone, EntityId.FIELD_RAT);
       pool.count = cap + 20;
@@ -593,7 +615,7 @@ void main() {
       final session = buildSession();
       final world = session.saveGameData.worldData;
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       find(zone, world, loft);
       final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!;
       expect(pool, isA<CombatEntity>());
@@ -643,7 +665,7 @@ void main() {
         final session = buildSession();
         final world = session.saveGameData.worldData;
         final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-        const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+        const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
         find(zone, world, loft);
         final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!;
         final encounters = session.encounterController;
@@ -668,11 +690,118 @@ void main() {
     );
   });
 
+  group('the progress bar', () {
+    /// Surveys [node] once, as an explore that fells it would.
+    NodeEvent? surveyOnce(Zone zone, NodeId node, DateTime now) {
+      final target = nodes.surveyTarget(zone, node)!;
+      return nodes.applyDamage(
+        zone,
+        freshWorld(),
+        target,
+        target.maxHp,
+        now,
+        rng: Random(1),
+      );
+    }
+
+    test('surveys roll no rate upgrades while they are off', () {
+      expect(NodeService.rateUpgradesEnabled, isFalse);
+      final world = freshWorld();
+      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+      const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
+      find(zone, world, cellar);
+      for (var i = 0; i < 40; i++) {
+        expect(surveyOnce(zone, cellar, t0)?.upgrade, isNull);
+      }
+      expect(zone.nodes[cellar]!.upgrades, isEmpty);
+    });
+
+    test('a saved upgrade no longer counts toward a rate', () {
+      final world = freshWorld();
+      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+      const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
+      find(zone, world, cellar);
+      final state = zone.nodes[cellar]!;
+      final base = nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state);
+      nodes.applyUpgrade(
+        state,
+        const RateUpgrade(
+          entity: EntityId.FIELD_RAT,
+          rarity: Rarity.EPIC,
+          bonus: 0.25,
+        ),
+      );
+      expect(nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state), base);
+      expect(nodes.rarityOf(zone, cellar, EntityId.FIELD_RAT), Rarity.COMMON);
+    });
+
+    test('each survey fills a step; the full bar doubles every rate', () {
+      final world = freshWorld();
+      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+      const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
+      find(zone, world, cellar);
+      final state = zone.nodes[cellar]!;
+      final rat = nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state);
+      final copper = nodes.rateOf(cellar, EntityId.COPPER, state: state);
+      expect(NodeService.progressOf(state), 0);
+
+      for (var i = 1; i < NodeService.surveysToFill; i++) {
+        final event = surveyOnce(zone, cellar, t0);
+        expect(event?.filled, isFalse);
+        expect(
+          NodeService.progressOf(state),
+          closeTo(i / NodeService.surveysToFill, 1e-9),
+        );
+        expect(nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state), rat);
+      }
+
+      final last = surveyOnce(zone, cellar, t0);
+      expect(last?.filled, isTrue);
+      expect(NodeService.progressOf(state), 1);
+      expect(
+        nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state),
+        closeTo(rat * 2, 1e-9),
+      );
+      expect(
+        nodes.rateOf(cellar, EntityId.COPPER, state: state),
+        closeTo(copper * 2, 1e-9),
+      );
+      // the zone's pools grow at the doubled rate
+      expect(
+        nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
+        closeTo(rat * 2, 1e-9),
+      );
+
+      // past full it stays full, and never doubles again
+      final after = surveyOnce(zone, cellar, t0);
+      expect(after?.filled, isFalse);
+      expect(NodeService.progressOf(state), 1);
+      expect(
+        nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state),
+        closeTo(rat * 2, 1e-9),
+      );
+    });
+
+    test("a found node's view carries its progress", () {
+      final session = buildSession();
+      final world = session.worldController;
+      final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+      const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
+      find(zone, session.saveGameData.worldData, cellar);
+      zone.nodes[cellar]!.surveys = 4;
+      NodeView view(NodeId n) =>
+          world.nodeViews(ZoneId.TUTORIAL_FARM).firstWhere((v) => v.node == n);
+      expect(view(cellar).progress, closeTo(0.4, 1e-9));
+      expect(view(NodeId.SOUTHGLEN_HEDGEROW).progress, isNull);
+      session.dispose();
+    });
+  });
+
   group('surveying a found node', () {
     test('a survey falls at the node\'s own hitpoints, which never grow', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       find(zone, world, loft);
       final target = nodes.surveyTarget(zone, loft)!;
       expect(target.kind, ExploreTargetKind.survey);
@@ -723,7 +852,7 @@ void main() {
       final session = buildSession();
       final world = session.saveGameData.worldData;
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       find(zone, world, loft);
       session.worldController.exploreNode(loft);
       final result = session.explorationSystem.explore(
@@ -754,7 +883,7 @@ void main() {
 
     test('a harder node turns up a deeper cache', () {
       final system = buildSession().explorationSystem;
-      final easy = system.cacheFor(NodeId.SOUTHGLEN_GRAIN_LOFT)!;
+      final easy = system.cacheFor(NodeId.SOUTHGLEN_ROOT_CELLAR)!;
       final hard = NodeId.values.firstWhere(
         (n) => !NodeService.isDungeon(n) && nodes.nodeLevel(n) >= 40,
       );
@@ -767,7 +896,7 @@ void main() {
     test('a rumour or a dungeon entrance has nothing to survey', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      expect(nodes.surveyTarget(zone, NodeId.SOUTHGLEN_GRAIN_LOFT), isNull);
+      expect(nodes.surveyTarget(zone, NodeId.SOUTHGLEN_ROOT_CELLAR), isNull);
       const dungeon = NodeId.SOUTHWOOD_GOBLIN_CAMP;
       expect(NodeService.isDungeon(dungeon), isTrue);
       final forest = world.zones[ZoneId.SOUTHWOOD_FOREST]!;
@@ -779,7 +908,7 @@ void main() {
       final session = buildSession();
       final world = session.worldController;
       final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-      const loft = NodeId.SOUTHGLEN_GRAIN_LOFT;
+      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       find(zone, session.saveGameData.worldData, loft);
       final state = zone.nodes[loft]!;
       world.exploreNode(loft);
@@ -812,21 +941,27 @@ void main() {
       final session = buildSession();
       final world = session.worldController;
       final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-      world.exploreNode(NodeId.SOUTHGLEN_HAYRICK);
-      expect(zone.pickedTarget, 'node:SOUTHGLEN_HAYRICK');
+      world.exploreNode(NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
+      expect(zone.pickedTarget, 'node:SOUTHGLEN_FIELDSTONE_QUARRY');
       expect(world.isExploringZoneViewed(), isFalse);
       // enough to find it
       world.doExplore(5000, offline: true);
-      expect(zone.nodes[NodeId.SOUTHGLEN_HAYRICK]?.discovered, isTrue);
-      expect(zone.pickedTarget, 'node:SOUTHGLEN_HAYRICK');
+      expect(
+        zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY]?.discovered,
+        isTrue,
+      );
+      expect(zone.pickedTarget, 'node:SOUTHGLEN_FIELDSTONE_QUARRY');
       // the rest of the batch went on it, not on another node
       expect(
         NodeId.inZone(
           ZoneId.TUTORIAL_FARM,
         ).where((n) => zone.nodes[n]?.discovered ?? false),
-        [NodeId.SOUTHGLEN_HAYRICK],
+        [NodeId.SOUTHGLEN_FIELDSTONE_QUARRY],
       );
-      expect(zone.nodes[NodeId.SOUTHGLEN_HAYRICK]!.surveys, greaterThan(0));
+      expect(
+        zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY]!.surveys,
+        greaterThan(0),
+      );
       session.dispose();
     });
 
@@ -834,7 +969,7 @@ void main() {
       final session = buildSession();
       final world = session.worldController;
       final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-      world.exploreNode(NodeId.SOUTHGLEN_HAYRICK);
+      world.exploreNode(NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
       expect(zone.pickedTarget, isNotNull);
       world.exploreZone();
       expect(zone.pickedTarget, isNull);
@@ -849,37 +984,80 @@ void main() {
       () {
         final world = freshWorld();
         final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-        find(zone, world, NodeId.SOUTHGLEN_GRAIN_LOFT);
+        find(zone, world, NodeId.SOUTHGLEN_ROOT_CELLAR);
         nodes.poolFor(zone, EntityId.FIELD_RAT)!.count = 6;
         zone.nodes[NodeId.SOUTHGLEN_NORTH_PASTURE] = NodeState(damage: 7);
         final road = ZoneTravelGraph.neighbours(ZoneId.TUTORIAL_FARM).first;
         zone.pathDamage[road] = 3;
         nodes.applyUpgrade(
-          zone.nodes[NodeId.SOUTHGLEN_GRAIN_LOFT]!,
+          zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!,
           const RateUpgrade(
             entity: EntityId.CHICKEN,
             rarity: Rarity.EPIC,
             bonus: 0.25,
           ),
         );
-        zone.nodes[NodeId.SOUTHGLEN_GRAIN_LOFT]!.surveys = 9;
-        zone.pickedTarget = 'node:SOUTHGLEN_HAYRICK';
+        zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!.surveys = 9;
+        zone.pickedTarget = 'node:SOUTHGLEN_FIELDSTONE_QUARRY';
 
         final back = Zone.fromJson(zone.toJson());
-        expect(back.nodes[NodeId.SOUTHGLEN_GRAIN_LOFT]!.discovered, isTrue);
+        expect(back.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!.discovered, isTrue);
         expect(back.regenClocks[EntityId.FIELD_RAT], t0);
         expect(nodes.poolFor(back, EntityId.FIELD_RAT)!.count, 6);
         expect(back.nodes[NodeId.SOUTHGLEN_NORTH_PASTURE]!.discovered, isFalse);
         expect(back.nodes[NodeId.SOUTHGLEN_NORTH_PASTURE]!.damage, 7);
         expect(back.pathDamage[road], 3);
-        final loft = back.nodes[NodeId.SOUTHGLEN_GRAIN_LOFT]!;
+        final loft = back.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!;
         expect(loft.surveys, 9);
         expect(loft.upgrades[EntityId.CHICKEN]?.bonus, 0.25);
         expect(loft.upgrades[EntityId.CHICKEN]?.best, Rarity.EPIC);
         expect(loft.upgrades[EntityId.CHICKEN]?.count, 1);
-        expect(back.pickedTarget, 'node:SOUTHGLEN_HAYRICK');
+        expect(back.pickedTarget, 'node:SOUTHGLEN_FIELDSTONE_QUARRY');
       },
     );
+
+    test('a retired Southglen node hands its find to its successor', () {
+      final zone = Zone.fromJson({
+        'id': 'TUTORIAL_FARM',
+        'name': 'Southglen Meadow',
+        'permanentEntities': <dynamic>[],
+        'discoveredEntities': <dynamic>[],
+        'pickedTarget': 'node:SOUTHGLEN_HAYRICK',
+        'nodes': {
+          'SOUTHGLEN_GRAIN_LOFT': {
+            'found': true,
+            'damage': 0,
+            'surveys': 2,
+            'upgrades': {
+              'FIELD_RAT': {'bonus': 0.2, 'best': 'RARE', 'count': 1},
+              'CHICKEN': {'bonus': 0.1, 'best': 'UNCOMMON', 'count': 1},
+            },
+          },
+          'SOUTHGLEN_ROOT_CELLAR': {
+            'damage': 4,
+            'surveys': 1,
+            'upgrades': {
+              'FIELD_RAT': {'bonus': 0.1, 'best': 'EPIC', 'count': 1},
+            },
+          },
+          'SOUTHGLEN_WINDBREAK_ROW': {'damage': 9},
+        },
+      });
+      final cellar = zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!;
+      expect(cellar.discovered, isTrue);
+      expect(cellar.surveys, 3);
+      expect(cellar.upgrades[EntityId.FIELD_RAT]!.bonus, closeTo(0.3, 1e-9));
+      expect(cellar.upgrades[EntityId.FIELD_RAT]!.best, Rarity.EPIC);
+      expect(cellar.upgrades[EntityId.FIELD_RAT]!.count, 2);
+      // the cellar feeds no chickens, so that upgrade has nowhere to go
+      expect(cellar.upgrades.containsKey(EntityId.CHICKEN), isFalse);
+      // an unfound retired node passes on its damage, not a find
+      final hedgerow = zone.nodes[NodeId.SOUTHGLEN_HEDGEROW]!;
+      expect(hedgerow.discovered, isFalse);
+      expect(hedgerow.damage, 9);
+      expect(zone.pickedTarget, 'node:SOUTHGLEN_ROOT_CELLAR');
+      expect(NodeId.inZone(ZoneId.TUTORIAL_FARM), hasLength(6));
+    });
 
     test('a save from when nodes had tiers reads them as found', () {
       final state = NodeState.tryFromJson({
@@ -902,11 +1080,11 @@ void main() {
         ],
       };
       final zone = Zone.fromJson(json);
-      final loft = zone.nodes[NodeId.SOUTHGLEN_GRAIN_LOFT]!;
+      final loft = zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!;
       expect(loft.discovered, isTrue);
       expect(nodes.poolFor(zone, EntityId.FIELD_RAT)!.count, 37);
       expect(zone.nodes[NodeId.SOUTHGLEN_NORTH_PASTURE]!.discovered, isTrue);
-      expect(zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR], isNull);
+      expect(zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY], isNull);
 
       // what stood stays on the pool
       nodes.settle(zone, t0);

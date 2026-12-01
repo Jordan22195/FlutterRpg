@@ -20,6 +20,7 @@ import '../controllers/dungeon_controller.dart';
 import '../controllers/encounter_controller.dart';
 import '../controllers/inventory_controller.dart';
 import '../controllers/world_controller.dart';
+import '../data/skill_data.dart';
 import '../game_session.dart';
 import '../services/entity_screen_router_service.dart';
 import '../utilities/top_route_observer.dart';
@@ -81,6 +82,7 @@ class _MainShellState extends State<MainShell> {
   List<String> _restoreRoutes = const [];
   DungeonId _restoreDungeonId = DungeonId.NULL;
   int _restoreDungeonSlot = -1;
+  String _restoreExploreTarget = '';
 
   // the encounter controller's death counter as of the last one handled
   late final EncounterController _encounter;
@@ -147,6 +149,7 @@ class _MainShellState extends State<MainShell> {
     _restoreRoutes = List.of(ui.mapRouteStack);
     _restoreDungeonId = ui.dungeonId;
     _restoreDungeonSlot = ui.dungeonSlot;
+    _restoreExploreTarget = ui.exploreTarget;
 
     _encounter = context.read<EncounterController>();
     _handledDeathSequence = _encounter.deathSequence;
@@ -298,11 +301,16 @@ class _MainShellState extends State<MainShell> {
     ui.mapRouteStack = [];
     ui.dungeonId = DungeonId.NULL;
     ui.dungeonSlot = -1;
+    ui.exploreTarget = '';
     for (final settings in _mapTabObserver.namedRouteSettings) {
       ui.mapRouteStack.add(settings.name!);
       if (settings.name == EntityScreenRouterService.dungeonRouteName &&
           settings.arguments is DungeonId) {
         ui.dungeonId = settings.arguments as DungeonId;
+      }
+      if (settings.name == ExploreNodeScreen.routeName &&
+          settings.arguments is String) {
+        ui.exploreTarget = settings.arguments as String;
       }
       // an encounter pushed from a dungeon carries its card index; that is
       // the only way back to it, since the entity isn't in any zone
@@ -394,6 +402,11 @@ class _MainShellState extends State<MainShell> {
         case EntityScreenRouterService.firepitRouteName:
         case EntityScreenRouterService.shopRouteName:
           if (!world.restoreEntityView(navContext)) return;
+        case ExploreNodeScreen.routeName:
+          // the node or road it was on, rebuilt from its saved key
+          final route = ExploreNodeScreen.routeForKey(_restoreExploreTarget);
+          if (route == null) return;
+          nav.push(route);
         default:
           return; // unknown route: stop at the last restored screen
       }
@@ -439,6 +452,13 @@ class _MainShellState extends State<MainShell> {
       return;
     }
 
+    // exploring opens on the zone being explored, and on the node or road
+    // picked there when there is one
+    final pick = activityIconId == SkillId.EXPLORATION
+        ? context.read<WorldController>().exploringPick()
+        : null;
+    if (pick != null) context.read<WorldController>().setViewedZone(pick.zone);
+
     nav.push(
       MaterialPageRoute(
         settings: const RouteSettings(
@@ -447,6 +467,11 @@ class _MainShellState extends State<MainShell> {
         builder: (_) => const ExploreScreen(),
       ),
     );
+
+    if (pick != null && (pick.node != null || pick.path != null)) {
+      nav.push(ExploreNodeScreen.route(node: pick.node, path: pick.path));
+      return;
+    }
 
     if (activityIconId is EntityId) {
       context.read<WorldController>().navigateToEntity(

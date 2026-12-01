@@ -1,10 +1,12 @@
+import '../catalogs/zones/nodes/node_id.dart';
 import '../catalogs/zones/zones.dart';
 import '../data/world_data.dart';
 
 /// Finding the roads between zones. A zone is reached only along a road the
-/// player has found: out in the wild a road is an explore target that opens
-/// once its hitpoints are spent (NodeService), and a town's signpost lists
-/// each road out once the player's Exploration reaches it. Opening a path makes the road
+/// player has found: out in the wild a road is never fought, it waits as a
+/// tile that opens once enough of the zone's nodes are found
+/// ([nodesToOpen]) and the player's Exploration reaches it, and a town's
+/// signpost lists each road out once the player's Exploration reaches it. Opening a path makes the road
 /// known both ways and the zone at its end appear on the map.
 ///
 /// Every road has a discovery level ([ZoneTravelGraph.discoveryLevelOf]),
@@ -40,10 +42,46 @@ class PathDiscoveryService {
   }
 
   /// The paths in [zone] ready to open: a town's signpost roads, read off
-  /// [level] each time, or the paths exploring a zone has turned up.
+  /// [level] each time; out in the wild, those the zone's found nodes have
+  /// earned ([nodesToOpen]), and any an older save had turned up.
   List<ZoneId> openablePaths(ZoneId zone, WorldData world, int level) {
-    if (usesSignpost(zone)) return eligiblePaths(zone, world, level);
-    return List.unmodifiable(world.zones[zone]?.pendingPaths ?? const []);
+    final eligible = eligiblePaths(zone, world, level);
+    if (usesSignpost(zone)) return eligible;
+    final found = nodesFound(zone, world);
+    return List.unmodifiable([
+      ...world.zones[zone]?.pendingPaths ?? const <ZoneId>[],
+      for (final to in eligible)
+        if (found >= nodesToOpen(zone, to)) to,
+    ]);
+  }
+
+  /// How many of [zone]'s nodes the player has found.
+  static int nodesFound(ZoneId zone, WorldData world) {
+    final z = world.zones[zone];
+    if (z == null) return 0;
+    return NodeId.inZone(
+      zone,
+    ).where((n) => z.nodes[n]?.discovered ?? false).length;
+  }
+
+  /// How many of [from]'s nodes must be found before the road to [to]
+  /// opens. The roads out are spread evenly over the zone's nodes, cheapest
+  /// (by discovery level) first: of three roads out of a six-node zone, the
+  /// first opens at 2 found, the next at 3, the last at 5. Never under 1.
+  static int nodesToOpen(ZoneId from, ZoneId to) {
+    final total = NodeId.inZone(from).length;
+    final roads = ZoneTravelGraph.neighbours(from).toList()
+      ..sort((a, b) {
+        final byLevel = ZoneTravelGraph.discoveryLevelOf(
+          from,
+          a,
+        ).compareTo(ZoneTravelGraph.discoveryLevelOf(from, b));
+        return byLevel != 0 ? byLevel : a.index.compareTo(b.index);
+      });
+    final rank = roads.indexOf(to);
+    if (rank < 0 || total == 0) return 0;
+    final need = (total * (rank + 1) / (roads.length + 1)).ceil();
+    return need < 1 ? 1 : need;
   }
 
   /// How many of [zone]'s roads are known, out of how many it has.

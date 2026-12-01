@@ -99,8 +99,12 @@ void main() {
   });
 
   test('the uncommon bear drops what a bear does, and more of it', () {
-    final base = combat(EntityId.BEAR).itemDrops;
-    final uncommon = combat(EntityId.BEAR_UNCOMMON).itemDrops;
+    // what each writes or inherits: the class lines and junk are derived
+    // the same for both (monster_loot_rules_test.dart covers them)
+    final base =
+        (combat(EntityId.BEAR) as CombatEntityDefinition).baseItemDrops;
+    final uncommon = (combat(EntityId.BEAR_UNCOMMON) as CombatEntityDefinition)
+        .baseItemDrops;
     // every bear drops its tier's hide on the kill (hideDrop); the uncommon
     // writes a bulk stack of it on top, which a plain bear has no line for
     final hide = (EntityId.BEAR_UNCOMMON.definition as CombatEntityDefinition)
@@ -171,9 +175,14 @@ void main() {
       (EntityId.GIANT_BAT, [EntityId.GIANT_BAT_UNCOMMON]),
       (EntityId.ZOMBIE, [EntityId.ZOMBIE_UNCOMMON, EntityId.THICKET_ZOMBIE]),
     ]) {
-      final ids = idsIn(combat(base).itemDrops);
+      // the written table; class lines follow each variant's own rung
+      final ids = idsIn((combat(base) as CombatEntityDefinition).baseItemDrops);
       for (final v in variants) {
-        expect(idsIn(combat(v).itemDrops), ids, reason: v.name);
+        expect(
+          idsIn((combat(v) as CombatEntityDefinition).baseItemDrops),
+          ids,
+          reason: v.name,
+        );
       }
     }
     // the rags are the overworld zombies' — a boss owns its own pieces

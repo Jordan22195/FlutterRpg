@@ -340,12 +340,20 @@ void main() {
       }
     });
 
-    test('no entity drops coins', () {
+    test('only people and the dead drop coins', () {
       for (final id in EntityId.values) {
         final def = id.definition;
         if (def is! EncounterEntityDefinition) continue;
         // the weakest thing in the game pays the smallest purse
         if (id == EntityId.FIELD_RAT) continue;
+        // design/MONSTER_LOOT_CLASSES.md: humanoids and undead carry a purse
+        if (def is CombatEntityDefinition &&
+            const [
+              LootClass.HUMANOID,
+              LootClass.UNDEAD,
+            ].contains(def.archetype.lootClass)) {
+          continue;
+        }
         final ids = [
           ...def.itemDrops.flattened.map((e) => e.id),
           for (final roll in def.bonusDrops)

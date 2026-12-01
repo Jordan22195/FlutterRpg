@@ -5,6 +5,7 @@ import '../data/chest_loot.dart';
 import '../data/inventory_data.dart';
 import '../data/world_data.dart';
 import '../services/exploration_service.dart';
+import '../services/node_service.dart';
 import 'birds_nest_system.dart';
 
 /// Opens the hidden caches exploring has turned up. They wait on a tile in
@@ -48,5 +49,26 @@ class HiddenCacheSystem {
       hiddenCacheRolls(cache, zoneId),
       playerInventory,
     );
+  }
+
+  /// Whether [zoneId]'s explorer's chest waits to be opened: every node
+  /// there is fully explored and the chest is not yet opened.
+  bool explorersChestWaiting(ZoneId zoneId, WorldData worldState) {
+    final zone = worldState.zones[zoneId];
+    return zone != null &&
+        !zone.explorersChestClaimed &&
+        NodeService.isFullyExplored(zone);
+  }
+
+  /// Opens [zoneId]'s explorer's chest into [playerInventory], once ever,
+  /// and returns what came out. Empty while it isn't waiting.
+  List<ChestLoot> openExplorersChest({
+    required ZoneId zoneId,
+    required WorldData worldState,
+    required InventoryData playerInventory,
+  }) {
+    if (!explorersChestWaiting(zoneId, worldState)) return const [];
+    worldState.zones[zoneId]!.explorersChestClaimed = true;
+    return _payout.payOut(1, explorersChestRolls(zoneId), playerInventory);
   }
 }
