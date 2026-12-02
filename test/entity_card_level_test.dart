@@ -25,6 +25,7 @@ import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/level_standing.dart';
 import 'package:rpg/theme/game_colors.dart';
 import 'package:rpg/widgets/segmented_tabs.dart';
+import 'package:rpg/widgets/exploration_style.dart';
 import 'package:rpg/widgets/fill_bar.dart';
 import 'package:rpg/widgets/place_tile.dart';
 import 'package:rpg/widgets/node_tile.dart';
@@ -405,37 +406,44 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('the discovered count fills gold, and green once complete', (
-    tester,
-  ) async {
-    final session = await pumpExplore(tester);
-    // every node in the meadow, plus its roads
-    final total =
-        NodeId.inZone(tileZone).length +
-        ZoneTravelGraph.neighbours(tileZone).length;
-    Text count() =>
-        tester.widget<Text>(find.byKey(const ValueKey('discovered-count')));
-    FillBar bar() =>
-        tester.widget<FillBar>(find.byKey(const ValueKey('discovered-bar')));
+  testWidgets(
+    'the discovered count fills in the zone colour, and says when complete',
+    (tester) async {
+      final session = await pumpExplore(tester);
+      // every node in the meadow, plus its roads
+      final total =
+          NodeId.inZone(tileZone).length +
+          ZoneTravelGraph.neighbours(tileZone).length;
+      String count() => tester
+          .widget<Text>(find.byKey(const ValueKey('discovered-count')))
+          .textSpan!
+          .toPlainText();
+      SegmentedFillBar bar() => tester.widget<SegmentedFillBar>(
+        find.byKey(const ValueKey('discovered-bar')),
+      );
+      // the zone's own progress colour, from the theme the bar is drawn in
+      Color progress() => ExplorationColors.of(
+        tester.element(find.byKey(const ValueKey('discovered-bar'))),
+      ).progress;
 
-    // the chicken's node and the tree's
-    expect(count().data, '2 / $total');
-    expect(count().style!.color, GameColors.standard.exploration);
-    expect(bar().value, closeTo(2 / total, 1e-9));
-    expect(bar().foregroundColor, GameColors.standard.exploration);
+      // the chicken's node and the tree's
+      expect(count(), '2 / $total');
+      expect(bar().filled, 2);
+      expect(bar().total, total);
+      expect(bar().foregroundColor, progress());
 
-    await discoverAll(tester, session);
-    expect(count().data, '$total / $total · Complete');
-    expect(count().style!.color, GameColors.discoveriesComplete);
-    expect(bar().value, 1);
-    expect(bar().foregroundColor, GameColors.discoveriesComplete);
-    expect(
-      tester.widget<Text>(find.text('DISCOVERED')).style!.color,
-      GameColors.discoveriesComplete,
-    );
+      await discoverAll(tester, session);
+      expect(count(), '$total / $total · Complete');
+      expect(bar().value, 1);
+      expect(bar().foregroundColor, progress());
+      expect(
+        tester.widget<Text>(find.text('PLACES FOUND')).style!.color,
+        progress(),
+      );
 
-    session.dispose();
-  });
+      session.dispose();
+    },
+  );
 
   testWidgets('with nothing found, an empty panel nudges you to explore', (
     tester,
@@ -457,16 +465,22 @@ void main() {
         NodeId.inZone(tileZone).length +
         ZoneTravelGraph.neighbours(tileZone).length;
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('discovered-count'))).data,
-      '0 / $total',
-    );
-    // nothing found: the count stays grey
-    expect(
       tester
           .widget<Text>(find.byKey(const ValueKey('discovered-count')))
-          .style!
-          .color,
-      isNot(GameColors.standard.exploration),
+          .textSpan!
+          .toPlainText(),
+      '0 / $total',
+    );
+    // nothing found: the bar stays grey
+    expect(
+      tester
+          .widget<SegmentedFillBar>(
+            find.byKey(const ValueKey('discovered-bar')),
+          )
+          .foregroundColor,
+      ExplorationColors.of(
+        tester.element(find.byKey(const ValueKey('discovered-bar'))),
+      ).textFaint,
     );
     expect(find.byKey(const ValueKey('nothing-found')), findsOneWidget);
     expect(find.text('Nothing found yet'), findsOneWidget);

@@ -7,8 +7,9 @@ import 'package:rpg/data/node_view.dart';
 import 'package:rpg/widgets/fill_bar.dart';
 import 'package:rpg/widgets/node_tile.dart';
 
-// A found node's card carries its progress bar: each survey fills a step,
-// and a full bar reads "Rates ×2". A node not yet found has none.
+// A found node's tile carries its progress: each survey fills one of ten
+// segments, with the percentage beside them, and a full bar puts a "×2"
+// chip on its scene. A node not yet found has none.
 void main() {
   setUpAll(registerCatalogIconResolvers);
 
@@ -30,13 +31,14 @@ void main() {
     );
     expect(find.byKey(const ValueKey('node-progress')), findsOneWidget);
     expect(find.text('40%'), findsOneWidget);
-    final bar = tester.widget<FillBar>(
+    final bar = tester.widget<SegmentedFillBar>(
       find.descendant(
         of: find.byKey(const ValueKey('node-progress')),
-        matching: find.byType(FillBar),
+        matching: find.byType(SegmentedFillBar),
       ),
     );
-    expect(bar.value, 0.4);
+    expect((bar.filled, bar.total), (4, 10));
+    expect(find.byKey(const ValueKey('node-rates-doubled')), findsNothing);
   });
 
   testWidgets('a full bar says the rates are doubled', (tester) async {
@@ -48,7 +50,8 @@ void main() {
         progress: 1,
       ),
     );
-    expect(find.text('Rates ×2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-rates-doubled')), findsOneWidget);
+    expect(find.text('×2'), findsOneWidget);
   });
 
   testWidgets('a rumour has no progress bar', (tester) async {

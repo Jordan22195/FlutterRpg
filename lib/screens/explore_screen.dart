@@ -39,6 +39,9 @@ import '../catalogs/hidden_cache_loot.dart';
 import '../widgets/dungeon_banner.dart';
 import '../widgets/find_flash.dart';
 import '../widgets/explore_card.dart';
+import '../widgets/exploration_goal_card.dart';
+import '../widgets/exploration_style.dart';
+import '../widgets/pixel_sprites.dart';
 import '../widgets/skill_ring_row.dart';
 import '../widgets/zone_backdrop.dart';
 import '../widgets/zone_header.dart';
@@ -358,11 +361,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ];
   }
 
-  /// The zone's nodes as a list of cards, one to a row, in the order they
-  /// open: each card names the node and its Exploration level over what it
-  /// feeds. After them, a Roads section listing the roads still to find,
-  /// then a slot for whatever hides here and [extra] (the zone's caches). A
-  /// node card opens its explore encounter; a locked one opens nothing.
+  /// The zone's expedition log under its Places found count: the goals
+  /// exploring works toward (the roads out still to find and the
+  /// Explorer's Chest) three to a row, then every place as an art tile two
+  /// to a row in the order they open, the ones still above the player's
+  /// Exploration last, and after them a slot for whatever hides here and
+  /// [extra] (the zone's caches). A place opens its explore encounter; a
+  /// locked one opens nothing.
   List<Widget> _nodeGroups(
     WorldController worldController,
     ZoneId zoneId, {
@@ -375,48 +380,47 @@ class _ExploreScreenState extends State<ExploreScreen> {
         if (byLevel != 0) return byLevel;
         return catalog[a.node]!.compareTo(catalog[b.node]!);
       });
-    final shown = views.where((v) => v.kind != NodeTileKind.hidden).toList();
-    final hidden = views.length - shown.length;
+    final open = views
+        .where(
+          (v) => v.kind == NodeTileKind.found || v.kind == NodeTileKind.rumour,
+        )
+        .toList();
+    final locked = views.where((v) => v.kind == NodeTileKind.locked).toList();
+    final hidden = views.where((v) => v.kind == NodeTileKind.hidden).length;
     final roads = worldController.roadsToOpen(zoneId);
+    final chest = _explorersChestCard(worldController);
+    final goals = [
+      for (final r in roads) _roadCard(worldController, r),
+      ?chest,
+    ];
+
+    NodeTile tile(NodeView v) => NodeTile(
+      view: v,
+      // a node row is exploration's: lit while exploring it, and tapped
+      // into its explore encounter. Fights and gathering run from the
+      // entity's encounter tile
+      active: v.isCurrentTarget && worldController.isExploringViewed(),
+      // a node beyond the player's Exploration can't be picked
+      onTap: v.kind == NodeTileKind.locked ? null : () => _openNode(v.node),
+    );
 
     final out = <Widget>[];
-    if (shown.isNotEmpty) {
+    if (goals.isNotEmpty) {
+      out
+        ..add(ExplorationGoalRow(cards: goals))
+        ..add(const SizedBox(height: 12));
+    }
+    if (open.isNotEmpty || locked.isNotEmpty) {
       out
         ..add(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: StationGrid.gap,
-            children: [
-              for (final v in shown)
-                NodeTile(
-                  view: v,
-                  // a node card is exploration's: lit while exploring it,
-                  // and tapped into its explore encounter. Fights and
-                  // gathering run from the entity's encounter tile
-                  active:
-                      v.isCurrentTarget && worldController.isExploringViewed(),
-                  // a node beyond the player's Exploration can't be picked
-                  onTap: v.kind == NodeTileKind.locked
-                      ? null
-                      : () => _openNode(v.node),
-                ),
+          NodeTileGrid(
+            key: const ValueKey('discovered-places'),
+            tiles: [
+              for (final v in [...open, ...locked]) tile(v),
             ],
           ),
         )
-        ..add(const SizedBox(height: 14));
-    }
-    // the roads out still to find get a section of their own: never
-    // fought, each opens off its tile once enough nodes here are found
-    if (roads.isNotEmpty) {
-      out
-        ..add(RoadsHeader(count: roads.length))
-        ..add(const SizedBox(height: 6))
-        ..add(
-          StationGrid(
-            tiles: [for (final r in roads) _roadTile(worldController, r)],
-          ),
-        )
-        ..add(const SizedBox(height: 14));
+        ..add(const SizedBox(height: 16));
     }
     final rest = [if (hidden > 0) HiddenNodesTile(count: hidden), ...extra];
     if (rest.isNotEmpty) out.add(StationGrid(tiles: rest));
@@ -428,35 +432,33 @@ class _ExploreScreenState extends State<ExploreScreen> {
     Navigator.of(context).push(ExploreNodeScreen.route(node: node));
   }
 
-  /// A road out of the zone not yet found: a tile like a chest's, locked
-  /// with the nodes it wants found until it can open. Tapping it shows the
-  /// road's details, whose Open button unlocks the zone at its end and
+  /// A road out of the zone not yet found, as a goal card: how many more
+  /// places it wants found, and a bar of the way there. Tapping it shows
+  /// the road's details, whose Open button unlocks the zone at its end and
   /// plays the reveal on the map.
-  Widget _roadTile(
+  Widget _roadCard(
     WorldController worldController,
     ({ZoneId to, int level, int need, int found, bool open, bool locked}) r,
   ) {
     final from = worldController.viewedZoneId;
-    const name = 'Unexplored road';
+    final toGo = r.need - r.found;
     final subtitle = r.open
         ? 'Ready to open'
-        : r.found < r.need
-        ? '${r.found} / ${r.need} nodes found'
+        : toGo > 0
+        ? (toGo == 1 ? '1 place to go' : '$toGo places to go')
         : 'Needs Exploration ${r.level}';
-    return StationTile(
+    return ExplorationGoalCard(
       key: ValueKey('road-to-open-${r.to.name}'),
-      name: name,
-      subtitle: subtitle,
-      leading: Icon(
-        Icons.signpost_outlined,
-        size: 28,
-        color: r.open
-            ? context.gameColors.exploration
-            : context.palette.textMuted,
-      ),
-      locked: !r.open,
-      borderColor: r.open ? context.gameColors.exploration : null,
-      semanticsLabel: '$name, $subtitle',
+      icon: PixelArt(signpostGrid, unit: 2, semanticLabel: 'Road sign'),
+      label: r.open
+          ? 'Ready'
+          : toGo > 0
+          ? 'Road ???'
+          : 'Needs Lv ${r.level}',
+      found: r.found.clamp(0, r.need),
+      need: r.need,
+      ready: r.open,
+      semanticsLabel: 'Unexplored road, $subtitle',
       onTap: () => showRoadDialog(
         context,
         need: r.need,
@@ -515,36 +517,27 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  /// The zone's explorer's chest: the one-time reward for filling every
-  /// node's progress bar here. Locked with the count to go until then;
-  /// tapping it once ready opens it in the chest dialog. Holding it shows
-  /// what it holds. Gone once opened.
-  Widget? _explorersChestTile(WorldController worldController) {
+  /// The zone's explorer's chest, as a goal card: the one-time reward for
+  /// filling every node's progress bar here, with how many are full so
+  /// far. Tapping it once ready opens it in the chest dialog; holding it
+  /// shows what it holds. Gone once opened.
+  Widget? _explorersChestCard(WorldController worldController) {
     final zoneId = worldController.viewedZoneId;
     if (worldController.explorersChestClaimed) return null;
     final (:done, :total) = worldController.nodesExploredIn(zoneId);
     if (total == 0) return null;
     final ready = worldController.explorersChestWaiting;
     const name = "Explorer's Chest";
-    final subtitle = ready
-        ? 'Every node explored. Ready to open'
-        : '$done/$total nodes fully explored';
-    return StationTile(
+    return ExplorationGoalCard(
       key: const ValueKey('explorers-chest'),
-      id: explorersChestIcon(zoneId),
-      name: name,
-      subtitle: subtitle,
-      locked: !ready,
-      trailing: ready
-          ? CountPill(
-              count: 1,
-              borderColor: context.palette.border,
-              height: 20,
-              fontSize: 11.5,
-            )
-          : null,
-      fallbackIcon: Icons.inventory_2_outlined,
-      semanticsLabel: '$name, $subtitle',
+      icon: IconRenderer(id: explorersChestIcon(zoneId), size: 24),
+      label: ready ? 'Ready' : 'Chest',
+      found: done,
+      need: total,
+      ready: ready,
+      semanticsLabel: ready
+          ? '$name, every node explored, ready to open'
+          : '$name, $done of $total nodes fully explored',
       onTap: ready
           ? () => showDialog<void>(
               context: context,
@@ -731,53 +724,71 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
   );
 
-  /// The Discovered heading: how much of the zone's table has been found,
-  /// as a count and a bar under it — gold on the way, green once it is all
-  /// found, grey before the first find.
+  /// The Places found heading: how many of the zone's places (its nodes
+  /// and roads) have been found, as a big pixel count and a framed bar of
+  /// one progress segment each under it; grey before the first find, and
+  /// "Complete" once it is all found.
   Widget _discoveredHeader(int found, int total, {required bool started}) {
-    final palette = context.palette;
+    final c = ExplorationColors.of(context);
     final complete = total > 0 && found >= total;
-    final color = complete
-        ? GameColors.discoveriesComplete
-        : !started
-        ? palette.textMuted
-        : context.gameColors.exploration;
+    final color = started || complete ? c.progress : c.textFaint;
     return Column(
       key: const ValueKey('discovered-header'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
             Expanded(
-              child: _sectionLabel(
-                'Discovered',
-                color: complete ? GameColors.discoveriesComplete : null,
+              child: Text(
+                'PLACES FOUND',
+                style: c
+                    .pixel(
+                      15,
+                      color: complete ? color : const Color(0xFFC3CCB5),
+                    )
+                    .copyWith(letterSpacing: 15 * 0.08),
               ),
             ),
-            Text(
-              complete
-                  ? '${Util.formatShortCount(found)} / ${Util.formatShortCount(total)} · Complete'
-                  : '${Util.formatShortCount(found)} / ${Util.formatShortCount(total)}',
+            Text.rich(
+              TextSpan(
+                text: Util.formatShortCount(found),
+                children: [
+                  TextSpan(
+                    text:
+                        ' / ${Util.formatShortCount(total)}'
+                        '${complete ? ' · Complete' : ''}',
+                    style: c.pixel(18, color: complete ? color : c.textFaint),
+                  ),
+                ],
+              ),
               key: const ValueKey('discovered-count'),
-              style: HearthText.timer.copyWith(fontSize: 12, color: color),
+              style: c
+                  .pixel(24, height: 1)
+                  .copyWith(fontWeight: FontWeight.w700),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 7),
         Semantics(
-          label: 'Zone discoveries, $found of $total',
+          label: 'Places found, $found of $total',
           child: Container(
+            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: palette.border),
+              color: c.track,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: c.edge, width: 2),
             ),
-            child: FillBar(
+            child: SegmentedFillBar(
               key: const ValueKey('discovered-bar'),
-              value: total == 0 ? 0 : found / total,
-              height: 6,
-              borderRadius: 4,
-              backgroundColor: palette.surfaceSunken,
+              filled: found,
+              total: total,
+              height: 8,
+              backgroundColor: c.track,
               foregroundColor: color,
+              highlightColor: started || complete ? c.progressHighlight : null,
+              shadeColor: c.progressShade,
             ),
           ),
         ),
@@ -851,7 +862,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     final zoneId = worldController.viewedZoneId;
     final caches = [
-      ?_explorersChestTile(worldController),
       for (final e in found)
         if (e is HiddenCacheEntity) _hiddenCacheTile(worldController, e),
     ];
@@ -971,7 +981,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             // the road you came in on is no find: grey until a node is
             started: anyNodeFound,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           ...nodeGroups,
           if (!anyNodeFound) ...[
             const SizedBox(height: 10),
@@ -1067,6 +1077,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           iconAsset: zoneDef.iconAsset,
                           // no level badge: players read it as their own
                           zoneLevel: 0,
+                          // the player's own Exploration: what every place
+                          // and road on the Exploration tab is measured by
+                          explorationLevel: isTown
+                              ? 0
+                              : worldController.playerExplorationLevel,
                           transparent: true,
                           // open, the header is the art's whole square:
                           // the picture is seen uncropped on arrival
@@ -1131,7 +1146,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           label: worldController.isExploringViewed()
                               ? 'Exploring'
                               : 'Explore',
-                          color: context.gameColors.exploration,
+                          // the tab's progress is in the zone's colour: gold is the
+                          // Exploration ring's alone
+                          color: ExplorationColors.of(context).progress,
                           // empty unless exploring is the action running:
                           // working an entity must not fill this zone's timer
                           progress: worldController.exploreProgress,

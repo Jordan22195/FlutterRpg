@@ -210,7 +210,11 @@ class WorldController extends ChangeNotifier {
   /// bar's doubling once full.
   List<NodeEntityRate> _nodeRates(NodeId n, NodeState? state) => [
     for (final e in _nodes.fedBy(n))
-      (entity: e, perMinute: _nodes.rateOf(n, e, state: state)),
+      (
+        entity: e,
+        perMinute: _nodes.rateOf(n, e, state: state),
+        known: _worldState.seenEntities.contains(e),
+      ),
   ];
 
   /// How full [node]'s progress bar is in [zone], 0..1: each survey fills

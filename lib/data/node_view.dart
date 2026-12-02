@@ -77,8 +77,10 @@ class NodeView {
   EntityId get entity => node.definition.entity;
 }
 
-/// One entity a node feeds, and what the node adds of it a minute.
-typedef NodeEntityRate = ({EntityId entity, double perMinute});
+/// One entity a node feeds, what the node adds of it a minute, and
+/// whether the player has ever seen it ([known]: drawn in full rather than
+/// as a "?").
+typedef NodeEntityRate = ({EntityId entity, double perMinute, bool known});
 
 /// One entity type's farm across all its found nodes: what the Farm
 /// section's card shows.

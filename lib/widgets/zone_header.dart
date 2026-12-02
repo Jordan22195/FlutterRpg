@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/hearth_theme.dart';
 import 'art_header.dart';
+import 'exploration_style.dart';
 
 /// The explore screen's header: the zone's art from the top of the screen,
 /// with the status row over its top and the back button, the zone's name
@@ -24,6 +25,7 @@ class ZoneHeader extends StatefulWidget {
     required this.name,
     required this.iconAsset,
     required this.zoneLevel,
+    this.explorationLevel = 0,
     this.subtitle,
     this.expandedHeight = ArtHeader.expandedHeight,
     this.backLabel = 'Back',
@@ -38,6 +40,10 @@ class ZoneHeader extends StatefulWidget {
 
   /// The zone's Exploration difficulty; 0 shows no badge.
   final int zoneLevel;
+
+  /// The player's own Exploration level, shown as a "Lv N" chip by the
+  /// title in place of [zoneLevel]'s; 0 shows none.
+  final int explorationLevel;
 
   /// See [ArtHeader.subtitle].
   final String? subtitle;
@@ -123,6 +129,7 @@ class _ZoneHeaderState extends State<ZoneHeader> {
         name: widget.name,
         iconAsset: hasArt ? widget.iconAsset : null,
         zoneLevel: widget.zoneLevel,
+        explorationLevel: widget.explorationLevel,
         subtitle: widget.subtitle,
         backLabel: widget.backLabel,
         transparent: widget.transparent,
@@ -143,6 +150,7 @@ class _ZoneHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.name,
     required this.iconAsset,
     required this.zoneLevel,
+    required this.explorationLevel,
     required this.subtitle,
     required this.backLabel,
     required this.transparent,
@@ -153,6 +161,7 @@ class _ZoneHeaderDelegate extends SliverPersistentHeaderDelegate {
   final String name;
   final String? iconAsset;
   final int zoneLevel;
+  final int explorationLevel;
   final String? subtitle;
   final String backLabel;
   final bool transparent;
@@ -181,7 +190,18 @@ class _ZoneHeaderDelegate extends SliverPersistentHeaderDelegate {
       subtitle: subtitle,
       backLabel: backLabel,
       transparent: transparent,
-      trailing: zoneLevel > 0
+      trailing: explorationLevel > 0
+          ? ArtHeaderChip(
+              key: const ValueKey('exploration-level-chip'),
+              icon: Icon(
+                Icons.explore_outlined,
+                size: 16,
+                color: ExplorationColors.of(context).active,
+              ),
+              label: 'Lv $explorationLevel',
+              semanticsLabel: 'Exploration level $explorationLevel',
+            )
+          : zoneLevel > 0
           ? ArtHeaderChip(
               icon: Icon(
                 Icons.explore_outlined,
@@ -200,6 +220,7 @@ class _ZoneHeaderDelegate extends SliverPersistentHeaderDelegate {
       old.name != name ||
       old.iconAsset != iconAsset ||
       old.zoneLevel != zoneLevel ||
+      old.explorationLevel != explorationLevel ||
       old.subtitle != subtitle ||
       old.backLabel != backLabel ||
       old.transparent != transparent ||
