@@ -53,10 +53,13 @@ class NodeView {
   /// one chip each on its card. Empty for a dungeon entrance.
   final List<NodeEntityRate> rates;
 
-  /// How full its progress bar is, 0..1, once found: each survey fills a
-  /// step, and a full bar doubles its rates. Null while not found, and for
-  /// a dungeon entrance.
+  /// How full its progress bar is toward its next level, 0..1, once
+  /// found: each survey fills a step. Null while not found, and for a
+  /// dungeon entrance.
   final double? progress;
+
+  /// Its node level: 1 once found, up one for each full bar.
+  final int nodeLevel;
 
   const NodeView({
     required this.node,
@@ -71,6 +74,7 @@ class NodeView {
     this.regenPerMinute = 0,
     this.rates = const [],
     this.progress,
+    this.nodeLevel = 1,
   });
 
   NodeDefinition get definition => node.definition;
@@ -78,8 +82,8 @@ class NodeView {
 }
 
 /// One entity a node feeds, what the node adds of it a minute, and
-/// whether the player has ever seen it ([known]: drawn in full rather than
-/// as a "?").
+/// whether this node's bar has unlocked it ([known]: drawn in full rather
+/// than as a "?").
 typedef NodeEntityRate = ({EntityId entity, double perMinute, bool known});
 
 /// One entity type's farm across all its found nodes: what the Farm
@@ -105,8 +109,8 @@ class FarmGroupView {
 class NodeRateView {
   final EntityId entity;
 
-  /// Whether the player has seen [entity] anywhere: an unseen one is shown
-  /// as a silhouette with no name.
+  /// Whether this node's bar has unlocked [entity]: one still locked here
+  /// is shown as a "?" with no name, wherever else it has been seen.
   final bool known;
 
   /// What the node adds a minute for it now, upgrades included.
@@ -129,6 +133,13 @@ class NodeRateView {
   final int standing;
   final int cap;
 
+  /// Whether the node's progress bar has unlocked it, so the node adds it.
+  final bool unlocked;
+
+  /// The share of the node's first bar that unlocks it, 0..1 (0 on the
+  /// find).
+  final double unlockAt;
+
   const NodeRateView({
     required this.entity,
     required this.known,
@@ -141,6 +152,8 @@ class NodeRateView {
     required this.zoneRateIfFound,
     required this.standing,
     required this.cap,
+    this.unlocked = true,
+    this.unlockAt = 0,
   });
 
   /// Nothing in the zone grows it yet.

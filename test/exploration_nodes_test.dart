@@ -54,13 +54,25 @@ void main() {
         (s, e) => s + nodes.poolFor(zone, e)!.count - nodes.capOfType(zone, e),
       );
 
-  /// Finds [node] in [zone], as a defeat would.
-  void find(Zone zone, WorldData world, NodeId node) {
+  /// Finds [node] in [zone], as a defeat would: its bar still empty, so
+  /// nothing it feeds is unlocked yet.
+  void findOnly(Zone zone, WorldData world, NodeId node) {
     final target = nodes
         .targets(zone, world, 999)
         .firstWhere((t) => t.node == node);
     final event = nodes.applyDamage(zone, world, target, target.maxHp, t0);
     expect(event, isNotNull);
+  }
+
+  /// Finds [node] in [zone] and surveys it through its first bar, so every
+  /// entity it feeds stands unlocked (at node level 2).
+  void find(Zone zone, WorldData world, NodeId node) {
+    findOnly(zone, world, node);
+    for (var i = 0; i < NodeService.surveysToFill(node); i++) {
+      final t = nodes.surveyTarget(zone, node);
+      if (t == null) return; // a dungeon entrance is never surveyed
+      nodes.applyDamage(zone, world, t, t.maxHp, t0, rng: Random(i));
+    }
   }
 
   group('catalog', () {
@@ -100,7 +112,7 @@ void main() {
         expect(nodes.discoveryHp(n), greaterThan(0), reason: n.name);
         if (NodeService.isDungeon(n)) continue;
         for (final e in n.definition.entities) {
-          expect(nodes.rateOf(n, e), greaterThan(0), reason: n.name);
+          expect(nodes.baseRateOf(n, e), greaterThan(0), reason: n.name);
         }
       }
     });
@@ -258,21 +270,26 @@ void main() {
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
       expect(nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT), 0);
-      find(zone, world, loft);
-      // an hour of the loft's own rate for each entity it feeds
-      for (final e in loft.definition.entities) {
-        expect(
-          nodes.poolFor(zone, e)!.count,
-          (nodes.rateOf(loft, e) * 60).floor(),
-          reason: e.name,
-        );
+      findOnly(zone, world, loft);
+      // the find unlocks nothing: every entity waits on its progress bar
+      final fed = nodes.fedBy(loft).toList();
+      for (final e in fed) {
+        expect(nodes.poolFor(zone, e), isNull, reason: e.name);
         expect(nodes.foundGrant(loft, e), greaterThan(0));
       }
+      // the bar's first survey stands an hour of the first entity's rate
+      final target = nodes.surveyTarget(zone, loft)!;
+      final event = nodes.applyDamage(zone, world, target, target.maxHp, t0);
+      expect(event?.unlocked, [fed.first]);
       expect(
-        nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
-        nodes.rateOf(loft, EntityId.FIELD_RAT),
+        nodes.poolFor(zone, fed.first)!.count,
+        nodes.foundGrant(loft, fed.first),
       );
-      expect(world.seenEntities, contains(EntityId.FIELD_RAT));
+      expect(
+        nodes.typeRegenPerMinute(zone, fed.first),
+        nodes.rateOf(loft, fed.first, state: zone.nodes[loft]),
+      );
+      expect(world.seenEntities, contains(fed.first));
     });
 
     test('a second node of the same type adds its rate to the same pool', () {
@@ -283,7 +300,7 @@ void main() {
       find(zone, world, NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
       final both =
           one +
-          nodes.rateOf(NodeId.SOUTHGLEN_FIELDSTONE_QUARRY, EntityId.FIELD_RAT);
+          nodes.rateOf(NodeId.SOUTHGLEN_FIELDSTONE_QUARRY, EntityId.FIELD_RAT, state: zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY]);
       expect(
         nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
         closeTo(both, 1e-9),
@@ -352,11 +369,8 @@ void main() {
       expect(
         nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
         closeTo(
-          nodes.rateOf(NodeId.SOUTHGLEN_ROOT_CELLAR, EntityId.FIELD_RAT) +
-              nodes.rateOf(
-                NodeId.SOUTHGLEN_FIELDSTONE_QUARRY,
-                EntityId.FIELD_RAT,
-              ),
+          nodes.rateOf(NodeId.SOUTHGLEN_ROOT_CELLAR, EntityId.FIELD_RAT, state: zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]) +
+              nodes.rateOf(NodeId.SOUTHGLEN_FIELDSTONE_QUARRY, EntityId.FIELD_RAT, state: zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY]),
           1e-9,
         ),
       );
@@ -391,6 +405,8 @@ void main() {
       final state = zone.nodes[loft]!;
       final rat = nodes.rateOf(loft, EntityId.FIELD_RAT, state: state);
       final hen = nodes.rateOf(loft, EntityId.CHICKEN, state: state);
+      // an upgrade adds a share of the base, on top of the node's levels
+      final base = nodes.baseRateOf(loft, EntityId.FIELD_RAT);
       nodes.applyUpgrade(
         state,
         const RateUpgrade(
@@ -401,7 +417,7 @@ void main() {
       );
       expect(
         nodes.rateOf(loft, EntityId.FIELD_RAT, state: state),
-        closeTo(rat * 1.10, 1e-9),
+        closeTo(rat + base * 0.10, 1e-9),
       );
       expect(nodes.rateOf(loft, EntityId.CHICKEN, state: state), hen);
       expect(nodes.rarityOf(zone, loft, EntityId.FIELD_RAT), Rarity.RARE);
@@ -418,12 +434,12 @@ void main() {
       );
       expect(
         nodes.rateOf(loft, EntityId.FIELD_RAT, state: state),
-        closeTo(rat * 1.12, 1e-9),
+        closeTo(rat + base * 0.12, 1e-9),
       );
       expect(nodes.rarityOf(zone, loft, EntityId.FIELD_RAT), Rarity.RARE);
       expect(
         nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
-        closeTo(rat * 1.12, 1e-9),
+        closeTo(rat + base * 0.12, 1e-9),
       );
     });
 
@@ -580,6 +596,10 @@ void main() {
         final world = session.saveGameData.worldData;
         final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
         find(zone, world, NodeId.SOUTHGLEN_ORCHARD);
+        // trees are the orchard's second find: its full bar unlocks them
+        zone.nodes[NodeId.SOUTHGLEN_ORCHARD]!.surveys =
+            NodeService.surveysToFill(NodeId.SOUTHGLEN_ORCHARD);
+        nodes.settle(zone, DateTime.now());
         final pool = nodes.poolFor(zone, EntityId.TREE)!;
         pool.count = 0;
         // emptied just now, so nothing has had time to regrow
@@ -735,51 +755,142 @@ void main() {
       expect(nodes.rarityOf(zone, cellar, EntityId.FIELD_RAT), Rarity.COMMON);
     });
 
-    test('each survey fills a step; the full bar doubles every rate', () {
+    test('the bar unlocks its entities evenly, the last on completion', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
-      find(zone, world, cellar);
+      final fed = nodes.fedBy(cellar).toList();
+      expect(fed.length, greaterThan(1));
+      findOnly(zone, world, cellar);
       final state = zone.nodes[cellar]!;
-      final rat = nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state);
-      final copper = nodes.rateOf(cellar, EntityId.COPPER, state: state);
-      expect(NodeService.progressOf(state), 0);
-
-      for (var i = 1; i < NodeService.surveysToFill; i++) {
-        final event = surveyOnce(zone, cellar, t0);
-        expect(event?.filled, isFalse);
-        expect(
-          NodeService.progressOf(state),
-          closeTo(i / NodeService.surveysToFill, 1e-9),
-        );
-        expect(nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state), rat);
+      expect(nodes.unlockedBy(cellar, state: state), isEmpty);
+      for (final e in fed) {
+        expect(nodes.rateOf(cellar, e, state: state), 0);
+        expect(nodes.foundNodesOf(zone, e), isEmpty);
       }
 
-      final last = surveyOnce(zone, cellar, t0);
-      expect(last?.filled, isTrue);
-      expect(NodeService.progressOf(state), 1);
-      expect(
-        nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state),
-        closeTo(rat * 2, 1e-9),
-      );
-      expect(
-        nodes.rateOf(cellar, EntityId.COPPER, state: state),
-        closeTo(copper * 2, 1e-9),
-      );
-      // the zone's pools grow at the doubled rate
-      expect(
-        nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
-        closeTo(rat * 2, 1e-9),
-      );
+      // one survey per entity fills the bar
+      expect(NodeService.surveysToFill(cellar), fed.length);
+      final unlockedAt = <EntityId, int>{};
+      for (var i = 1; i <= fed.length; i++) {
+        final event = surveyOnce(zone, cellar, t0);
+        for (final e in event!.unlocked) {
+          unlockedAt[e] = i;
+          // an unlock stands an hour of its rate at once
+          expect(
+            nodes.poolFor(zone, e)!.count,
+            greaterThanOrEqualTo(nodes.foundGrant(cellar, e)),
+          );
+        }
+      }
+      // one entity a survey, in authored order: the last on the full bar
+      for (final (i, e) in fed.indexed) {
+        expect(unlockedAt[e], i + 1, reason: e.name);
+      }
+      expect(nodes.unlockedBy(cellar, state: state), fed);
+    });
 
-      // past full it stays full, and never doubles again
-      final after = surveyOnce(zone, cellar, t0);
-      expect(after?.filled, isFalse);
-      expect(NodeService.progressOf(state), 1);
-      expect(
-        nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state),
-        closeTo(rat * 2, 1e-9),
+    test('five entities unlock at 20, 40, 60, 80 and 100%', () {
+      // the split itself, off a node's authored order
+      final five = NodeId.values.firstWhere(
+        (n) => nodes.fedBy(n).length == 5,
+        orElse: () => NodeId.SOUTHGLEN_ROOT_CELLAR,
       );
+      final fed = nodes.fedBy(five).toList();
+      if (fed.length != 5) return; // no five-entity node authored
+      expect(
+        [for (final e in fed) nodes.unlockAt(five, e)],
+        [0.2, 0.4, 0.6, 0.8, 1.0],
+      );
+    });
+
+    test('a full bar levels the node up, over and over, with no cap', () {
+      final world = freshWorld();
+      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+      const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
+      findOnly(zone, world, cellar);
+      final state = zone.nodes[cellar]!;
+      final fed = nodes.fedBy(cellar).toList();
+      final n = NodeService.surveysToFill(cellar);
+      final hp = nodes.surveyHp(cellar, state: state);
+      final def = nodes.defenceOf(cellar, state: state);
+      expect(NodeService.levelOf(cellar, state), 1);
+
+      for (var level = 1; level <= 4; level++) {
+        for (var i = 0; i < n; i++) {
+          final before = {
+            for (final e in fed) e: nodes.rateOf(cellar, e, state: state),
+          };
+          final event = surveyOnce(zone, cellar, t0)!;
+          expect(event.levelUp, i == n - 1);
+          // a survey raises one entity's rate, the next in order, by 10%
+          // of its base (from 0 to base + 10% the bar that unlocks it)
+          for (final (k, e) in fed.indexed) {
+            final after = nodes.rateOf(cellar, e, state: state);
+            final base = nodes.baseRateOf(cellar, e);
+            if (k == i) {
+              expect(
+                after,
+                closeTo(base * (1 + NodeService.levelRateStep * level), 1e-9),
+                reason: e.name,
+              );
+            } else {
+              expect(after, before[e], reason: e.name);
+            }
+          }
+        }
+        expect(NodeService.levelOf(cellar, state), level + 1);
+        expect(NodeService.progressOf(cellar, state), 0);
+        // each level is one harder
+        expect(nodes.defenceOf(cellar, state: state), def + level);
+      }
+      expect(nodes.surveyHp(cellar, state: state), greaterThan(hp));
+      expect(
+        nodes.typeRegenPerMinute(zone, fed.first),
+        closeTo(nodes.baseRateOf(cellar, fed.first) * 1.4, 1e-9),
+      );
+    });
+
+    test('a node shows an entity only once its own bar unlocks it', () {
+      final session = buildSession();
+      final world = session.worldController;
+      final save = session.saveGameData.worldData;
+      final zone = save.zones[ZoneId.TUTORIAL_FARM]!;
+      const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
+      const quarry = NodeId.SOUTHGLEN_FIELDSTONE_QUARRY;
+      // rats seen, unlocked on the cellar
+      find(zone, save, cellar);
+      expect(save.seenEntities, contains(EntityId.FIELD_RAT));
+      bool known(NodeId n) => world
+          .nodeViews(ZoneId.TUTORIAL_FARM)
+          .firstWhere((v) => v.node == n)
+          .rates
+          .firstWhere((r) => r.entity == EntityId.FIELD_RAT)
+          .known;
+      bool screenKnown(NodeId n) => world
+          .nodeRates(ZoneId.TUTORIAL_FARM, n)
+          .firstWhere((r) => r.entity == EntityId.FIELD_RAT)
+          .known;
+      expect(known(cellar), isTrue);
+      expect(screenKnown(cellar), isTrue);
+      // the quarry still to find shows them as a "?", seen or not
+      expect(known(quarry), isFalse);
+      expect(screenKnown(quarry), isFalse);
+      // found, still a "?" until the quarry's own bar unlocks them
+      findOnly(zone, save, quarry);
+      expect(known(quarry), isFalse);
+      expect(screenKnown(quarry), isFalse);
+      while (!nodes.isUnlocked(
+        quarry,
+        EntityId.FIELD_RAT,
+        state: zone.nodes[quarry],
+      )) {
+        final t = nodes.surveyTarget(zone, quarry)!;
+        nodes.applyDamage(zone, save, t, t.maxHp, t0);
+      }
+      expect(known(quarry), isTrue);
+      expect(screenKnown(quarry), isTrue);
+      session.dispose();
     });
 
     test("a found node's view carries its progress", () {
@@ -788,21 +899,24 @@ void main() {
       final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
       const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
       find(zone, session.saveGameData.worldData, cellar);
-      zone.nodes[cellar]!.surveys = 4;
+      final n = NodeService.surveysToFill(cellar);
+      zone.nodes[cellar]!.surveys = 2 * n + 1;
       NodeView view(NodeId n) =>
           world.nodeViews(ZoneId.TUTORIAL_FARM).firstWhere((v) => v.node == n);
-      expect(view(cellar).progress, closeTo(0.4, 1e-9));
+      expect(view(cellar).progress, closeTo(1 / n, 1e-9));
+      expect(view(cellar).nodeLevel, 3);
+      expect(world.nodeLevelOf(ZoneId.TUTORIAL_FARM, cellar), 3);
       expect(view(NodeId.SOUTHGLEN_HEDGEROW).progress, isNull);
       session.dispose();
     });
   });
 
   group('surveying a found node', () {
-    test('a survey falls at the node\'s own hitpoints, which never grow', () {
+    test('a survey falls at the node\'s own hitpoints within a level', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
-      find(zone, world, loft);
+      findOnly(zone, world, loft);
       final target = nodes.surveyTarget(zone, loft)!;
       expect(target.kind, ExploreTargetKind.survey);
       expect(target.maxHp, nodes.discoveryHp(loft));
@@ -816,12 +930,17 @@ void main() {
       expect(event?.kind, ExploreTargetKind.survey);
       expect(event?.node, loft);
       expect(zone.nodes[loft]!.surveys, 1);
-      for (var i = 0; i < 20; i++) {
+      for (var i = 1; i < NodeService.surveysToFill(loft); i++) {
         final t = nodes.surveyTarget(zone, loft)!;
         expect(t.maxHp, target.maxHp);
         nodes.applyDamage(zone, world, t, t.maxHp, t0, rng: Random(i));
       }
-      expect(zone.nodes[loft]!.surveys, 21);
+      expect(zone.nodes[loft]!.surveys, NodeService.surveysToFill(loft));
+      // the next level is harder
+      expect(
+        nodes.surveyTarget(zone, loft)!.maxHp,
+        greaterThanOrEqualTo(target.maxHp),
+      );
     });
 
     test('once nothing is left to find, the zone surveys its fastest node', () {
@@ -866,7 +985,8 @@ void main() {
       final surveys = result.events
           .where((e) => e.kind == ExploreTargetKind.survey)
           .length;
-      expect(surveys, greaterThan(50));
+      // each level is one harder, so surveys slow as the node climbs
+      expect(surveys, greaterThan(10));
       final allowed = <ItemId>{
         for (final e in loft.definition.entities)
           for (final d

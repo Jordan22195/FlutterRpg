@@ -704,6 +704,11 @@ void main() {
           .targets(reedwater, world, 999)
           .firstWhere((t) => t.node == NodeId.REEDWATER_STILL_POND);
       nodes.applyDamage(reedwater, world, pond, pond.maxHp, DateTime.now());
+      // a find unlocks nothing: its bar's surveys unlock what it feeds
+      for (var i = 0; i < NodeService.surveysToFill(NodeId.REEDWATER_STILL_POND); i++) {
+        final s = nodes.surveyTarget(reedwater, NodeId.REEDWATER_STILL_POND)!;
+        nodes.applyDamage(reedwater, world, s, s.maxHp, DateTime.now());
+      }
       session.worldController.refresh();
       await settle(tester);
 

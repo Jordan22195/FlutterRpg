@@ -98,7 +98,8 @@ void main() {
     expect(dagger.damagePerSecond, greaterThan(0));
   });
 
-  /// Finds [node] in its zone, as a defeat would.
+  /// Finds [node] in its zone, as a defeat would, and surveys it through
+  /// its first bar so everything it feeds stands unlocked.
   void findNode(GameSession session, NodeId node) {
     final world = session.saveGameData.worldData;
     final zone = world.zones[node.definition.zone]!;
@@ -107,6 +108,11 @@ void main() {
         .targets(zone, world, 999)
         .firstWhere((t) => t.node == node);
     nodes.applyDamage(zone, world, target, target.maxHp, DateTime.now());
+    // a find unlocks nothing: its bar's surveys unlock what it feeds
+    for (var i = 0; i < NodeService.surveysToFill(node); i++) {
+      final s = nodes.surveyTarget(zone, node)!;
+      nodes.applyDamage(zone, world, s, s.maxHp, DateTime.now());
+    }
   }
 
   test('scouting a zone grows its farms by a span of their rates', () {

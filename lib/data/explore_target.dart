@@ -87,9 +87,12 @@ class NodeEvent {
   /// other defeat.
   final RateUpgrade? upgrade;
 
-  /// Whether this survey filled the node's progress bar, doubling its
-  /// rates.
-  final bool filled;
+  /// Whether this survey filled the node's progress bar, levelling it up.
+  final bool levelUp;
+
+  /// The entities this survey unlocked on the node, now growing in the
+  /// zone.
+  final List<EntityId> unlocked;
 
   const NodeEvent({
     required this.kind,
@@ -97,7 +100,8 @@ class NodeEvent {
     this.path,
     this.bonusXp = 0,
     this.upgrade,
-    this.filled = false,
+    this.levelUp = false,
+    this.unlocked = const [],
   });
 
   String get name =>

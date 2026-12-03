@@ -194,6 +194,13 @@ void main() {
 
     test('exploration pays the explores, the xp and the finds', () {
       final session = buildSession();
+      // the zone's nodes already found, so exploring surveys them, and the
+      // surveys unlock what they feed
+      final save = session.saveGameData;
+      final zone = save.worldData.zones[save.playerData.currentZoneId]!;
+      for (final n in NodeId.inZone(zone.id)) {
+        zone.nodes[n] = NodeState(discovered: true);
+      }
       session.worldController.startExplore();
 
       final expected = actionsIn(session, 300);

@@ -354,7 +354,8 @@ class ExplorationSystem {
         path: event.path,
         bonusXp: bonus,
         upgrade: event.upgrade,
-        filled: event.filled,
+        levelUp: event.levelUp,
+        unlocked: event.unlocked,
       ),
     );
     if (event.kind == ExploreTargetKind.path) result.pathFound = event.path;
@@ -413,7 +414,7 @@ class ExplorationSystem {
         if (cache != null) caches[cache] = (caches[cache] ?? 0) + 1;
       }
       if (!survey) continue;
-      final drop = _nodeDrop(node, rng);
+      final drop = _nodeDrop(node, zone.nodes[node], rng);
       if (drop != null) items[drop.id] = (items[drop.id] ?? 0) + drop.count;
       if (rng.nextDouble() < mapChancePerSurvey) {
         final map = ScoutingMaps.mapOf(zone.id, Rarity.COMMON);
@@ -437,11 +438,12 @@ class ExplorationSystem {
     result.items.addAll(stacks);
   }
 
-  /// One drop off a random entity [node] feeds, as killing or gathering it
-  /// would roll its main table. Equipment is left out for now: a survey
-  /// pays only what stacks. Null when the roll lands on nothing.
-  ObjectStack<ItemId>? _nodeDrop(NodeId node, Random rng) {
-    final fed = _nodeService.fedBy(node).toList();
+  /// One drop off a random entity [node] has unlocked at [state], as
+  /// killing or gathering it would roll its main table. Equipment is left
+  /// out for now: a survey pays only what stacks. Null when the roll lands
+  /// on nothing.
+  ObjectStack<ItemId>? _nodeDrop(NodeId node, NodeState? state, Random rng) {
+    final fed = _nodeService.unlockedBy(node, state: state);
     if (fed.isEmpty) return null;
     final def = fed[rng.nextInt(fed.length)].definition;
     if (def is! EncounterEntityDefinition) return null;

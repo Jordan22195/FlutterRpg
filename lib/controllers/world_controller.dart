@@ -202,25 +202,45 @@ class WorldController extends ChangeNotifier {
       unlockLevel: _nodes.unlockLevel(n),
       regenPerMinute: _nodes.regenPerMinute(n, state: state),
       rates: _nodeRates(n, state),
-      progress: NodeService.isDungeon(n) ? null : NodeService.progressOf(state),
+      progress: NodeService.isDungeon(n)
+          ? null
+          : NodeService.progressOf(n, state),
+      nodeLevel: NodeService.levelOf(n, state),
     );
   }
 
-  /// What [n] adds a minute for each entity it feeds, with its progress
-  /// bar's doubling once full.
+  /// What [n] adds a minute for each entity it feeds: 0 for one its
+  /// progress bar has yet to unlock, raised by its levels. Known only once
+  /// unlocked here: never on a node still to find.
   List<NodeEntityRate> _nodeRates(NodeId n, NodeState? state) => [
     for (final e in _nodes.fedBy(n))
       (
         entity: e,
         perMinute: _nodes.rateOf(n, e, state: state),
-        known: _worldState.seenEntities.contains(e),
+        known: _nodes.isUnlocked(n, e, state: state),
       ),
   ];
 
-  /// How full [node]'s progress bar is in [zone], 0..1: each survey fills
-  /// a step, and a full bar doubles its rates.
+  /// How full [node]'s progress bar is in [zone] toward its next level,
+  /// 0..1: each survey fills a step.
   double nodeProgress(ZoneId zone, NodeId node) =>
-      NodeService.progressOf(_worldState.zones[zone]?.nodes[node]);
+      NodeService.progressOf(node, _worldState.zones[zone]?.nodes[node]);
+
+  /// [node]'s level in [zone]: 1 once found, up one for each full bar.
+  int nodeLevelOf(ZoneId zone, NodeId node) =>
+      NodeService.levelOf(node, _worldState.zones[zone]?.nodes[node]);
+
+  /// How many surveys [node] in [zone] has had toward its next level, of
+  /// [NodeService.surveysToFill].
+  int nodeSurveysThisLevel(ZoneId zone, NodeId node) =>
+      NodeService.surveysThisLevel(node, _worldState.zones[zone]?.nodes[node]);
+
+  /// The entity [node]'s next survey in [zone] lands on.
+  EntityId? nodeNextSurveyed(ZoneId zone, NodeId node) =>
+      NodeService.nextSurveyed(
+        node,
+        state: _worldState.zones[zone]?.nodes[node],
+      );
 
   /// [node]'s rates as its encounter screen shows them, in authored order:
   /// what it adds for each entity, the upgrades surveying has rolled, and
@@ -240,9 +260,11 @@ class WorldController extends ChangeNotifier {
               : null;
           return NodeRateView(
             entity: e,
-            known: _worldState.seenEntities.contains(e),
+            known: found && _nodes.isUnlocked(node, e, state: state),
             rate: _nodes.rateOf(node, e, state: state),
-            baseRate: _nodes.rateOf(node, e),
+            baseRate: _nodes.baseRateOf(node, e),
+            unlocked: _nodes.isUnlocked(node, e, state: state),
+            unlockAt: _nodes.unlockAt(node, e) ?? 0,
             bonus: up?.bonus ?? 0,
             upgrades: up?.count ?? 0,
             rarity: up?.best ?? Rarity.COMMON,
@@ -256,6 +278,10 @@ class WorldController extends ChangeNotifier {
         }(),
     ];
   }
+
+  /// What [zone] keeps of [node]; null before any explore touched it.
+  NodeState? nodeState(ZoneId zone, NodeId node) =>
+      _worldState.zones[zone]?.nodes[node];
 
   /// How many times [node] in [zone] has been surveyed.
   int surveysOf(ZoneId zone, NodeId node) =>

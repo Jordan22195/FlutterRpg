@@ -28,7 +28,7 @@ void main() {
   const node = NodeId.SOUTHGLEN_ROOT_CELLAR;
   final entity = node.definition.entity;
 
-  testWidgets('a found place shows every find, seen-list or not', (
+  testWidgets('a found place shows the finds it has unlocked, the rest a "?"', (
     tester,
   ) async {
     // a save whose seen-list predates this node still shows its finds:
@@ -51,9 +51,10 @@ void main() {
     expect(find.text(node.definition.name), findsOneWidget);
     expect(find.text('Lv 3'), findsOneWidget);
     expect(find.text('10%'), findsOneWidget);
+    // a find its bar has yet to unlock (never seen) is still a "?"
     expect(find.byKey(const ValueKey('node-find-CHICKEN')), findsOneWidget);
-    expect(find.byKey(const ValueKey('node-find-TREE')), findsOneWidget);
-    expect(find.byKey(const ValueKey('node-find-unknown')), findsNothing);
+    expect(find.byKey(const ValueKey('node-find-TREE')), findsNothing);
+    expect(find.byKey(const ValueKey('node-find-unknown')), findsOneWidget);
     // no rates on the tile: they live on the Entities tab
     expect(find.textContaining('/min'), findsNothing);
   });

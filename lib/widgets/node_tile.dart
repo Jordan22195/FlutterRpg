@@ -4,6 +4,7 @@ import '../catalogs/entities/entities.dart';
 import '../utilities/image_resolver.dart';
 
 import '../data/node_view.dart';
+import '../services/node_service.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import 'exploration_style.dart';
@@ -14,14 +15,15 @@ import 'station_tile.dart';
 /// One of a zone's nodes on the Explore tab, as an art tile laid two to a
 /// row by [NodeTileGrid] (design/EXPLORATION_NODES.md): a lit patch of
 /// ground with the node's finds standing on it as sprites, its level (and
-/// "×2" once its rates are doubled) as chips on the scene, and its name
-/// over a line of progress below.
+/// a star with its node level once it has levelled up) as chips on the
+/// scene, and its name over a line of progress below.
 ///
-/// - found: each find it holds in full art once the player has seen it, a
-///   "?" while still to find; a progress bar of its ten surveys and the
-///   percentage;
-/// - a rumour: the finds the player has seen anywhere drawn in full, the
-///   rest a "?" ("Contents unknown" while none is known);
+/// - found: each find in full art once this node's bar has unlocked it, a
+///   "?" while still to unlock, whatever has been seen elsewhere; a
+///   progress bar of its surveys toward the next level, one a step, and
+///   the percentage;
+/// - a rumour: every find a "?" ("Contents unknown"), since its bar has
+///   unlocked nothing yet;
 /// - locked: a fainter tile, every find a "?", a lock and the
 ///   Exploration level it wants; it can't be tapped until then.
 ///
@@ -48,9 +50,6 @@ class NodeTile extends StatelessWidget {
 
   static const double sceneHeight = 92;
 
-  /// The steps a found node's bar is drawn in: one a survey.
-  static const int progressSteps = 10;
-
   /// A rate a minute, to a tenth below 10.
   static String rate(double perMinute) => perMinute >= 10
       ? perMinute.round().toString()
@@ -66,16 +65,16 @@ class NodeTile extends StatelessWidget {
     final found = v.kind == NodeTileKind.found;
     final locked = v.kind == NodeTileKind.locked;
     final progress = v.progress;
-    final doubled = found && progress != null && progress >= 1;
+    final levelled = found && v.nodeLevel > 1;
 
-    // what it holds: a dungeon entrance holds its dungeon. Found, every
-    // find shows (finding it placed them all); otherwise one shows once
-    // it has been seen anywhere, as on the node's own screen. Locked, none
+    // what it holds: a dungeon entrance holds its dungeon. Otherwise one
+    // shows once this node's bar has unlocked it, as on the node's own
+    // screen. Locked, none
     final finds = v.rates.isEmpty
         ? [(entity: v.entity, known: found)]
         : [
             for (final r in v.rates)
-              (entity: r.entity, known: !locked && (found || r.known)),
+              (entity: r.entity, known: !locked && r.known),
           ];
 
     final name = Text(
@@ -124,8 +123,11 @@ class NodeTile extends StatelessWidget {
             children: [
               Expanded(
                 child: LeafBar(
-                  filled: (progress.clamp(0.0, 1.0) * progressSteps).round(),
-                  total: progressSteps,
+                  filled:
+                      (progress.clamp(0.0, 1.0) *
+                              NodeService.surveysToFill(v.node))
+                          .round(),
+                  total: NodeService.surveysToFill(v.node),
                 ),
               ),
               const SizedBox(width: 6),
@@ -165,7 +167,7 @@ class NodeTile extends StatelessWidget {
                           key: ValueKey('node-find-${f.entity.name}'),
                           entity: f.entity,
                         )
-                      : const _UnknownFind(),
+                      : const UnknownFind(),
               ],
             ),
           ),
@@ -177,10 +179,10 @@ class NodeTile extends StatelessWidget {
                 spacing: 4,
                 children: [
                   SceneChip(label: 'Lv ${v.unlockLevel}'),
-                  if (doubled)
-                    const SceneChip(
-                      key: ValueKey('node-rates-doubled'),
-                      label: '×2',
+                  if (levelled)
+                    SceneChip(
+                      key: const ValueKey('node-level'),
+                      label: '★${v.nodeLevel}',
                       highlight: true,
                     ),
                 ],
@@ -228,6 +230,7 @@ class NodeTile extends StatelessWidget {
       NodeTileKind.found => [
         v.definition.name,
         '${v.stock} of ${v.cap}',
+        if (levelled) 'node level ${v.nodeLevel}',
         if (progress != null) NodeProgressBar.spoken(progress),
         if (current) 'stocking it now',
       ],
@@ -317,7 +320,7 @@ class _Scene extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 10,
-          children: finds.take(4).map((_) => const _UnknownFind()).toList(),
+          children: finds.take(4).map((_) => const UnknownFind()).toList(),
         ),
       );
     }
@@ -450,9 +453,13 @@ class _FindSprite extends StatelessWidget {
   }
 }
 
-/// A find still to find: a big pixel "?".
-class _UnknownFind extends StatelessWidget {
-  const _UnknownFind();
+/// A find still to find: a big pixel "?". The node screen's stage uses it
+/// too, at a sprite's size.
+class UnknownFind extends StatelessWidget {
+  const UnknownFind({super.key, this.size = 34});
+
+  /// The glyph's font size.
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -462,7 +469,7 @@ class _UnknownFind extends StatelessWidget {
       child: Text(
         '?',
         style: c
-            .pixel(34, height: 1, color: c.unknown)
+            .pixel(size, height: 1, color: c.unknown)
             .copyWith(fontWeight: FontWeight.w700),
       ),
     );
@@ -496,9 +503,9 @@ class _ExploringBadge extends StatelessWidget {
   }
 }
 
-/// A found node's progress bar: each survey fills a step, and a full bar
-/// doubles the node's rates. The percentage sits beside it, or "Rates ×2"
-/// in gold once full.
+/// A found node's progress bar toward its next level: each survey fills
+/// a step, and a full bar levels the node up and starts over. The
+/// percentage sits beside it.
 class NodeProgressBar extends StatelessWidget {
   const NodeProgressBar({super.key, required this.progress});
 
@@ -507,12 +514,10 @@ class NodeProgressBar extends StatelessWidget {
 
   bool get full => progress >= 1;
 
-  static String label(double progress) =>
-      progress >= 1 ? 'Rates ×2' : '${(progress * 100).round()}%';
+  static String label(double progress) => '${(progress * 100).round()}%';
 
-  static String spoken(double progress) => progress >= 1
-      ? 'progress full, rates doubled'
-      : 'progress ${(progress * 100).round()} percent';
+  static String spoken(double progress) =>
+      'progress ${(progress * 100).round()} percent';
 
   @override
   Widget build(BuildContext context) {

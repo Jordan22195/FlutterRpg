@@ -19,6 +19,7 @@ import '../widgets/item_stack_tile.dart';
 import '../widgets/encounter_info_panel.dart';
 import '../widgets/action_timer.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/node_stage.dart';
 import '../widgets/node_tile.dart';
 import '../widgets/sprite_frame.dart';
 import '../widgets/stage_buff_icons.dart';
@@ -317,37 +318,26 @@ class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen> {
         color: context.gameColors.exploration,
       );
     } else {
-      // the node is a place: everything it grows stands on the stage, the
-      // one it is named for in front and largest. Until it is found, all of
-      // them are silhouettes
-      final entities = node.definition.entities.toSet().toList();
-      final herd = Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final (i, e) in entities.indexed)
-            Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
-              child: SpriteFrame.sprite(e, size: i == 0 ? 120 : 76),
-            ),
+      // the node is a place: everything it grows stands on one platform,
+      // staggered by depth, the one it is named for in the lead. As on its
+      // tile, each shows once this node's bar has unlocked it, and is a
+      // "?" until then
+      final seen = {
+        for (final r in world.nodeRates(_zone(world), node))
+          if (r.known) r.entity,
+      };
+      sprite = NodeStage(
+        key: ValueKey(found ? 'explore-node-herd' : 'explore-node-silhouette'),
+        entries: [
+          for (final e in node.definition.entities.toSet())
+            (entity: e, known: seen.contains(e)),
         ],
       );
-      sprite = found
-          ? KeyedSubtree(key: const ValueKey('explore-node-herd'), child: herd)
-          : Opacity(
-              key: const ValueKey('explore-node-silhouette'),
-              opacity: 0.85,
-              child: ColorFiltered(
-                colorFilter: const ColorFilter.mode(
-                  Color(0xFF000000),
-                  BlendMode.srcIn,
-                ),
-                child: herd,
-              ),
-            );
     }
     return StagePanel(
       key: const ValueKey('explore-node-stage'),
+      // the platform and its group want more room than a lone sprite
+      height: node == null ? 164 : NodeStageLayout.stageHeight,
       tint: SpriteFrame.tintFor(context, SpriteKind.gathering),
       spotlight: palette.scene,
       sprite: sprite,
@@ -430,7 +420,19 @@ class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (found && !hidden && !NodeService.isDungeon(node)) ...[
-          _NodeProgress(progress: world.nodeProgress(zone, node)),
+          _NodeProgress(
+            level: world.nodeLevelOf(zone, node),
+            progress: world.nodeProgress(zone, node),
+            surveys: world.nodeSurveysThisLevel(zone, node),
+            total: NodeService.surveysToFill(node),
+            next: () {
+              final e = world.nodeNextSurveyed(zone, node);
+              return world
+                  .nodeRates(zone, node)
+                  .where((r) => r.entity == e)
+                  .firstOrNull;
+            }(),
+          ),
           const SizedBox(height: 14),
         ],
         if ((node == null || hidden || NodeService.isDungeon(node)) &&
@@ -660,19 +662,36 @@ class _Reveals extends StatelessWidget {
   }
 }
 
-/// A found node's progress bar, over its rates: how many surveys it has
-/// had of the [NodeService.surveysToFill] that fill it, and what a full bar
-/// does.
+/// A found node's level and progress bar, over its rates: how many of
+/// the surveys that level it up (one per entity) it has had this level,
+/// and what the next one does: unlock an entity, or raise its rate.
 class _NodeProgress extends StatelessWidget {
-  const _NodeProgress({required this.progress});
+  const _NodeProgress({
+    required this.level,
+    required this.progress,
+    required this.surveys,
+    required this.total,
+    this.next,
+  });
 
+  final int level;
   final double progress;
+  final int surveys;
+  final int total;
+
+  /// The entity the next survey lands on.
+  final NodeRateView? next;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final surveys = (progress * NodeService.surveysToFill).round();
-    final full = progress >= 1;
+    final n = next;
+    var upNext = '';
+    if (n != null) {
+      final name = n.known ? n.entity.definition.name : '? ? ?';
+      final step = (NodeService.levelRateStep * 100).round();
+      upNext = n.unlocked ? ' · next: $name +$step%' : ' · next unlocks $name';
+    }
     return Column(
       key: const ValueKey('explore-node-progress'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -681,7 +700,7 @@ class _NodeProgress extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'PROGRESS',
+                'LEVEL $level',
                 style: HearthText.sectionLabel.copyWith(
                   fontSize: 11,
                   letterSpacing: 1.5,
@@ -690,10 +709,7 @@ class _NodeProgress extends StatelessWidget {
               ),
             ),
             Text(
-              full
-                  ? 'Full · its rates are doubled'
-                  : '$surveys of ${NodeService.surveysToFill} surveys · '
-                        'full doubles its rates',
+              '$surveys of $total surveys$upNext',
               style: HearthText.rowMeta.copyWith(
                 fontSize: 12,
                 color: palette.textMuted,
@@ -728,7 +744,11 @@ class _NodeRates extends StatelessWidget {
     final palette = context.palette;
     final world = context.watch<WorldController>();
     final rates = world.nodeRates(zone, node);
-    final total = rates.fold<double>(0, (s, r) => s + r.rate);
+    // not yet found, what its bar unlocks in full; found, what it adds now
+    final total = rates.fold<double>(
+      0,
+      (s, r) => s + (found ? r.rate : r.baseRate),
+    );
     return Column(
       key: ValueKey(found ? 'explore-node-stats' : 'explore-node-reveals'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -739,7 +759,7 @@ class _NodeRates extends StatelessWidget {
               child: found
                   ? const SizedBox.shrink()
                   : Text(
-                      'FINDING IT ADDS',
+                      'ITS BAR UNLOCKS',
                       style: HearthText.sectionLabel.copyWith(
                         fontSize: 11,
                         letterSpacing: 1.5,
@@ -790,14 +810,19 @@ class _RateRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final r = rate;
-    final shown = found || r.known;
+    final shown = r.known;
     final art = SpriteFrame.sprite(r.entity, size: 40);
     final meta = HearthText.rowMeta.copyWith(
       fontSize: 12,
       color: palette.textMuted,
     );
     final String detail;
-    if (found) {
+    final at = '${(r.unlockAt * 100).round()}%';
+    if (!r.unlocked) {
+      detail = found
+          ? 'Unlocks at $at of the bar'
+          : 'Unlocks at $at of its bar once found';
+    } else if (found) {
       final String ups;
       if (NodeService.rateUpgradesEnabled) {
         ups = r.upgrades == 0
@@ -805,7 +830,8 @@ class _RateRow extends StatelessWidget {
             : ' · +${(r.bonus * 100).round()}% from ${r.upgrades} '
                   '${r.upgrades == 1 ? 'upgrade' : 'upgrades'}';
       } else {
-        ups = r.rate > r.baseRate * 1.5 ? ' · ×2 from progress' : '';
+        final gain = r.baseRate <= 0 ? 0 : r.rate / r.baseRate - 1;
+        ups = gain > 0.005 ? ' · +${(gain * 100).round()}% from levels' : '';
       }
       detail =
           '${_rate(r.baseRate)} base$ups · '
@@ -866,8 +892,12 @@ class _RateRow extends StatelessWidget {
                     ),
                     _RatePill(
                       key: ValueKey('explore-node-rate-pill-${r.entity.name}'),
-                      text: found ? _rate(r.rate) : '+${_rate(r.baseRate)}',
-                      rarity: found ? r.rarity : null,
+                      text: !r.unlocked
+                          ? at
+                          : found
+                          ? _rate(r.rate)
+                          : '+${_rate(r.baseRate)}',
+                      rarity: found && r.unlocked ? r.rarity : null,
                     ),
                   ],
                 ),
@@ -971,11 +1001,14 @@ class _NodeDropTable extends StatelessWidget {
     final palette = context.palette;
     final world = context.watch<WorldController>();
     final nodes = NodeService();
-    final fed = nodes.fedBy(node).toList();
+    final state = world.nodeState(zone, node);
+    // a survey drops from what the bar has unlocked; before the find, from
+    // what the find unlocks
+    final fed = nodes.unlockedBy(node, state: found ? state : null);
     final share = fed.isEmpty ? 0.0 : 1 / fed.length;
     final known = {
       for (final r in world.nodeRates(zone, node))
-        if (r.known || found) r.entity,
+        if (r.known) r.entity,
     };
     final rows = <Widget>[];
     for (final e in fed) {
@@ -1029,14 +1062,15 @@ class _NodeDropTable extends StatelessWidget {
             Text('FINDING IT', style: label),
             const SizedBox(height: 8),
             for (final r in world.nodeRates(zone, node))
-              _DropRow(
-                icon: SpriteFrame.sprite(r.entity, size: 32),
-                title: known.contains(r.entity)
-                    ? '${r.entity.definition.name} ×${nodes.foundGrant(node, r.entity)}'
-                    : '? ? ? ×${nodes.foundGrant(node, r.entity)}',
-                detail: 'An hour of its rate, standing at once',
-                chance: 1,
-              ),
+              if (r.unlocked)
+                _DropRow(
+                  icon: SpriteFrame.sprite(r.entity, size: 32),
+                  title: known.contains(r.entity)
+                      ? '${r.entity.definition.name} ×${nodes.foundGrant(node, r.entity)}'
+                      : '? ? ? ×${nodes.foundGrant(node, r.entity)}',
+                  detail: 'An hour of its rate, standing at once',
+                  chance: 1,
+                ),
             _DropRow(
               icon: SpriteFrame.sprite(cache, size: 32),
               title: cacheName,
@@ -1094,8 +1128,8 @@ class _NodeDropTable extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Survey HP ${nodes.surveyHp(node)} · '
-                  'Def ${nodes.defenceOf(node)}',
+                  'Survey HP ${nodes.surveyHp(node, state: state)} · '
+                  'Def ${nodes.defenceOf(node, state: state)}',
                   style: HearthText.rowMeta.copyWith(
                     fontSize: 12,
                     color: palette.textMuted,

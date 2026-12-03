@@ -33,7 +33,7 @@ void main() {
       if (n == except) continue;
       zone.nodes[n] = NodeState(
         discovered: true,
-        surveys: NodeService.surveysToFill,
+        surveys: NodeService.surveysToFill(n),
       );
     }
   }
@@ -56,7 +56,7 @@ void main() {
     // found but one survey short of a full bar still isn't explored
     zone.nodes[surveyable] = NodeState(
       discovered: true,
-      surveys: NodeService.surveysToFill - 1,
+      surveys: NodeService.surveysToFill(surveyable) - 1,
     );
     expect(NodeService.isFullyExplored(zone), isFalse);
 

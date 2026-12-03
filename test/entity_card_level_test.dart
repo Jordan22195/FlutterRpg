@@ -76,20 +76,22 @@ void main() {
   /// The pond's card in the Farm section: fishing sits with the farms.
   Finder pondCard() => find.byKey(const ValueKey('farm-TRANQUIL_POND'));
 
-  /// Finds [entity]'s first node in [zone] at common, as exploring would.
+  /// Finds [entity]'s first node in [zone], as exploring would, and
+  /// surveys it until its bar unlocks [entity] (still at node level 1).
   void discoverNode(GameSession session, Zone zone, EntityId entity) {
     final nodes = NodeService();
-    for (final t in nodes.targets(zone, session.saveGameData.worldData, 999)) {
-      if (t.node == firstNode(entity) && t.kind == ExploreTargetKind.discover) {
-        nodes.applyDamage(
-          zone,
-          session.saveGameData.worldData,
-          t,
-          t.maxHp,
-          DateTime.now(),
-        );
-        return;
+    final world = session.saveGameData.worldData;
+    final node = firstNode(entity);
+    for (final t in nodes.targets(zone, world, 999)) {
+      if (t.node == node && t.kind == ExploreTargetKind.discover) {
+        nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
+        break;
       }
+    }
+    while (!nodes.isUnlocked(node, entity, state: zone.nodes[node])) {
+      final t = nodes.surveyTarget(zone, node);
+      if (t == null) return;
+      nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
     }
   }
 
@@ -248,6 +250,11 @@ void main() {
         t.maxHp,
         DateTime.now(),
       );
+    }
+    // each node's bar unlocks the entity it is drawn as, so the zone's
+    // whole table stands (one node per entity), every node still level 1
+    for (final n in NodeId.inZone(zone.id)) {
+      discoverNode(session, zone, n.definition.entity);
     }
     // the zone's roads are among its discoveries too
     for (final to in ZoneTravelGraph.neighbours(zone.id)) {
@@ -1257,6 +1264,14 @@ void main() {
       expect(
         find.byKey(const ValueKey('explore-node-silhouette')),
         findsOneWidget,
+      );
+      // what it grows that was never seen stands as a "?", as on its tile
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('explore-node-stage')),
+          matching: find.byKey(const ValueKey('node-find-unknown')),
+        ),
+        findsWidgets,
       );
       expect(find.text('Target'), findsOneWidget);
       expect(find.text('You'), findsOneWidget);
