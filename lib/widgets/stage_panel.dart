@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
+import '../theme/zone_palette.dart';
 import '../utilities/util.dart';
 import 'stage_buff_icons.dart';
 
@@ -226,7 +227,11 @@ class StageCountPill extends StatelessWidget {
     this.color,
     this.regen,
     this.ringColor,
+    this.onTap,
   });
+
+  /// Tapping the count, e.g. to open the regen details popup.
+  final VoidCallback? onTap;
 
   /// The regrowth arc's colour; the exploration gold by default.
   final Color? ringColor;
@@ -248,14 +253,29 @@ class StageCountPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     if (regen != null && label == null) {
-      return _RegenCountRing(
-        regen: regen!,
-        fallbackCount: count,
-        borderColor: borderColor,
-        color: color,
-        ringColor: ringColor,
+      return _tappable(
+        _RegenCountRing(
+          regen: regen!,
+          fallbackCount: count,
+          borderColor: borderColor,
+          color: color,
+          ringColor: ringColor,
+        ),
       );
     }
+    return _tappable(_pill(palette));
+  }
+
+  Widget _tappable(Widget child) => onTap == null
+      ? child
+      : GestureDetector(
+          key: const ValueKey('stage-count-tap'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: child,
+        );
+
+  Widget _pill(ZonePalette palette) {
     return Semantics(
       label: label ?? '$count left',
       excludeSemantics: true,

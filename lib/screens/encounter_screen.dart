@@ -17,6 +17,8 @@ import '../controllers/equipment_controller.dart';
 import '../controllers/player_data_controller.dart';
 import '../controllers/world_controller.dart';
 import '../data/entity_queue.dart';
+import '../data/regen_details.dart';
+import '../widgets/regen_details_dialog.dart';
 import '../data/skill_category.dart';
 import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
@@ -176,6 +178,10 @@ class CombatViewState {
   /// (a dungeon member, a fishing spot).
   final ({int count, double? progress})? Function()? regenStatus;
 
+  /// The pool's count, cap and regen rate for the count ring's details
+  /// popup; null wherever [regenStatus] is.
+  final RegenDetails? Function()? regenDetails;
+
   /// How far the entity is through its attack windup, 0..1. A getter rather
   /// than a value: the swing runs on wall clock between the attacks that
   /// notify, so the bar samples it every frame.
@@ -215,6 +221,7 @@ class CombatViewState {
     this.missingTool,
     this.entityActionProgress,
     this.regenStatus,
+    this.regenDetails,
   });
 }
 
@@ -819,6 +826,13 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
         borderColor: tint.border,
         regen: view.regenStatus,
         ringColor: entityBarColor(context, entity),
+        onTap: view.regenStatus == null || view.regenDetails == null
+            ? null
+            : () => showRegenDetailsDialog(
+                context,
+                name: entity.name,
+                read: view.regenDetails!,
+              ),
       ),
       leading: view.queueRemaining.isEmpty
           ? null
@@ -1496,6 +1510,7 @@ class _EncounterScreenState extends CombatScreenState<EncounterScreen> {
       missingTool: controller.viewedMissingTool(),
       entityActionProgress: controller.entityAttackProgress,
       regenStatus: controller.regenStatus,
+      regenDetails: controller.regenDetails,
       // both gated on this screen being the one the actions fire on
       playerActionProgress: controller.playerActionProgress,
       playerActionInterval: controller.playerActionInterval,

@@ -150,6 +150,36 @@ void main() {
     expect(tester.getSemantics(ring).label, contains('percent grown'));
   });
 
+  testWidgets('tapping the count ring opens the pool\'s regen details', (
+    tester,
+  ) async {
+    final (:session, :chicken) = await openChickenFight(tester);
+    final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+    final nodes = NodeService();
+    chicken.count = 8;
+    nodes.settle(zone, DateTime.now());
+
+    await tester.tap(find.byKey(const ValueKey('stage-count-tap')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('regen-details-dialog')), findsOneWidget);
+
+    final perMinute = nodes.typeRegenPerMinute(zone, EntityId.CHICKEN);
+    final period = nodes.typePeriod(zone, EntityId.CHICKEN)!;
+    final cap = nodes.capOfType(zone, EntityId.CHICKEN);
+    String value(String label) =>
+        tester.widget<Text>(find.byKey(ValueKey('regen-details-$label'))).data!;
+    expect(
+      value('Spawn rate'),
+      '${perMinute >= 10 ? perMinute.toStringAsFixed(1) : perMinute.toStringAsFixed(2)} / min',
+    );
+    final secs = period.inMicroseconds / 1e6;
+    expect(
+      value('Spawn time'),
+      secs >= 100 ? '${secs.round()}s' : '${secs.toStringAsFixed(1)}s',
+    );
+    expect(value('Entities'), '${chicken.count} / $cap');
+  });
+
   testWidgets('the action interval stands still while none are alive', (
     tester,
   ) async {

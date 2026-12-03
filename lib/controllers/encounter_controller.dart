@@ -1,3 +1,4 @@
+import '../data/regen_details.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -257,6 +258,14 @@ class EncounterController extends ChangeNotifier {
   ({int count, double? progress})? regenStatus() {
     final e = getActiveEntity();
     return _encounterSystem.regenStatus(_playerState, _worldState, e);
+  }
+
+  /// The pool in view's count, cap and regen rate, brought up to now: what
+  /// the count ring's details popup shows. Null for anything nodes don't
+  /// fill.
+  RegenDetails? regenDetails() {
+    final e = getActiveEntity();
+    return _encounterSystem.regenDetails(_playerState, _worldState, e);
   }
 
   /// When the next one grows back for the pool in front of the player,

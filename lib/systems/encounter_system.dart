@@ -1,3 +1,4 @@
+import '../data/regen_details.dart';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -114,6 +115,28 @@ class EncounterSystem {
     _nodeService.settle(zone, at);
     return (
       count: entity.count,
+      progress: _nodeService.regenProgressOfType(zone, entity.id, at),
+    );
+  }
+
+  /// [entity]'s farm pool brought up to [now], with the zone's regen for
+  /// it: what the count ring's details popup shows. Null when it is not a
+  /// node-backed farm pool.
+  RegenDetails? regenDetails(
+    PlayerData playerState,
+    WorldData worldState,
+    EncounterEntity entity, {
+    DateTime? now,
+  }) {
+    final zone = _nodeZoneOf(playerState, worldState, entity);
+    if (zone == null) return null;
+    final at = now ?? DateTime.now();
+    _nodeService.settle(zone, at);
+    return RegenDetails(
+      count: entity.count,
+      cap: _nodeService.capOfType(zone, entity.id),
+      perMinute: _nodeService.typeRegenPerMinute(zone, entity.id),
+      period: _nodeService.typePeriod(zone, entity.id),
       progress: _nodeService.regenProgressOfType(zone, entity.id, at),
     );
   }
