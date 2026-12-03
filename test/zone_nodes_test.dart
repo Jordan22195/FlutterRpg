@@ -305,7 +305,7 @@ void main() {
       var raised = 0;
       final rng = Random(3);
       for (var i = 0; i < 400; i++) {
-        final t = nodes.surveyTarget(forest, camp)!;
+        final t = nodes.nodeTarget(forest, camp)!;
         final e = nodes.applyDamage(
           forest,
           world,
@@ -529,7 +529,7 @@ void main() {
       expect(ids, contains(ItemId.CHICKEN_MEAT));
       expect(ids.where(SurveyStakes.isStake), isNotEmpty);
       final surveys = result.events
-          .where((e) => e.kind == ExploreTargetKind.survey)
+          .where((e) => e.kind == ExploreTargetKind.explore)
           .toList();
       expect(surveys, isNotEmpty);
       // rolls a survey, whole, with the rest carried on

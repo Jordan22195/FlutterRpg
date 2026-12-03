@@ -704,9 +704,13 @@ void main() {
           .targets(reedwater, world, 999)
           .firstWhere((t) => t.node == NodeId.REEDWATER_STILL_POND);
       nodes.applyDamage(reedwater, world, pond, pond.maxHp, DateTime.now());
-      // a find unlocks nothing: its bar's surveys unlock what it feeds
-      for (var i = 0; i < NodeService.surveysToFill(NodeId.REEDWATER_STILL_POND); i++) {
-        final s = nodes.surveyTarget(reedwater, NodeId.REEDWATER_STILL_POND)!;
+      // the find reveals the first entity; the rest of its bar the others
+      for (
+        var i = 1;
+        i < NodeService.explorationsToFill(NodeId.REEDWATER_STILL_POND);
+        i++
+      ) {
+        final s = nodes.nodeTarget(reedwater, NodeId.REEDWATER_STILL_POND)!;
         nodes.applyDamage(reedwater, world, s, s.maxHp, DateTime.now());
       }
       session.worldController.refresh();
@@ -868,7 +872,8 @@ void main() {
       await pumpMap(tester, allRoads: false);
       final session = sessionOf(tester);
       final save = session.saveGameData;
-      // a road opens once enough of the meadow's nodes are found, at an
+      // a road opens once enough of the meadow's nodes are fully explored,
+      // at an
       // Exploration that reaches it
       final exploration = save.playerData.skillData[SkillId.EXPLORATION]!;
       exploration.xp = exploration.xpTable[99];
@@ -878,7 +883,10 @@ void main() {
         ZoneId.SOUTHWOOD_FOREST,
       );
       for (final n in NodeId.inZone(ZoneId.TUTORIAL_FARM).take(need)) {
-        farm.nodes[n] = NodeState(discovered: true);
+        farm.nodes[n] = NodeState(
+          discovered: true,
+          explorations: NodeService.explorationsToFill(n),
+        );
       }
       await select(tester, 'TUTORIAL_FARM');
       await tester.tap(find.text('Enter'));

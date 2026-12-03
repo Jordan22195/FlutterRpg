@@ -98,8 +98,8 @@ void main() {
     expect(dagger.damagePerSecond, greaterThan(0));
   });
 
-  /// Finds [node] in its zone, as a defeat would, and surveys it through
-  /// its first bar so everything it feeds stands unlocked.
+  /// Finds [node] in its zone, as a defeat would, and explores it through
+  /// its first bar so everything it feeds stands revealed.
   void findNode(GameSession session, NodeId node) {
     final world = session.saveGameData.worldData;
     final zone = world.zones[node.definition.zone]!;
@@ -108,9 +108,9 @@ void main() {
         .targets(zone, world, 999)
         .firstWhere((t) => t.node == node);
     nodes.applyDamage(zone, world, target, target.maxHp, DateTime.now());
-    // a find unlocks nothing: its bar's surveys unlock what it feeds
-    for (var i = 0; i < NodeService.surveysToFill(node); i++) {
-      final s = nodes.surveyTarget(zone, node)!;
+    // the find reveals the first entity; the rest of its bar the others
+    for (var i = 1; i < NodeService.explorationsToFill(node); i++) {
+      final s = nodes.nodeTarget(zone, node)!;
       nodes.applyDamage(zone, world, s, s.maxHp, DateTime.now());
     }
   }

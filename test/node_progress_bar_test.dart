@@ -8,7 +8,7 @@ import 'package:rpg/services/node_service.dart';
 import 'package:rpg/widgets/fill_bar.dart';
 import 'package:rpg/widgets/node_tile.dart';
 
-// A found node's tile carries its progress: each survey fills one segment,
+// A found node's tile carries its progress: each exploration fills one segment,
 // one a node entity, with the percentage beside them, and a node past
 // level 1 wears a "★N" chip on its scene. A node not yet found has none.
 void main() {
@@ -23,7 +23,7 @@ void main() {
 
   testWidgets('a found node shows how full its bar is', (tester) async {
     const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
-    final n = NodeService.surveysToFill(cellar);
+    final n = NodeService.explorationsToFill(cellar);
     await pumpTile(
       tester,
       NodeView(node: cellar, kind: NodeTileKind.found, progress: 1 / n),

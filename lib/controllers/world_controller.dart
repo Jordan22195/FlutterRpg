@@ -121,7 +121,7 @@ class WorldController extends ChangeNotifier {
   }
 
   /// The viewed zone's dungeons still shut: its permanent entrances, kept
-  /// off [viewedZoneEntities] until every node there is fully surveyed
+  /// off [viewedZoneEntities] until every node there is fully explored
   /// ([NodeService.dungeonOpen]). Empty once they're open.
   List<DungeonEntity> viewedZoneLockedDungeons() {
     final z = _worldState.zones[viewedZoneId];
@@ -141,7 +141,7 @@ class WorldController extends ChangeNotifier {
   }
 
   /// The Places found count: how many of [zone]'s nodes are fully
-  /// surveyed ([NodeService.isCompleted]), out of how many. Roads don't
+  /// explored ([NodeService.isCompleted]), out of how many. Roads don't
   /// count.
   ({int found, int total}) nodesFoundIn(ZoneId zone) {
     final z = _worldState.zones[zone];
@@ -208,7 +208,7 @@ class WorldController extends ChangeNotifier {
       kind: NodeTileKind.found,
       stock: pool?.count ?? 0,
       // exploring a found node stocks one of its entities
-      target: target ?? _nodes.surveyTarget(z, n),
+      target: target ?? _nodes.nodeTarget(z, n),
       cap: _nodes.capOfType(z, entity),
       regenProgress: _nodes.regenProgressOfType(z, entity, now),
       nextRegenAt: _nodes.nextRegenOfType(z, entity),
@@ -236,7 +236,7 @@ class WorldController extends ChangeNotifier {
   ];
 
   /// How full [node]'s progress bar is in [zone] toward its next level,
-  /// 0..1: each survey fills a step.
+  /// 0..1: each exploration fills a step.
   double nodeProgress(ZoneId zone, NodeId node) =>
       NodeService.progressOf(node, _worldState.zones[zone]?.nodes[node]);
 
@@ -244,20 +244,23 @@ class WorldController extends ChangeNotifier {
   int nodeLevelOf(ZoneId zone, NodeId node) =>
       NodeService.levelOf(node, _worldState.zones[zone]?.nodes[node]);
 
-  /// How many surveys [node] in [zone] has had toward its next level, of
-  /// [NodeService.surveysToFill].
-  int nodeSurveysThisLevel(ZoneId zone, NodeId node) =>
-      NodeService.surveysThisLevel(node, _worldState.zones[zone]?.nodes[node]);
+  /// How many explorations [node] in [zone] has had toward its next level, of
+  /// [NodeService.explorationsToFill].
+  int nodeExplorationsThisLevel(ZoneId zone, NodeId node) =>
+      NodeService.explorationsThisLevel(
+        node,
+        _worldState.zones[zone]?.nodes[node],
+      );
 
-  /// The entity [node]'s next survey in [zone] lands on.
-  EntityId? nodeNextSurveyed(ZoneId zone, NodeId node) =>
-      NodeService.nextSurveyed(
+  /// The entity [node]'s next exploration in [zone] lands on.
+  EntityId? nodeNextExplored(ZoneId zone, NodeId node) =>
+      NodeService.nextExplored(
         node,
         state: _worldState.zones[zone]?.nodes[node],
       );
 
   /// [node]'s rates as its encounter screen shows them, in authored order:
-  /// what it adds for each entity, the upgrades surveying has rolled, and
+  /// what it adds for each entity, the upgrades exploring has rolled, and
   /// the zone's pool each one feeds.
   List<NodeRateView> nodeRates(ZoneId zone, NodeId node) {
     final z = _worldState.zones[zone];
@@ -285,7 +288,12 @@ class WorldController extends ChangeNotifier {
             zoneRate: zoneRate,
             zoneRateIfFound: found
                 ? zoneRate
-                : zoneRate + _nodes.rateOf(node, e),
+                : zoneRate +
+                      _nodes.rateOf(
+                        node,
+                        e,
+                        state: NodeService.nextState(state),
+                      ),
             standing: _nodes.poolFor(z, e)?.count ?? 0,
             cap: _nodes.capOfType(z, e),
           );
@@ -297,9 +305,9 @@ class WorldController extends ChangeNotifier {
   NodeState? nodeState(ZoneId zone, NodeId node) =>
       _worldState.zones[zone]?.nodes[node];
 
-  /// How many times [node] in [zone] has been surveyed.
-  int surveysOf(ZoneId zone, NodeId node) =>
-      _worldState.zones[zone]?.nodes[node]?.surveys ?? 0;
+  /// How many times [node] in [zone] has been explored.
+  int explorationsOf(ZoneId zone, NodeId node) =>
+      _worldState.zones[zone]?.nodes[node]?.explorations ?? 0;
 
   /// Every entity type some node in [zone] feeds, found or not, in catalog
   /// order: the Encounters grid's full roster, the unfound ones drawn as
@@ -374,7 +382,7 @@ class WorldController extends ChangeNotifier {
     for (final t in _nodes.targets(z, _worldState, playerExplorationLevel)) {
       if (t.node == node) return t;
     }
-    return _nodes.surveyTarget(z, node);
+    return _nodes.nodeTarget(z, node);
   }
 
   /// The target the player picked by hand in [zone], or null for

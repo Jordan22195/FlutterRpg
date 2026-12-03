@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rpg/systems/exploration_system.dart';
+import 'package:rpg/services/node_service.dart';
 
 import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
@@ -194,8 +195,8 @@ void main() {
 
     test('exploration pays the explores, the xp and the finds', () {
       final session = buildSession();
-      // the zone's nodes already found, so exploring surveys them, and the
-      // surveys unlock what they feed
+      // the zone's nodes already found, so exploring explores them again,
+      // revealing what they feed
       final save = session.saveGameData;
       final zone = save.worldData.zones[save.playerData.currentZoneId]!;
       for (final n in NodeId.inZone(zone.id)) {
@@ -799,17 +800,33 @@ void main() {
       final save = session.saveGameData;
       session.worldController.startExplore();
 
-      final perExplore = save.playerData.currentZoneId.definition.xpPerExplore;
+      final zoneId = save.playerData.currentZoneId;
+      final perExplore = zoneId.definition.xpPerExplore;
+      final zone = save.worldData.zones[zoneId]!;
+      final nodes = NodeService();
+      // a node's explorations so far, its find counted for a dungeon
+      // entrance, which is never explored after
+      int defeats(NodeId n) {
+        final state = zone.nodes[n];
+        if (state == null || !state.discovered) return 0;
+        return NodeService.isDungeon(n) ? 1 : state.explorations;
+      }
+
+      final before = {for (final n in NodeId.inZone(zoneId)) n: defeats(n)};
       final report = settle(session, 300);
 
-      // every explore pays the zone's rate; each node found or raised, and
-      // each road opened, pays a whole number of defeat lumps on top
-      // (design/EXPLORATION_NODES.md §12)
+      // every explore pays the zone's rate; each exploration of a node,
+      // the one that finds it included, pays a defeat lump times the
+      // node's weight on top (design/EXPLORATION_NODES.md §12)
       final flat = perExplore * report.actionCount;
       final extra = report.xp[SkillId.EXPLORATION]! - flat;
       final lump = perExplore * ExplorationSystem.defeatXpExplores;
-      expect(extra, greaterThanOrEqualTo(0));
-      expect(extra / lump, closeTo((extra / lump).roundToDouble(), 1e-6));
+      var expected = 0.0;
+      for (final n in NodeId.inZone(zoneId)) {
+        expected += (defeats(n) - before[n]!) * lump * nodes.weight(n);
+      }
+      expect(expected, greaterThan(0));
+      expect(extra, closeTo(expected, 1e-6));
       tearDownSession(session);
     });
   });

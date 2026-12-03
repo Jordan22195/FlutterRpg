@@ -32,10 +32,12 @@ import 'encounter_screen.dart';
 /// this one picked.
 ///
 /// - An undiscovered node stands as the silhouettes of everything it grows,
-///   with the HP between you and finding it, and the rates finding it adds.
+///   with the HP between you and finding it. Its first exploration finds it
+///   and reveals its first entity.
 /// - A found node shows its rates, each in the rarity of its best upgrade,
-///   and exploring it surveys it: a repeatable defeat that pays a drop, and
-///   may pay a scouting map, a hidden cache or a rate upgrade.
+///   and exploring it again reveals or raises its next entity: a repeatable
+///   defeat that pays a drop, and may pay a scouting map, a hidden cache or
+///   a rate upgrade.
 /// - A road stands as a signpost.
 ///
 /// Nodes don't fight back, so the player's side is the gathering row. The
@@ -423,10 +425,10 @@ class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen> {
           _NodeProgress(
             level: world.nodeLevelOf(zone, node),
             progress: world.nodeProgress(zone, node),
-            surveys: world.nodeSurveysThisLevel(zone, node),
-            total: NodeService.surveysToFill(node),
+            explorations: world.nodeExplorationsThisLevel(zone, node),
+            total: NodeService.explorationsToFill(node),
             next: () {
-              final e = world.nodeNextSurveyed(zone, node);
+              final e = world.nodeNextExplored(zone, node);
               return world
                   .nodeRates(zone, node)
                   .where((r) => r.entity == e)
@@ -440,8 +442,8 @@ class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen> {
           _Reveals(node: node, zone: zone, hidden: hidden),
           const SizedBox(height: 14),
         ],
-        // what this visit has turned up, what exploring trains, and what a
-        // find or a survey pays — the tabs every encounter screen has
+        // what this visit has turned up, what exploring trains, and what an
+        // exploration pays — the tabs every encounter screen has
         EncounterInfoPanel(
           drops: world.viewedZoneItems(),
           lootLabel: 'Loot',
@@ -506,7 +508,8 @@ class _ExploreNodeScreenState extends CombatScreenState<ExploreNodeScreen> {
     return ActionButtonRow(
       padding: EdgeInsets.zero,
       actionButton: ActionOrTravelButton(
-        // exploring the zone with nothing left to find still surveys it
+        // exploring the zone with nothing left to find still explores its
+        // found nodes
         enabled: _zoneMode || target != null,
         label: 'Explore',
         // the compass alone, as the mockup draws it: the button reads by
@@ -583,7 +586,7 @@ class _Reveals extends StatelessWidget {
     final xp =
         world.xpPerExplore(zone) *
         ExplorationSystem.defeatXpExplores *
-        (n == null ? 2 : 1);
+        (n == null ? 2 : nodes.weight(n));
     final title = n == null
         ? 'A road to another zone'
         : hidden
@@ -645,7 +648,7 @@ class _Reveals extends StatelessWidget {
                 child: _Cell(
                   label: 'Hidden cache',
                   value:
-                      '${(ExplorationSystem.cacheChancePerDefeat * 100).round()}% when found',
+                      '${(ExplorationSystem.cacheChancePerExploration * 100).round()}%',
                 ),
               ),
             ],
@@ -663,23 +666,23 @@ class _Reveals extends StatelessWidget {
 }
 
 /// A found node's level and progress bar, over its rates: how many of
-/// the surveys that level it up (one per entity) it has had this level,
-/// and what the next one does: unlock an entity, or raise its rate.
+/// the explorations that level it up (one per entity) it has had this
+/// level, and what the next one does: reveal an entity, or raise its rate.
 class _NodeProgress extends StatelessWidget {
   const _NodeProgress({
     required this.level,
     required this.progress,
-    required this.surveys,
+    required this.explorations,
     required this.total,
     this.next,
   });
 
   final int level;
   final double progress;
-  final int surveys;
+  final int explorations;
   final int total;
 
-  /// The entity the next survey lands on.
+  /// The entity the next exploration lands on.
   final NodeRateView? next;
 
   @override
@@ -690,7 +693,7 @@ class _NodeProgress extends StatelessWidget {
     if (n != null) {
       final name = n.known ? n.entity.definition.name : '? ? ?';
       final step = (NodeService.levelRateStep * 100).round();
-      upNext = n.unlocked ? ' · next: $name +$step%' : ' · next unlocks $name';
+      upNext = n.unlocked ? ' · next: $name +$step%' : ' · next reveals $name';
     }
     return Column(
       key: const ValueKey('explore-node-progress'),
@@ -709,7 +712,7 @@ class _NodeProgress extends StatelessWidget {
               ),
             ),
             Text(
-              '$surveys of $total surveys$upNext',
+              '$explorations of $total explorations$upNext',
               style: HearthText.rowMeta.copyWith(
                 fontSize: 12,
                 color: palette.textMuted,
@@ -982,9 +985,10 @@ class _RatePill extends StatelessWidget {
   }
 }
 
-/// The Info tab: what a survey of [node] pays — one drop off a random
-/// entity it feeds, by that entity's own table — and the chances on top.
-/// While it is still to find, what finding it pays.
+/// The Info tab: what an exploration of [node] pays — one drop off a
+/// random entity it has revealed, by that entity's own table — and the
+/// chances on top. While it is still to find, the entity finding it
+/// reveals.
 class _NodeDropTable extends StatelessWidget {
   const _NodeDropTable({
     required this.node,
@@ -1002,9 +1006,12 @@ class _NodeDropTable extends StatelessWidget {
     final world = context.watch<WorldController>();
     final nodes = NodeService();
     final state = world.nodeState(zone, node);
-    // a survey drops from what the bar has unlocked; before the find, from
-    // what the find unlocks
-    final fed = nodes.unlockedBy(node, state: found ? state : null);
+    // an exploration drops from what the bar has revealed; before the
+    // find, from what the find reveals
+    final fed = nodes.unlockedBy(
+      node,
+      state: found ? state : NodeService.nextState(state),
+    );
     final share = fed.isEmpty ? 0.0 : 1 / fed.length;
     final known = {
       for (final r in world.nodeRates(zone, node))
@@ -1035,7 +1042,7 @@ class _NodeDropTable extends StatelessWidget {
     final xp =
         world.xpPerExplore(zone) *
         ExplorationSystem.defeatXpExplores *
-        (found ? nodes.weight(node) : 1);
+        nodes.weight(node);
     final map = ScoutingMaps.mapOf(zone, Rarity.COMMON);
     final cache =
         ExplorationSystem.cacheForNode(nodes, node) ?? EntityId.HIDDEN_CACHE;
@@ -1062,27 +1069,21 @@ class _NodeDropTable extends StatelessWidget {
             Text('FINDING IT', style: label),
             const SizedBox(height: 8),
             for (final r in world.nodeRates(zone, node))
-              if (r.unlocked)
+              if (r.entity == NodeService.nextExplored(node, state: state))
                 _DropRow(
                   icon: SpriteFrame.sprite(r.entity, size: 32),
                   title: known.contains(r.entity)
                       ? '${r.entity.definition.name} ×${nodes.foundGrant(node, r.entity)}'
                       : '? ? ? ×${nodes.foundGrant(node, r.entity)}',
-                  detail: 'An hour of its rate, standing at once',
+                  detail: 'Revealed, an hour of its rate standing at once',
                   chance: 1,
                 ),
-            _DropRow(
-              icon: SpriteFrame.sprite(cache, size: 32),
-              title: cacheName,
-              detail: 'When found',
-              chance: ExplorationSystem.cacheChancePerDefeat,
-            ),
             const SizedBox(height: 6),
             Divider(height: 1, color: palette.divider),
             const SizedBox(height: 10),
           ],
           Text(
-            'EVERY SURVEY · ONE DROP, FROM ONE OF ITS ENTITIES',
+            'EVERY EXPLORATION · ONE DROP, FROM ONE OF ITS ENTITIES',
             style: label,
           ),
           const SizedBox(height: 8),
@@ -1113,13 +1114,13 @@ class _NodeDropTable extends StatelessWidget {
               icon: SpriteFrame.sprite(map, size: 32),
               title: 'Scouting map',
               detail: 'Grows 5 min of every rate here at once',
-              chance: ExplorationSystem.mapChancePerSurvey,
+              chance: ExplorationSystem.mapChancePerExploration,
             ),
           _DropRow(
             icon: SpriteFrame.sprite(cache, size: 32),
             title: cacheName,
             detail: 'Its tier follows the node\'s level',
-            chance: ExplorationSystem.cacheChancePerSurvey,
+            chance: ExplorationSystem.cacheChancePerExploration,
           ),
           const SizedBox(height: 6),
           Divider(height: 1, color: palette.divider),
@@ -1128,7 +1129,7 @@ class _NodeDropTable extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Survey HP ${nodes.surveyHp(node, state: state)} · '
+                  'HP ${nodes.exploreHp(node, state: state)} · '
                   'Def ${nodes.defenceOf(node, state: state)}',
                   style: HearthText.rowMeta.copyWith(
                     fontSize: 12,
@@ -1137,7 +1138,7 @@ class _NodeDropTable extends StatelessWidget {
                 ),
               ),
               Text(
-                '+${xp.round()} xp a ${found ? 'survey' : 'find'}',
+                '+${xp.round()} xp an exploration',
                 style: HearthText.rowMeta.copyWith(
                   fontSize: 12,
                   color: context.gameColors.xp,
@@ -1292,5 +1293,5 @@ String zoneExploreLine(ExploreTarget? t) => switch (t?.kind) {
     t!.node!.definition.hidden
         ? 'Next: ? ? ? · ${t.remaining} / ${t.maxHp} HP'
         : 'Next: something undiscovered · ${t.remaining} / ${t.maxHp} HP',
-  ExploreTargetKind.survey => 'Surveying ${t!.name}',
+  ExploreTargetKind.explore => 'Exploring ${t!.name}',
 };

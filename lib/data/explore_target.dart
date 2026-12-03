@@ -3,16 +3,16 @@ import '../catalogs/zones/zones.dart';
 
 /// What an explore can be spent on (design/EXPLORATION_NODES.md §6).
 enum ExploreTargetKind {
-  /// An undiscovered node: defeating it finds the node.
+  /// An undiscovered node: defeating it is the node's first exploration,
+  /// which finds it and reveals its first entity.
   discover,
 
   /// A road out of the zone: defeating it opens the road.
   path,
 
-  /// A found node, surveyed: defeating it pays items, a chance at a hidden
-  /// cache and a chance to upgrade one of its rates. Its hitpoints never
-  /// grow, so it can be surveyed forever.
-  survey,
+  /// A found node, explored again: defeating it reveals or raises the next
+  /// of its entities. It can be explored forever.
+  explore,
 }
 
 /// One target in a zone's explore pool, with its hitpoints and defence as
@@ -21,7 +21,7 @@ enum ExploreTargetKind {
 class ExploreTarget {
   final ExploreTargetKind kind;
 
-  /// The node it finds or surveys; null for a path.
+  /// The node it finds or explores; null for a path.
   final NodeId? node;
 
   /// Where a path leads; null for a node.
@@ -29,8 +29,8 @@ class ExploreTarget {
 
   final int maxHp;
 
-  /// Damage already dealt toward it: for [ExploreTargetKind.survey], toward
-  /// the next survey.
+  /// Damage already dealt toward it: for [ExploreTargetKind.explore], toward
+  /// the next exploration.
   final int damage;
   final int defence;
 
@@ -60,7 +60,7 @@ class ExploreTarget {
       node?.definition.name ?? 'Road to ${path?.definition.name ?? ''}';
 }
 
-/// An upgrade a survey rolled: one of the node's rates, grown by [bonus]
+/// An upgrade an exploration rolled: one of the node's rates, grown by [bonus]
 /// of its base, at [rarity].
 class RateUpgrade {
   final EntityId entity;
@@ -83,14 +83,14 @@ class NodeEvent {
   /// Exploration xp the defeat paid on top of the explore's own.
   final double bonusXp;
 
-  /// What a survey upgraded; null when it rolled no upgrade, and for any
+  /// What an exploration upgraded; null when it rolled no upgrade, and for any
   /// other defeat.
   final RateUpgrade? upgrade;
 
-  /// Whether this survey filled the node's progress bar, levelling it up.
+  /// Whether this exploration filled the node's progress bar, levelling it up.
   final bool levelUp;
 
-  /// The entities this survey unlocked on the node, now growing in the
+  /// The entities this exploration revealed on the node, now growing in the
   /// zone.
   final List<EntityId> unlocked;
 

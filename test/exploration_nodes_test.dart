@@ -54,8 +54,8 @@ void main() {
         (s, e) => s + nodes.poolFor(zone, e)!.count - nodes.capOfType(zone, e),
       );
 
-  /// Finds [node] in [zone], as a defeat would: its bar still empty, so
-  /// nothing it feeds is unlocked yet.
+  /// Finds [node] in [zone], as a defeat would: its first exploration,
+  /// which reveals the first entity it feeds.
   void findOnly(Zone zone, WorldData world, NodeId node) {
     final target = nodes
         .targets(zone, world, 999)
@@ -64,13 +64,13 @@ void main() {
     expect(event, isNotNull);
   }
 
-  /// Finds [node] in [zone] and surveys it through its first bar, so every
-  /// entity it feeds stands unlocked (at node level 2).
+  /// Finds [node] in [zone] and explores it through its first bar, so
+  /// every entity it feeds stands revealed (at node level 2).
   void find(Zone zone, WorldData world, NodeId node) {
     findOnly(zone, world, node);
-    for (var i = 0; i < NodeService.surveysToFill(node); i++) {
-      final t = nodes.surveyTarget(zone, node);
-      if (t == null) return; // a dungeon entrance is never surveyed
+    for (var i = 1; i < NodeService.explorationsToFill(node); i++) {
+      final t = nodes.nodeTarget(zone, node);
+      if (t == null) return; // a dungeon entrance is only ever found
       nodes.applyDamage(zone, world, t, t.maxHp, t0, rng: Random(i));
     }
   }
@@ -246,61 +246,67 @@ void main() {
         attack: 1,
         weaponDamage: 2,
       );
-      expect(next?.kind, ExploreTargetKind.survey);
+      expect(next?.kind, ExploreTargetKind.explore);
       expect(next?.node, NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
     });
 
-    test('a dungeon entrance waits until every other node is fully surveyed', () {
-      final world = freshWorld();
-      final forest = world.zones[ZoneId.SOUTHWOOD_FOREST]!;
-      const camp = NodeId.SOUTHWOOD_GOBLIN_CAMP;
-      final others = [
-        for (final n in NodeId.inZone(forest.id))
-          if (!NodeService.isDungeon(n)) n,
-      ];
-      expect(others, isNotEmpty);
-      for (final n in others) {
-        expect(NodeService.awaitsOtherNodes(forest, camp), isTrue);
+    test(
+      'a dungeon entrance waits until every other node is fully explored',
+      () {
+        final world = freshWorld();
+        final forest = world.zones[ZoneId.SOUTHWOOD_FOREST]!;
+        const camp = NodeId.SOUTHWOOD_GOBLIN_CAMP;
+        final others = [
+          for (final n in NodeId.inZone(forest.id))
+            if (!NodeService.isDungeon(n)) n,
+        ];
+        expect(others, isNotEmpty);
+        for (final n in others) {
+          expect(NodeService.awaitsOtherNodes(forest, camp), isTrue);
+          expect(
+            nodes.targets(forest, world, 999).map((t) => t.node),
+            isNot(contains(camp)),
+          );
+          find(forest, world, n);
+        }
+        expect(NodeService.awaitsOtherNodes(forest, camp), isFalse);
         expect(
           nodes.targets(forest, world, 999).map((t) => t.node),
-          isNot(contains(camp)),
+          contains(camp),
         );
-        find(forest, world, n);
-      }
-      expect(NodeService.awaitsOtherNodes(forest, camp), isFalse);
-      expect(
-        nodes.targets(forest, world, 999).map((t) => t.node),
-        contains(camp),
-      );
-    });
+      },
+    );
 
-    test('a permanent dungeon entrance stands once every node is fully surveyed', () {
-      final session = buildSession();
-      final world = session.saveGameData.worldData;
-      final coast = world.zones[ZoneId.SALTWIND_COAST]!;
-      bool brinedeepStands() => session.worldController
-          .zoneEntities(ZoneId.SALTWIND_COAST)
-          .any((e) => e.id == EntityId.BRINEDEEP_CAVES_ENTRANCE);
-      expect(
-        coast.permanentEntities.map((e) => e.id),
-        contains(EntityId.BRINEDEEP_CAVES_ENTRANCE),
-      );
-      final farm = NodeId.inZone(coast.id);
-      expect(farm, isNotEmpty);
-      // finding every node is not enough: each needs its full survey
-      for (final n in farm) {
-        findOnly(coast, world, n);
-      }
-      expect(brinedeepStands(), isFalse);
-      for (final n in farm) {
-        expect(brinedeepStands(), isFalse, reason: 'before ${n.name}');
-        for (var i = 0; i < NodeService.surveysToFill(n); i++) {
-          final t = nodes.surveyTarget(coast, n)!;
-          nodes.applyDamage(coast, world, t, t.maxHp, t0, rng: Random(i));
+    test(
+      'a permanent dungeon entrance stands once every node is fully explored',
+      () {
+        final session = buildSession();
+        final world = session.saveGameData.worldData;
+        final coast = world.zones[ZoneId.SALTWIND_COAST]!;
+        bool brinedeepStands() => session.worldController
+            .zoneEntities(ZoneId.SALTWIND_COAST)
+            .any((e) => e.id == EntityId.BRINEDEEP_CAVES_ENTRANCE);
+        expect(
+          coast.permanentEntities.map((e) => e.id),
+          contains(EntityId.BRINEDEEP_CAVES_ENTRANCE),
+        );
+        final farm = NodeId.inZone(coast.id);
+        expect(farm, isNotEmpty);
+        // finding every node is not enough: each needs its full exploration
+        for (final n in farm) {
+          findOnly(coast, world, n);
         }
-      }
-      expect(brinedeepStands(), isTrue);
-    });
+        expect(brinedeepStands(), isFalse);
+        for (final n in farm) {
+          expect(brinedeepStands(), isFalse, reason: 'before ${n.name}');
+          for (var i = 1; i < NodeService.explorationsToFill(n); i++) {
+            final t = nodes.nodeTarget(coast, n)!;
+            nodes.applyDamage(coast, world, t, t.maxHp, t0, rng: Random(i));
+          }
+        }
+        expect(brinedeepStands(), isTrue);
+      },
+    );
 
     test('a picked dungeon entrance clears when found', () {
       final world = freshWorld();
@@ -320,32 +326,39 @@ void main() {
   });
 
   group('discovery', () {
-    test('finding a node adds its rate, and stands an hour of it', () {
-      final world = freshWorld();
-      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
-      expect(nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT), 0);
-      findOnly(zone, world, loft);
-      // the find unlocks nothing: every entity waits on its progress bar
-      final fed = nodes.fedBy(loft).toList();
-      for (final e in fed) {
-        expect(nodes.poolFor(zone, e), isNull, reason: e.name);
-        expect(nodes.foundGrant(loft, e), greaterThan(0));
-      }
-      // the bar's first survey stands an hour of the first entity's rate
-      final target = nodes.surveyTarget(zone, loft)!;
-      final event = nodes.applyDamage(zone, world, target, target.maxHp, t0);
-      expect(event?.unlocked, [fed.first]);
-      expect(
-        nodes.poolFor(zone, fed.first)!.count,
-        nodes.foundGrant(loft, fed.first),
-      );
-      expect(
-        nodes.typeRegenPerMinute(zone, fed.first),
-        nodes.rateOf(loft, fed.first, state: zone.nodes[loft]),
-      );
-      expect(world.seenEntities, contains(fed.first));
-    });
+    test(
+      'finding a node reveals its first entity, and stands an hour of it',
+      () {
+        final world = freshWorld();
+        final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+        const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
+        expect(nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT), 0);
+        final fed = nodes.fedBy(loft).toList();
+        expect(fed.length, greaterThan(1));
+        // the first exploration finds the node and reveals its first entity,
+        // standing an hour of its rate; the rest wait on its progress bar
+        final target = nodes
+            .targets(zone, world, 999)
+            .firstWhere((t) => t.node == loft);
+        final event = nodes.applyDamage(zone, world, target, target.maxHp, t0);
+        expect(event?.kind, ExploreTargetKind.discover);
+        expect(zone.nodes[loft]!.discovered, isTrue);
+        expect(zone.nodes[loft]!.explorations, 1);
+        expect(event?.unlocked, [fed.first]);
+        for (final e in fed.skip(1)) {
+          expect(nodes.poolFor(zone, e), isNull, reason: e.name);
+        }
+        expect(
+          nodes.poolFor(zone, fed.first)!.count,
+          nodes.foundGrant(loft, fed.first),
+        );
+        expect(
+          nodes.typeRegenPerMinute(zone, fed.first),
+          nodes.rateOf(loft, fed.first, state: zone.nodes[loft]),
+        );
+        expect(world.seenEntities, contains(fed.first));
+      },
+    );
 
     test('a second node of the same type adds its rate to the same pool', () {
       final world = freshWorld();
@@ -355,7 +368,11 @@ void main() {
       find(zone, world, NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
       final both =
           one +
-          nodes.rateOf(NodeId.SOUTHGLEN_FIELDSTONE_QUARRY, EntityId.FIELD_RAT, state: zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY]);
+          nodes.rateOf(
+            NodeId.SOUTHGLEN_FIELDSTONE_QUARRY,
+            EntityId.FIELD_RAT,
+            state: zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY],
+          );
       expect(
         nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
         closeTo(both, 1e-9),
@@ -424,8 +441,16 @@ void main() {
       expect(
         nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT),
         closeTo(
-          nodes.rateOf(NodeId.SOUTHGLEN_ROOT_CELLAR, EntityId.FIELD_RAT, state: zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]) +
-              nodes.rateOf(NodeId.SOUTHGLEN_FIELDSTONE_QUARRY, EntityId.FIELD_RAT, state: zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY]),
+          nodes.rateOf(
+                NodeId.SOUTHGLEN_ROOT_CELLAR,
+                EntityId.FIELD_RAT,
+                state: zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR],
+              ) +
+              nodes.rateOf(
+                NodeId.SOUTHGLEN_FIELDSTONE_QUARRY,
+                EntityId.FIELD_RAT,
+                state: zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY],
+              ),
           1e-9,
         ),
       );
@@ -593,7 +618,7 @@ void main() {
       session.dispose();
     });
 
-    test('an offline batch finds the zone, then surveys it', () {
+    test('an offline batch finds the zone, then explores it further', () {
       final session = buildSession();
       setExplorationLevel(session, 20);
       final world = session.saveGameData.worldData;
@@ -609,10 +634,10 @@ void main() {
         expect(zone.nodes[n]?.discovered, isTrue, reason: n.name);
       }
       expect(
-        result.events.where((e) => e.kind == ExploreTargetKind.survey),
+        result.events.where((e) => e.kind == ExploreTargetKind.explore),
         isNotEmpty,
       );
-      // a survey always pays a drop off what the node feeds
+      // an exploration always pays a drop off what the node feeds
       expect(result.items, isNotEmpty);
       session.dispose();
     });
@@ -652,8 +677,8 @@ void main() {
         final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
         find(zone, world, NodeId.SOUTHGLEN_ORCHARD);
         // trees are the orchard's second find: its full bar unlocks them
-        zone.nodes[NodeId.SOUTHGLEN_ORCHARD]!.surveys =
-            NodeService.surveysToFill(NodeId.SOUTHGLEN_ORCHARD);
+        zone.nodes[NodeId.SOUTHGLEN_ORCHARD]!.explorations =
+            NodeService.explorationsToFill(NodeId.SOUTHGLEN_ORCHARD);
         nodes.settle(zone, DateTime.now());
         final pool = nodes.poolFor(zone, EntityId.TREE)!;
         pool.count = 0;
@@ -766,12 +791,16 @@ void main() {
   });
 
   group('the progress bar', () {
-    /// Surveys [node] once, as an explore that fells it would.
-    NodeEvent? surveyOnce(Zone zone, NodeId node, DateTime now) {
-      final target = nodes.surveyTarget(zone, node)!;
+    /// Explores [node] once, as an explore that fells it would: the first
+    /// time finds it.
+    NodeEvent? exploreOnce(Zone zone, NodeId node, DateTime now) {
+      final world = freshWorld();
+      final target =
+          nodes.nodeTarget(zone, node) ??
+          nodes.targets(zone, world, 999).firstWhere((t) => t.node == node);
       return nodes.applyDamage(
         zone,
-        freshWorld(),
+        world,
         target,
         target.maxHp,
         now,
@@ -779,14 +808,14 @@ void main() {
       );
     }
 
-    test('surveys roll no rate upgrades while they are off', () {
+    test('explorations roll no rate upgrades while they are off', () {
       expect(NodeService.rateUpgradesEnabled, isFalse);
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
       find(zone, world, cellar);
       for (var i = 0; i < 40; i++) {
-        expect(surveyOnce(zone, cellar, t0)?.upgrade, isNull);
+        expect(exploreOnce(zone, cellar, t0)?.upgrade, isNull);
       }
       expect(zone.nodes[cellar]!.upgrades, isEmpty);
     });
@@ -816,19 +845,15 @@ void main() {
       const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
       final fed = nodes.fedBy(cellar).toList();
       expect(fed.length, greaterThan(1));
-      findOnly(zone, world, cellar);
-      final state = zone.nodes[cellar]!;
-      expect(nodes.unlockedBy(cellar, state: state), isEmpty);
       for (final e in fed) {
-        expect(nodes.rateOf(cellar, e, state: state), 0);
         expect(nodes.foundNodesOf(zone, e), isEmpty);
       }
 
-      // one survey per entity fills the bar
-      expect(NodeService.surveysToFill(cellar), fed.length);
+      // one exploration per entity fills the bar, the find the first
+      expect(NodeService.explorationsToFill(cellar), fed.length);
       final unlockedAt = <EntityId, int>{};
       for (var i = 1; i <= fed.length; i++) {
-        final event = surveyOnce(zone, cellar, t0);
+        final event = exploreOnce(zone, cellar, t0);
         for (final e in event!.unlocked) {
           unlockedAt[e] = i;
           // an unlock stands an hour of its rate at once
@@ -838,11 +863,12 @@ void main() {
           );
         }
       }
-      // one entity a survey, in authored order: the last on the full bar
+      // one entity an exploration, in authored order: the first on the
+      // find, the last on the full bar
       for (final (i, e) in fed.indexed) {
         expect(unlockedAt[e], i + 1, reason: e.name);
       }
-      expect(nodes.unlockedBy(cellar, state: state), fed);
+      expect(nodes.unlockedBy(cellar, state: zone.nodes[cellar]), fed);
     });
 
     test('five entities unlock at 20, 40, 60, 80 and 100%', () {
@@ -863,25 +889,24 @@ void main() {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
-      findOnly(zone, world, cellar);
-      final state = zone.nodes[cellar]!;
       final fed = nodes.fedBy(cellar).toList();
-      final n = NodeService.surveysToFill(cellar);
-      final hp = nodes.surveyHp(cellar, state: state);
-      final def = nodes.defenceOf(cellar, state: state);
-      expect(NodeService.levelOf(cellar, state), 1);
+      final n = NodeService.explorationsToFill(cellar);
+      final hp = nodes.discoveryHp(cellar);
+      final def = nodes.defenceOf(cellar);
+      NodeState? state() => zone.nodes[cellar];
+      expect(NodeService.levelOf(cellar, state()), 1);
 
       for (var level = 1; level <= 4; level++) {
         for (var i = 0; i < n; i++) {
           final before = {
-            for (final e in fed) e: nodes.rateOf(cellar, e, state: state),
+            for (final e in fed) e: nodes.rateOf(cellar, e, state: state()),
           };
-          final event = surveyOnce(zone, cellar, t0)!;
+          final event = exploreOnce(zone, cellar, t0)!;
           expect(event.levelUp, i == n - 1);
-          // a survey raises one entity's rate, the next in order, by 10%
-          // of its base (from 0 to base + 10% the bar that unlocks it)
+          // an exploration raises one entity's rate, the next in order, by
+          // 10% of its base (from 0 to base + 10% the bar that reveals it)
           for (final (k, e) in fed.indexed) {
-            final after = nodes.rateOf(cellar, e, state: state);
+            final after = nodes.rateOf(cellar, e, state: state());
             final base = nodes.baseRateOf(cellar, e);
             if (k == i) {
               expect(
@@ -894,12 +919,12 @@ void main() {
             }
           }
         }
-        expect(NodeService.levelOf(cellar, state), level + 1);
-        expect(NodeService.progressOf(cellar, state), 0);
+        expect(NodeService.levelOf(cellar, state()), level + 1);
+        expect(NodeService.progressOf(cellar, state()), 0);
         // each level is one harder
-        expect(nodes.defenceOf(cellar, state: state), def + level);
+        expect(nodes.defenceOf(cellar, state: state()), def + level);
       }
-      expect(nodes.surveyHp(cellar, state: state), greaterThan(hp));
+      expect(nodes.exploreHp(cellar, state: state()), greaterThan(hp));
       expect(
         nodes.typeRegenPerMinute(zone, fed.first),
         closeTo(nodes.baseRateOf(cellar, fed.first) * 1.4, 1e-9),
@@ -931,16 +956,15 @@ void main() {
       // the quarry still to find shows them as a "?", seen or not
       expect(known(quarry), isFalse);
       expect(screenKnown(quarry), isFalse);
-      // found, still a "?" until the quarry's own bar unlocks them
-      findOnly(zone, save, quarry);
-      expect(known(quarry), isFalse);
-      expect(screenKnown(quarry), isFalse);
+      // still a "?" until the quarry's own bar reveals them
       while (!nodes.isUnlocked(
         quarry,
         EntityId.FIELD_RAT,
         state: zone.nodes[quarry],
       )) {
-        final t = nodes.surveyTarget(zone, quarry)!;
+        final t =
+            nodes.nodeTarget(zone, quarry) ??
+            nodes.targets(zone, save, 999).firstWhere((t) => t.node == quarry);
         nodes.applyDamage(zone, save, t, t.maxHp, t0);
       }
       expect(known(quarry), isTrue);
@@ -954,8 +978,8 @@ void main() {
       final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
       const cellar = NodeId.SOUTHGLEN_ROOT_CELLAR;
       find(zone, session.saveGameData.worldData, cellar);
-      final n = NodeService.surveysToFill(cellar);
-      zone.nodes[cellar]!.surveys = 2 * n + 1;
+      final n = NodeService.explorationsToFill(cellar);
+      zone.nodes[cellar]!.explorations = 2 * n + 1;
       NodeView view(NodeId n) =>
           world.nodeViews(ZoneId.TUTORIAL_FARM).firstWhere((v) => v.node == n);
       expect(view(cellar).progress, closeTo(1 / n, 1e-9));
@@ -966,63 +990,75 @@ void main() {
     });
   });
 
-  group('surveying a found node', () {
-    test('a survey falls at the node\'s own hitpoints within a level', () {
-      final world = freshWorld();
-      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
-      findOnly(zone, world, loft);
-      final target = nodes.surveyTarget(zone, loft)!;
-      expect(target.kind, ExploreTargetKind.survey);
-      expect(target.maxHp, nodes.discoveryHp(loft));
-      expect(
-        nodes.applyDamage(zone, world, target, target.maxHp - 1, t0),
-        isNull,
-      );
-      final again = nodes.surveyTarget(zone, loft)!;
-      expect(again.remaining, 1);
-      final event = nodes.applyDamage(zone, world, again, 1, t0);
-      expect(event?.kind, ExploreTargetKind.survey);
-      expect(event?.node, loft);
-      expect(zone.nodes[loft]!.surveys, 1);
-      for (var i = 1; i < NodeService.surveysToFill(loft); i++) {
-        final t = nodes.surveyTarget(zone, loft)!;
-        expect(t.maxHp, target.maxHp);
-        nodes.applyDamage(zone, world, t, t.maxHp, t0, rng: Random(i));
-      }
-      expect(zone.nodes[loft]!.surveys, NodeService.surveysToFill(loft));
-      // the next level is harder
-      expect(
-        nodes.surveyTarget(zone, loft)!.maxHp,
-        greaterThanOrEqualTo(target.maxHp),
-      );
-    });
+  group('exploring a node', () {
+    test(
+      'an exploration falls at the node\'s own hitpoints within a level',
+      () {
+        final world = freshWorld();
+        final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+        const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
+        ExploreTarget first() =>
+            nodes.targets(zone, world, 999).firstWhere((t) => t.node == loft);
+        final target = first();
+        expect(target.kind, ExploreTargetKind.discover);
+        expect(target.maxHp, nodes.discoveryHp(loft));
+        expect(
+          nodes.applyDamage(zone, world, target, target.maxHp - 1, t0),
+          isNull,
+        );
+        final again = first();
+        expect(again.remaining, 1);
+        final event = nodes.applyDamage(zone, world, again, 1, t0);
+        expect(event?.kind, ExploreTargetKind.discover);
+        expect(event?.node, loft);
+        expect(event?.unlocked, [nodes.fedBy(loft).first]);
+        expect(zone.nodes[loft]!.explorations, 1);
+        for (var i = 1; i < NodeService.explorationsToFill(loft); i++) {
+          final t = nodes.nodeTarget(zone, loft)!;
+          expect(t.kind, ExploreTargetKind.explore);
+          expect(t.maxHp, target.maxHp);
+          nodes.applyDamage(zone, world, t, t.maxHp, t0, rng: Random(i));
+        }
+        expect(
+          zone.nodes[loft]!.explorations,
+          NodeService.explorationsToFill(loft),
+        );
+        // the next level is harder
+        expect(
+          nodes.nodeTarget(zone, loft)!.maxHp,
+          greaterThanOrEqualTo(target.maxHp),
+        );
+      },
+    );
 
-    test('once nothing is left to find, the zone surveys its fastest node', () {
-      final world = freshWorld();
-      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      for (final n in NodeId.inZone(ZoneId.TUTORIAL_FARM)) {
-        find(zone, world, n);
-      }
-      for (final to in ZoneTravelGraph.neighbours(ZoneId.TUTORIAL_FARM)) {
-        world.discoverRoad(ZoneId.TUTORIAL_FARM, to);
-      }
-      final next = nodes.currentTarget(
-        zone,
-        world,
-        level: 10,
-        attack: 10,
-        weaponDamage: 2,
-      );
-      expect(next?.kind, ExploreTargetKind.survey);
-      final fastest = nodes
-          .surveyTargets(zone)
-          .map((t) => nodes.exploresLeft(t, attack: 10, weaponDamage: 2))
-          .reduce(min);
-      expect(nodes.exploresLeft(next!, attack: 10, weaponDamage: 2), fastest);
-    });
+    test(
+      'once nothing is left to find, the zone explores its fastest found node',
+      () {
+        final world = freshWorld();
+        final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+        for (final n in NodeId.inZone(ZoneId.TUTORIAL_FARM)) {
+          find(zone, world, n);
+        }
+        for (final to in ZoneTravelGraph.neighbours(ZoneId.TUTORIAL_FARM)) {
+          world.discoverRoad(ZoneId.TUTORIAL_FARM, to);
+        }
+        final next = nodes.currentTarget(
+          zone,
+          world,
+          level: 10,
+          attack: 10,
+          weaponDamage: 2,
+        );
+        expect(next?.kind, ExploreTargetKind.explore);
+        final fastest = nodes
+            .nodeTargets(zone)
+            .map((t) => nodes.exploresLeft(t, attack: 10, weaponDamage: 2))
+            .reduce(min);
+        expect(nodes.exploresLeft(next!, attack: 10, weaponDamage: 2), fastest);
+      },
+    );
 
-    test('a survey pays what the node\'s entities drop', () {
+    test('an exploration pays what the node\'s entities drop', () {
       final session = buildSession();
       final world = session.saveGameData.worldData;
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
@@ -1037,11 +1073,11 @@ void main() {
         offline: true,
         rng: Random(11),
       );
-      final surveys = result.events
-          .where((e) => e.kind == ExploreTargetKind.survey)
+      final explored = result.events
+          .where((e) => e.kind == ExploreTargetKind.explore)
           .length;
-      // each level is one harder, so surveys slow as the node climbs
-      expect(surveys, greaterThan(10));
+      // each level is one harder, so explorations slow as the node climbs
+      expect(explored, greaterThan(10));
       final allowed = <ItemId>{
         for (final e in loft.definition.entities)
           for (final d
@@ -1068,10 +1104,10 @@ void main() {
       expect(tier(deep), greaterThan(tier(easy)));
     });
 
-    test('a rumour or a dungeon entrance has nothing to survey', () {
+    test('a rumour or a dungeon entrance has nothing to explore again', () {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
-      expect(nodes.surveyTarget(zone, NodeId.SOUTHGLEN_ROOT_CELLAR), isNull);
+      expect(nodes.nodeTarget(zone, NodeId.SOUTHGLEN_ROOT_CELLAR), isNull);
       const dungeon = NodeId.SOUTHWOOD_GOBLIN_CAMP;
       expect(NodeService.isDungeon(dungeon), isTrue);
       final forest = world.zones[ZoneId.SOUTHWOOD_FOREST]!;
@@ -1079,7 +1115,7 @@ void main() {
         if (!NodeService.isDungeon(n)) find(forest, world, n);
       }
       find(forest, world, dungeon);
-      expect(nodes.surveyTarget(forest, dungeon), isNull);
+      expect(nodes.nodeTarget(forest, dungeon), isNull);
     });
 
     test('a picked found node keeps every explore, live and offline', () {
@@ -1091,7 +1127,7 @@ void main() {
       final state = zone.nodes[loft]!;
       world.exploreNode(loft);
       expect(zone.pickedTarget, 'node:${loft.name}');
-      expect(world.exploreTarget(zone.id)?.kind, ExploreTargetKind.survey);
+      expect(world.exploreTarget(zone.id)?.kind, ExploreTargetKind.explore);
 
       world.doExplore(1000, offline: true);
       // nothing else in the zone was found: the pick held the whole batch
@@ -1101,21 +1137,21 @@ void main() {
         ).where((n) => zone.nodes[n]?.discovered ?? false),
         [loft],
       );
-      expect(state.surveys, greaterThan(0));
+      expect(state.explorations, greaterThan(0));
       expect(zone.pickedTarget, 'node:${loft.name}');
 
-      final before = state.surveys;
+      final before = state.explorations;
       for (var i = 0; i < 200; i++) {
         world.doExplore(1);
       }
-      expect(state.surveys, greaterThan(before));
+      expect(state.explorations, greaterThan(before));
       expect(zone.pickedTarget, 'node:${loft.name}');
       session.dispose();
     });
   });
 
   group('picking a target', () {
-    test('a node picked on its encounter is surveyed once found', () {
+    test('a node picked on its encounter is explored on once found', () {
       final session = buildSession();
       final world = session.worldController;
       final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
@@ -1137,7 +1173,7 @@ void main() {
         [NodeId.SOUTHGLEN_FIELDSTONE_QUARRY],
       );
       expect(
-        zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY]!.surveys,
+        zone.nodes[NodeId.SOUTHGLEN_FIELDSTONE_QUARRY]!.explorations,
         greaterThan(0),
       );
       session.dispose();
@@ -1175,7 +1211,7 @@ void main() {
             bonus: 0.25,
           ),
         );
-        zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!.surveys = 9;
+        zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!.explorations = 9;
         zone.pickedTarget = 'node:SOUTHGLEN_FIELDSTONE_QUARRY';
 
         final back = Zone.fromJson(zone.toJson());
@@ -1186,7 +1222,7 @@ void main() {
         expect(back.nodes[NodeId.SOUTHGLEN_NORTH_PASTURE]!.damage, 7);
         expect(back.pathDamage[road], 3);
         final loft = back.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!;
-        expect(loft.surveys, 9);
+        expect(loft.explorations, 9);
         expect(loft.upgrades[EntityId.CHICKEN]?.bonus, 0.25);
         expect(loft.upgrades[EntityId.CHICKEN]?.best, Rarity.EPIC);
         expect(loft.upgrades[EntityId.CHICKEN]?.count, 1);
@@ -1223,7 +1259,7 @@ void main() {
       });
       final cellar = zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!;
       expect(cellar.discovered, isTrue);
-      expect(cellar.surveys, 3);
+      expect(cellar.explorations, 3);
       expect(cellar.upgrades[EntityId.FIELD_RAT]!.bonus, closeTo(0.3, 1e-9));
       expect(cellar.upgrades[EntityId.FIELD_RAT]!.best, Rarity.EPIC);
       expect(cellar.upgrades[EntityId.FIELD_RAT]!.count, 2);

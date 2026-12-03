@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rpg/data/explore_target.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/skill_data.dart';
@@ -107,18 +106,19 @@ void main() {
     skill.xp = skill.xpTable.last;
 
     world.startExplore();
-    // finding the zone turns up nothing; a survey (once every node is
-    // found) pays its entities' drops, which is not an item find, so the
-    // check stops there
+    // an explore that fells no node turns up nothing: a node's exploration
+    // pays its entities' drops, which is not an item find, so only the
+    // explores without one are checked
     var explores = 0;
-    for (; explores < 300; explores++) {
+    for (var i = 0; i < 300; i++) {
+      final before = Map.of(save.inventoryData.itemMap);
       world.doExplore(1);
-      final surveyed = world.lastExploreResult!.events.any(
-        (e) => e.kind == ExploreTargetKind.survey,
+      final explored = world.lastExploreResult!.events.any(
+        (e) => e.node != null,
       );
-      if (surveyed) break;
-      expect(world.viewedZoneItems(), isEmpty);
-      expect(save.inventoryData.itemMap, isEmpty);
+      if (explored) continue;
+      explores++;
+      expect(save.inventoryData.itemMap, before);
     }
     expect(explores, greaterThan(20));
   });

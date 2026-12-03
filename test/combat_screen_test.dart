@@ -83,9 +83,9 @@ Future<({GameSession session, EncounterEntity chicken})> openChickenFight(
       .targets(zone, world, 999)
       .firstWhere((t) => t.entity == EntityId.CHICKEN);
   nodes.applyDamage(zone, world, coop, coop.maxHp, DateTime.now());
-  // a find unlocks nothing: its bar's surveys unlock what it feeds
-  for (var i = 0; i < NodeService.surveysToFill(coop.node!); i++) {
-    final s = nodes.surveyTarget(zone, coop.node!)!;
+  // the find reveals the first entity; the rest of its bar the others
+  for (var i = 1; i < NodeService.explorationsToFill(coop.node!); i++) {
+    final s = nodes.nodeTarget(zone, coop.node!)!;
     nodes.applyDamage(zone, world, s, s.maxHp, DateTime.now());
   }
   final chicken = nodes.poolFor(zone, EntityId.CHICKEN)!;

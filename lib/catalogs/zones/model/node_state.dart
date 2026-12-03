@@ -1,7 +1,7 @@
 import 'package:rpg/catalogs/entities/entity_id.dart';
 import 'package:rpg/catalogs/rarity.dart';
 
-/// What surveying has added to one of a node's rates: every upgrade it has
+/// what exploring has added to one of a node's rates: every upgrade it has
 /// rolled, summed into [bonus], and the rarest of them, which is the
 /// rarity the rate shows.
 class RateUpgrades {
@@ -40,7 +40,7 @@ class RateUpgrades {
 
 /// What a zone remembers about one of its nodes: whether it has been found,
 /// the explore damage dealt toward finding it (or, once found, toward its
-/// next survey), and the upgrades surveying has rolled on its rates.
+/// next exploration), and the upgrades exploring has rolled on its rates.
 ///
 /// A node holds no entities: it is a set of regen rates, and what stands
 /// lives on the zone's farm pools. Only this is saved; the node's name,
@@ -51,7 +51,7 @@ class NodeState {
   bool discovered;
 
   /// Explore damage dealt toward finding the node, or toward its next
-  /// survey once found. Kept across target switches, so exploring something
+  /// exploration once found. Kept across target switches, so exploring something
   /// else never wastes it.
   int damage;
 
@@ -59,23 +59,24 @@ class NodeState {
   /// entry has none.
   final Map<EntityId, RateUpgrades> upgrades;
 
-  /// How many times it has been surveyed.
-  int surveys;
+  /// How many times it has been explored: the first exploration finds
+  /// it, and each one reveals or raises one of its entities.
+  int explorations;
 
   NodeState({
     this.discovered = false,
     this.damage = 0,
     Map<EntityId, RateUpgrades>? upgrades,
-    this.surveys = 0,
+    this.explorations = 0,
   }) : upgrades = upgrades ?? <EntityId, RateUpgrades>{};
 
   /// Folds a retired node's [other] state into this one, its successor:
-  /// found if either was, the surveys and the upgrades on the rates this
+  /// found if either was, the explorations and the upgrades on the rates this
   /// node keeps (in [keep]) added together, the further damage kept.
   void absorb(NodeState other, Iterable<EntityId> keep) {
     discovered = discovered || other.discovered;
     damage = damage > other.damage ? damage : other.damage;
-    surveys += other.surveys;
+    explorations += other.explorations;
     final kept = keep.toSet();
     for (final MapEntry(:key, :value) in other.upgrades.entries) {
       if (!kept.contains(key)) continue;
@@ -94,7 +95,8 @@ class NodeState {
   Map<String, dynamic> toJson() => {
     if (discovered) 'found': true,
     'damage': damage,
-    if (surveys > 0) 'surveys': surveys,
+    // saved under its old name, so older saves keep their count
+    if (explorations > 0) 'surveys': explorations,
     if (upgrades.isNotEmpty)
       'upgrades': {
         for (final MapEntry(:key, :value) in upgrades.entries)
@@ -109,7 +111,7 @@ class NodeState {
   static NodeState? tryFromJson(Object? json) {
     if (json is! Map) return null;
     final rawDamage = json['damage'];
-    final rawSurveys = json['surveys'];
+    final rawExplorations = json['surveys'];
     final upgrades = <EntityId, RateUpgrades>{};
     final rawUpgrades = json['upgrades'];
     if (rawUpgrades is Map) {
@@ -125,7 +127,9 @@ class NodeState {
       discovered: json['found'] == true || json['rarity'] is String,
       damage: rawDamage is int && rawDamage > 0 ? rawDamage : 0,
       upgrades: upgrades,
-      surveys: rawSurveys is int && rawSurveys > 0 ? rawSurveys : 0,
+      explorations: rawExplorations is int && rawExplorations > 0
+          ? rawExplorations
+          : 0,
     );
   }
 }

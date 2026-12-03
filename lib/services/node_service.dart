@@ -43,22 +43,21 @@ class NodeService {
   /// The action interval regen periods are measured against.
   static const double referenceActionSeconds = 3;
 
-  /// How much of a node's own regen finding it stands at once, for each
-  /// entity it feeds.
+  /// How much of a node's own regen revealing an entity stands at once.
   static const Duration discoveryGrant = Duration(hours: 1);
 
-  /// Whether surveys roll rate upgrades, and whether upgrades already
+  /// Whether explorations roll rate upgrades, and whether upgrades already
   /// rolled count toward a rate. Off: a node's levels raise its rates
   /// instead ([levelRateStep]). Saved upgrades are kept, so turning this
   /// back on restores them.
   static bool rateUpgradesEnabled = false;
 
-  /// What each survey adds to the rate of the entity it lands on, as a
+  /// What each exploration adds to the rate of the entity it lands on, as a
   /// share of that entity's base: a full bar adds it once to every entity,
   /// so a node's rates are up this much a level.
   static const double levelRateStep = 0.1;
 
-  /// The chance a survey rolls an upgrade on one of the node's rates.
+  /// The chance an exploration rolls an upgrade on one of the node's rates.
   static const double upgradeChance = 0.125;
 
   /// How likely each upgrade rarity is, once an upgrade rolls.
@@ -95,8 +94,9 @@ class NodeService {
   );
 
   /// Whether [node] counts as found in [zone] for the Places found count
-  /// and the dungeon gate: found and fully surveyed, its first bar filled
-  /// ([isFilled]). A dungeon entrance, never surveyed, counts once found.
+  /// the dungeon gate and the road gate: fully explored, its first bar filled
+  /// so every entity it feeds is revealed ([isFilled]). A dungeon entrance,
+  /// explored only once, counts once found.
   static bool isCompleted(Zone zone, NodeId node) {
     final state = zone.nodes[node];
     if (state == null || !state.discovered) return false;
@@ -104,12 +104,11 @@ class NodeService {
   }
 
   /// Whether every node in [zone] that isn't a dungeon entrance is fully
-  /// surveyed ([isCompleted]): what opens the zone's dungeon, whether that
+  /// explored ([isCompleted]): what opens the zone's dungeon, whether that
   /// stands as a node or as a permanent entrance. True for a zone with no
   /// such nodes.
-  static bool dungeonOpen(Zone zone) => NodeId.inZone(
-    zone.id,
-  ).every((n) => isDungeon(n) || isCompleted(zone, n));
+  static bool dungeonOpen(Zone zone) =>
+      NodeId.inZone(zone.id).every((n) => isDungeon(n) || isCompleted(zone, n));
 
   /// Whether [node] in [zone] still waits on the zone's other nodes: a
   /// dungeon entrance can't be found until [dungeonOpen].
@@ -166,12 +165,12 @@ class NodeService {
     return hit * (1 + maxHit) / 2;
   }
 
-  /// Hitpoints to survey [node] once found: finding it's, at the
+  /// Hitpoints of [node]'s next exploration: its first's, at the
   /// difficulty its [state]'s level has reached ([difficultyOf]).
-  int surveyHp(NodeId node, {NodeState? state}) =>
+  int exploreHp(NodeId node, {NodeState? state}) =>
       _hpAt(node, difficultyOf(node, state: state));
 
-  /// Hitpoints to find [node].
+  /// Hitpoints of [node]'s first exploration, the one that finds it.
   int discoveryHp(NodeId node) => _hpAt(node, nodeLevel(node));
 
   int _hpAt(NodeId node, int level) => max(
@@ -245,7 +244,7 @@ class NodeService {
   /// Per minute, what [node] adds to its zone's rate for [entity] at its
   /// [state] — a null state reads as just found: 0 until its progress bar
   /// unlocks the entity ([isUnlocked]), then its base raised by the
-  /// surveys that have landed on it ([rateMultiplierOf]) and any upgrades
+  /// explorations that have landed on it ([rateMultiplierOf]) and any upgrades
   /// rolled on it.
   double rateOf(NodeId node, EntityId entity, {NodeState? state}) {
     if (!isUnlocked(node, entity, state: state)) return 0;
@@ -259,58 +258,65 @@ class NodeService {
   static List<EntityId> _fed(NodeId node) =>
       isDungeon(node) ? const [] : node.definition.entities.toSet().toList();
 
-  /// How many surveys fill [node]'s progress bar: one for each entity it
+  /// How many explorations fill [node]'s progress bar: one for each entity it
   /// feeds. A full bar levels the node up and starts over, with no cap.
-  static int surveysToFill(NodeId node) => max(1, _fed(node).length);
+  static int explorationsToFill(NodeId node) => max(1, _fed(node).length);
 
-  /// How many of the surveys at [state] have landed on [entity]: the
-  /// surveys walk [node]'s entities in authored order, one each, bar after
-  /// bar. The first to land unlocks it.
-  static int surveysOn(NodeId node, EntityId entity, {NodeState? state}) {
+  /// How many of the explorations at [state] have landed on [entity]: the
+  /// explorations walk [node]'s entities in authored order, one each, bar
+  /// after bar, starting with the one that finds the node. The first to
+  /// land reveals it.
+  static int explorationsOn(NodeId node, EntityId entity, {NodeState? state}) {
     final i = _fed(node).indexOf(entity);
     if (i < 0) return 0;
-    final n = surveysToFill(node);
-    final s = state?.surveys ?? 0;
+    final n = explorationsToFill(node);
+    final s = state?.explorations ?? 0;
     return s ~/ n + (s % n > i ? 1 : 0);
   }
 
-  /// The entity [node]'s next survey at [state] lands on; null for a node
+  /// The entity [node]'s next exploration at [state] lands on; null for a node
   /// that feeds nothing.
-  static EntityId? nextSurveyed(NodeId node, {NodeState? state}) {
+  static EntityId? nextExplored(NodeId node, {NodeState? state}) {
     final fed = _fed(node);
     if (fed.isEmpty) return null;
-    return fed[(state?.surveys ?? 0) % fed.length];
+    return fed[(state?.explorations ?? 0) % fed.length];
   }
 
   /// What [node]'s base rate for [entity] is multiplied by at [state]: up
-  /// [levelRateStep] for each survey that has landed on it.
+  /// [levelRateStep] for each exploration that has landed on it.
   static double rateMultiplierOf(
     NodeId node,
     EntityId entity, {
     NodeState? state,
-  }) => 1 + levelRateStep * surveysOn(node, entity, state: state);
+  }) => 1 + levelRateStep * explorationsOn(node, entity, state: state);
 
   /// [node]'s level at [state]: 1 once found, up one for each full bar.
   static int levelOf(NodeId node, NodeState? state) =>
-      1 + (state?.surveys ?? 0) ~/ surveysToFill(node);
+      1 + (state?.explorations ?? 0) ~/ explorationsToFill(node);
 
-  /// How many surveys [node] at [state] has had toward its next level.
-  static int surveysThisLevel(NodeId node, NodeState? state) =>
-      (state?.surveys ?? 0) % surveysToFill(node);
+  /// How many explorations [node] at [state] has had toward its next level.
+  static int explorationsThisLevel(NodeId node, NodeState? state) =>
+      (state?.explorations ?? 0) % explorationsToFill(node);
 
   /// How full [node]'s progress bar is at [state] toward its next level,
   /// 0..1.
   static double progressOf(NodeId node, NodeState? state) =>
-      surveysThisLevel(node, state) / surveysToFill(node);
+      explorationsThisLevel(node, state) / explorationsToFill(node);
+
+  /// [state] one exploration on: found, with one more exploration. What a
+  /// screen reads to show what the next exploration reveals.
+  static NodeState nextState(NodeState? state) =>
+      NodeState(discovered: true, explorations: (state?.explorations ?? 0) + 1);
 
   /// Whether [node] has filled its bar at least once at [state]: every
   /// entity it feeds is unlocked.
   static bool isFilled(NodeId node, NodeState? state) =>
-      (state?.surveys ?? 0) >= surveysToFill(node);
+      (state?.explorations ?? 0) >= explorationsToFill(node);
 
   /// The share of its first bar at which [node] unlocks [entity]: one
-  /// entity a survey in authored order, the last on the full bar, so five
-  /// unlock at 20, 40, 60, 80 and 100%. Finding the node unlocks none.
+  /// entity an exploration in authored order, the last on the full bar, so
+  /// five unlock at 20, 40, 60, 80 and 100%. The exploration that finds the
+  /// node reveals the first.
   /// Null for an entity it does not feed.
   double? unlockAt(NodeId node, EntityId entity) {
     final fed = _fed(node);
@@ -318,10 +324,10 @@ class NodeService {
     return i < 0 ? null : (i + 1) / fed.length;
   }
 
-  /// Whether [node] at [state] adds [entity] to its zone yet: once a survey
-  /// has landed on it. A null state reads as just found.
+  /// Whether [node] at [state] adds [entity] to its zone yet: once an
+  /// exploration has landed on it. A null state reads as unexplored.
   bool isUnlocked(NodeId node, EntityId entity, {NodeState? state}) =>
-      surveysOn(node, entity, state: state) > 0;
+      explorationsOn(node, entity, state: state) > 0;
 
   /// The entities [node] at [state] adds to its zone so far, in authored
   /// order.
@@ -332,7 +338,7 @@ class NodeService {
 
   /// How many of [zone]'s nodes are fully explored, out of how many it has:
   /// a node counts once found and, unless it is a dungeon entrance (which
-  /// is never surveyed), once its progress bar is full.
+  /// is explored only once), once its progress bar is full.
   static ({int done, int total}) exploredCount(Zone zone) {
     final all = NodeId.inZone(zone.id);
     final done = all.where((n) => isCompleted(zone, n)).length;
@@ -366,7 +372,7 @@ class NodeService {
   }
 
   /// The rarity [node]'s rate for [entity] shows in [zone]: the rarest
-  /// upgrade surveying has rolled on it, or common with none.
+  /// upgrade exploring has rolled on it, or common with none.
   Rarity rarityOf(Zone zone, NodeId node, EntityId entity) =>
       rateUpgradesEnabled
       ? zone.nodes[node]?.upgrades[entity]?.best ?? Rarity.COMMON
@@ -624,31 +630,31 @@ class NodeService {
         stallHitChance,
   );
 
-  /// The survey target on [node]: once found, exploring it defeats it
-  /// again and again for rewards, at [surveyHp] each time. Null while it is
+  /// The target on [node] once found: exploring it defeats it again and
+  /// again, at [exploreHp] each time, revealing or raising its entities. Null while it is
   /// still to find, and for a dungeon entrance, which feeds nothing.
-  ExploreTarget? surveyTarget(Zone zone, NodeId node) {
+  ExploreTarget? nodeTarget(Zone zone, NodeId node) {
     final state = zone.nodes[node];
     if (state == null || !state.discovered || isDungeon(node)) return null;
     return ExploreTarget(
-      kind: ExploreTargetKind.survey,
+      kind: ExploreTargetKind.explore,
       node: node,
-      maxHp: surveyHp(node, state: state),
+      maxHp: exploreHp(node, state: state),
       damage: state.damage,
       defence: defenceOf(node, state: state),
     );
   }
 
-  /// Every found node in [zone] that can be surveyed, as targets.
-  List<ExploreTarget> surveyTargets(Zone zone) => [
+  /// Every found node in [zone] that can be explored again, as targets.
+  List<ExploreTarget> nodeTargets(Zone zone) => [
     for (final n in NodeId.inZone(zone.id))
-      if (surveyTarget(zone, n) case final t?) t,
+      if (nodeTarget(zone, n) case final t?) t,
   ];
 
   /// The target the next explore in [zone] swings at: the player's pick
-  /// while it stands — a found node's survey stands for good — else the
-  /// first of [ordered], and once nothing is left to find, the survey the
-  /// explorer finishes fastest. Null when nothing at all is worth
+  /// while it stands — a found node stands for good — else the first of
+  /// [ordered], and once nothing is left to find, the found node the
+  /// explorer explores fastest. Null when nothing at all is worth
   /// attacking.
   ExploreTarget? currentTarget(
     Zone zone,
@@ -665,26 +671,24 @@ class NodeService {
       }
       for (final n in NodeId.inZone(zone.id)) {
         if ('node:${n.name}' != picked) continue;
-        final survey = surveyTarget(zone, n);
-        if (survey != null) return survey;
+        final found = nodeTarget(zone, n);
+        if (found != null) return found;
       }
       zone.pickedTarget = null;
     }
     final order = ordered(all, attack: attack, weaponDamage: weaponDamage);
     if (order.isNotEmpty) return order.first;
-    final surveys = ordered(
-      surveyTargets(zone),
+    final found = ordered(
+      nodeTargets(zone),
       attack: attack,
       weaponDamage: weaponDamage,
     );
-    return surveys.isEmpty ? null : surveys.first;
+    return found.isEmpty ? null : found.first;
   }
 
   /// Deals [damage] to [target] in [zone]. Returns what fell, or null while
-  /// it still stands. A node found adds its rates to the zone's from [now]
-  /// on (the pools it feeds are brought up to [now] at the old rate first);
-  /// it stands [discoveryGrant] of its rates on the spot. A survey that falls may upgrade
-  /// one of the node's rates ([rng] rolls it). A road is opened both ways.
+  /// it still stands. A node is explored ([_explore]); a road is opened both
+  /// ways.
   NodeEvent? applyDamage(
     Zone zone,
     WorldData world,
@@ -695,25 +699,8 @@ class NodeService {
   }) {
     if (damage <= 0) return null;
     final node = target.node;
-    if (target.kind == ExploreTargetKind.survey && node != null) {
-      return _survey(zone, world, node, damage, now, rng ?? Random());
-    }
     if (node != null) {
-      final state = zone.nodes.putIfAbsent(node, () => NodeState());
-      state.damage += damage;
-      if (state.damage < target.maxHp) return null;
-      // settle first, so the time before the find grows at the old rate
-      settle(zone, now);
-      state.damage = 0;
-      state.discovered = true;
-      // a picked node goes on being explored once found: the same key now
-      // reads as its survey target. a dungeon entrance has no stock, so
-      // exploring falls back on the zone
-      if (zone.pickedTarget == target.key && isDungeon(node)) {
-        zone.pickedTarget = null;
-      }
-      _placeEntities(zone, world, node, now);
-      return NodeEvent(kind: target.kind, node: node);
+      return _explore(zone, world, node, damage, now, rng ?? Random());
     }
     final to = target.path!;
     final dealt = (zone.pathDamage[to] ?? 0) + damage;
@@ -728,14 +715,16 @@ class NodeService {
     return NodeEvent(kind: ExploreTargetKind.path, path: to);
   }
 
-  /// Deals [damage] toward surveying [node]. When the survey falls it
-  /// fills the node's progress bar a step and lands on the next of its
-  /// entities ([nextSurveyed]), raising that one's rate (the zone brought
-  /// up to [now] at the old rates first). The first to land on an entity
-  /// unlocks it, standing [discoveryGrant] of its rate at once. The step
-  /// that fills the bar levels the node up. With
-  /// [rateUpgradesEnabled], one upgrade may also land on a random rate.
-  NodeEvent? _survey(
+  /// Deals [damage] toward exploring [node] once more. When the
+  /// exploration falls it fills the node's progress bar a step and lands on
+  /// the next of its entities ([nextExplored]), raising that one's rate (the
+  /// zone brought up to [now] at the old rates first). The first to land on
+  /// an entity reveals it, standing [discoveryGrant] of its rate at once.
+  /// The first exploration of all also finds the node, so it reveals the
+  /// node's first entity. The step that fills the bar levels the node up.
+  /// With [rateUpgradesEnabled], one upgrade may also land on a random rate.
+  /// A dungeon entrance is only ever found: its one exploration places it.
+  NodeEvent? _explore(
     Zone zone,
     WorldData world,
     NodeId node,
@@ -743,16 +732,32 @@ class NodeService {
     DateTime now,
     Random rng,
   ) {
-    final state = zone.nodes[node];
-    if (state == null || !state.discovered || isDungeon(node)) return null;
+    final state = zone.nodes.putIfAbsent(node, NodeState.new);
+    final finding = !state.discovered;
+    if (!finding && isDungeon(node)) return null;
     state.damage += damage;
-    if (state.damage < surveyHp(node, state: state)) return null;
+    if (state.damage < exploreHp(node, state: state)) return null;
     state.damage = 0;
-    // every survey raises the rates: the time before it grows at the old
+    // every exploration raises the rates: the time before it grows at the
+    // old ones
     settle(zone, now);
+    final kind = finding
+        ? ExploreTargetKind.discover
+        : ExploreTargetKind.explore;
+    if (finding) {
+      state.discovered = true;
+      if (isDungeon(node)) {
+        // a dungeon entrance has no stock, so exploring falls back on the
+        // zone. any other picked node goes on being explored once found: the
+        // same key now reads as its exploration target
+        if (zone.pickedTarget == 'node:${node.name}') zone.pickedTarget = null;
+        _placeDungeon(zone, world, node);
+        return NodeEvent(kind: kind, node: node);
+      }
+    }
     final before = unlockedBy(node, state: state).toSet();
     final level = levelOf(node, state);
-    state.surveys++;
+    state.explorations++;
     final unlocked = [
       for (final e in unlockedBy(node, state: state))
         if (!before.contains(e)) e,
@@ -763,7 +768,7 @@ class NodeService {
     final upgrade = rateUpgradesEnabled ? rollUpgrade(node, rng) : null;
     if (upgrade != null) applyUpgrade(state, upgrade);
     return NodeEvent(
-      kind: ExploreTargetKind.survey,
+      kind: kind,
       node: node,
       upgrade: upgrade,
       levelUp: levelOf(node, state) > level,
@@ -801,23 +806,13 @@ class NodeService {
     if (upgrade.rarity.index > up.best.index) up.best = upgrade.rarity;
   }
 
-  /// Makes what [node] feeds stand in the zone once it is found: a farm
-  /// pool (and its regen clock) for each creature or resource its bar has
-  /// unlocked — none yet, on a first find — grown at once by
-  /// [discoveryGrant] of the node's rate for it, and the entrance for a
-  /// dungeon.
-  void _placeEntities(Zone zone, WorldData world, NodeId node, DateTime now) {
-    if (isDungeon(node)) {
-      for (final entity in node.definition.entities) {
-        world.seenEntities.add(entity);
-        if (!zone.discoveredEntities.any((e) => e.id == entity)) {
-          zone.discoveredEntities.add(entity.build());
-        }
+  /// Makes a found dungeon entrance stand in the zone.
+  void _placeDungeon(Zone zone, WorldData world, NodeId node) {
+    for (final entity in node.definition.entities) {
+      world.seenEntities.add(entity);
+      if (!zone.discoveredEntities.any((e) => e.id == entity)) {
+        zone.discoveredEntities.add(entity.build());
       }
-      return;
-    }
-    for (final entity in unlockedBy(node, state: zone.nodes[node])) {
-      _standEntity(zone, world, node, entity, now);
     }
   }
 
@@ -842,7 +837,7 @@ class NodeService {
     if (pool != null) pool.count += foundGrant(node, entity);
   }
 
-  /// What unlocking [entity] on [node] — on the find, or later along its
+  /// What revealing [entity] on [node] — on the find, or later along its
   /// bar — stands of it on the spot: [discoveryGrant] of its base rate.
   int foundGrant(NodeId node, EntityId entity) =>
       (baseRateOf(node, entity) *

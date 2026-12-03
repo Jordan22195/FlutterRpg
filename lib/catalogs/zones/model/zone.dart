@@ -141,7 +141,7 @@ class Zone {
       try {
         final entity = Entity.fromJson(e);
         // a hidden cache of any tier can turn up anywhere: its tier
-        // follows the node surveyed, not the zone's own table
+        // follows the node explored, not the zone's own table
         if (!defined.contains(entity.id) && entity is! HiddenCacheEntity) {
           continue;
         }

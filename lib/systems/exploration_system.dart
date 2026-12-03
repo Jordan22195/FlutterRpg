@@ -23,8 +23,9 @@ import '../services/weighted_drop_table_service.dart';
 
 /// Owns the explore action (design/EXPLORATION_NODES.md): a fight against
 /// the zone's undiscovered nodes and roads, weakest first, and once nothing
-/// is left to find, surveys of the found nodes — repeatable defeats that pay
-/// items, scouting maps, hidden caches and upgrades to the node's rates. Sits above the
+/// is left to find, further explorations of the found nodes — repeatable
+/// defeats that reveal and raise their entities and pay items, scouting maps
+/// and hidden caches. Sits above the
 /// services because one explore touches world, player, skill and inventory
 /// state at once.
 class ExplorationSystem {
@@ -63,17 +64,15 @@ class ExplorationSystem {
   /// its tests switch this on to keep it honest.
   static bool itemFindsEnabled = false;
 
-  /// The chance finding a node turns up a hidden cache.
-  static double cacheChancePerDefeat = 0.1;
-
-  /// The chance a survey turns one up. Its tier follows the node's level,
+  /// The chance a node's exploration turns up a hidden cache. Its tier follows the node's level,
   /// so harder nodes turn up deeper caches.
-  static double cacheChancePerSurvey = 0.02;
+  static double cacheChancePerExploration = 0.02;
 
-  /// The chance a survey turns up a common scouting map of its zone.
-  static double mapChancePerSurvey = 0.05;
+  /// The chance an exploration turns up a common scouting map of its zone.
+  static double mapChancePerExploration = 0.05;
 
-  /// Explores' worth of the zone's xp finding a node pays on top.
+  /// Explores' worth of the zone's xp a node's exploration pays on top,
+  /// times the node's weight.
   static const double defeatXpExplores = 10;
 
   /// The player's Exploration level including gear and buffs, matching the
@@ -160,8 +159,7 @@ class ExplorationSystem {
   ///
   /// A live explore is one swing — the same roll as combat, Exploration
   /// against the target's defence — at the current target. Every explore
-  /// pays the zone's xp, a defeat pays a lump on top, and a survey's defeat
-  /// pays its rewards.
+  /// pays the zone's xp, and a defeat pays a lump on top and its rewards.
   ///
   /// With [offline] set the whole batch is settled in one pass off average
   /// damage: targets fall in order, each taking the explores its hitpoints
@@ -362,15 +360,17 @@ class ExplorationSystem {
   }
 
   /// The xp defeating a target pays on top of the explore: a few explores'
-  /// worth, more for a road. A survey pays it in proportion to how hard the
-  /// node is, so a slow survey of a hard node is worth its time.
+  /// worth, more for a road. A node's exploration — the first, which finds
+  /// it, or any after — pays it in proportion to how hard the node is, so a
+  /// slow exploration of a hard node is worth its time.
   double bonusXpFor(ZoneId zone, NodeEvent event) {
     final rate = zone.definition.xpPerExplore;
     if (event.kind == ExploreTargetKind.path) {
       return rate * defeatXpExplores * 2;
     }
-    if (event.kind == ExploreTargetKind.survey && event.node != null) {
-      return rate * defeatXpExplores * _nodeService.weight(event.node!);
+    final node = event.node;
+    if (node != null) {
+      return rate * defeatXpExplores * _nodeService.weight(node);
     }
     return rate * defeatXpExplores;
   }
@@ -392,9 +392,9 @@ class ExplorationSystem {
     return null;
   }
 
-  /// What each node defeat in [result] pays besides its xp: a find may turn
-  /// up a hidden cache; a survey pays one of the node's own drops, and may
-  /// turn up a cache or a scouting map of the zone.
+  /// What each node defeat in [result] pays besides its xp, the first
+  /// exploration that finds it the same as any after: one of the node's own
+  /// drops, and maybe a cache or a scouting map of the zone.
   void _payRewards(
     Zone zone,
     WorldData world,
@@ -407,16 +407,13 @@ class ExplorationSystem {
     for (final e in result.events) {
       final node = e.node;
       if (node == null) continue;
-      final survey = e.kind == ExploreTargetKind.survey;
-      final cacheChance = survey ? cacheChancePerSurvey : cacheChancePerDefeat;
-      if (rng.nextDouble() < cacheChance) {
+      if (rng.nextDouble() < cacheChancePerExploration) {
         final cache = cacheFor(node);
         if (cache != null) caches[cache] = (caches[cache] ?? 0) + 1;
       }
-      if (!survey) continue;
       final drop = _nodeDrop(node, zone.nodes[node], rng);
       if (drop != null) items[drop.id] = (items[drop.id] ?? 0) + drop.count;
-      if (rng.nextDouble() < mapChancePerSurvey) {
+      if (rng.nextDouble() < mapChancePerExploration) {
         final map = ScoutingMaps.mapOf(zone.id, Rarity.COMMON);
         if (map != null) items[map] = (items[map] ?? 0) + 1;
       }
@@ -440,7 +437,7 @@ class ExplorationSystem {
 
   /// One drop off a random entity [node] has unlocked at [state], as
   /// killing or gathering it would roll its main table. Equipment is left
-  /// out for now: a survey pays only what stacks. Null when the roll lands
+  /// out for now: an exploration pays only what stacks. Null when the roll lands
   /// on nothing.
   ObjectStack<ItemId>? _nodeDrop(NodeId node, NodeState? state, Random rng) {
     final fed = _nodeService.unlockedBy(node, state: state);
@@ -597,7 +594,7 @@ class ExplorationSystem {
     final entities = <ZoneDiscovery>[];
     for (final entry in zone.discoverableEntities) {
       final def = entry.id.definition;
-      // a cache is no node: it turns up off surveys
+      // a cache is no node: it turns up off explorations
       if (def is HiddenCacheEntityDefinition) {
         final locked = level < entry.unlockLevel;
         entities.add(
@@ -607,7 +604,7 @@ class ExplorationSystem {
             iconAsset: def.iconAsset,
             unlockLevel: entry.unlockLevel,
             locked: locked,
-            chance: locked ? 0 : cacheChancePerSurvey,
+            chance: locked ? 0 : cacheChancePerExploration,
             xp: 0,
             minCount: 0,
             maxCount: 0,

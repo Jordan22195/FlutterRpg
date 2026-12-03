@@ -47,7 +47,7 @@ class NodeView {
 
   /// Whether it is locked on the zone's other nodes rather than on
   /// [unlockLevel]: a dungeon entrance waits until every other node in its
-  /// zone is fully surveyed ([NodeService.awaitsOtherNodes]).
+  /// zone is fully explored ([NodeService.awaitsOtherNodes]).
   final bool awaitsOtherNodes;
 
   /// What it adds to the zone's rates a minute once found, across its
@@ -59,7 +59,7 @@ class NodeView {
   final List<NodeEntityRate> rates;
 
   /// How full its progress bar is toward its next level, 0..1, once
-  /// found: each survey fills a step. Null while not found, and for a
+  /// found: each exploration fills a step. Null while not found, and for a
   /// dungeon entrance.
   final double? progress;
 

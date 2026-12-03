@@ -1,6 +1,7 @@
 import '../catalogs/zones/nodes/node_id.dart';
 import '../catalogs/zones/zones.dart';
 import '../data/world_data.dart';
+import 'node_service.dart';
 
 /// Finding the roads between zones. A zone is reached only along a road the
 /// player has found: out in the wild a road is never fought, it waits as a
@@ -55,13 +56,14 @@ class PathDiscoveryService {
     ]);
   }
 
-  /// How many of [zone]'s nodes the player has found.
+  /// How many of [zone]'s nodes count as found for its roads: fully
+  /// explored, every entity they feed revealed ([NodeService.isCompleted]).
   static int nodesFound(ZoneId zone, WorldData world) {
     final z = world.zones[zone];
     if (z == null) return 0;
     return NodeId.inZone(
       zone,
-    ).where((n) => z.nodes[n]?.discovered ?? false).length;
+    ).where((n) => NodeService.isCompleted(z, n)).length;
   }
 
   /// How many of [from]'s nodes must be found before the road to [to]

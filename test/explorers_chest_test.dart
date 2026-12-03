@@ -33,7 +33,7 @@ void main() {
       if (n == except) continue;
       zone.nodes[n] = NodeState(
         discovered: true,
-        surveys: NodeService.surveysToFill(n),
+        explorations: NodeService.explorationsToFill(n),
       );
     }
   }
@@ -48,19 +48,19 @@ void main() {
     expect(nodes, isNotEmpty);
     expect(NodeService.isFullyExplored(zone), isFalse);
 
-    final surveyable = nodes.firstWhere((n) => !NodeService.isDungeon(n));
-    exploreFully(zone, except: surveyable);
+    final explorable = nodes.firstWhere((n) => !NodeService.isDungeon(n));
+    exploreFully(zone, except: explorable);
     expect(NodeService.isFullyExplored(zone), isFalse);
     expect(NodeService.exploredCount(zone).done, nodes.length - 1);
 
-    // found but one survey short of a full bar still isn't explored
-    zone.nodes[surveyable] = NodeState(
+    // found but one exploration short of a full bar still isn't explored
+    zone.nodes[explorable] = NodeState(
       discovered: true,
-      surveys: NodeService.surveysToFill(surveyable) - 1,
+      explorations: NodeService.explorationsToFill(explorable) - 1,
     );
     expect(NodeService.isFullyExplored(zone), isFalse);
 
-    zone.nodes[surveyable]!.surveys++;
+    zone.nodes[explorable]!.explorations++;
     expect(NodeService.isFullyExplored(zone), isTrue);
     session.dispose();
   });

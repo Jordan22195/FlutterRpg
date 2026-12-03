@@ -53,7 +53,11 @@ void main() {
   void findNodes(WorldData world, ZoneId zone, int count) {
     final z = world.zones[zone]!;
     for (final n in NodeId.inZone(zone).take(count)) {
-      z.nodes[n] = NodeState(discovered: true);
+      // a node counts for a road once fully explored
+      z.nodes[n] = NodeState(
+        discovered: true,
+        explorations: NodeService.explorationsToFill(n),
+      );
     }
   }
 
@@ -94,33 +98,39 @@ void main() {
     }
   });
 
-  test('a road opens once enough nodes are found and the level reached', () {
-    final session = buildSession();
-    final world = session.worldController;
-    final save = session.saveGameData;
-    const from = ZoneId.TUTORIAL_FARM;
-    const to = ZoneId.SOUTHWOOD_FOREST;
-    final need = PathDiscoveryService.nodesToOpen(from, to);
-    // the road to the forest wants Exploration 5
-    expect(ZoneTravelGraph.discoveryLevelOf(from, to), 5);
+  test(
+    'a road opens once enough nodes are fully explored and the level reached',
+    () {
+      final session = buildSession();
+      final world = session.worldController;
+      final save = session.saveGameData;
+      const from = ZoneId.TUTORIAL_FARM;
+      const to = ZoneId.SOUTHWOOD_FOREST;
+      final need = PathDiscoveryService.nodesToOpen(from, to);
+      // the road to the forest wants Exploration 5
+      expect(ZoneTravelGraph.discoveryLevelOf(from, to), 5);
 
-    setLevel(save.playerData, SkillId.EXPLORATION, 5);
-    findNodes(save.worldData, from, need - 1);
-    expect(world.openablePaths(from), isNot(contains(to)));
-    final shut = world.roadsToOpen(from).firstWhere((r) => r.to == to);
-    expect((shut.found, shut.need, shut.open), (need - 1, need, false));
-    expect(world.openPath(from, to), isFalse);
+      setLevel(save.playerData, SkillId.EXPLORATION, 5);
+      findNodes(save.worldData, from, need - 1);
+      expect(world.openablePaths(from), isNot(contains(to)));
+      final shut = world.roadsToOpen(from).firstWhere((r) => r.to == to);
+      expect((shut.found, shut.need, shut.open), (need - 1, need, false));
+      expect(world.openPath(from, to), isFalse);
 
-    findNodes(save.worldData, from, need);
-    setLevel(save.playerData, SkillId.EXPLORATION, 4);
-    expect(world.openablePaths(from), isNot(contains(to)));
-    expect(world.roadsToOpen(from).firstWhere((r) => r.to == to).locked, true);
+      findNodes(save.worldData, from, need);
+      setLevel(save.playerData, SkillId.EXPLORATION, 4);
+      expect(world.openablePaths(from), isNot(contains(to)));
+      expect(
+        world.roadsToOpen(from).firstWhere((r) => r.to == to).locked,
+        true,
+      );
 
-    setLevel(save.playerData, SkillId.EXPLORATION, 5);
-    expect(world.openablePaths(from), contains(to));
-    expect(world.roadsToOpen(from).firstWhere((r) => r.to == to).open, true);
-    session.dispose();
-  });
+      setLevel(save.playerData, SkillId.EXPLORATION, 5);
+      expect(world.openablePaths(from), contains(to));
+      expect(world.roadsToOpen(from).firstWhere((r) => r.to == to).open, true);
+      session.dispose();
+    },
+  );
 
   test('opening a road unlocks it both ways and plays the reveal', () {
     final session = buildSession();

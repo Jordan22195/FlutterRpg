@@ -383,7 +383,7 @@ void main() {
       // the defeats are a mean rather than a roll each
       expect(looped.finds, greaterThan(0));
       expect(batched.finds, closeTo(looped.finds, looped.finds * 0.15 + 2));
-      // survey drops and caches are rolled per defeat on both sides: a
+      // exploration drops and caches are rolled per defeat on both sides: a
       // handful over 2000 explores, so allow their noise
       expect(batched.items, closeTo(looped.items, looped.items * 0.3 + 4));
       expect(

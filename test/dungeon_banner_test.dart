@@ -380,7 +380,7 @@ void main() {
     expect(levelColor(), context.gameColors.levelHard);
   });
 
-  testWidgets('a locked banner says to survey every node and opens nothing', (
+  testWidgets('a locked banner says to explore every node and opens nothing', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -388,7 +388,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('dungeon-banner-locked')), findsOneWidget);
     expect(find.text(DungeonBanner.lockedHint), findsOneWidget);
-    expect(DungeonBanner.lockedHint, 'Survey every node');
+    expect(DungeonBanner.lockedHint, 'Explore every node');
     // the scene goes grey and dim
     final art = tester.widget<Ink>(
       find.byKey(const ValueKey('dungeon-banner-art')),
@@ -403,7 +403,7 @@ void main() {
     await tester.pump();
     expect(taps, isEmpty);
     expect(
-      find.bySemanticsLabel(RegExp('locked, survey every node')),
+      find.bySemanticsLabel(RegExp('locked, explore every node')),
       findsOneWidget,
     );
     semantics.dispose();

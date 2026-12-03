@@ -114,7 +114,7 @@ class DungeonBanner extends StatelessWidget {
   });
 
   /// What a locked banner says opens it.
-  static const lockedHint = 'Survey every node';
+  static const lockedHint = 'Explore every node';
 
   /// The dungeon, whose own scene art fills the card.
   final DungeonId dungeonId;
@@ -137,9 +137,9 @@ class DungeonBanner extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// Whether the dungeon is still shut: its zone's nodes aren't all fully
-  /// surveyed yet. Its art goes grey and dim, a lock and [lockedHint] stand
+  /// explored yet. Its art goes grey and dim, a lock and [lockedHint] stand
   /// under its name, and the card opens nothing. Its loot still shows, so
-  /// the player can see what they are surveying toward.
+  /// the player can see what they are exploring toward.
   final bool locked;
 
   /// Whether one of the dungeon's floors is what the action loop is
@@ -165,7 +165,7 @@ class DungeonBanner extends StatelessWidget {
     final label = [
       name,
       'dungeon',
-      if (locked) 'locked, survey every node in the zone to open it',
+      if (locked) 'locked, explore every node in the zone to open it',
       if (level != null) 'combat level $level',
       if (uniques.isNotEmpty)
         '$complete of ${uniques.length} unique items at their best rarity',

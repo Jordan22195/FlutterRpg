@@ -20,7 +20,7 @@ import 'station_tile.dart';
 ///
 /// - found: each find in full art once this node's bar has unlocked it, a
 ///   "?" while still to unlock, whatever has been seen elsewhere; a
-///   progress bar of its surveys toward the next level, one a step, and
+///   progress bar of its explorations toward the next level, one a step, and
 ///   the percentage;
 /// - a rumour: every find a "?" ("Contents unknown"), since its bar has
 ///   unlocked nothing yet;
@@ -107,7 +107,7 @@ class NodeTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   v.awaitsOtherNodes
-                      ? 'Survey every node'
+                      ? 'Explore every node'
                       : 'Exploration ${v.unlockLevel}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -127,9 +127,9 @@ class NodeTile extends StatelessWidget {
                 child: LeafBar(
                   filled:
                       (progress.clamp(0.0, 1.0) *
-                              NodeService.surveysToFill(v.node))
+                              NodeService.explorationsToFill(v.node))
                           .round(),
-                  total: NodeService.surveysToFill(v.node),
+                  total: NodeService.explorationsToFill(v.node),
                 ),
               ),
               const SizedBox(width: 6),
@@ -246,7 +246,7 @@ class NodeTile extends StatelessWidget {
       _ => [
         v.definition.name,
         v.awaitsOtherNodes
-            ? 'locked, needs every other node here fully surveyed'
+            ? 'locked, needs every other node here fully explored'
             : 'locked, needs Exploration ${v.unlockLevel}',
       ],
     };
@@ -510,7 +510,7 @@ class _ExploringBadge extends StatelessWidget {
   }
 }
 
-/// A found node's progress bar toward its next level: each survey fills
+/// A found node's progress bar toward its next level: each exploration fills
 /// a step, and a full bar levels the node up and starts over. The
 /// percentage sits beside it.
 class NodeProgressBar extends StatelessWidget {

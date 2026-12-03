@@ -77,7 +77,7 @@ void main() {
   Finder pondCard() => find.byKey(const ValueKey('farm-TRANQUIL_POND'));
 
   /// Finds [entity]'s first node in [zone], as exploring would, and
-  /// surveys it until its bar unlocks [entity] (still at node level 1).
+  /// explores it until its bar reveals [entity] (still at node level 1).
   void discoverNode(GameSession session, Zone zone, EntityId entity) {
     final nodes = NodeService();
     final world = session.saveGameData.worldData;
@@ -89,7 +89,7 @@ void main() {
       }
     }
     while (!nodes.isUnlocked(node, entity, state: zone.nodes[node])) {
-      final t = nodes.surveyTarget(zone, node);
+      final t = nodes.nodeTarget(zone, node);
       if (t == null) return;
       nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
     }
@@ -144,7 +144,7 @@ void main() {
     // opens on the Exploration tab, where the node tiles are; Entities
     // (the farm, stations and dungeons) otherwise
     bool exploration = true,
-    // finds and fully surveys every node in the zone, which opens its
+    // finds and fully explores every node in the zone, which opens its
     // dungeon
     bool dungeonOpen = false,
   }) async {
@@ -183,10 +183,10 @@ void main() {
         if (t.kind != ExploreTargetKind.discover) continue;
         nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
       }
-      // and every one surveyed through its first bar
+      // and every one explored through its first bar
       for (final n in NodeId.inZone(zone.id)) {
         while (!NodeService.isCompleted(zone, n)) {
-          final t = nodes.surveyTarget(zone, n);
+          final t = nodes.nodeTarget(zone, n);
           if (t == null) break;
           nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
         }
@@ -672,7 +672,7 @@ void main() {
     expect(zone.pickedTarget, 'node:${node.name}');
     expect(
       session.worldController.exploreTarget(zone.id)?.kind,
-      ExploreTargetKind.survey,
+      ExploreTargetKind.explore,
     );
 
     session.dispose();
@@ -1167,7 +1167,7 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('a dungeon stands locked until every node is fully surveyed', (
+  testWidgets('a dungeon stands locked until every node is fully explored', (
     tester,
   ) async {
     final pushed = _RouteLog();
@@ -1180,7 +1180,7 @@ void main() {
     expect(banner, findsOneWidget);
     expect(tester.widget<DungeonBanner>(banner).locked, isTrue);
     expect(
-      find.descendant(of: banner, matching: find.text('Survey every node')),
+      find.descendant(of: banner, matching: find.text('Explore every node')),
       findsOneWidget,
     );
     // a tap goes nowhere
@@ -1191,7 +1191,7 @@ void main() {
       isNot(contains(EntityScreenRouterService.dungeonRouteName)),
     );
 
-    // every node surveyed through its bar: the same banner, open
+    // every node explored through its bar: the same banner, open
     final zone = session.saveGameData.worldData.zones[tileZone]!;
     final nodes = NodeService();
     final world = session.saveGameData.worldData;
@@ -1201,7 +1201,7 @@ void main() {
     }
     for (final n in NodeId.inZone(zone.id)) {
       while (!NodeService.isCompleted(zone, n)) {
-        final t = nodes.surveyTarget(zone, n);
+        final t = nodes.nodeTarget(zone, n);
         if (t == null) break;
         nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
       }
