@@ -1,6 +1,7 @@
 import 'package:rpg/catalogs/catalog_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rpg/widgets/segmented_tabs.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rpg/controllers/action_queue_controller.dart';
@@ -13,7 +14,6 @@ import 'package:rpg/controllers/player_data_controller.dart';
 import 'package:rpg/controllers/world_controller.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
-import 'package:rpg/systems/exploration_system.dart';
 import 'package:rpg/screens/explore_screen.dart';
 import 'package:rpg/utilities/image_resolver.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
@@ -185,25 +185,20 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('the tabs stay pinned under the header', (tester) async {
-    // the loot tab is off by default
-    ExplorationSystem.itemFindsEnabled = true;
-    addTearDown(() => ExplorationSystem.itemFindsEnabled = false);
+  testWidgets('the zone has no tabs; its Exploration button opens the '
+      'exploration screen', (tester) async {
     final session = await pumpExplore(tester);
 
-    await scrollToBottom(tester);
+    expect(find.byType(SegmentedTabs<Object>), findsNothing);
+    expect(find.text('Info'), findsNothing);
+    expect(find.byKey(const ValueKey('discovered-header')), findsNothing);
 
-    expect(find.textContaining('Loot').hitTestable(), findsOneWidget);
-    // sitting right under the collapsed strip, not scrolled away above it
-    final collapsed = ArtHeader.collapsedHeight(0);
-    final top = tester.getTopLeft(find.textContaining('Loot')).dy;
-    expect(top, greaterThan(collapsed));
-    expect(top, lessThan(collapsed + 64));
-
-    // and they still switch from down here
-    await tester.tap(find.textContaining('Loot'));
+    await tester.tap(find.byKey(const ValueKey('exploration-button')));
     await settle(tester);
-    expect(find.text('Nothing found here yet'), findsOneWidget);
+
+    // the exploration screen: its places, and no way back to itself
+    expect(find.byKey(const ValueKey('discovered-header')), findsOneWidget);
+    expect(find.byKey(const ValueKey('exploration-button')), findsNothing);
 
     session.dispose();
   });

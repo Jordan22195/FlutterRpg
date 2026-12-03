@@ -67,6 +67,7 @@ class _MainShellState extends State<MainShell> {
     EntityScreenRouterService.craftingRouteName,
     EntityScreenRouterService.firepitRouteName,
     EntityScreenRouterService.enchantingRouteName,
+    ExploreScreen.explorationRouteName,
     ExploreNodeScreen.routeName,
   };
 
@@ -402,6 +403,8 @@ class _MainShellState extends State<MainShell> {
         case EntityScreenRouterService.firepitRouteName:
         case EntityScreenRouterService.shopRouteName:
           if (!world.restoreEntityView(navContext)) return;
+        case ExploreScreen.explorationRouteName:
+          nav.push(ExploreScreen.explorationRoute());
         case ExploreNodeScreen.routeName:
           // the node or road it was on, rebuilt from its saved key
           final route = ExploreNodeScreen.routeForKey(_restoreExploreTarget);
