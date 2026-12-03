@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rpg/catalogs/catalog_icons.dart';
+import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/controllers/buff_controller.dart';
 import 'package:rpg/controllers/equipment_controller.dart';
@@ -11,6 +12,7 @@ import 'package:rpg/data/equipment_data.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/utilities/image_resolver.dart';
+import 'package:rpg/widgets/dungeon_banner.dart';
 import 'package:rpg/widgets/equipment_info_dialog.dart';
 import 'package:rpg/widgets/equipment_picker.dart';
 
@@ -351,5 +353,40 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Dev: rarity'), findsOneWidget);
     });
+  });
+  testWidgets('a dungeon\'s collection log sets each unique against the '
+      'piece it would replace', (tester) async {
+    final dungeon = DungeonId.WOLF_DEN;
+    final unique = dungeon.definition.uniques.first;
+    final slot = piece(unique).armorSlot;
+    // something worn where the unique would go
+    final worn = wear(
+      ItemId.values.firstWhere(
+        (id) =>
+            id != unique &&
+            id.build() is EquipmentItem &&
+            piece(id).armorSlot == slot,
+      ),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<EquipmentController>.value(
+        value: session.equipmentController,
+        child: MaterialApp(
+          home: Scaffold(
+            body: DungeonUniquesList(
+              name: 'Wolf Den',
+              dungeonId: dungeon,
+              uniques: [unique],
+              obtainedRarities: (_) => null,
+            ),
+          ),
+        ),
+      ),
+    );
+    final card = tester.widget<EquipmentPickerCard>(
+      find.byType(EquipmentPickerCard),
+    );
+    expect(card.item.id, unique);
+    expect(card.baseline, same(worn));
   });
 }

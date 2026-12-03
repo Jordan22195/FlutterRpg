@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../catalogs/dungeons/dungeons.dart';
 import '../catalogs/items/items.dart';
+import '../controllers/equipment_controller.dart';
 import '../data/skill_data.dart';
 import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
@@ -10,6 +11,7 @@ import '../theme/hearth_theme.dart';
 import '../theme/zone_palette.dart';
 import 'equipment_info_dialog.dart';
 import 'equipment_picker.dart';
+import 'item_detail_parts.dart';
 import 'icon_renderer.dart';
 import 'item_stack_tile.dart';
 import 'place_tile.dart';
@@ -724,34 +726,34 @@ class _UniqueCardState extends State<_UniqueCard> {
     final p = widget.progress;
     final piece = _pieceAt(p.id, _shown);
     if (piece == null) return const SizedBox.shrink();
+    // what wearing it would take off, so its stats read against that
+    final equipment = maybeReadProvider<EquipmentController>(context);
+    final baseline = equipment?.counterpartFor(piece);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      // solid backing: dimming a card with Opacity alone lets the sheet
-      // behind it show through and makes the text hard to read
+      // drawn in full whether had or not: fading the whole card washed out
+      // its name and stats; the rarity icons' checks say what's been had
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: Color.alphaBlend(palette.surface, palette.bg),
           borderRadius: BorderRadius.circular(13),
         ),
-        child: Opacity(
-          opacity: p.collected ? 1 : 0.6,
-          child: EquipmentPickerCard(
-            item: piece,
-            baseline: null,
-            onTap: () => showEquipmentInfoDialog(context, piece),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final rarity in p.rarities)
-                  _RarityIcon(
-                    id: p.id,
-                    rarity: rarity,
-                    had: p.had?.contains(rarity) ?? false,
-                    selected: rarity == _shown,
-                    onTap: () => setState(() => _shown = rarity),
-                  ),
-              ],
-            ),
+        child: EquipmentPickerCard(
+          item: piece,
+          baseline: baseline,
+          onTap: () => showEquipmentInfoDialog(context, piece),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final rarity in p.rarities)
+                _RarityIcon(
+                  id: p.id,
+                  rarity: rarity,
+                  had: p.had?.contains(rarity) ?? false,
+                  selected: rarity == _shown,
+                  onTap: () => setState(() => _shown = rarity),
+                ),
+            ],
           ),
         ),
       ),
