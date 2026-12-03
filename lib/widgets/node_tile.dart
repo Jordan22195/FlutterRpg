@@ -106,7 +106,9 @@ class NodeTile extends StatelessWidget {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  'Exploration ${v.unlockLevel}',
+                  v.awaitsOtherNodes
+                      ? 'Survey every node'
+                      : 'Exploration ${v.unlockLevel}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: metaStyle.copyWith(
@@ -241,7 +243,12 @@ class NodeTile extends StatelessWidget {
         v.definition.hint ?? '',
         if (current) 'exploring it now',
       ],
-      _ => [v.definition.name, 'locked, needs Exploration ${v.unlockLevel}'],
+      _ => [
+        v.definition.name,
+        v.awaitsOtherNodes
+            ? 'locked, needs every other node here fully surveyed'
+            : 'locked, needs Exploration ${v.unlockLevel}',
+      ],
     };
     return Semantics(
       button: onTap != null,

@@ -110,7 +110,11 @@ class DungeonBanner extends StatelessWidget {
     required this.obtainedRarities,
     required this.onTap,
     this.active = false,
+    this.locked = false,
   });
+
+  /// What a locked banner says opens it.
+  static const lockedHint = 'Survey every node';
 
   /// The dungeon, whose own scene art fills the card.
   final DungeonId dungeonId;
@@ -129,7 +133,14 @@ class DungeonBanner extends StatelessWidget {
   /// had it. Empty means had, at no rarity known.
   final Set<Rarity>? Function(ItemId id) obtainedRarities;
 
-  final VoidCallback onTap;
+  /// Goes into the dungeon; null for a [locked] one, which opens nothing.
+  final VoidCallback? onTap;
+
+  /// Whether the dungeon is still shut: its zone's nodes aren't all fully
+  /// surveyed yet. Its art goes grey and dim, a lock and [lockedHint] stand
+  /// under its name, and the card opens nothing. Its loot still shows, so
+  /// the player can see what they are surveying toward.
+  final bool locked;
 
   /// Whether one of the dungeon's floors is what the action loop is
   /// running: an accent edge and the action's progress along the foot, as
@@ -154,6 +165,7 @@ class DungeonBanner extends StatelessWidget {
     final label = [
       name,
       'dungeon',
+      if (locked) 'locked, survey every node in the zone to open it',
       if (level != null) 'combat level $level',
       if (uniques.isNotEmpty)
         '$complete of ${uniques.length} unique items at their best rarity',
@@ -166,7 +178,7 @@ class DungeonBanner extends StatelessWidget {
     // it, so the card's own text is left out of what's read
     return Semantics(
       container: true,
-      button: true,
+      button: !locked,
       label: label,
       child: Container(
         decoration: BoxDecoration(
@@ -201,6 +213,9 @@ class DungeonBanner extends StatelessWidget {
                 filterQuality: FilterQuality.none,
                 // undrawn art: the card is the palette's background alone
                 onError: (_, _) {},
+                // a locked dungeon's scene in greys, faded into the card
+                colorFilter: locked ? _grayscale : null,
+                opacity: locked ? 0.45 : 1,
               ),
             ),
             child: Ink(
@@ -221,7 +236,7 @@ class DungeonBanner extends StatelessWidget {
               child: InkWell(
                 key: const ValueKey('dungeon-banner-tap'),
                 borderRadius: BorderRadius.circular(16),
-                onTap: onTap,
+                onTap: locked ? null : onTap,
                 child: Stack(
                   children: [
                     ConstrainedBox(
@@ -306,6 +321,28 @@ class DungeonBanner extends StatelessWidget {
             ),
           ),
         ),
+        if (locked) ...[
+          const SizedBox(height: 4),
+          ExcludeSemantics(
+            child: Row(
+              key: const ValueKey('dungeon-banner-locked'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.lock_outline, size: 13, color: palette.textMuted),
+                const SizedBox(width: 5),
+                Text(
+                  lockedHint,
+                  style: HearthText.rowMeta.copyWith(
+                    fontSize: 12,
+                    height: 1.1,
+                    fontWeight: FontWeight.w700,
+                    color: palette.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (uniques.isNotEmpty) ...[
           const SizedBox(height: 6),
           DungeonLootRow(
@@ -319,6 +356,14 @@ class DungeonBanner extends StatelessWidget {
     );
   }
 }
+
+/// Luminance weights on each channel: an image in greys.
+const _grayscale = ColorFilter.matrix([
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0, 0, 0, 1, 0, //
+]);
 
 /// [palette]'s strong border with the zone's [ZonePalette.scene] blended
 /// through it at [t]: the banner's and the arch's edges.
@@ -469,14 +514,6 @@ class _LootSlot extends StatelessWidget {
 
   final UniqueProgress progress;
   final VoidCallback onTap;
-
-  /// Luminance weights on each channel: the icon in greys.
-  static const _grayscale = ColorFilter.matrix([
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ]);
 
   @override
   Widget build(BuildContext context) {

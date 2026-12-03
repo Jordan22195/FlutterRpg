@@ -45,6 +45,11 @@ class NodeView {
   /// The Exploration level it opens at.
   final int unlockLevel;
 
+  /// Whether it is locked on the zone's other nodes rather than on
+  /// [unlockLevel]: a dungeon entrance waits until every other node in its
+  /// zone is fully surveyed ([NodeService.awaitsOtherNodes]).
+  final bool awaitsOtherNodes;
+
   /// What it adds to the zone's rates a minute once found, across its
   /// entities.
   final double regenPerMinute;
@@ -71,6 +76,7 @@ class NodeView {
     this.target,
     this.isCurrentTarget = false,
     this.unlockLevel = 0,
+    this.awaitsOtherNodes = false,
     this.regenPerMinute = 0,
     this.rates = const [],
     this.progress,

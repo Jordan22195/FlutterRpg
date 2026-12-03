@@ -120,6 +120,15 @@ class WorldController extends ChangeNotifier {
     return _explorationService.getZoneEntities(viewedZoneId, _worldState);
   }
 
+  /// The viewed zone's dungeons still shut: its permanent entrances, kept
+  /// off [viewedZoneEntities] until every node there is fully surveyed
+  /// ([NodeService.dungeonOpen]). Empty once they're open.
+  List<DungeonEntity> viewedZoneLockedDungeons() {
+    final z = _worldState.zones[viewedZoneId];
+    if (z == null || NodeService.dungeonOpen(z)) return const [];
+    return z.permanentEntities.whereType<DungeonEntity>().toList();
+  }
+
   // ---- exploration nodes (design/EXPLORATION_NODES.md) ----
 
   NodeService get _nodes => _explorationSystem.nodeService;
@@ -131,11 +140,14 @@ class WorldController extends ChangeNotifier {
     if (z != null) _nodes.settle(z, DateTime.now());
   }
 
-  /// How many of [zone]'s nodes and roads are found, out of how many.
+  /// The Places found count: how many of [zone]'s nodes are fully
+  /// surveyed ([NodeService.isCompleted]), out of how many. Roads don't
+  /// count.
   ({int found, int total}) nodesFoundIn(ZoneId zone) {
     final z = _worldState.zones[zone];
     if (z == null) return (found: 0, total: 0);
-    return _nodes.discoveredCount(z, _worldState);
+    final (:done, :total) = NodeService.exploredCount(z);
+    return (found: done, total: total);
   }
 
   /// [zone]'s nodes as the Explore tab draws them: found ones with their
@@ -171,9 +183,10 @@ class WorldController extends ChangeNotifier {
     final isCurrent = current?.node == n;
     if (state == null || !state.discovered) {
       final unlock = _nodes.unlockLevel(n);
+      final awaits = NodeService.awaitsOtherNodes(z, n);
       return NodeView(
         node: n,
-        kind: unlock > level
+        kind: unlock > level || awaits
             ? NodeTileKind.locked
             : n.definition.hidden && !isCurrent
             ? NodeTileKind.hidden
@@ -181,6 +194,7 @@ class WorldController extends ChangeNotifier {
         target: target,
         isCurrentTarget: isCurrent,
         unlockLevel: unlock,
+        awaitsOtherNodes: awaits && unlock <= level,
         regenPerMinute: _nodes.regenPerMinute(n),
         rates: _nodeRates(n, null),
       );

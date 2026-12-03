@@ -94,6 +94,28 @@ class NodeService {
     (e) => e.definition is DungeonEntityDefinition,
   );
 
+  /// Whether [node] counts as found in [zone] for the Places found count
+  /// and the dungeon gate: found and fully surveyed, its first bar filled
+  /// ([isFilled]). A dungeon entrance, never surveyed, counts once found.
+  static bool isCompleted(Zone zone, NodeId node) {
+    final state = zone.nodes[node];
+    if (state == null || !state.discovered) return false;
+    return isDungeon(node) || isFilled(node, state);
+  }
+
+  /// Whether every node in [zone] that isn't a dungeon entrance is fully
+  /// surveyed ([isCompleted]): what opens the zone's dungeon, whether that
+  /// stands as a node or as a permanent entrance. True for a zone with no
+  /// such nodes.
+  static bool dungeonOpen(Zone zone) => NodeId.inZone(
+    zone.id,
+  ).every((n) => isDungeon(n) || isCompleted(zone, n));
+
+  /// Whether [node] in [zone] still waits on the zone's other nodes: a
+  /// dungeon entrance can't be found until [dungeonOpen].
+  static bool awaitsOtherNodes(Zone zone, NodeId node) =>
+      isDungeon(node) && !dungeonOpen(zone);
+
   /// The Exploration level [node] opens at: its own, set on its definition.
   int unlockLevel(NodeId node) => node.definition.unlockLevel;
 
@@ -313,12 +335,7 @@ class NodeService {
   /// is never surveyed), once its progress bar is full.
   static ({int done, int total}) exploredCount(Zone zone) {
     final all = NodeId.inZone(zone.id);
-    var done = 0;
-    for (final n in all) {
-      final state = zone.nodes[n];
-      if (state == null || !state.discovered) continue;
-      if (isDungeon(n) || isFilled(n, state)) done++;
-    }
+    final done = all.where((n) => isCompleted(zone, n)).length;
     return (done: done, total: all.length);
   }
 
@@ -518,6 +535,7 @@ class NodeService {
       if (unlockLevel(n) > level) continue;
       final state = zone.nodes[n];
       if (state?.discovered ?? false) continue;
+      if (awaitsOtherNodes(zone, n)) continue;
       out.add(
         ExploreTarget(
           kind: ExploreTargetKind.discover,
@@ -831,14 +849,4 @@ class NodeService {
               discoveryGrant.inMicroseconds /
               Duration.microsecondsPerMinute)
           .floor();
-
-  /// How many of [zone]'s nodes are found, and how many roads are known,
-  /// against what it has — the Discovered count.
-  ({int found, int total}) discoveredCount(Zone zone, WorldData world) {
-    final nodes = NodeId.inZone(zone.id);
-    final found = nodes.where((n) => zone.nodes[n]?.discovered ?? false).length;
-    final roads = ZoneTravelGraph.neighbours(zone.id);
-    final known = roads.where((to) => world.isRoadKnown(zone.id, to)).length;
-    return (found: found + known, total: nodes.length + roads.length);
-  }
 }

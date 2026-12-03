@@ -250,10 +250,65 @@ void main() {
       expect(next?.node, NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
     });
 
+    test('a dungeon entrance waits until every other node is fully surveyed', () {
+      final world = freshWorld();
+      final forest = world.zones[ZoneId.SOUTHWOOD_FOREST]!;
+      const camp = NodeId.SOUTHWOOD_GOBLIN_CAMP;
+      final others = [
+        for (final n in NodeId.inZone(forest.id))
+          if (!NodeService.isDungeon(n)) n,
+      ];
+      expect(others, isNotEmpty);
+      for (final n in others) {
+        expect(NodeService.awaitsOtherNodes(forest, camp), isTrue);
+        expect(
+          nodes.targets(forest, world, 999).map((t) => t.node),
+          isNot(contains(camp)),
+        );
+        find(forest, world, n);
+      }
+      expect(NodeService.awaitsOtherNodes(forest, camp), isFalse);
+      expect(
+        nodes.targets(forest, world, 999).map((t) => t.node),
+        contains(camp),
+      );
+    });
+
+    test('a permanent dungeon entrance stands once every node is fully surveyed', () {
+      final session = buildSession();
+      final world = session.saveGameData.worldData;
+      final coast = world.zones[ZoneId.SALTWIND_COAST]!;
+      bool brinedeepStands() => session.worldController
+          .zoneEntities(ZoneId.SALTWIND_COAST)
+          .any((e) => e.id == EntityId.BRINEDEEP_CAVES_ENTRANCE);
+      expect(
+        coast.permanentEntities.map((e) => e.id),
+        contains(EntityId.BRINEDEEP_CAVES_ENTRANCE),
+      );
+      final farm = NodeId.inZone(coast.id);
+      expect(farm, isNotEmpty);
+      // finding every node is not enough: each needs its full survey
+      for (final n in farm) {
+        findOnly(coast, world, n);
+      }
+      expect(brinedeepStands(), isFalse);
+      for (final n in farm) {
+        expect(brinedeepStands(), isFalse, reason: 'before ${n.name}');
+        for (var i = 0; i < NodeService.surveysToFill(n); i++) {
+          final t = nodes.surveyTarget(coast, n)!;
+          nodes.applyDamage(coast, world, t, t.maxHp, t0, rng: Random(i));
+        }
+      }
+      expect(brinedeepStands(), isTrue);
+    });
+
     test('a picked dungeon entrance clears when found', () {
       final world = freshWorld();
       final forest = world.zones[ZoneId.SOUTHWOOD_FOREST]!;
       const camp = NodeId.SOUTHWOOD_GOBLIN_CAMP;
+      for (final n in NodeId.inZone(forest.id)) {
+        if (!NodeService.isDungeon(n)) find(forest, world, n);
+      }
       final target = nodes
           .targets(forest, world, 999)
           .firstWhere((t) => t.node == camp);
@@ -1020,6 +1075,9 @@ void main() {
       const dungeon = NodeId.SOUTHWOOD_GOBLIN_CAMP;
       expect(NodeService.isDungeon(dungeon), isTrue);
       final forest = world.zones[ZoneId.SOUTHWOOD_FOREST]!;
+      for (final n in NodeId.inZone(forest.id)) {
+        if (!NodeService.isDungeon(n)) find(forest, world, n);
+      }
       find(forest, world, dungeon);
       expect(nodes.surveyTarget(forest, dungeon), isNull);
     });

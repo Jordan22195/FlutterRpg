@@ -696,7 +696,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   /// A found dungeon, drawn as a banner over the grid rather than a tile in
   /// it. Its tap is the tile's: into the dungeon.
-  Widget _dungeonBanner(WorldController worldController, DungeonEntity e) {
+  ///
+  /// A [locked] one is still shut, waiting on the zone's nodes: it shows
+  /// what opens it and goes nowhere.
+  Widget _dungeonBanner(
+    WorldController worldController,
+    DungeonEntity e, {
+    bool locked = false,
+  }) {
     final level = worldController.dungeonLevel(e);
     final inventory = context.watch<InventoryController>();
     return DungeonBanner(
@@ -710,7 +717,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
       uniques: e.dungeonId.definition.uniques,
       obtainedRarities: inventory.obtainedRarities,
       active: _isActive(worldController, e),
-      onTap: () => worldController.navigateToEntity(e.id, context),
+      locked: locked,
+      onTap: locked
+          ? null
+          : () => worldController.navigateToEntity(e.id, context),
     );
   }
 
@@ -724,9 +734,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
   );
 
-  /// The Places found heading: how many of the zone's places (its nodes
-  /// and roads) have been found, as a big pixel count and a framed bar of
-  /// one progress segment each under it; grey before the first find, and
+  /// The Places found heading: how many of the zone's places (its nodes,
+  /// not its roads) have been fully surveyed, as a big pixel count and a
+  /// framed bar of one progress segment each under it; grey before the
+  /// first find, and
   /// "Complete" once it is all found.
   Widget _discoveredHeader(int found, int total, {required bool started}) {
     final c = ExplorationColors.of(context);
@@ -915,11 +926,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ],
     );
 
-    // the zone's nodes and roads are its discoveries: found once a node is
-    // found or a road known (design/EXPLORATION_NODES.md)
+    // the zone's nodes are its places: each found once fully surveyed;
+    // roads don't count
     final nodeCount = isTown
         ? (found: 0, total: 0)
         : worldController.nodesFoundIn(zoneId);
+    final lockedDungeons = isTown
+        ? const <DungeonEntity>[]
+        : worldController.viewedZoneLockedDungeons();
     final nodeGroups = isTown
         ? const <Widget>[]
         : _nodeGroups(worldController, zoneId, extra: caches);
@@ -943,6 +957,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
             StationGrid(tiles: stationTiles),
             const SizedBox(height: 18),
           ],
+          for (final e in lockedDungeons) ...[
+            _dungeonBanner(worldController, e, locked: true),
+            const SizedBox(height: 10),
+          ],
           if (encounterTiles.isNotEmpty) ...[
             _sectionLabel('Encounters'),
             const SizedBox(height: 8),
@@ -957,7 +975,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ],
           if (stationTiles.isEmpty &&
               encounterTiles.isEmpty &&
-              dungeons.isEmpty)
+              dungeons.isEmpty &&
+              lockedDungeons.isEmpty)
             _emptyBody(
               context,
               'Nothing found here yet',

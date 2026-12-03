@@ -28,6 +28,7 @@ void main() {
     int? level = 13,
     bool levelMet = true,
     ZonePalette palette = ZonePalette.meadow,
+    bool locked = false,
   }) async {
     final taps = <String>[];
     await tester.pumpWidget(
@@ -43,6 +44,7 @@ void main() {
               uniques: uniques ?? dungeonId.definition.uniques,
               obtainedRarities: (id) => obtained[id],
               onTap: () => taps.add('tap'),
+              locked: locked,
             ),
           ),
         ),
@@ -376,6 +378,44 @@ void main() {
 
     await pumpBanner(tester, levelMet: false);
     expect(levelColor(), context.gameColors.levelHard);
+  });
+
+  testWidgets('a locked banner says to survey every node and opens nothing', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final taps = await pumpBanner(tester, locked: true);
+
+    expect(find.byKey(const ValueKey('dungeon-banner-locked')), findsOneWidget);
+    expect(find.text(DungeonBanner.lockedHint), findsOneWidget);
+    expect(DungeonBanner.lockedHint, 'Survey every node');
+    // the scene goes grey and dim
+    final art = tester.widget<Ink>(
+      find.byKey(const ValueKey('dungeon-banner-art')),
+    );
+    final image = (art.decoration! as BoxDecoration).image!;
+    expect(image.colorFilter, isNotNull);
+    expect(image.opacity, lessThan(1));
+    // what it drops still shows
+    expect(slot(grainery.first), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('dungeon-banner-tap')));
+    await tester.pump();
+    expect(taps, isEmpty);
+    expect(
+      find.bySemanticsLabel(RegExp('locked, survey every node')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('an open banner wears no lock', (tester) async {
+    await pumpBanner(tester);
+    expect(find.byKey(const ValueKey('dungeon-banner-locked')), findsNothing);
+    final art = tester.widget<Ink>(
+      find.byKey(const ValueKey('dungeon-banner-art')),
+    );
+    expect((art.decoration! as BoxDecoration).image!.colorFilter, isNull);
   });
 
   testWidgets('the banner wears the zone it stands in', (tester) async {

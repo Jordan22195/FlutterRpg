@@ -6,6 +6,7 @@ import 'package:rpg/data/ObjectStack.dart';
 import '../catalogs/entities/entities.dart';
 import '../catalogs/items/items.dart';
 import 'inventory_service.dart';
+import 'node_service.dart';
 import 'weighted_drop_table_service.dart';
 import '../catalogs/zones/zones.dart';
 
@@ -254,7 +255,12 @@ class ExplorationService {
     final allEnts = <Entity>[];
     final zone = worldState.zones[zoneId] ?? nullZone;
 
-    allEnts.addAll(zone.permanentEntities);
+    // a permanent dungeon entrance stands only once every node in the zone
+    // is found
+    final dungeonOpen = NodeService.dungeonOpen(zone);
+    allEnts.addAll(
+      zone.permanentEntities.where((e) => dungeonOpen || e is! DungeonEntity),
+    );
     allEnts.addAll(zone.discoveredEntities);
     return allEnts;
   }

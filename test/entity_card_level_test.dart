@@ -144,6 +144,9 @@ void main() {
     // opens on the Exploration tab, where the node tiles are; Entities
     // (the farm, stations and dungeons) otherwise
     bool exploration = true,
+    // finds and fully surveys every node in the zone, which opens its
+    // dungeon
+    bool dungeonOpen = false,
   }) async {
     final factory = GameSessionFactory();
     final catalogs = factory.catalog1();
@@ -172,6 +175,23 @@ void main() {
     if (!PathDiscoveryService.usesSignpost(zone.id)) {
       discoverNode(session, zone, EntityId.CHICKEN);
       discoverNode(session, zone, EntityId.TREE);
+    }
+    if (dungeonOpen) {
+      final nodes = NodeService();
+      final world = session.saveGameData.worldData;
+      for (final t in nodes.targets(zone, world, 999)) {
+        if (t.kind != ExploreTargetKind.discover) continue;
+        nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
+      }
+      // and every one surveyed through its first bar
+      for (final n in NodeId.inZone(zone.id)) {
+        while (!NodeService.isCompleted(zone, n)) {
+          final t = nodes.surveyTarget(zone, n);
+          if (t == null) break;
+          nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
+        }
+      }
+      expect(NodeService.dungeonOpen(zone), isTrue);
     }
 
     await tester.pumpWidget(
@@ -668,6 +688,7 @@ void main() {
       tester,
       observer: pushed,
       exploration: false,
+      dungeonOpen: true,
     );
     final banner = entityTile(EntityId.GRAINERY_ENTRANCE);
 
@@ -702,6 +723,7 @@ void main() {
       tester,
       observer: pushed,
       exploration: false,
+      dungeonOpen: true,
     );
     final uniques = DungeonId.GRAINERY.definition.uniques;
     session.inventoryController.devSetEquipmentCount(
@@ -738,7 +760,11 @@ void main() {
   testWidgets('a card in the full uniques list opens that piece', (
     tester,
   ) async {
-    final session = await pumpExplore(tester, exploration: false);
+    final session = await pumpExplore(
+      tester,
+      exploration: false,
+      dungeonOpen: true,
+    );
     final wolfDen = DungeonId.WOLF_DEN.definition.uniques;
     final last = wolfDen.last;
 
@@ -778,7 +804,11 @@ void main() {
   testWidgets('a running floor marks the banner active, as a tile is', (
     tester,
   ) async {
-    final session = await pumpExplore(tester, exploration: false);
+    final session = await pumpExplore(
+      tester,
+      exploration: false,
+      dungeonOpen: true,
+    );
     final bar = find.descendant(
       of: entityTile(EntityId.GRAINERY_ENTRANCE),
       matching: find.byKey(const ValueKey('dungeon-banner-progress')),
@@ -808,7 +838,11 @@ void main() {
   testWidgets('a unique lights on the banner the moment it is collected', (
     tester,
   ) async {
-    final session = await pumpExplore(tester, exploration: false);
+    final session = await pumpExplore(
+      tester,
+      exploration: false,
+      dungeonOpen: true,
+    );
     final uniques = DungeonId.GRAINERY.definition.uniques;
     final got = uniques.first;
     Finder checkOn(ItemId id) => find.descendant(
@@ -887,7 +921,11 @@ void main() {
 
   testWidgets('each card names itself and what it is for', (tester) async {
     final semantics = tester.ensureSemantics();
-    final session = await pumpExplore(tester, exploration: false);
+    final session = await pumpExplore(
+      tester,
+      exploration: false,
+      dungeonOpen: true,
+    );
 
     final pond = EntityId.TRANQUIL_POND.definition as FishingEntityDefinition;
     expect(
@@ -1125,6 +1163,53 @@ void main() {
     session.actionTimingController.stop();
     await settle(tester);
     expect(find.byKey(const ValueKey('station-card-progress')), findsNothing);
+
+    session.dispose();
+  });
+
+  testWidgets('a dungeon stands locked until every node is fully surveyed', (
+    tester,
+  ) async {
+    final pushed = _RouteLog();
+    final session = await pumpExplore(
+      tester,
+      observer: pushed,
+      exploration: false,
+    );
+    final banner = entityTile(EntityId.GRAINERY_ENTRANCE);
+    expect(banner, findsOneWidget);
+    expect(tester.widget<DungeonBanner>(banner).locked, isTrue);
+    expect(
+      find.descendant(of: banner, matching: find.text('Survey every node')),
+      findsOneWidget,
+    );
+    // a tap goes nowhere
+    await tester.tap(banner);
+    await settle(tester);
+    expect(
+      pushed.names,
+      isNot(contains(EntityScreenRouterService.dungeonRouteName)),
+    );
+
+    // every node surveyed through its bar: the same banner, open
+    final zone = session.saveGameData.worldData.zones[tileZone]!;
+    final nodes = NodeService();
+    final world = session.saveGameData.worldData;
+    for (final t in nodes.targets(zone, world, 999)) {
+      if (t.kind != ExploreTargetKind.discover) continue;
+      nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
+    }
+    for (final n in NodeId.inZone(zone.id)) {
+      while (!NodeService.isCompleted(zone, n)) {
+        final t = nodes.surveyTarget(zone, n);
+        if (t == null) break;
+        nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
+      }
+    }
+    session.worldController.notifyListeners();
+    await settle(tester);
+    expect(banner, findsOneWidget);
+    expect(tester.widget<DungeonBanner>(banner).locked, isFalse);
 
     session.dispose();
   });
