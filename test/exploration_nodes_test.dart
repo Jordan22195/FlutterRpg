@@ -10,6 +10,7 @@ import 'package:rpg/data/node_view.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/data/world_data.dart';
 import 'package:rpg/game_session.dart';
+import 'package:rpg/services/encounter_service.dart';
 import 'package:rpg/services/node_service.dart';
 import 'package:rpg/services/path_discovery_service.dart';
 
@@ -326,6 +327,58 @@ void main() {
   });
 
   group('discovery', () {
+    test('the explores to fell a node match live swings, overkill wasted', () {
+      // what an offline batch charges a node: live swings, a hit that fells
+      // it capped at what it had left, so the spare is lost
+      final encounters = EncounterService();
+      for (final (hp, defence, attack) in [
+        (2, 1, 1),
+        (5, 1, 10),
+        (11, 5, 5),
+        (40, 20, 30),
+      ]) {
+        final target = ExploreTarget(
+          kind: ExploreTargetKind.discover,
+          node: NodeId.SOUTHGLEN_ROOT_CELLAR,
+          maxHp: hp,
+          damage: 0,
+          defence: defence,
+        );
+        final charged = nodes.exploresToFell(
+          target,
+          attack: attack,
+          weaponDamage: 1,
+        );
+        expect(
+          charged,
+          greaterThanOrEqualTo(
+            nodes.exploresLeft(target, attack: attack, weaponDamage: 1) - 1e-9,
+          ),
+        );
+        final rng = Random(7);
+        const trials = 20000;
+        var swings = 0;
+        for (var i = 0; i < trials; i++) {
+          var left = hp;
+          while (left > 0) {
+            left -= encounters.calculateAttackDamage(
+              attackerAttack: attack,
+              defenderDefense: defence,
+              defenderHp: left,
+              weaponDamage: 1,
+              rng: rng,
+            );
+            swings++;
+          }
+        }
+        expect(
+          swings / trials,
+          closeTo(charged, charged * 0.03),
+          reason: 'hp $hp, def $defence, atk $attack',
+        );
+      }
+    });
+
     test(
       'finding a node reveals its first entity, and stands an hour of it',
       () {
@@ -405,11 +458,14 @@ void main() {
       final loft = nodes
           .targets(zone, world, 1)
           .firstWhere((t) => t.node == NodeId.SOUTHGLEN_ROOT_CELLAR);
-      nodes.applyDamage(zone, world, loft, 5, t0);
+      // short of felling it, so it still stands as a target
+      expect(loft.maxHp, greaterThan(1));
+      final dealt = loft.maxHp - 1;
+      nodes.applyDamage(zone, world, loft, dealt, t0);
       final again = nodes
           .targets(zone, world, 1)
           .firstWhere((t) => t.node == NodeId.SOUTHGLEN_ROOT_CELLAR);
-      expect(again.damage, 5);
+      expect(again.damage, dealt);
     });
   });
 

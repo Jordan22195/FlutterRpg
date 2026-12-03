@@ -279,8 +279,10 @@ class ExplorationSystem {
     return rolled > 0 ? 1 : 0;
   }
 
-  /// [explores] explores settled off average damage. Returns the hits they
-  /// landed, on average.
+  /// [explores] explores settled off average damage: each target falls in
+  /// the explores a live explorer takes on average, the last hit's overkill
+  /// wasted ([NodeService.exploresToFell]). Returns the hits they landed,
+  /// on average.
   double _spendBatch(
     Zone zone,
     WorldData world,
@@ -292,9 +294,11 @@ class ExplorationSystem {
     required Random rng,
   }) {
     _nodeService.settle(zone, now);
-    var left = explores;
+    // fractional: a target falls in the explores it takes on average, so
+    // what one leaves over goes toward the next
+    var left = explores.toDouble();
     var hits = 0.0;
-    while (left > 0) {
+    while (left > 1e-9) {
       final target = _nodeService.currentTarget(
         zone,
         world,
@@ -309,11 +313,18 @@ class ExplorationSystem {
         weaponDamage: weaponDamage,
       );
       if (swing.perExplore <= 0) break;
-      final need = max(1, (target.remaining / swing.perExplore).ceil());
+      // what a live explorer takes to fell it, the last hit's overkill
+      // wasted as it is live
+      final need = _nodeService.exploresToFell(
+        target,
+        attack: level,
+        weaponDamage: weaponDamage,
+      );
+      if (!need.isFinite) break;
       final use = min(need, left);
       final dealt = use >= need
           ? target.remaining
-          : (use * swing.perExplore).floor();
+          : min(target.remaining - 1, (use * swing.perExplore).floor());
       hits += use * swing.hitChance;
       left -= use;
       final event = _nodeService.applyDamage(

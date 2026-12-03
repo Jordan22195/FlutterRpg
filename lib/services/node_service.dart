@@ -28,10 +28,10 @@ class NodeService {
 
   // ---- tuning (placeholders, see the spec) ----
 
-  /// On-level explores a weight-1 node takes to find, bare-handed. Sets
-  /// every node's hitpoints, so the first one in a zone falls inside a
-  /// minute of exploring at 3s an explore.
-  static const double exploresPerDiscovery = 20;
+  /// On-level explores a weight-1 node takes to explore once, bare-handed.
+  /// Sets every node's hitpoints, so the first one in a zone falls in a
+  /// couple of explores at 3s an explore.
+  static const double exploresPerDiscovery = 2;
 
   /// A dungeon entrance's weight.
   static const double dungeonWeight = 3;
@@ -590,6 +590,34 @@ class NodeService {
     final s = swingAt(target, attack: attack, weaponDamage: weaponDamage);
     if (s.perExplore <= 0) return double.infinity;
     return target.remaining / s.perExplore;
+  }
+
+  /// Explores a live explorer takes, on average, to fell [target]: each
+  /// swing misses, or lands 1 to its max hit evenly, and the one that fells
+  /// it wastes what it had to spare, as a live swing does (no node
+  /// overflow). Above [exploresLeft], which spends damage exactly, by
+  /// about the overkill of the last hit. Infinite when no swing can land.
+  double exploresToFell(
+    ExploreTarget target, {
+    required int attack,
+    required double weaponDamage,
+  }) {
+    final s = swingAt(target, attack: attack, weaponDamage: weaponDamage);
+    final p = s.hitChance;
+    final m = max(1, s.maxHit);
+    final hp = target.remaining;
+    if (p <= 0) return double.infinity;
+    if (hp <= 0) return 0;
+    // e[h]: expected swings to deal h more, where e[h <= 0] = 0, and
+    // e[h] = 1 + (1 - p) e[h] + (p / m) Σ_{d=1..m} e[h - d]
+    final e = List<double>.filled(hp + 1, 0);
+    var window = 0.0; // Σ e[h - d] for d = 1..m, over h - d >= 1
+    for (var h = 1; h <= hp; h++) {
+      window += e[h - 1];
+      if (h - m - 1 >= 1) window -= e[h - m - 1];
+      e[h] = (1 + p / m * window) / p;
+    }
+    return e[hp];
   }
 
   /// [targets] in the order exploring takes them: roads first, then the
