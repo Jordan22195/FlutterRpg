@@ -20,7 +20,8 @@ import 'station_tile.dart';
 /// - found: each find it holds in full art once the player has seen it, a
 ///   "?" while still to find; a progress bar of its ten surveys and the
 ///   percentage;
-/// - a rumour: "Contents unknown", every find a "?";
+/// - a rumour: the finds the player has seen anywhere drawn in full, the
+///   rest a "?" ("Contents unknown" while none is known);
 /// - locked: a fainter tile, every find a "?", a lock and the
 ///   Exploration level it wants; it can't be tapped until then.
 ///
@@ -67,12 +68,14 @@ class NodeTile extends StatelessWidget {
     final progress = v.progress;
     final doubled = found && progress != null && progress >= 1;
 
-    // what it holds: a dungeon entrance holds its dungeon
+    // what it holds: a dungeon entrance holds its dungeon. Found, every
+    // find shows (finding it placed them all); otherwise one shows once
+    // it has been seen anywhere, as on the node's own screen. Locked, none
     final finds = v.rates.isEmpty
         ? [(entity: v.entity, known: found)]
         : [
             for (final r in v.rates)
-              (entity: r.entity, known: found && r.known),
+              (entity: r.entity, known: !locked && (found || r.known)),
           ];
 
     final name = Text(
@@ -136,7 +139,11 @@ class NodeTile extends StatelessWidget {
             ],
           )
         : Text(
-            found ? 'Explored' : 'Contents unknown',
+            found
+                ? 'Explored'
+                : finds.any((f) => f.known)
+                ? 'Undiscovered'
+                : 'Contents unknown',
             key: const ValueKey('node-tile-meta'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -214,8 +221,7 @@ class NodeTile extends StatelessWidget {
 
     final rates = [
       for (final r in v.rates)
-        if (found && r.known)
-          '${r.entity.definition.name} ${rate(r.perMinute)} a minute',
+        if (found) '${r.entity.definition.name} ${rate(r.perMinute)} a minute',
     ];
     final unknown = finds.where((f) => !f.known).length;
     final spoken = switch (v.kind) {

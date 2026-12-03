@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rpg/catalogs/catalog_icons.dart';
+import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/node_view.dart';
 import 'package:rpg/theme/hearth_theme.dart';
@@ -27,9 +28,11 @@ void main() {
   const node = NodeId.SOUTHGLEN_ROOT_CELLAR;
   final entity = node.definition.entity;
 
-  testWidgets('a found place shows the finds you have seen, ? for the rest', (
+  testWidgets('a found place shows every find, seen-list or not', (
     tester,
   ) async {
+    // a save whose seen-list predates this node still shows its finds:
+    // finding the node placed them all
     await pump(
       tester,
       NodeTile(
@@ -39,8 +42,8 @@ void main() {
           unlockLevel: 3,
           progress: 0.1,
           rates: [
-            (entity: entity, perMinute: 2, known: true),
-            (entity: entity, perMinute: 1, known: false),
+            (entity: EntityId.CHICKEN, perMinute: 2, known: true),
+            (entity: EntityId.TREE, perMinute: 1, known: false),
           ],
         ),
       ),
@@ -48,29 +51,38 @@ void main() {
     expect(find.text(node.definition.name), findsOneWidget);
     expect(find.text('Lv 3'), findsOneWidget);
     expect(find.text('10%'), findsOneWidget);
-    expect(find.byKey(ValueKey('node-find-${entity.name}')), findsOneWidget);
-    expect(find.byKey(const ValueKey('node-find-unknown')), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-find-CHICKEN')), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-find-TREE')), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-find-unknown')), findsNothing);
     // no rates on the tile: they live on the Entities tab
     expect(find.textContaining('/min'), findsNothing);
   });
 
-  testWidgets('a rumour hides every find behind a ?', (tester) async {
-    await pump(
+  testWidgets('a rumour shows the finds seen elsewhere, ? for the rest', (
+    tester,
+  ) async {
+    Future<void> rumour({required bool chickenSeen}) => pump(
       tester,
       NodeTile(
         view: NodeView(
           node: node,
           kind: NodeTileKind.rumour,
           rates: [
-            (entity: entity, perMinute: 2, known: true),
-            (entity: entity, perMinute: 1, known: true),
+            (entity: EntityId.CHICKEN, perMinute: 2, known: chickenSeen),
+            (entity: EntityId.TREE, perMinute: 1, known: false),
           ],
         ),
       ),
     );
+
+    await rumour(chickenSeen: false);
     expect(find.text('Contents unknown'), findsOneWidget);
     expect(find.byKey(const ValueKey('node-find-unknown')), findsNWidgets(2));
-    expect(find.byKey(ValueKey('node-find-${entity.name}')), findsNothing);
+
+    await rumour(chickenSeen: true);
+    expect(find.text('Undiscovered'), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-find-CHICKEN')), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-find-unknown')), findsOneWidget);
   });
 
   testWidgets('a locked place wears a lock and the Exploration it wants', (
