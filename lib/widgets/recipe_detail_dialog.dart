@@ -13,6 +13,7 @@ import 'equipment_info_dialog.dart';
 import 'equipment_picker.dart';
 import 'explore_card.dart';
 import 'info_section.dart';
+import 'info_sheet.dart';
 import 'item_detail_parts.dart';
 import 'item_stack_tile.dart';
 import 'stat_chip.dart';
@@ -24,32 +25,16 @@ import 'stat_chip.dart';
 void showRecipeDetailDialog(BuildContext context, String recipeId) {
   final crafting = context.read<CraftingController>();
   final inventory = context.read<InventoryController>();
-  showDialog<void>(
-    context: context,
-    builder: (dialogContext) {
-      final palette = context.palette;
-      return AlertDialog(
-        key: ValueKey('recipe-detail-$recipeId'),
-        backgroundColor: palette.bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: palette.border),
-        ),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        contentPadding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-        content: SizedBox(
-          width: 358,
-          child: SingleChildScrollView(
-            // the bag moves under it while it is open (a craft running on
-            // another screen), and the held counts have to follow
-            child: ListenableBuilder(
-              listenable: Listenable.merge([crafting, inventory]),
-              builder: (_, _) => RecipeDetailBody(recipeId: recipeId),
-            ),
-          ),
-        ),
-      );
-    },
+  showInfoSheet<void>(
+    context,
+    identity: ('recipe', recipeId),
+    key: ValueKey('recipe-detail-$recipeId'),
+    // the bag moves under it while it is open (a craft running on another
+    // screen), and the held counts have to follow
+    builder: (_) => ListenableBuilder(
+      listenable: Listenable.merge([crafting, inventory]),
+      builder: (_, _) => RecipeDetailBody(recipeId: recipeId),
+    ),
   );
 }
 

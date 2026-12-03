@@ -1,3 +1,4 @@
+import 'package:rpg/widgets/info_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -85,7 +86,7 @@ void main() {
   }
 
   Finder inDialog(Finder f) =>
-      find.descendant(of: find.byType(AlertDialog), matching: f);
+      find.descendant(of: find.byType(InfoSheet), matching: f);
 
   group('dropped by', () {
     test('a zone monster is unknown until one stands found', () {

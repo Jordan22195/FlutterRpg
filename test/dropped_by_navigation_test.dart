@@ -1,3 +1,4 @@
+import 'package:rpg/widgets/info_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -42,7 +43,7 @@ void main() {
 
     showItemInfoDialog(mapContext, ItemId.CHICKEN_MEAT);
     await settle(tester);
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(InfoSheet), findsOneWidget);
     return session;
   }
 
@@ -65,7 +66,7 @@ void main() {
     await settle(tester);
 
     // the dialog is gone and the chicken's screen is up, in its zone
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(InfoSheet), findsNothing);
     expect(find.byType(EncounterScreen), findsOneWidget);
     final player = session.saveGameData.playerData;
     expect(player.currentEntityViewId, EntityId.CHICKEN);
@@ -81,12 +82,16 @@ void main() {
     await tester.tap(icon);
     await settle(tester);
 
-    // a second dialog, the chicken's, over the meat's - and no screen change
-    expect(find.byType(AlertDialog), findsNWidgets(2));
+    // the chicken's page, in the meat's sheet rather than a second one
+    // over it, with the meat's kept under it - and no screen change
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(InfoSheet), findsOneWidget);
+    expect(find.byType(InfoSheet, skipOffstage: false), findsNWidgets(2));
+    expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.byType(EncounterScreen), findsNothing);
     expect(
       find.descendant(
-        of: find.byType(AlertDialog).last,
+        of: find.byType(InfoSheet),
         matching: find.text('MONSTER STATS'),
       ),
       findsOneWidget,

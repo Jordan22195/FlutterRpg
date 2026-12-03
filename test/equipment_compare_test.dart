@@ -134,7 +134,8 @@ void main() {
         ),
       );
       await tester.tap(find.text('open'));
-      await tester.pump();
+      // the sheet slides up from the bottom
+      await tester.pumpAndSettle();
     }
 
     Iterable<EquipmentStatLine> rows(WidgetTester tester) => tester
@@ -345,6 +346,7 @@ void main() {
     testWidgets('the dev tools start folded away', (tester) async {
       await open(tester, piece(ItemId.COPPER_HELMET));
       expect(find.text('Dev: rarity'), findsNothing);
+      await tester.ensureVisible(find.text('Dev tools'));
       await tester.tap(find.text('Dev tools'));
       await tester.pumpAndSettle();
       expect(find.text('Dev: rarity'), findsOneWidget);

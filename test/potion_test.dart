@@ -1,3 +1,4 @@
+import 'package:rpg/widgets/info_sheet.dart';
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
@@ -750,6 +751,8 @@ void main() {
 
       await tester.tap(find.byType(ItemStackTile<ItemId>));
       await settle(tester);
+      // the sheet slides up from the bottom
+      await tester.pump(const Duration(milliseconds: 400));
       return session;
     }
 
@@ -787,7 +790,7 @@ void main() {
       // the dev stack-count field's EditableText
       Finder badge(String count) => find.descendant(
         of: find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(InfoSheet),
           matching: find.byType(ItemStackTile<ItemId>),
         ),
         matching: find.byWidgetPredicate((w) => w is Text && w.data == count),
@@ -812,7 +815,7 @@ void main() {
       expect(
         find.descendant(
           of: find.descendant(
-            of: find.byType(AlertDialog),
+            of: find.byType(InfoSheet),
             matching: find.byType(ItemStackTile<ItemId>),
           ),
           matching: find.byWidgetPredicate((w) => w is Text && w.data == '0'),

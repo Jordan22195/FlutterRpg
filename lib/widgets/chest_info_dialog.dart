@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../catalogs/items/items.dart';
 import '../data/item_drop_type.dart';
 import '../services/weighted_drop_table_service.dart';
+import 'info_sheet.dart';
 import 'item_stack_tile.dart';
 
 /// What a dungeon's full-clear chest can hold: each roll the chest makes,
@@ -13,30 +14,17 @@ void showChestInfoDialog(
   required String title,
   required List<DropRoll> rolls,
 }) {
-  showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(title),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (index, roll) in rolls.indexed) ...[
-                if (index > 0) const Divider(height: 24),
-                _RollSection(key: ValueKey('chest-roll-$index'), roll: roll),
-              ],
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Close'),
-        ),
+  showInfoSheet<void>(
+    context,
+    title: title,
+    builder: (_) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, roll) in rolls.indexed) ...[
+          if (index > 0) const Divider(height: 24),
+          _RollSection(key: ValueKey('chest-roll-$index'), roll: roll),
+        ],
       ],
     ),
   );

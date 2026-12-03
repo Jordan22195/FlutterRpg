@@ -20,6 +20,7 @@ import 'explore_card.dart';
 import 'icon_renderer.dart';
 import 'equipment_picker.dart';
 import 'info_section.dart';
+import 'info_sheet.dart';
 import 'item_detail_parts.dart';
 import 'item_stack_tile.dart';
 
@@ -29,48 +30,34 @@ import 'item_stack_tile.dart';
 void showEntityInfoDialog(BuildContext context, EncounterEntity entity) {
   if (entity.id == EntityId.NULL) return;
 
-  showDialog<void>(
-    context: context,
+  showInfoSheet<void>(
+    context,
+    identity: ('entity', entity.id),
     builder: (dialogContext) {
-      final palette = dialogContext.palette;
       final level = entity is CombatEntity ? entity.level : entity.defence;
-      return AlertDialog(
-        backgroundColor: palette.bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: palette.border),
-        ),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        contentPadding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-        content: SizedBox(
-          width: 358,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DetailHeader(
-                  tile: ItemStackTile(
-                    size: 64,
-                    count: entity.count,
-                    id: entity.id,
-                    showInfoDialogOnTap: false,
-                    depleted: entity.count <= 0,
-                  ),
-                  name: entity.name,
-                  subtitle: entity is CombatEntity
-                      ? 'Monster · Lv $level'
-                      : '${skillDisplayName(entity.entityType)} · Lv $level',
-                ),
-                // the picture is in the header above
-                EntityInfoBody(
-                  entity: entity,
-                  showImage: false,
-                  onDevSetCount: () => Navigator.of(dialogContext).pop(),
-                ),
-              ],
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DetailHeader(
+            tile: ItemStackTile(
+              size: 64,
+              count: entity.count,
+              id: entity.id,
+              showInfoDialogOnTap: false,
+              depleted: entity.count <= 0,
             ),
+            name: entity.name,
+            subtitle: entity is CombatEntity
+                ? 'Monster · Lv $level'
+                : '${skillDisplayName(entity.entityType)} · Lv $level',
           ),
-        ),
+          // the picture is in the header above
+          EntityInfoBody(
+            entity: entity,
+            showImage: false,
+            onDevSetCount: () => closeInfoPage(dialogContext),
+          ),
+        ],
       );
     },
   );

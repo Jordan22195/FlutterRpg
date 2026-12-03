@@ -16,6 +16,7 @@ import '../theme/hearth_theme.dart';
 import '../utilities/util.dart';
 import '../widgets/countdown_timer.dart';
 import 'explore_card.dart';
+import 'info_sheet.dart';
 import 'item_detail_parts.dart';
 import '../controllers/crafting_controller.dart';
 
@@ -191,8 +192,9 @@ class ItemStackTile<T extends Enum> extends StatelessWidget {
     // read through the controllers rather than the providers: the dialog
     // sits on its own route, and holding Drink has to rebuild it in place
     // as the stack drains and the buff climbs
-    showDialog<void>(
-      context: context,
+    showInfoSheetFrame<void>(
+      context,
+      identity: ('item', currentId, _effectiveQuality),
       builder: (dialogContext) => ListenableBuilder(
         listenable: Listenable.merge([inventoryController, buffController]),
         builder: (_, _) => _buildInfoDialog(
@@ -241,185 +243,168 @@ class ItemStackTile<T extends Enum> extends StatelessWidget {
         ? null
         : inventoryController.scoutingPreview(currentId);
 
-    return AlertDialog(
-      backgroundColor: palette.bg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: palette.border),
-      ),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      contentPadding: const EdgeInsets.fromLTRB(18, 20, 18, 8),
-      content: SizedBox(
-        width: 358,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // the same badge the tiles wear, on the big icon: how many you
-              // are holding is the thing the dialog is most often opened to
-              // check, and it has to follow a drink down
-              DetailHeader(
-                tile: ItemStackTile<ItemId>(
-                  size: 64,
-                  id: currentId,
-                  count: held,
-                  alwaysShowCount: true,
-                  quality: quality,
-                  showInfoDialogOnTap: false,
-                ),
-                name: itemDef.name,
-                // junk's own taupe vanishes on a dark page, so its name
-                // reads muted instead
-                nameColor: junk ? palette.textMuted : rarityTextColor(quality),
-                subtitle: _kindLabel(currentId, itemDef, crafting),
-              ),
-              if (itemDef.description != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  itemDef.description!,
-                  style: TextStyle(fontSize: 13.5, color: palette.textMuted),
-                ),
-              ],
+    return InfoSheet(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // the same badge the tiles wear, on the big icon: how many you
+          // are holding is the thing the dialog is most often opened to
+          // check, and it has to follow a drink down
+          DetailHeader(
+            tile: ItemStackTile<ItemId>(
+              size: 64,
+              id: currentId,
+              count: held,
+              alwaysShowCount: true,
+              quality: quality,
+              showInfoDialogOnTap: false,
+            ),
+            name: itemDef.name,
+            // junk's own taupe vanishes on a dark page, so its name
+            // reads muted instead
+            nameColor: junk ? palette.textMuted : rarityTextColor(quality),
+            subtitle: _kindLabel(currentId, itemDef, crafting),
+          ),
+          if (itemDef.description != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              itemDef.description!,
+              style: TextStyle(fontSize: 13.5, color: palette.textMuted),
+            ),
+          ],
 
-              // what using it does
-              for (final card in consumableEffectCards(
-                itemDef,
-                // what is actually on the clock, next to what one dose is
-                // worth. drinking extends rather than restarts, so this is
-                // what grows as Drink is held
-                activeLine: activeBuff == null
-                    ? null
-                    : Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          CountdownTimer(
-                            expirationTime: activeBuff.expirationTime,
-                          ),
-                          const Text(' left'),
-                        ],
-                      ),
-              ))
-                Padding(padding: const EdgeInsets.only(top: 16), child: card),
-              if (mapZone != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: EffectCard(
-                    key: const ValueKey('item-effect-map'),
-                    title: 'When you read it',
-                    lines: [
-                      if (mapPreview != null)
-                        Text(
-                          'Grows ${_mapDuration(mapPreview.duration)} of '
-                          'the zone at once: about ${mapPreview.finds} '
-                          'more standing, past the cap.',
-                          key: const ValueKey('item-map-preview'),
-                        ),
-                      Text(
-                        'Every farm in ${mapZone.definition.name} that a '
-                        'found node feeds.',
-                      ),
+          // what using it does
+          for (final card in consumableEffectCards(
+            itemDef,
+            // what is actually on the clock, next to what one dose is
+            // worth. drinking extends rather than restarts, so this is
+            // what grows as Drink is held
+            activeLine: activeBuff == null
+                ? null
+                : Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      CountdownTimer(expirationTime: activeBuff.expirationTime),
+                      const Text(' left'),
                     ],
                   ),
-                ),
-
-              // junk is only ever sold, so its price is the headline
-              if (junk) ...[
-                const SizedBox(height: 16),
-                EffectCard(
-                  key: const ValueKey('item-effect-junk'),
-                  title: 'Sell to any shop',
-                  value: '${Util.formatShortCount(itemDef.value)}g',
-                  valueColor: screenContext.gameColors.xp,
-                  label: 'each',
-                ),
-                const SizedBox(height: 8),
-                hearthTileRow([
-                  HearthStatTile(
-                    label: 'Owned',
-                    value: Util.formatShortCount(held),
-                  ),
-                  HearthStatTile(
-                    label: 'Total value',
-                    value: '${Util.formatShortCount(held * itemDef.value)}g',
-                    valueColor: screenContext.gameColors.xp,
-                  ),
-                ]),
-              ] else ...[
-                const SizedBox(height: 16),
-                hearthTileRow([
-                  HearthStatTile(
-                    label: 'Owned',
-                    value: Util.formatShortCount(held),
-                  ),
-                  // nothing to say for an item no recipe takes
-                  if (usedIn != null && usedIn > 0)
-                    HearthStatTile(
-                      label: 'Used in',
-                      value: usedIn == 1 ? '1 recipe' : '$usedIn recipes',
+          ))
+            Padding(padding: const EdgeInsets.only(top: 16), child: card),
+          if (mapZone != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: EffectCard(
+                key: const ValueKey('item-effect-map'),
+                title: 'When you read it',
+                lines: [
+                  if (mapPreview != null)
+                    Text(
+                      'Grows ${_mapDuration(mapPreview.duration)} of '
+                      'the zone at once: about ${mapPreview.finds} '
+                      'more standing, past the cap.',
+                      key: const ValueKey('item-map-preview'),
                     ),
-                  HearthStatTile(
-                    key: const ValueKey('item-value'),
-                    label: 'Sells for',
-                    value: '${Util.formatShortCount(itemDef.value)}g',
-                    valueColor: screenContext.gameColors.xp,
+                  Text(
+                    'Every farm in ${mapZone.definition.name} that a '
+                    'found node feeds.',
                   ),
-                ]),
-              ],
+                ],
+              ),
+            ),
 
-              ItemSourceSections(item: currentId),
+          // junk is only ever sold, so its price is the headline
+          if (junk) ...[
+            const SizedBox(height: 16),
+            EffectCard(
+              key: const ValueKey('item-effect-junk'),
+              title: 'Sell to any shop',
+              value: '${Util.formatShortCount(itemDef.value)}g',
+              valueColor: screenContext.gameColors.xp,
+              label: 'each',
+            ),
+            const SizedBox(height: 8),
+            hearthTileRow([
+              HearthStatTile(
+                label: 'Owned',
+                value: Util.formatShortCount(held),
+              ),
+              HearthStatTile(
+                label: 'Total value',
+                value: '${Util.formatShortCount(held * itemDef.value)}g',
+                valueColor: screenContext.gameColors.xp,
+              ),
+            ]),
+          ] else ...[
+            const SizedBox(height: 16),
+            hearthTileRow([
+              HearthStatTile(
+                label: 'Owned',
+                value: Util.formatShortCount(held),
+              ),
+              // nothing to say for an item no recipe takes
+              if (usedIn != null && usedIn > 0)
+                HearthStatTile(
+                  label: 'Used in',
+                  value: usedIn == 1 ? '1 recipe' : '$usedIn recipes',
+                ),
+              HearthStatTile(
+                key: const ValueKey('item-value'),
+                label: 'Sells for',
+                value: '${Util.formatShortCount(itemDef.value)}g',
+                valueColor: screenContext.gameColors.xp,
+              ),
+            ]),
+          ],
 
-              // dev tool: force the player-inventory stack count, folded
-              // away so it doesn't sit between the page and its actions
-              const SizedBox(height: 8),
-              Theme(
-                data: Theme.of(
-                  dialogContext,
-                ).copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  key: const ValueKey('item-dev-tools'),
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(
-                    'Dev tools',
-                    style: TextStyle(fontSize: 12, color: palette.textMuted),
-                  ),
+          ItemSourceSections(item: currentId),
+
+          // dev tool: force the player-inventory stack count, folded
+          // away so it doesn't sit between the page and its actions
+          const SizedBox(height: 8),
+          Theme(
+            data: Theme.of(
+              dialogContext,
+            ).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              key: const ValueKey('item-dev-tools'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(
+                'Dev tools',
+                style: TextStyle(fontSize: 12, color: palette.textMuted),
+              ),
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: devCountController,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              labelText: 'Dev: stack count',
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
+                    Expanded(
+                      child: TextField(
+                        controller: devCountController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          labelText: 'Dev: stack count',
+                          border: OutlineInputBorder(),
                         ),
-                        TextButton(
-                          onPressed: () {
-                            final count = int.tryParse(devCountController.text);
-                            if (count != null) {
-                              inventoryController.devSetItemCount(
-                                currentId,
-                                count,
-                              );
-                            }
-                            Navigator.of(dialogContext).pop();
-                          },
-                          child: const Text('Set'),
-                        ),
-                      ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        final count = int.tryParse(devCountController.text);
+                        if (count != null) {
+                          inventoryController.devSetItemCount(currentId, count);
+                        }
+                        closeInfoPage(dialogContext);
+                      },
+                      child: const Text('Set'),
                     ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
       actions: [
         // stays open on a drink, and holding it drinks the stack down —
@@ -441,7 +426,7 @@ class ItemStackTile<T extends Enum> extends StatelessWidget {
           TextButton(
             key: const ValueKey('item-open-button'),
             onPressed: () {
-              Navigator.of(dialogContext).pop();
+              closeInfoPage(dialogContext);
               showDialog<void>(
                 context: screenContext,
                 builder: (_) => ChestLootDialog(
@@ -505,7 +490,7 @@ class ItemStackTile<T extends Enum> extends StatelessWidget {
     final zone = ScoutingMaps.zoneFor(itemId);
     // the item dialog is on its own route; the screen that opened it is
     // what stays underneath to show the next one
-    Navigator.of(dialogContext).pop();
+    closeInfoPage(dialogContext);
     if (result != null) {
       showScoutingResultDialog(screen, result);
     } else if (zone != null) {

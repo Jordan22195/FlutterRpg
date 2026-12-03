@@ -1,3 +1,4 @@
+import 'package:rpg/widgets/info_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -165,12 +166,12 @@ void main() {
     await settle(tester);
     expect(tappedStack?.id, ItemId.LOGS);
     expect(tappedStack?.count, 3);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(InfoSheet), findsNothing);
 
     await tester.tap(tileFor(ItemId.CHICKEN_CHARM, quality: Rarity.UNCOMMON));
     await settle(tester);
     expect(identical(tappedPiece, piece), isTrue);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(InfoSheet), findsNothing);
 
     session.dispose();
   });

@@ -8,6 +8,7 @@ import '../data/equipment_data.dart';
 import 'equipment_picker.dart';
 import 'stat_chip.dart';
 import 'item_stack_tile.dart';
+import 'info_sheet.dart';
 import 'item_detail_parts.dart';
 import '../theme/hearth_theme.dart';
 
@@ -58,8 +59,9 @@ void showEquipmentInfoDialog(BuildContext context, EquipmentItem item) {
     text: '${inventoryController.getEquipmentCount(item)}',
   );
 
-  showDialog<void>(
-    context: context,
+  showInfoSheet<void>(
+    context,
+    identity: ('equipment', item.id, item.quality),
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setDialogState) {
         final shown = current;
@@ -91,200 +93,171 @@ void showEquipmentInfoDialog(BuildContext context, EquipmentItem item) {
         final palette = dialogContext.palette;
         final owned = inventoryController.getEquipmentCount(shown);
 
-        return AlertDialog(
-          backgroundColor: palette.bg,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: palette.border),
-          ),
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 24,
-          ),
-          contentPadding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
-          content: SizedBox(
-            width: 358,
-            child: SingleChildScrollView(
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DetailHeader(
+              tile: ItemStackTile(
+                size: 64,
+                count: 1,
+                id: shown.id,
+                showInfoDialogOnTap: false,
+                borderColor: rarityBorderColor(shown.quality),
+              ),
+              name: shown.displayName,
+              nameColor: rarityTextColor(shown.quality),
+              subtitle: shown.quality.label.isEmpty
+                  ? 'Common'
+                  : shown.quality.label,
+              extraLines: [
+                Text(
+                  equipmentSlotLabel(shown),
+                  key: const ValueKey('equipment-slot'),
+                  style: TextStyle(fontSize: 13, color: palette.textMuted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            // the stats, set against what wearing it would take off
+            Container(
+              key: const ValueKey('equipment-stats'),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.border, width: 1.5),
+              ),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DetailHeader(
-                    tile: ItemStackTile(
-                      size: 64,
-                      count: 1,
-                      id: shown.id,
-                      showInfoDialogOnTap: false,
-                      borderColor: rarityBorderColor(shown.quality),
-                    ),
-                    name: shown.displayName,
-                    nameColor: rarityTextColor(shown.quality),
-                    subtitle: shown.quality.label.isEmpty
-                        ? 'Common'
-                        : shown.quality.label,
-                    extraLines: [
-                      Text(
-                        equipmentSlotLabel(shown),
-                        key: const ValueKey('equipment-slot'),
+                  HearthSectionLabel(
+                    'Stats',
+                    hint: baseline != null
+                        ? 'vs. ${baseline.displayName}'
+                        : (worn ? 'equipped' : null),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final line in weaponLines) EquipmentStatRow(line: line),
+                  if (weaponLines.isNotEmpty && statLines.isNotEmpty)
+                    Divider(height: 13, color: palette.divider),
+                  for (final line in statLines) EquipmentStatRow(line: line),
+                  // a preview of a tier rather than a rolled piece:
+                  // the secondaries are rolled per piece, so show how
+                  // many and how big, not which
+                  if (shown.needsSecondaryRolls)
+                    _StatRowLayout(
+                      key: const ValueKey('equipment-secondary-preview'),
+                      icon: Icon(
+                        Icons.casino_outlined,
+                        size: _statIconSize,
+                        color: palette.textMuted,
+                      ),
+                      value: Text(
+                        '+${shown.definition.secondaryRollValue} '
+                        '×${shown.quality.secondaryRolls}',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: _statFontSize,
                           color: palette.textMuted,
                         ),
                       ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            hearthTileRow([
+              HearthStatTile(
+                label: 'Owned',
+                value: Util.formatShortCount(owned),
+              ),
+              HearthStatTile(
+                key: const ValueKey('equipment-value'),
+                label: 'Sells for',
+                value: '${Util.formatShortCount(shown.value)}g',
+                valueColor: dialogContext.gameColors.xp,
+              ),
+            ]),
+            ItemSourceSections(item: shown.id, madeFromTitle: 'How to get'),
+            const SizedBox(height: 8),
+
+            // dev tools, folded away so they don't shape the dialog
+            Theme(
+              data: Theme.of(
+                dialogContext,
+              ).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                dense: true,
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                title: const Text(
+                  'Dev tools',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                children: [
+                  // re-roll the whole stack's quality. quality is part
+                  // of the stack identity, so there is no way to move
+                  // part of a stack — the stack goes over whole
+                  const Text('Dev: rarity'),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final rarity in Rarity.ladder)
+                        ChoiceChip(
+                          label: Text(
+                            rarity.label.isEmpty ? 'Common' : rarity.label,
+                          ),
+                          selected: current.quality == rarity,
+                          onSelected: (_) {
+                            final moved = inventoryController
+                                .devSetEquipmentQuality(current, rarity);
+                            if (moved == null) return;
+                            devCountController.text =
+                                '${inventoryController.getEquipmentCount(moved)}';
+                            setDialogState(() => current = moved);
+                          },
+                        ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  // the stats, set against what wearing it would take off
-                  Container(
-                    key: const ValueKey('equipment-stats'),
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-                    decoration: BoxDecoration(
-                      color: palette.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: palette.border, width: 1.5),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        HearthSectionLabel(
-                          'Stats',
-                          hint: baseline != null
-                              ? 'vs. ${baseline.displayName}'
-                              : (worn ? 'equipped' : null),
-                        ),
-                        const SizedBox(height: 8),
-                        for (final line in weaponLines)
-                          EquipmentStatRow(line: line),
-                        if (weaponLines.isNotEmpty && statLines.isNotEmpty)
-                          Divider(height: 13, color: palette.divider),
-                        for (final line in statLines)
-                          EquipmentStatRow(line: line),
-                        // a preview of a tier rather than a rolled piece:
-                        // the secondaries are rolled per piece, so show how
-                        // many and how big, not which
-                        if (shown.needsSecondaryRolls)
-                          _StatRowLayout(
-                            key: const ValueKey('equipment-secondary-preview'),
-                            icon: Icon(
-                              Icons.casino_outlined,
-                              size: _statIconSize,
-                              color: palette.textMuted,
-                            ),
-                            value: Text(
-                              '+${shown.definition.secondaryRollValue} '
-                              '×${shown.quality.secondaryRolls}',
-                              style: TextStyle(
-                                fontSize: _statFontSize,
-                                color: palette.textMuted,
-                              ),
-                            ),
+
+                  // force the player-inventory stack count for this
+                  // exact item identity (base + quality + enchant)
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: devCountController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            labelText: 'Dev: stack count',
+                            border: OutlineInputBorder(),
                           ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  hearthTileRow([
-                    HearthStatTile(
-                      label: 'Owned',
-                      value: Util.formatShortCount(owned),
-                    ),
-                    HearthStatTile(
-                      key: const ValueKey('equipment-value'),
-                      label: 'Sells for',
-                      value: '${Util.formatShortCount(shown.value)}g',
-                      valueColor: dialogContext.gameColors.xp,
-                    ),
-                  ]),
-                  ItemSourceSections(
-                    item: shown.id,
-                    madeFromTitle: 'How to get',
-                  ),
-                  const SizedBox(height: 8),
-
-                  // dev tools, folded away so they don't shape the dialog
-                  Theme(
-                    data: Theme.of(
-                      dialogContext,
-                    ).copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      childrenPadding: EdgeInsets.zero,
-                      dense: true,
-                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                      title: const Text(
-                        'Dev tools',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
                       ),
-                      children: [
-                        // re-roll the whole stack's quality. quality is part
-                        // of the stack identity, so there is no way to move
-                        // part of a stack — the stack goes over whole
-                        const Text('Dev: rarity'),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            for (final rarity in Rarity.ladder)
-                              ChoiceChip(
-                                label: Text(
-                                  rarity.label.isEmpty
-                                      ? 'Common'
-                                      : rarity.label,
-                                ),
-                                selected: current.quality == rarity,
-                                onSelected: (_) {
-                                  final moved = inventoryController
-                                      .devSetEquipmentQuality(current, rarity);
-                                  if (moved == null) return;
-                                  devCountController.text =
-                                      '${inventoryController.getEquipmentCount(moved)}';
-                                  setDialogState(() => current = moved);
-                                },
-                              ),
-                          ],
-                        ),
-
-                        // force the player-inventory stack count for this
-                        // exact item identity (base + quality + enchant)
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: devCountController,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  isDense: true,
-                                  labelText: 'Dev: stack count',
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                final count = int.tryParse(
-                                  devCountController.text,
-                                );
-                                if (count != null) {
-                                  inventoryController.devSetEquipmentCount(
-                                    current,
-                                    count,
-                                  );
-                                }
-                                Navigator.of(dialogContext).pop();
-                              },
-                              child: const Text('Set'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                      TextButton(
+                        onPressed: () {
+                          final count = int.tryParse(devCountController.text);
+                          if (count != null) {
+                            inventoryController.devSetEquipmentCount(
+                              current,
+                              count,
+                            );
+                          }
+                          closeInfoPage(dialogContext);
+                        },
+                        child: const Text('Set'),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-          ),
+          ],
         );
       },
     ),

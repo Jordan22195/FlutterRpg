@@ -1,3 +1,4 @@
+import 'package:rpg/widgets/info_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rpg/controllers/potion_controller.dart';
@@ -722,10 +723,10 @@ void main() {
         await tester.pumpAndSettle();
 
         // the item dialog is its own route on top of the info body
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(InfoSheet), findsOneWidget);
         expect(
           find.descendant(
-            of: find.byType(AlertDialog),
+            of: find.byType(InfoSheet),
             matching: find.text(carp.definition.name),
           ),
           findsWidgets,
@@ -786,7 +787,7 @@ void main() {
         for (final stat in rareStats.entries) {
           expect(
             find.descendant(
-              of: find.byType(AlertDialog),
+              of: find.byType(InfoSheet),
               matching: find.text('${stat.value}'),
             ),
             findsWidgets,

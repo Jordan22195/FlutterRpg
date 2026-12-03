@@ -1,3 +1,4 @@
+import 'package:rpg/widgets/info_sheet.dart';
 import 'package:rpg/catalogs/catalog_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -386,16 +387,16 @@ void main() {
       // the input
       await tester.tap(tileOf(ItemId.LOGS));
       await tester.pump();
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(InfoSheet), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(InfoSheet),
           matching: find.text(ItemId.LOGS.definition.name),
         ),
         findsOneWidget,
       );
       expect(taps, 0);
-      Navigator.of(tester.element(find.byType(AlertDialog))).pop();
+      Navigator.of(tester.element(find.byType(InfoSheet))).pop();
       await tester.pump();
 
       // and the output
@@ -403,7 +404,7 @@ void main() {
       await tester.pump();
       expect(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(InfoSheet),
           matching: find.text(ItemId.COOKFIRE.definition.name),
         ),
         findsOneWidget,
@@ -426,7 +427,7 @@ void main() {
       await tester.tap(find.textContaining('Lv '));
       await tester.pump();
       expect(taps, 1);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(InfoSheet), findsNothing);
     });
 
     testWidgets('a locked recipe still opens its items\' details', (
@@ -443,7 +444,7 @@ void main() {
 
       await tester.tap(tileOf(ItemId.COOKFIRE));
       await tester.pump();
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(InfoSheet), findsOneWidget);
       expect(taps, 0);
     });
 
@@ -462,7 +463,7 @@ void main() {
       final piece = ItemId.COPPER_DAGGER.build() as EquipmentItem;
       expect(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(InfoSheet),
           matching: find.text(piece.displayName),
         ),
         findsOneWidget,
