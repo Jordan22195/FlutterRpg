@@ -126,7 +126,7 @@ void main() {
       // the old buttons sized to their text, so a long name shoved its
       // neighbours off the road
       final short = tester.getSize(tokenFor('SOUTHWOOD_FOREST'));
-      final long = tester.getSize(tokenFor('GOBLIN_QUEEN_LAIR'));
+      final long = tester.getSize(tokenFor('MAPLEWATER_VILLAGE'));
 
       expect(long, short);
       expect(short.width, MapNodeToken.slotWidth);
@@ -1116,11 +1116,6 @@ void main() {
       );
       expect(tokenWidget(tester, 'SOUTH_HAVEN').type, MapNodeType.TOWN);
       expect(tokenWidget(tester, 'FOREST_MINE').type, MapNodeType.SKILLING);
-      // a lair is a landmark, but it reads as wilderness on the map
-      expect(
-        tokenWidget(tester, 'GOBLIN_QUEEN_LAIR').type.group,
-        MapNodeType.WILDERNESS,
-      );
 
       expect(MapNodeType.WILDERNESS.frame, MapNodeFrame.DIAMOND);
       expect(MapNodeType.TOWN.frame, MapNodeFrame.SHIELD);

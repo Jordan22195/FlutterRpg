@@ -583,6 +583,8 @@ void main() {
       // kept in step here rather than noticed in play
       for (final id in ZoneId.values) {
         if (id == ZoneId.NULL || id == ZoneId.CHALLENGING_MOUNTAIN) continue;
+        // taken off the map on purpose
+        if (kOffMapZones.contains(id)) continue;
         expect(
           zoneNodeCenter(id),
           isNotNull,
@@ -725,6 +727,8 @@ void main() {
         if (id == DungeonId.NULL) continue;
         switch (id.definition.type) {
           case DungeonType.LANDMARK:
+            // taken off the map on purpose
+            if (kOffMapLandmarks.contains(id)) continue;
             expect(
               mapLandmarks,
               contains(id),

@@ -82,13 +82,11 @@ class LandmarkNode extends MapNode {
 /// the prairie with the bluffs beyond them, the two mountain ranges east
 /// of the hills and the bluffs with Saddlegate in the pass between them
 /// and the three peaks beyond (frost north, storm above the pass, lava
-/// south), the goblin warren off to
-/// the east of the road, and the dev zones parked well clear of the real
-/// map. West of Southwood Forest the river valley, the delta and the coast
+/// south), and the dev forest parked well clear of the real map. The
+/// Goblin Queen's Lair and the dev dungeons are off the map for now. West of Southwood Forest the river valley, the delta and the coast
 /// run down the new western shore.
 const List<MapNode> kWorldMapNodes = [
   ZoneNode(ZoneId.TUTORIAL_FARM, Offset(500, 140)),
-  LandmarkNode(DungeonId.GOBLIN_QUEEN_LAIR, Offset(620, 250)),
   ZoneNode(ZoneId.SOUTHWOOD_FOREST, Offset(450, 300)),
   // the west coast, off Southwood Forest: the river valley south-west of it,
   // the delta where the river fans out to the west, the open coast below
@@ -118,8 +116,15 @@ const List<MapNode> kWorldMapNodes = [
   ZoneNode(ZoneId.STORMCROWN_PEAKS, Offset(1520, 460)),
   ZoneNode(ZoneId.MOLTENSPIRE_PEAKS, Offset(1480, 680)),
   ZoneNode(ZoneId.DEV_FOREST, Offset(1120, 140)),
-  ZoneNode(ZoneId.DEV_DUNGEON_TESTING, Offset(1120, 250)),
 ];
+
+/// Landmark dungeons kept in the catalog but taken off the map for now:
+/// with no token, nothing opens them.
+const Set<DungeonId> kOffMapLandmarks = {DungeonId.GOBLIN_QUEEN_LAIR};
+
+/// Zones kept in the catalog but taken off the map for now: with no token,
+/// nothing travels there.
+const Set<ZoneId> kOffMapZones = {ZoneId.DEV_DUNGEON_TESTING};
 
 /// Map-space centre of [zone]'s token, or null when it isn't laid out.
 Offset? zoneNodeCenter(ZoneId zone) {

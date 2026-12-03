@@ -13,7 +13,9 @@ import 'package:rpg/main.dart';
 import 'package:rpg/screens/dungeon_screen.dart';
 import 'package:rpg/screens/encounter_screen.dart';
 import 'package:rpg/screens/map_screen.dart';
+import 'package:rpg/services/entity_screen_router_service.dart';
 import 'package:rpg/services/file_manager_service.dart';
+import 'package:rpg/utilities/shell_page_route.dart';
 import 'package:rpg/widgets/art_header.dart';
 import 'package:rpg/widgets/boss_arena.dart';
 import 'package:rpg/widgets/chest_loot_dialog.dart';
@@ -112,12 +114,20 @@ Future<void> openDungeonFromSave(WidgetTester tester, DungeonId id) async {
   await settle(tester);
 }
 
-// tapping a map node selects it; the detail pane's button is what enters
+// the lair is off the map for now, so it is pushed from the map screen
+// as the detail pane's Enter would
 Future<void> openLair(WidgetTester tester) async {
   tallSurface(tester);
-  await tester.tap(find.byKey(const ValueKey('map-node-GOBLIN_QUEEN_LAIR')));
-  await settle(tester);
-  await tester.tap(find.text('Enter'));
+  const id = DungeonId.GOBLIN_QUEEN_LAIR;
+  Navigator.of(tester.element(find.byType(MapScreen))).push(
+    ShellPageRoute(
+      settings: const RouteSettings(
+        name: EntityScreenRouterService.dungeonRouteName,
+        arguments: id,
+      ),
+      builder: (_) => const DungeonScreen(dungeonId: id),
+    ),
+  );
   await settle(tester);
 }
 
