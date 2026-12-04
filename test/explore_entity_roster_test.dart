@@ -137,6 +137,16 @@ void main() {
     final sprite = tester.widget<ZoneEntityTile>(tile);
     expect(sprite.silhouette, isTrue);
 
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    await tester.tap(tile);
+    await tester.pump();
+    expect(find.textContaining('explore this zone to find it'), findsOneWidget);
+
     session.dispose();
   });
 }

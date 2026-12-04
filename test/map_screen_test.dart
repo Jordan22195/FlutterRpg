@@ -529,6 +529,10 @@ void main() {
   });
 
   group('entering', () {
+    // these cover the zone's action dock, which is off by default
+    setUp(() => ExploreScreen.actionDockEnabled = true);
+    tearDown(() => ExploreScreen.actionDockEnabled = false);
+
     testWidgets('Enter opens a zone you have not walked to', (tester) async {
       await pumpMap(tester);
       final session = sessionOf(tester);

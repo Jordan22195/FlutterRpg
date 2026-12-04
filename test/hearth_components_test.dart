@@ -390,7 +390,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    testWidgets('a ring shows its level, no icon, and says what it is', (
+    testWidgets('a ring shows its icon, a level badge, and says what it is', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -403,9 +403,17 @@ void main() {
           of: find.byType(SkillTile),
           matching: find.byType(IconRenderer<SkillId>),
         ),
-        findsNothing,
+        findsOneWidget,
       );
       expect(find.bySemanticsLabel('Stamina, level $level'), findsOneWidget);
+
+      // the badge hangs off the ring's bottom edge but stays inside the tile
+      final tileRect = tester.getRect(find.byType(SkillTile));
+      final badgeRect = tester.getRect(find.text('$level'));
+      final ringRect = tester.getRect(find.byType(CustomPaint).last);
+      expect(badgeRect.center.dx, closeTo(ringRect.center.dx, 0.5));
+      expect(badgeRect.bottom, greaterThan(ringRect.bottom));
+      expect(badgeRect.bottom, lessThanOrEqualTo(tileRect.bottom));
 
       // a 40pt ring with a 44pt-tall tap target
       final size = tester.getSize(find.byType(SkillTile));

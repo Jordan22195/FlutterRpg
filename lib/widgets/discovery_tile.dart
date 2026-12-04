@@ -56,15 +56,16 @@ class DiscoveryTile extends StatelessWidget {
     final worldController = context.watch<WorldController>();
     final e = entity;
     final level = worldController.entityLevel(e);
-    final missingTool = worldController.missingToolFor(e.id);
+    // a missing tool doesn't shut the tile: the entity's own window says
+    // "Needs ..."
     final underLevel = !worldController.meetsEntityRequirement(e.id);
-    final locked = underLevel || missingTool != null;
+    final locked = underLevel;
     final xp = worldController.xpPerUnit(e);
     // the level reads first: an herb above you is shut whatever you hold
     final requires = underLevel
         ? '${skillDisplayName(e.entityType)} '
               '${worldController.requiredLevelFor(e.id)}'
-        : noToolEquipped(missingTool ?? e.entityType);
+        : '';
 
     return PlaceTile(
       id: e.id,
@@ -112,8 +113,6 @@ class DiscoveryTile extends StatelessWidget {
         e.name,
         if (underLevel)
           'requires $requires'
-        else if (locked)
-          requires.toLowerCase()
         else
           'level $level',
         '${Util.formatShortCount(e.count)} left',

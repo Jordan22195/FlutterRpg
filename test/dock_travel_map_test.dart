@@ -69,6 +69,10 @@ void main() {
   });
 
   group('the dock map', () {
+    // these cover the zone's action dock, which is off by default
+    setUp(() => ExploreScreen.actionDockEnabled = true);
+    tearDown(() => ExploreScreen.actionDockEnabled = false);
+
     late GameSession session;
     late WorldController world;
 

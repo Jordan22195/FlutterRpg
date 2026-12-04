@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:rpg/data/ObjectStack.dart';
 import 'package:rpg/widgets/action_dock.dart';
@@ -10,6 +12,7 @@ import 'package:rpg/controllers/world_controller.dart';
 import 'package:rpg/services/shop_service.dart';
 import 'package:rpg/widgets/countdown_timer.dart';
 import 'package:rpg/widgets/equipment_info_dialog.dart';
+import 'package:rpg/widgets/icon_renderer.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
 import 'package:rpg/widgets/repeat_press_button.dart';
 
@@ -47,6 +50,15 @@ class _ShopScreenState extends State<ShopScreen> {
   bool _matches(String name) =>
       _query.isEmpty || name.toLowerCase().contains(_query);
 
+  /// How many trades each row has made, by row id; a row flashes when its
+  /// count changes.
+  final Map<Object, int> _pulses = {};
+
+  /// A button's action: runs [act] and, when it traded, flashes row [id].
+  VoidCallback _trade(Object id, bool Function() act) => () {
+    if (act()) setState(() => _pulses[id] = (_pulses[id] ?? 0) + 1);
+  };
+
   void _holdItem(ItemId id, int index, bool held) => setState(() {
     _heldItem = held ? id : null;
     _heldIndex = index;
@@ -70,26 +82,46 @@ class _ShopScreenState extends State<ShopScreen> {
     required String name,
     required String buttonLabel,
     required VoidCallback? onPressed,
+    required Object flashId,
     bool soldOut = false,
+    bool unaffordable = false,
     String soldOutLabel = 'Sold out',
     Key? key,
     ValueChanged<bool>? onHoldChanged,
   }) {
-    final row = Card(
+    final scheme = Theme.of(context).colorScheme;
+    final row = _FlashCard(
       key: key,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          children: [
-            tile,
-            const SizedBox(width: 12),
-            Expanded(child: Text(name, overflow: TextOverflow.ellipsis)),
-            RepeatPressButton(
-              label: soldOut ? soldOutLabel : buttonLabel,
-              onPressed: soldOut ? null : onPressed,
-              onHoldChanged: onHoldChanged,
-            ),
-          ],
+      pulse: _pulses[flashId] ?? 0,
+      // the whole card is the button: a tap anywhere on it trades, the
+      // same as the label does
+      child: InkWell(
+        onTap: soldOut ? null : onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            children: [
+              tile,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  name,
+                  overflow: TextOverflow.ellipsis,
+                  style: soldOut
+                      ? const TextStyle(decoration: TextDecoration.lineThrough)
+                      : null,
+                ),
+              ),
+              RepeatPressButton(
+                label: soldOut ? soldOutLabel : buttonLabel,
+                onPressed: soldOut ? null : onPressed,
+                onHoldChanged: onHoldChanged,
+                // a price you can't pay reads red; a bought-out slot just
+                // dims, so the two never look alike
+                disabledColor: unaffordable ? scheme.error : null,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -216,23 +248,7 @@ class _ShopScreenState extends State<ShopScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(
                 children: [
-                  // the balance reads beside the coin rather than as a badge
-                  // on it: a count of one draws no badge
-                  ItemStackTile(
-                    size: 40,
-                    count: 1,
-                    id: ItemId.COINS,
-                    showInfoDialogOnTap: false,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${controller.playerCoins()}',
-                    key: const ValueKey('shop-coin-balance'),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  _CoinBalance(coins: controller.playerCoins()),
                   const Spacer(),
                   const Text("Restock "),
                   if (nextRestockAt != null)
@@ -276,7 +292,12 @@ class _ShopScreenState extends State<ShopScreen> {
                   for (final entry in stock)
                     _tradeRow(
                       context: context,
+                      flashId: ('buy', entry.itemId),
                       soldOut: entry.count <= 0,
+                      unaffordable:
+                          canTrade &&
+                          entry.count > 0 &&
+                          controller.affordableCount(entry) <= 0,
                       tile: ItemStackTile(
                         size: 48,
                         count: entry.count,
@@ -294,10 +315,16 @@ class _ShopScreenState extends State<ShopScreen> {
                           ? null
                           : buyAll
                           ? (controller.affordableCount(entry) > 0
-                                ? () => controller.buyAll(entry)
+                                ? _trade((
+                                    'buy',
+                                    entry.itemId,
+                                  ), () => controller.buyAll(entry))
                                 : null)
                           : (controller.canAfford(entry.itemId)
-                                ? () => controller.buy(entry)
+                                ? _trade((
+                                    'buy',
+                                    entry.itemId,
+                                  ), () => controller.buy(entry))
                                 : null),
                     ),
 
@@ -321,6 +348,7 @@ class _ShopScreenState extends State<ShopScreen> {
                     _tradeRow(
                       context: context,
                       key: ValueKey(('sell', item.id)),
+                      flashId: ('sell', item.id),
                       onHoldChanged: (held) => _holdItem(item.id, index, held),
                       // sold down to nothing under a held button
                       soldOut: item.count <= 0,
@@ -339,13 +367,20 @@ class _ShopScreenState extends State<ShopScreen> {
                       onPressed: !canTrade
                           ? null
                           : sellAll
-                          ? () => controller.sellAll(item.id)
-                          : () => controller.sellOne(item.id),
+                          ? _trade((
+                              'sell',
+                              item.id,
+                            ), () => controller.sellAll(item.id))
+                          : _trade((
+                              'sell',
+                              item.id,
+                            ), () => controller.sellOne(item.id)),
                     ),
                   for (final (index, item) in sellableEquipment.indexed)
                     _tradeRow(
                       context: context,
                       key: ValueKey(('sell', item.instanceId)),
+                      flashId: ('sell', item.instanceId),
                       onHoldChanged: (held) =>
                           _holdEquipment(item, index, held),
                       // sold out of the bag under a held button
@@ -367,8 +402,16 @@ class _ShopScreenState extends State<ShopScreen> {
                       onPressed: !canTrade
                           ? null
                           : sellAll
-                          ? () => controller.sellAllEquipment(item.instanceId)
-                          : () => controller.sellOneEquipment(item.instanceId),
+                          ? _trade(
+                              ('sell', item.instanceId),
+                              () =>
+                                  controller.sellAllEquipment(item.instanceId),
+                            )
+                          : _trade(
+                              ('sell', item.instanceId),
+                              () =>
+                                  controller.sellOneEquipment(item.instanceId),
+                            ),
                     ),
                 ],
               ),
@@ -395,6 +438,139 @@ class _ShopScreenState extends State<ShopScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The purse: a coin icon and a big balance in a chip, with the last change
+/// floating beside it ("−12c", "+40c") for a moment. Drawn as an icon rather
+/// than an item tile — coins stay an inventory item, but this is a readout,
+/// not a stack to tap.
+class _CoinBalance extends StatefulWidget {
+  const _CoinBalance({required this.coins});
+
+  final int coins;
+
+  @override
+  State<_CoinBalance> createState() => _CoinBalanceState();
+}
+
+class _CoinBalanceState extends State<_CoinBalance> {
+  int _delta = 0;
+  Timer? _fade;
+
+  @override
+  void didUpdateWidget(_CoinBalance old) {
+    super.didUpdateWidget(old);
+    final change = widget.coins - old.coins;
+    if (change == 0) return;
+    // changes inside one window add up, so a held button reads as one total
+    _delta += change;
+    _fade?.cancel();
+    _fade = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _delta = 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _fade?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: scheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconRenderer<ItemId>(size: 28, id: ItemId.COINS),
+              const SizedBox(width: 6),
+              Text(
+                '${widget.coins}',
+                key: const ValueKey('shop-coin-balance'),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        if (_delta != 0)
+          Text(
+            _delta > 0 ? '+${_delta}c' : '−${-_delta}c',
+            key: const ValueKey('shop-coin-delta'),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: _delta > 0 ? Colors.green : scheme.error,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A [Card] that washes briefly with the theme's accent each time [pulse]
+/// changes, so a trade reads on the row it happened on.
+class _FlashCard extends StatefulWidget {
+  const _FlashCard({super.key, required this.pulse, required this.child});
+
+  final int pulse;
+  final Widget child;
+
+  @override
+  State<_FlashCard> createState() => _FlashCardState();
+}
+
+class _FlashCardState extends State<_FlashCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flash = AnimationController(
+    vsync: this,
+    value: 1, // at rest
+    duration: const Duration(milliseconds: 350),
+  );
+
+  @override
+  void didUpdateWidget(_FlashCard old) {
+    super.didUpdateWidget(old);
+    if (widget.pulse != old.pulse) _flash.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _flash.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final base = theme.cardTheme.color ?? theme.colorScheme.surface;
+    final accent = Color.alphaBlend(
+      theme.colorScheme.primary.withValues(alpha: 0.4),
+      base,
+    );
+    return AnimatedBuilder(
+      animation: _flash,
+      builder: (context, child) => Card(
+        key: const ValueKey('shop-row-card'),
+        clipBehavior: Clip.antiAlias,
+        color: Color.lerp(accent, base, Curves.easeOut.transform(_flash.value)),
+        child: child,
+      ),
+      child: widget.child,
     );
   }
 }

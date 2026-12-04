@@ -157,4 +157,17 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('the weapon row links down to the Tools section', (tester) async {
+    await pumpGear(tester);
+    tester.view.physicalSize = const Size(800, 700);
+    await tester.pump();
+    final tool = find.byKey(const ValueKey('gear-tool-MINING'));
+    final screenHeight = tester.view.physicalSize.height;
+    expect(tester.getTopLeft(tool).dy, greaterThan(screenHeight));
+
+    await tester.tap(find.byKey(const ValueKey('gear-tools-jump')));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(tool).dy, lessThan(screenHeight));
+  });
 }

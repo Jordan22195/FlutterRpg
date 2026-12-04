@@ -10,6 +10,7 @@ import '../data/skill_unlocks.dart';
 import '../game_session.dart';
 import '../widgets/fill_bar.dart';
 import '../widgets/icon_renderer.dart';
+import '../widgets/skill_info_sheet.dart';
 
 class SkillDetailScreen extends StatefulWidget {
   const SkillDetailScreen({super.key, required this.skillId});
@@ -44,13 +45,21 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
     final unlocks = unlocksForSkill(skillId, catalogs);
 
     return Scaffold(
-      appBar: AppBar(title: Text(skillLabel(skillId))),
+      appBar: AppBar(
+        title: Text(skillLabel(skillId)),
+        actions: [
+          IconButton(
+            key: const Key('skill-info-button'),
+            tooltip: 'About this skill',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => _showInfo(context, skillId),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           _buildHeader(context, level, xp, nextLevelXp, xpToLevelUp, progress),
-          const SizedBox(height: 12),
-          _buildDescriptionCard(skillId),
           const SizedBox(height: 12),
           _buildGoalCard(controller, skillId, level, xp),
           const SizedBox(height: 12),
@@ -108,20 +117,8 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
     );
   }
 
-  Widget _buildDescriptionCard(SkillId skillId) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _cardLabel('About'),
-            const SizedBox(height: 4),
-            Text(kSkillDescriptions[skillId] ?? ''),
-          ],
-        ),
-      ),
-    );
+  void _showInfo(BuildContext context, SkillId skillId) {
+    showSkillInfoSheet(context, skillId);
   }
 
   Widget _buildGoalCard(

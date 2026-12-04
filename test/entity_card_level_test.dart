@@ -955,7 +955,7 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('without its tool, a tree or the pond wears a lock', (
+  testWidgets('without its tool, a tree or the pond wears no lock', (
     tester,
   ) async {
     final session = await pumpExplore(tester, tools: false);
@@ -963,11 +963,14 @@ void main() {
     Finder within(EntityId id, Finder f) =>
         find.descendant(of: entityTile(id), matching: f);
 
-    // the tree keeps its level beside a lock, at full strength: a missing
-    // tool doesn't dim the tile
+    // the tree keeps its level, no lock, at full strength: a missing tool
+    // only shows in the entity window
     final tree = EntityId.TREE.definition as EncounterEntityDefinition;
     expect(within(EntityId.TREE, find.text('Lv ${tree.defence}')), findsOne);
-    expect(within(EntityId.TREE, find.byIcon(Icons.lock_outline)), findsOne);
+    expect(
+      within(EntityId.TREE, find.byIcon(Icons.lock_outline)),
+      findsNothing,
+    );
     expect(
       find.ancestor(
         of: entityTile(EntityId.TREE),
@@ -990,13 +993,13 @@ void main() {
       findsNothing,
     );
 
-    // the pond's card says what it is missing, by a lock
+    // the pond's card carries no lock either
     expect(
       find.descendant(
         of: pondCard(),
         matching: find.byIcon(Icons.lock_outline),
       ),
-      findsOneWidget,
+      findsNothing,
     );
 
     session.dispose();

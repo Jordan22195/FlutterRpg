@@ -9,14 +9,15 @@ import '../screens/skill_detail_screen.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import '../utilities/shell_page_route.dart';
+import 'icon_renderer.dart';
 
-/// A skill's level ring: a disc in the palette's surface with the level in
-/// the middle and the progress to the next level drawn around it in the
-/// skill's own colour, from 12 o'clock. A maxed skill closes the ring.
+/// A skill's level ring: a disc in the palette's surface with the skill's
+/// icon in the middle and the progress to the next level drawn around it in
+/// the skill's own colour, from 12 o'clock. A maxed skill closes the ring.
 ///
-/// The number is the whole face — no icon — so a row of rings reads as a
-/// row of levels, with the colour saying which is which. Taps through to
-/// the skill.
+/// The level sits in a small badge straddling the bottom of the ring,
+/// outlined in the skill's colour, so the icon says which skill and the
+/// badge says how far along it is. Taps through to the skill.
 class SkillTile extends StatelessWidget {
   const SkillTile({
     required this.id,
@@ -50,6 +51,7 @@ class SkillTile extends StatelessWidget {
     final controller = context.watch<PlayerDataController>();
     final progress = controller.getSkillProgress(id).clamp(0.0, 1.0);
     final level = controller.getSkillLevel(id);
+    final color = skillRingColor(id);
 
     return Semantics(
       button: true,
@@ -63,40 +65,68 @@ class SkillTile extends StatelessWidget {
           );
         },
         child: Padding(
-          padding: padding,
+          padding: padding.copyWith(bottom: padding.bottom + badgeOverhang),
           child: SizedBox(
             width: size,
             height: size,
-            child: CustomPaint(
-              painter: SkillRingPainter(
-                progress: progress,
-                color: skillRingColor(id),
-                track: palette.borderStrong,
-                fill: palette.surface,
-                strokeWidth: strokeWidth,
-              ),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: EdgeInsets.all(strokeWidth + 2),
-                    child: Text(
-                      '$level',
-                      style: HearthText.ringNumber.copyWith(
-                        color: palette.text,
-                        // 13 on the standard 40px ring, scaling with it
-                        fontSize: max(10, size * 0.325),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: SkillRingPainter(
+                      progress: progress,
+                      color: color,
+                      track: palette.borderStrong,
+                      fill: palette.surface,
+                      strokeWidth: strokeWidth,
+                    ),
+                  ),
+                ),
+                IconRenderer<SkillId>(id: id, size: size * 0.5),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: -badgeOverhang,
+                  child: Center(
+                    child: Container(
+                      height: _badgeHeight,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: palette.bg,
+                        border: Border.all(color: color, width: 1.5),
+                        borderRadius: BorderRadius.circular(_badgeHeight),
+                      ),
+                      child: Text(
+                        '$level',
+                        style: HearthText.ringNumber.copyWith(
+                          color: palette.text,
+                          fontSize: _badgeFontSize,
+                          height: 1.0,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
       ),
     );
   }
+
+  /// 10 on the standard 40px ring, scaling with it, never under 9.
+  double get _badgeFontSize => max(9, size * 0.25);
+
+  double get _badgeHeight => _badgeFontSize + 5;
+
+  /// How far the level badge hangs below the ring: about 40% of it, so it
+  /// reads as pinned to the ring's bottom edge. The tile's bottom padding
+  /// grows by this much so the badge stays inside the tap target.
+  double get badgeOverhang => _badgeHeight * 0.4;
 }
 
 /// Draws a level ring: the disc, a track, and [progress] of the circle

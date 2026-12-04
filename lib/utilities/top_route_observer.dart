@@ -11,7 +11,15 @@ class TopRouteObserver extends NavigatorObserver {
 
   final List<Route<dynamic>> _stack = [];
 
-  String? get topRouteName => _stack.isEmpty ? null : _stack.last.settings.name;
+  /// The top named route. Unnamed ones over it — an info sheet, a dialog —
+  /// don't count: the screen underneath is still the one in view.
+  String? get topRouteName {
+    for (final route in _stack.reversed) {
+      final name = route.settings.name;
+      if (name != null) return name;
+    }
+    return null;
+  }
 
   /// Settings of the named routes on the stack, bottom to top. Unnamed
   /// routes (the tab root, dialogs) are skipped.

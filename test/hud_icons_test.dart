@@ -85,132 +85,130 @@ void main() {
     expect(skillIcon(SkillId.SPEED), findsOneWidget);
   });
 
-  testWidgets('a fight puts the hp bar and amount on top of the row', (
-    tester,
-  ) async {
-    // a phone's width, where the row is tightest
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MyApp(rawSave: const {}, fileManagerService: FileManagerService()),
-    );
-    await settle(tester);
-    final session = Provider.of<GameSession>(
-      tester.element(find.byType(MapScreen)),
-      listen: false,
-    );
-    equipGatheringTools(session.saveGameData);
-    final hp = find.byKey(const ValueKey('status-hp'));
+  testWidgets(
+    'the hp bar and amount ride on top of the row, in a fight or not',
+    (tester) async {
+      // a phone's width, where the row is tightest
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MyApp(rawSave: const {}, fileManagerService: FileManagerService()),
+      );
+      await settle(tester);
+      final session = Provider.of<GameSession>(
+        tester.element(find.byType(MapScreen)),
+        listen: false,
+      );
+      equipGatheringTools(session.saveGameData);
+      final hp = find.byKey(const ValueKey('status-hp'));
 
-    // idle: no hp row, stamina at full size, each readout on its bar's line
-    expect(hp, findsNothing);
-    expect(barOf(tester, 'status-stamina').height, 8);
-    expectAlignedWithBar(tester, 'status-stamina');
-    expectAlignedWithBar(tester, 'status-boost');
-    // and the readouts start at one x, so the bars run one length
-    expect(
-      tester
-          .getTopRight(
-            find.descendant(
-              of: find.byKey(const ValueKey('status-stamina')),
-              matching: find.byType(FillBar),
-            ),
-          )
-          .dx,
-      tester
-          .getTopRight(
-            find.descendant(
-              of: find.byKey(const ValueKey('status-boost')),
-              matching: find.byType(FillBar),
-            ),
-          )
-          .dx,
-    );
-
-    final zone = session
-        .saveGameData
-        .worldData
-        .zones[session.saveGameData.playerData.currentZoneId]!;
-
-    // working a tree is not a fight, so the row stays as it was
-    final tree = EntityId.TREE.build() as EncounterEntity;
-    zone.discoveredEntities.add(tree);
-    session.encounterController.startEncounterActionFor(tree);
-    await settle(tester);
-    expect(hp, findsNothing);
-    session.actionTimingController.stop();
-
-    // a fight puts it on top, in the hp colour, with the amount beside it
-    final chicken = EntityId.CHICKEN.build() as EncounterEntity;
-    zone.discoveredEntities.add(chicken);
-    session.encounterController.startEncounterActionFor(chicken);
-    await settle(tester);
-    expect(hp, findsOneWidget);
-    final player = session.saveGameData.playerData;
-    final max = session.playerDataController.getMaxHitpoints();
-    expect(
-      find.descendant(
-        of: hp,
-        matching: find.text('${player.hitpoints} / $max'),
-      ),
-      findsOneWidget,
-    );
-    final bar = tester.widget<FillBar>(
-      find.descendant(of: hp, matching: find.byType(FillBar)),
-    );
-    expect(bar.foregroundColor, GameColors.standard.hp);
-    expect(bar.value, closeTo(player.hitpoints / max, 1e-9));
-    // above the stamina bar it sits on
-    final stamina = find.descendant(
-      of: find.byType(ProgressBars),
-      matching: find.byType(FillBar),
-    );
-    expect(
-      tester.getCenter(hp).dy,
-      lessThan(tester.getCenter(stamina.at(1)).dy),
-    );
-
-    // the heart sits to the left of the amount, both on the bar's line
-    final heart = find.descendant(
-      of: hp,
-      matching: find.byWidgetPredicate(
-        (w) => w is IconRenderer<SkillId> && w.id == SkillId.HITPOINTS,
-      ),
-    );
-    expect(heart, findsOneWidget);
-    expect(
-      tester.getCenter(heart).dx,
-      lessThan(
+      // idle: the hp row is already there, stamina slim, each readout on its
+      // bar's line
+      expect(hp, findsOneWidget);
+      expect(barOf(tester, 'status-stamina').height, 4);
+      expectAlignedWithBar(tester, 'status-stamina');
+      expectAlignedWithBar(tester, 'status-boost');
+      // and the readouts start at one x, so the bars run one length
+      expect(
         tester
-            .getCenter(
+            .getTopRight(
               find.descendant(
-                of: hp,
-                matching: find.text('${player.hitpoints} / $max'),
+                of: find.byKey(const ValueKey('status-stamina')),
+                matching: find.byType(FillBar),
               ),
             )
             .dx,
-      ),
-    );
-    expectAlignedWithBar(tester, 'status-hp');
+        tester
+            .getTopRight(
+              find.descendant(
+                of: find.byKey(const ValueKey('status-boost')),
+                matching: find.byType(FillBar),
+              ),
+            )
+            .dx,
+      );
 
-    // stamina slims down to make room, readout and all, still on its line
-    expect(barOf(tester, 'status-stamina').height, 4);
-    final staminaIcon = tester.widget<IconRenderer<SkillId>>(
-      skillIcon(SkillId.STAMINA),
-    );
-    expect(staminaIcon.size, 12);
-    expectAlignedWithBar(tester, 'status-stamina');
-    expectAlignedWithBar(tester, 'status-boost');
+      final zone = session
+          .saveGameData
+          .worldData
+          .zones[session.saveGameData.playerData.currentZoneId]!;
 
-    // and it goes with the fight
-    session.actionTimingController.stop();
-    await settle(tester);
-    expect(hp, findsNothing);
-    expect(barOf(tester, 'status-stamina').height, 8);
-    expect(
-      tester.widget<IconRenderer<SkillId>>(skillIcon(SkillId.STAMINA)).size,
-      16,
-    );
-  });
+      // working a tree is not a fight, and the row is the same
+      final tree = EntityId.TREE.build() as EncounterEntity;
+      zone.discoveredEntities.add(tree);
+      session.encounterController.startEncounterActionFor(tree);
+      await settle(tester);
+      expect(hp, findsOneWidget);
+      session.actionTimingController.stop();
+
+      // a fight puts it on top, in the hp colour, with the amount beside it
+      final chicken = EntityId.CHICKEN.build() as EncounterEntity;
+      zone.discoveredEntities.add(chicken);
+      session.encounterController.startEncounterActionFor(chicken);
+      await settle(tester);
+      expect(hp, findsOneWidget);
+      final player = session.saveGameData.playerData;
+      final max = session.playerDataController.getMaxHitpoints();
+      expect(
+        find.descendant(
+          of: hp,
+          matching: find.text('${player.hitpoints} / $max'),
+        ),
+        findsOneWidget,
+      );
+      final bar = tester.widget<FillBar>(
+        find.descendant(of: hp, matching: find.byType(FillBar)),
+      );
+      expect(bar.foregroundColor, GameColors.standard.hp);
+      expect(bar.value, closeTo(player.hitpoints / max, 1e-9));
+      // above the stamina bar it sits on
+      final stamina = find.descendant(
+        of: find.byType(ProgressBars),
+        matching: find.byType(FillBar),
+      );
+      expect(
+        tester.getCenter(hp).dy,
+        lessThan(tester.getCenter(stamina.at(1)).dy),
+      );
+
+      // the heart sits to the left of the amount, both on the bar's line
+      final heart = find.descendant(
+        of: hp,
+        matching: find.byWidgetPredicate(
+          (w) => w is IconRenderer<SkillId> && w.id == SkillId.HITPOINTS,
+        ),
+      );
+      expect(heart, findsOneWidget);
+      expect(
+        tester.getCenter(heart).dx,
+        lessThan(
+          tester
+              .getCenter(
+                find.descendant(
+                  of: hp,
+                  matching: find.text('${player.hitpoints} / $max'),
+                ),
+              )
+              .dx,
+        ),
+      );
+      expectAlignedWithBar(tester, 'status-hp');
+
+      // stamina slims down to make room, readout and all, still on its line
+      expect(barOf(tester, 'status-stamina').height, 4);
+      final staminaIcon = tester.widget<IconRenderer<SkillId>>(
+        skillIcon(SkillId.STAMINA),
+      );
+      expect(staminaIcon.size, 12);
+      expectAlignedWithBar(tester, 'status-stamina');
+      expectAlignedWithBar(tester, 'status-boost');
+
+      // and it stays when the fight ends
+      session.actionTimingController.stop();
+      await settle(tester);
+      expect(hp, findsOneWidget);
+      expect(barOf(tester, 'status-stamina').height, 4);
+    },
+  );
 }

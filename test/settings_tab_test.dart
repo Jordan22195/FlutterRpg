@@ -53,13 +53,42 @@ void main() {
     final session = tester
         .element(find.byType(SettingsScreen))
         .read<GameSession>();
-    expect(session.saveGameData.uiState.tabIndex, 5);
+    expect(session.saveGameData.uiState.tabIndex, 4);
+  });
+
+  testWidgets('re-tapping the active tab pops it back to its root', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MyApp(
+        rawSave: newRawSave(tabIndex: 4),
+        fileManagerService: FileManagerService(store: MemorySaveStore()),
+      ),
+    );
+    await settle(tester);
+
+    final nav = Navigator.of(tester.element(find.byType(SettingsScreen)));
+    nav.push(
+      MaterialPageRoute(builder: (_) => const Text('sub-screen marker')),
+    );
+    await settle(tester);
+    expect(find.text('sub-screen marker'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await settle(tester);
+
+    expect(find.text('sub-screen marker'), findsNothing);
+    expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
   testWidgets('relaunch restores the settings tab', (tester) async {
     await tester.pumpWidget(
       MyApp(
-        rawSave: newRawSave(tabIndex: 5),
+        rawSave: newRawSave(tabIndex: 4),
         fileManagerService: FileManagerService(store: MemorySaveStore()),
       ),
     );
@@ -74,7 +103,7 @@ void main() {
     (tester) async {
       final factory = GameSessionFactory();
       final save = factory.newGame(factory.catalog1());
-      save.uiState.tabIndex = 5;
+      save.uiState.tabIndex = 4;
       final attack = save.playerData.skillData[SkillId.ATTACK]!;
       attack.xp = attack.xpTable[30];
       save.debugSettings.maxSkillLevel = 7;
@@ -124,7 +153,7 @@ void main() {
 
     await tester.pumpWidget(
       MyApp(
-        rawSave: newRawSave(tabIndex: 5),
+        rawSave: newRawSave(tabIndex: 4),
         fileManagerService: FileManagerService(store: MemorySaveStore()),
       ),
     );
@@ -164,7 +193,7 @@ void main() {
 
     final factory = GameSessionFactory();
     final save = factory.newGame(factory.catalog1());
-    save.uiState.tabIndex = 5;
+    save.uiState.tabIndex = 4;
     save.timeStats
       ..onlineActiveMicros = const Duration(
         minutes: 4,

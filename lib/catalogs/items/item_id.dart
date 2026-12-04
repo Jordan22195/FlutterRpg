@@ -3755,14 +3755,14 @@ enum ItemId {
   // level ascending
   CHICKEN_MEAT(
     ItemDefinition(
-      name: "Chicken Meat",
+      name: "Raw Chicken Meat",
       value: 2,
       iconAsset: "assets/icons/items/chicken_meat.png",
     ),
   ),
   COW_MEAT(
     ItemDefinition(
-      name: "Cow Meat",
+      name: "Raw Cow Meat",
       value: 1,
       iconAsset: "assets/icons/items/cow_meat.png",
       xpValue: 5,
@@ -3785,14 +3785,14 @@ enum ItemId {
   ),
   CRAB_MEAT(
     ItemDefinition(
-      name: "Crab Meat",
+      name: "Raw Crab Meat",
       value: 4,
       iconAsset: "assets/icons/items/crab_meat.png",
     ),
   ),
   TURTLE_MEAT(
     ItemDefinition(
-      name: "Turtle Meat",
+      name: "Raw Turtle Meat",
       value: 5,
       iconAsset: "assets/icons/items/turtle_meat.png",
     ),
@@ -3810,70 +3810,70 @@ enum ItemId {
   // (LootClass.BEAST), tier ascending
   SCRAWNY_MEAT(
     ItemDefinition(
-      name: "Scrawny Meat",
+      name: "Raw Scrawny Meat",
       value: 2,
       iconAsset: "assets/icons/items/scrawny_meat.png",
     ),
   ),
   GAMEY_MEAT(
     ItemDefinition(
-      name: "Gamey Meat",
+      name: "Raw Gamey Meat",
       value: 3,
       iconAsset: "assets/icons/items/gamey_meat.png",
     ),
   ),
   LEAN_MEAT(
     ItemDefinition(
-      name: "Lean Meat",
+      name: "Raw Lean Meat",
       value: 6,
       iconAsset: "assets/icons/items/lean_meat.png",
     ),
   ),
   MARBLED_MEAT(
     ItemDefinition(
-      name: "Marbled Meat",
+      name: "Raw Marbled Meat",
       value: 12,
       iconAsset: "assets/icons/items/marbled_meat.png",
     ),
   ),
   HEARTY_MEAT(
     ItemDefinition(
-      name: "Hearty Meat",
+      name: "Raw Hearty Meat",
       value: 18,
       iconAsset: "assets/icons/items/hearty_meat.png",
     ),
   ),
   PRIME_MEAT(
     ItemDefinition(
-      name: "Prime Meat",
+      name: "Raw Prime Meat",
       value: 25,
       iconAsset: "assets/icons/items/prime_meat.png",
     ),
   ),
   WILD_MEAT(
     ItemDefinition(
-      name: "Wild Meat",
+      name: "Raw Wild Meat",
       value: 35,
       iconAsset: "assets/icons/items/wild_meat.png",
     ),
   ),
   ANCIENT_MEAT(
     ItemDefinition(
-      name: "Ancient Meat",
+      name: "Raw Ancient Meat",
       value: 50,
       iconAsset: "assets/icons/items/ancient_meat.png",
     ),
   ),
   PRIMAL_MEAT(
     ItemDefinition(
-      name: "Primal Meat",
+      name: "Raw Primal Meat",
       value: 75,
       iconAsset: "assets/icons/items/primal_meat.png",
     ),
   ),
   MYTHIC_MEAT(
     ItemDefinition(
-      name: "Mythic Meat",
+      name: "Raw Mythic Meat",
       value: 100,
       iconAsset: "assets/icons/items/mythic_meat.png",
     ),

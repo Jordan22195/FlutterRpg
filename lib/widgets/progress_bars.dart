@@ -6,10 +6,13 @@ import 'package:rpg/controllers/player_data_controller.dart';
 import 'package:rpg/data/skill_data.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
+import '../theme/zone_palette.dart';
 import '../utilities/util.dart';
 import 'action_timer.dart';
 import 'fading_number.dart';
 import 'icon_renderer.dart';
+import 'info_sheet.dart';
+import 'skill_info_sheet.dart';
 import 'fill_bar.dart';
 
 /// The status row: what the player is doing, their stamina and boost, and
@@ -34,15 +37,11 @@ class ProgressBars extends StatelessWidget {
   /// The row's own height.
   static const double height = 48;
 
-  /// Gap between the stacked bars.
-  static const double _barGap = 5;
-
   /// The banner carries character-level state only: stamina and how much
   /// of the boost is built up. Per-action progress is encounter state and
   /// lives on the acting entity's row instead — see [ActionTimer] — and a
   /// trip's road takes the zone screen's progress row while the zone on
   /// screen is not where the player stands.
-  static const double _staminaHeight = 8;
   static const double _thinBarHeight = 4;
   static const double _hpBarHeight = 6;
 
@@ -68,10 +67,10 @@ class ProgressBars extends StatelessWidget {
     // the bars sit on a see-through track, so the art behind the row shows
     final barTrack = palette.borderStrong.withValues(alpha: 0.6);
 
-    final inCombat = encounter.isInCombat();
     final hp = encounter.getPlayerHp();
     final maxHp = playerController.getMaxHitpoints();
-    final staminaHeight = inCombat ? _compactStaminaHeight : _staminaHeight;
+    // hitpoints are always on the banner, so three rows always share the 48pt
+    const staminaHeight = _compactStaminaHeight;
 
     return SizedBox(
       height: height,
@@ -129,10 +128,9 @@ class ProgressBars extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Hitpoints, on top while a fight is running: the one number
-                // a fight can end on, so it rides above everything else.
-                // Out of combat it isn't moving, and the row stays as it was
-                if (inCombat) ...[
+                // Hitpoints, on top and always there: the one number a fight
+                // can end on, so it rides above everything else
+                ...[
                   _BarRow(
                     key: const ValueKey('status-hp'),
                     bar: FillBar(
@@ -166,7 +164,7 @@ class ProgressBars extends StatelessWidget {
                         StaminaTimeChip(
                           left: timing.staminaTimeLeft,
                           spending: timing.staminaSpending,
-                          compact: inCombat,
+                          compact: true,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -183,11 +181,11 @@ class ProgressBars extends StatelessWidget {
                     label: StatValueLabel(
                       value: playerController.getStamina(),
                       max: playerController.getMaxStamina(),
-                      compact: inCombat,
+                      compact: true,
                     ),
                   ),
                 ),
-                SizedBox(height: inCombat ? _compactBarGap : _barGap),
+                const SizedBox(height: _compactBarGap),
 
                 // Boost built up by holding the action button
                 AnimatedBuilder(
@@ -249,6 +247,14 @@ class StaminaTimeChip extends StatelessWidget {
     final color = context.gameColors.stamina;
     final hasTime = left != null;
     final draining = hasTime && spending;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showStaminaTimeInfo(context),
+      child: _chip(palette, color, hasTime, draining),
+    );
+  }
+
+  Widget _chip(ZonePalette palette, Color color, bool hasTime, bool draining) {
     return Container(
       key: const ValueKey('stamina-time-chip'),
       width: width,
@@ -283,6 +289,56 @@ class StaminaTimeChip extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// What the pill is, in a sheet.
+  static Future<void> showStaminaTimeInfo(BuildContext context) {
+    return showInfoSheet<void>(
+      context,
+      title: 'Stamina time left',
+      builder: (sheetContext) {
+        final palette = sheetContext.palette;
+        final body = TextStyle(
+          fontFamily: HearthText.body,
+          fontSize: 14,
+          height: 1.4,
+          color: palette.text,
+        );
+        return Column(
+          key: const ValueKey('stamina-time-info'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'How long your stamina will last at your current pace.',
+              style: body,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Holding the action button builds the boost bar, which speeds '
+              'you up and drains stamina; the fuller the bar, the faster '
+              'the drain. The clock counts down while you boost.',
+              style: body,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Muted: you have let go of the boost, so this is only what '
+              'stamina would last at the boost bar\'s level, not a countdown.',
+              style: body,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '∞: the boost bar is empty, so nothing is being spent.',
+              style: body,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'At zero stamina you can no longer push the boost up.',
+              style: body,
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -352,10 +408,18 @@ class ActivityButton extends StatelessWidget {
     final palette = context.palette;
     final id = activityId;
 
-    final Widget? face;
+    // nothing running: nothing to show. the slot stays, so the bars beside
+    // it don't jump sideways when an activity starts or stops
     if (id == null) {
-      face = null;
-    } else if (id == SkillId.EXPLORATION) {
+      return const SizedBox(
+        key: ValueKey('activity-button-idle'),
+        width: size,
+        height: size,
+      );
+    }
+
+    final Widget face;
+    if (id == SkillId.EXPLORATION) {
       face = Icon(
         Icons.explore_outlined,
         size: 24,
@@ -367,9 +431,7 @@ class ActivityButton extends StatelessWidget {
 
     return Semantics(
       button: onTap != null,
-      label: id == null
-          ? 'No activity'
-          : id == SkillId.EXPLORATION
+      label: id == SkillId.EXPLORATION
           ? 'Current activity: exploring'
           : 'Current activity, $count left',
       excludeSemantics: true,
@@ -389,16 +451,18 @@ class ActivityButton extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: palette.borderOverArt),
                   ),
-                  child: face == null ? null : Center(child: face),
+                  child: Center(child: face),
                 ),
               ),
               // the count only means something on a target
-              if (id != null && id != SkillId.EXPLORATION && count > 0)
+              if (id != SkillId.EXPLORATION && count > 0)
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: -7,
-                  child: Center(child: CountPill(count: count)),
+                  child: Center(
+                    child: CountPill(count: count, prefix: '×'),
+                  ),
                 ),
             ],
           ),
@@ -418,9 +482,14 @@ class CountPill extends StatelessWidget {
     this.borderColor,
     this.height = 16,
     this.fontSize = 11,
+    this.prefix,
   });
 
   final int count;
+
+  /// Leads the figure — "×" on the activity tile, so a bare number reads as
+  /// a quantity of the thing pictured.
+  final String? prefix;
 
   /// Read as "count / of", the second half muted — a node's stock against
   /// its cap. Null shows the count alone.
@@ -448,7 +517,7 @@ class CountPill extends StatelessWidget {
       alignment: Alignment.center,
       child: Text.rich(
         TextSpan(
-          text: Util.formatShortCount(count),
+          text: '${prefix ?? ''}${Util.formatShortCount(count)}',
           children: [
             if (of != null)
               TextSpan(
@@ -577,7 +646,10 @@ class StatValueLabel extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconRenderer<SkillId>(size: compact ? 12 : 16, id: skill),
+        _SkillIconTap(
+          skill: skill,
+          child: IconRenderer<SkillId>(size: compact ? 12 : 16, id: skill),
+        ),
         SizedBox(width: compact ? 3 : 4),
         Text(
           '${Util.formatShortCount(value.round())} / ${Util.formatShortCount(max.round())}',
@@ -640,10 +712,19 @@ class ActionIntervalTimer extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
               // wears the icon of whichever stat is actually being trained
-              IconRenderer<SkillId>(size: _iconSize, id: boostSkill),
+              _SkillIconTap(
+                skill: boostSkill,
+                child: IconRenderer<SkillId>(size: _iconSize, id: boostSkill),
+              ),
               if (showsTarget) ...[
                 const SizedBox(width: _iconGap),
-                IconRenderer<SkillId>(size: _iconSize, id: boostedStat),
+                _SkillIconTap(
+                  skill: boostedStat,
+                  child: IconRenderer<SkillId>(
+                    size: _iconSize,
+                    id: boostedStat,
+                  ),
+                ),
               ],
               const SizedBox(width: _iconGap),
               SizedBox(
@@ -667,6 +748,24 @@ class ActionIntervalTimer extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A skill icon in the status row: tap it for the skill's info popup.
+class _SkillIconTap extends StatelessWidget {
+  const _SkillIconTap({required this.skill, required this.child});
+
+  final SkillId skill;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: ValueKey('status-skill-icon-${skill.name}'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showSkillInfoSheet(context, skill),
+      child: child,
     );
   }
 }

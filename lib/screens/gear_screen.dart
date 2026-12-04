@@ -115,6 +115,10 @@ class _GearScreenState extends State<GearScreen> {
   ArmorSlots? _selectedSlot = ArmorSlots.HEAD;
   SkillId? _selectedTool;
 
+  /// Anchors the Tools header so the jump link under the weapon row can
+  /// scroll it into view.
+  final GlobalKey _toolsHeaderKey = GlobalKey();
+
   String _skillLabel(SkillId skill) {
     final name = skill.name.toLowerCase();
     return '${name[0].toUpperCase()}${name.substring(1)}';
@@ -233,21 +237,29 @@ class _GearScreenState extends State<GearScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Gear')),
-      body: ListView(
+      // not a lazy ListView: the jump link under the weapon row needs the
+      // Tools header built to scroll to it
+      body: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 16),
-        children: [
-          _combatLevelRow(context, equipmentController.getCombatLevel()),
-          _statsTable(context, equipmentController.getStatBreakdown()),
-          _paperDoll(context, equipmentController),
-          _weaponRow(context, equipmentController),
-          _detailCard(context, equipmentController),
-          _sectionHeader(context, 'Gear sets'),
-          _gearSetsPanel(context, equipmentController),
-          _sectionHeader(context, 'Tools'),
-          _toolsRow(context, equipmentController),
-          _sectionHeader(context, 'Potions'),
-          const PotionsPanel(),
-        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _combatLevelRow(context, equipmentController.getCombatLevel()),
+            _statsTable(context, equipmentController.getStatBreakdown()),
+            _paperDoll(context, equipmentController),
+            _weaponRow(context, equipmentController),
+            _detailCard(context, equipmentController),
+            _sectionHeader(context, 'Gear sets'),
+            _gearSetsPanel(context, equipmentController),
+            KeyedSubtree(
+              key: _toolsHeaderKey,
+              child: _sectionHeader(context, 'Tools'),
+            ),
+            _toolsRow(context, equipmentController),
+            _sectionHeader(context, 'Potions'),
+            const PotionsPanel(),
+          ],
+        ),
       ),
     );
   }
@@ -503,22 +515,51 @@ class _GearScreenState extends State<GearScreen> {
   ) {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Column(
         children: [
-          for (final slot in _weaponSlots) ...[
-            _slotTile(
-              context,
-              key: ValueKey('gear-slot-${slot.name}'),
-              item: _slotItem(equipmentController, slot),
-              selected: _selectedSlot == slot,
-              emptyLabel: _slotShortLabels[slot]!,
-              upgrade: _slotHasUpgrade(equipmentController, slot),
-              onTap: () => _onSlotTap(slot),
-            ),
-            if (slot != _weaponSlots.last) const SizedBox(width: 10),
-          ],
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (final slot in _weaponSlots) ...[
+                _slotTile(
+                  context,
+                  key: ValueKey('gear-slot-${slot.name}'),
+                  item: _slotItem(equipmentController, slot),
+                  selected: _selectedSlot == slot,
+                  emptyLabel: _slotShortLabels[slot]!,
+                  upgrade: _slotHasUpgrade(equipmentController, slot),
+                  onTap: () => _onSlotTap(slot),
+                ),
+                if (slot != _weaponSlots.last) const SizedBox(width: 10),
+              ],
+            ],
+          ),
+          _toolsJumpLink(context),
         ],
+      ),
+    );
+  }
+
+  /// Pickaxes, axes and the other gathering tools are not weapons and sit in
+  /// their own row further down, past the gear sets. This link says so and
+  /// takes the player there.
+  Widget _toolsJumpLink(BuildContext context) {
+    return TextButton.icon(
+      key: const ValueKey('gear-tools-jump'),
+      onPressed: () {
+        final target = _toolsHeaderKey.currentContext;
+        if (target == null) return;
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      },
+      icon: const Icon(Icons.arrow_downward, size: 14),
+      label: const Text('Tools (pickaxe, axe…) are below'),
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        textStyle: const TextStyle(fontSize: 11.5),
       ),
     );
   }

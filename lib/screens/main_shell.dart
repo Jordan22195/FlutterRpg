@@ -9,7 +9,6 @@ import 'explore_screen.dart';
 import 'gear_screen.dart';
 import 'inventory_screen.dart';
 import 'map_screen.dart';
-import 'queue_screen.dart';
 import 'settings_screen.dart';
 import 'skills_screen.dart';
 import '../catalogs/dungeons/dungeons.dart';
@@ -43,7 +42,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int index = 0;
 
-  final _navKeys = List.generate(6, (_) => GlobalKey<NavigatorState>());
+  final _navKeys = List.generate(5, (_) => GlobalKey<NavigatorState>());
 
   // watches the map tab's stack so the shell knows which screen is on top
   late final TopRouteObserver _mapTabObserver = TopRouteObserver(
@@ -144,8 +143,10 @@ class _MainShellState extends State<MainShell> {
     super.initState();
 
     final ui = context.read<GameSession>().saveGameData.uiState;
-    if (ui.tabIndex >= 0 && ui.tabIndex < _navKeys.length) {
-      index = ui.tabIndex;
+    // saves from when a Queue tab sat at 4 put Settings at 5
+    final savedTab = ui.tabIndex == 5 ? 4 : ui.tabIndex;
+    if (savedTab >= 0 && savedTab < _navKeys.length) {
+      index = savedTab;
     }
     _restoreRoutes = List.of(ui.mapRouteStack);
     _restoreDungeonId = ui.dungeonId;
@@ -578,14 +579,17 @@ class _MainShellState extends State<MainShell> {
               _tabNavigator(key: _navKeys[1], root: const SkillsScreen()),
               _tabNavigator(key: _navKeys[2], root: const InventoryScreen()),
               _tabNavigator(key: _navKeys[3], root: const GearScreen()),
-              _tabNavigator(key: _navKeys[4], root: const QueueScreen()),
-              _tabNavigator(key: _navKeys[5], root: const SettingsScreen()),
+              _tabNavigator(key: _navKeys[4], root: const SettingsScreen()),
             ],
           ),
         ),
         bottomNavigationBar: HearthNavBar(
           currentIndex: index,
           onTap: (i) {
+            // re-tapping the tab you're on returns it to its root screen
+            if (i == index) {
+              _navKeys[i].currentState?.popUntil((route) => route.isFirst);
+            }
             setState(() => index = i);
             _captureUiState();
             _syncMapInView();
@@ -599,7 +603,6 @@ class _MainShellState extends State<MainShell> {
               label: 'Gear',
               badge: gearBadge,
             ),
-            HearthNavItem(icon: Icons.playlist_play, label: 'Queue'),
             HearthNavItem(icon: Icons.settings_outlined, label: 'Settings'),
           ],
         ),

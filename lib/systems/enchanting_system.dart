@@ -188,11 +188,7 @@ class EnchantingSystem {
     }
 
     final random = rng ?? Random();
-    _enchantingService.applyRandomEnchant(
-      item,
-      recipe.statTotal,
-      rng: random,
-    );
+    _enchantingService.applyRandomEnchant(item, recipe.statTotal, rng: random);
     if (equipped == null) {
       _inventoryService.addEquipment(inventory, item);
     }

@@ -66,6 +66,11 @@ class ExploreScreen extends StatefulWidget {
 
   static const String explorationRouteName = 'zone-exploration';
 
+  /// Whether the zone screen shows its action dock (the explore/travel row
+  /// and button) along the bottom. Off for now; the exploration screen keeps
+  /// its dock either way, and tests that cover the zone's dock turn it on.
+  static bool actionDockEnabled = false;
+
   /// The route that opens the viewed zone's exploration screen.
   static Route<void> explorationRoute() => ShellPageRoute(
     settings: const RouteSettings(name: explorationRouteName),
@@ -250,15 +255,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   /// The level corner [e]'s tiles and cards carry: a fight's level by a
   /// sword in its difficulty colour, a node's as "Lv N", a lock when a level
-  /// or a tool shuts it.
+  /// shuts it (a missing tool only shows in the entity window).
   Widget _entityCorner(WorldController worldController, EncounterEntity e) {
     final colors = context.gameColors;
     final palette = context.palette;
     final player = context.watch<PlayerDataController>();
     final level = worldController.entityLevel(e);
-    final missingTool = worldController.missingToolFor(e.id);
-    final underLevel = !worldController.meetsEntityRequirement(e.id);
-    final locked = underLevel || missingTool != null;
+    // a missing tool isn't a lock: the entity's own window says "Needs ..."
+    final locked = !worldController.meetsEntityRequirement(e.id);
     final lock = Icon(Icons.lock_outline, size: 11, color: palette.textMuted);
     if (e is CombatEntity) {
       final standing = LevelStanding.of(level, player.getCombatLevel());
@@ -333,6 +337,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
             ),
             semanticsLabel: 'Undiscovered',
+            onTap: () {
+              final messenger = ScaffoldMessenger.of(context);
+              messenger.hideCurrentSnackBar();
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Not found yet — explore this zone to find it'),
+                ),
+              );
+            },
           ),
       for (final e in entities)
         if (e is FishingEntity)
@@ -1126,56 +1139,57 @@ class _ExploreScreenState extends State<ExploreScreen> {
           // the explore action's progress and the skills it trains sit with
           // the button that starts it, so they stay in view however far the
           // list is scrolled
-          ActionDock(
-            travelMap: true,
-            topRow: Row(
-              children: [
-                Expanded(
-                  // a zone the player is not standing in has nothing to
-                  // explore yet: its row is the road there instead
-                  // a town has nothing to explore either: its row is the
-                  // road, whichever way the player is walking
-                  child: worldController.isViewingCurrentZone && !isTown
-                      ? ActionTimerRow(
-                          key: const ValueKey('explore-row'),
-                          label: worldController.isExploringViewed()
-                              ? 'Exploring'
-                              : 'Explore',
-                          // the tab's progress is in the zone's colour: gold is the
-                          // Exploration ring's alone
-                          color: ExplorationColors.of(context).progress,
-                          // empty unless exploring is the action running:
-                          // working an entity must not fill this zone's timer
-                          progress: worldController.exploreProgress,
-                          interval: worldController.exploreInterval,
-                        )
-                      : const TravelRow(key: ValueKey('travel-row')),
-                ),
-                const SizedBox(width: 12),
-                // Exploration + energy-system skills trained by exploring
-                const ActivitySkillRingRow(
-                  skills: _exploreSkills,
-                  shrinkWrap: true,
-                ),
-              ],
+          if (widget.exploration || ExploreScreen.actionDockEnabled)
+            ActionDock(
+              travelMap: true,
+              topRow: Row(
+                children: [
+                  Expanded(
+                    // a zone the player is not standing in has nothing to
+                    // explore yet: its row is the road there instead
+                    // a town has nothing to explore either: its row is the
+                    // road, whichever way the player is walking
+                    child: worldController.isViewingCurrentZone && !isTown
+                        ? ActionTimerRow(
+                            key: const ValueKey('explore-row'),
+                            label: worldController.isExploringViewed()
+                                ? 'Exploring'
+                                : 'Explore',
+                            // the tab's progress is in the zone's colour: gold is the
+                            // Exploration ring's alone
+                            color: ExplorationColors.of(context).progress,
+                            // empty unless exploring is the action running:
+                            // working an entity must not fill this zone's timer
+                            progress: worldController.exploreProgress,
+                            interval: worldController.exploreInterval,
+                          )
+                        : const TravelRow(key: ValueKey('travel-row')),
+                  ),
+                  const SizedBox(width: 12),
+                  // Exploration + energy-system skills trained by exploring
+                  const ActivitySkillRingRow(
+                    skills: _exploreSkills,
+                    shrinkWrap: true,
+                  ),
+                ],
+              ),
+              buttons: ActionButtonRow(
+                padding: EdgeInsets.zero,
+                actionButton: isTown && worldController.isViewingCurrentZone
+                    ? _TownTravelButton(world: worldController)
+                    : ActionOrTravelButton(
+                        enabled: true,
+                        label: "Explore",
+                        // exploring is wandering the zone, so the button wears the
+                        // compass the activity button shows for it
+                        idleIcon: Icons.explore_outlined,
+                        // the zone's own button explores the zone, weakest
+                        // first: a target is picked on its explore encounter
+                        isActive: worldController.isExploringZoneViewed,
+                        startActionFunction: worldController.exploreZone,
+                      ),
+              ),
             ),
-            buttons: ActionButtonRow(
-              padding: EdgeInsets.zero,
-              actionButton: isTown && worldController.isViewingCurrentZone
-                  ? _TownTravelButton(world: worldController)
-                  : ActionOrTravelButton(
-                      enabled: true,
-                      label: "Explore",
-                      // exploring is wandering the zone, so the button wears the
-                      // compass the activity button shows for it
-                      idleIcon: Icons.explore_outlined,
-                      // the zone's own button explores the zone, weakest
-                      // first: a target is picked on its explore encounter
-                      isActive: worldController.isExploringZoneViewed,
-                      startActionFunction: worldController.exploreZone,
-                    ),
-            ),
-          ),
         ],
       ),
     );

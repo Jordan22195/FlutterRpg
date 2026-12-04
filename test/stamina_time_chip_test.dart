@@ -177,4 +177,71 @@ void main() {
     await reads(const Duration(hours: 30), '1d 6h');
     await reads(const Duration(days: 12, hours: 3, minutes: 40), '12d 3h');
   });
+
+  testWidgets('tapping the chip explains it', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: StaminaTimeChip(left: Duration(minutes: 2)),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('stamina-time-chip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('stamina-time-info')), findsOneWidget);
+    expect(find.text('Stamina time left'), findsOneWidget);
+  });
+
+  testWidgets('the idle activity button draws nothing; a target shows ×count',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: ActivityButton(activityId: null, count: 0)),
+      ),
+    );
+    expect(find.byKey(const ValueKey('activity-button-idle')), findsOneWidget);
+    expect(find.byType(DecoratedBox), findsNothing);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: ActivityButton(activityId: SkillId.EXPLORATION, count: 3),
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('activity-button-idle')), findsNothing);
+  });
+
+  testWidgets('tapping a skill icon in the status row opens its info', (
+    tester,
+  ) async {
+    final session = buildSession();
+    registerCatalogIconResolvers();
+    EnumImageProviderLookup.register<SkillId>(SkillController.imageProviderFor);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ActionTimingController>.value(
+            value: session.actionTimingController,
+          ),
+          ChangeNotifierProvider<PlayerDataController>.value(
+            value: session.playerDataController,
+          ),
+          ChangeNotifierProvider<EncounterController>.value(
+            value: session.encounterController,
+          ),
+        ],
+        child: const MaterialApp(home: Scaffold(body: ProgressBars())),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(
+      find.byKey(const ValueKey('status-skill-icon-STAMINA')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('skill-info-body')), findsOneWidget);
+    session.dispose();
+  });
 }

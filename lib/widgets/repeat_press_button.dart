@@ -19,6 +19,7 @@ class RepeatPressButton extends StatefulWidget {
     required this.onPressed,
     this.onHoldChanged,
     this.filled = false,
+    this.disabledColor,
   });
 
   final String label;
@@ -27,6 +28,9 @@ class RepeatPressButton extends StatefulWidget {
   /// a text button otherwise.
   final bool filled;
   final VoidCallback? onPressed;
+
+  /// The label colour while [onPressed] is null; the theme's grey when null.
+  final Color? disabledColor;
 
   /// Told true when a hold starts repeating and false when it lets go, so a
   /// screen can keep the row under the finger where it is until then.
@@ -87,7 +91,15 @@ class _RepeatPressButtonState extends State<RepeatPressButton> {
       onLongPressCancel: _stopRepeating,
       child: widget.filled
           ? FilledButton(onPressed: widget.onPressed, child: Text(widget.label))
-          : TextButton(onPressed: widget.onPressed, child: Text(widget.label)),
+          : TextButton(
+              onPressed: widget.onPressed,
+              style: widget.disabledColor == null
+                  ? null
+                  : TextButton.styleFrom(
+                      disabledForegroundColor: widget.disabledColor,
+                    ),
+              child: Text(widget.label),
+            ),
     );
   }
 }

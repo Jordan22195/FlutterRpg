@@ -65,16 +65,16 @@ void main() {
     expect(find.text('Trading Post'), findsOneWidget);
     expect(find.text('For Sale'), findsOneWidget);
 
-    // the balance reads beside the coin, not as a badge on it
+    // the balance reads in its own chip
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('shop-coin-balance'))).data,
       '10000',
     );
-    final coinTile = tester.widget<ItemStackTile>(
+    // the purse is a readout, not a coin stack
+    expect(
       find.byWidgetPredicate((w) => w is ItemStackTile && w.id == ItemId.COINS),
+      findsNothing,
     );
-    expect(coinTile.count, 1);
-    expect(coinTile.alwaysShowCount, isFalse);
 
     // restock filled the shelf with 10 items (the lazy ListView only
     // builds the visible subset, so assert stock via the controller)
@@ -110,7 +110,15 @@ void main() {
     // Target the copper ore sell row explicitly instead of `.first`
     // to avoid flakiness when other inventory items have 0-value sell prices
     final copperOreText = find.text('Copper Ore');
-    await tester.ensureVisible(copperOreText);
+    // the shorter coin header shows sell rows sooner, so scroll to this one
+    await tester.scrollUntilVisible(
+      copperOreText,
+      300,
+      scrollable: find.descendant(
+        of: listView,
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Find the Card parent of copper ore by searching upward in the widget tree
