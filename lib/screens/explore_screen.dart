@@ -51,6 +51,7 @@ import '../widgets/icon_renderer.dart';
 import '../widgets/node_tile.dart';
 import '../widgets/progress_bars.dart';
 import '../data/node_view.dart';
+import 'entity_opener.dart';
 import 'explore_node_screen.dart';
 import '../utilities/shell_page_route.dart';
 
@@ -165,7 +166,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       if (free != null)
         _LightFireCard(
           key: const ValueKey('light-fire-tile'),
-          onTap: () => worldController.navigateToEntity(free.id, context),
+          onTap: () => _openEntity(worldController, free.id),
         )
       else if (litCount >= cap && next != null)
         _LightFireCard(key: const ValueKey('next-fire-tile'), nextLevel: next),
@@ -223,14 +224,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
           : null,
       borderColor: palette.fireTint.border,
       active: _isActive(worldController, e),
-      onTap: () => worldController.navigateToEntity(e.id, context),
+      onTap: () => _openEntity(worldController, e.id),
     );
   }
 
   /// A crafting station or a shop, as a card. A station says the skill it
   /// trains; a shop what it is for.
   Widget _stationCard(WorldController worldController, Entity e) {
-    void open() => worldController.navigateToEntity(e.id, context);
+    void open() => _openEntity(worldController, e.id);
     final active = _isActive(worldController, e);
     if (e is CraftingEntity) {
       return StationTile(
@@ -317,7 +318,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             semanticsLabel:
                 '${g.pool.name}, ${g.pool.count} standing across ${g.nodes} '
                 '${g.nodes == 1 ? 'node' : 'nodes'}',
-            onTap: () => worldController.navigateToEntity(g.pool.id, context),
+            onTap: () => _openEntity(worldController, g.pool.id),
           )
         else
           ZoneEntityTile(
@@ -357,7 +358,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             leadingCorner: _entityCorner(worldController, e),
             active: _isActive(worldController, e),
             semanticsLabel: '${e.name}, Fishing, never runs out',
-            onTap: () => worldController.navigateToEntity(e.id, context),
+            onTap: () => _openEntity(worldController, e.id),
           ),
     ];
   }
@@ -426,6 +427,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final rest = [if (hidden > 0) HiddenNodesTile(count: hidden), ...extra];
     if (rest.isNotEmpty) out.add(StationGrid(tiles: rest));
     return out;
+  }
+
+  /// Opens [id]'s own screen. In the app that is the Action tab, where
+  /// every entity screen lives; a zone screen pumped on its own opens it
+  /// right here.
+  void _openEntity(WorldController world, EntityId id) {
+    final opener = EntityOpener.maybeOf(context);
+    if (opener != null && opener.open(id, world.viewedZoneId)) return;
+    world.navigateToEntity(id, context);
   }
 
   /// Opens the explore encounter on [node].
@@ -719,9 +729,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       obtainedRarities: inventory.obtainedRarities,
       active: _isActive(worldController, e),
       locked: locked,
-      onTap: locked
-          ? null
-          : () => worldController.navigateToEntity(e.id, context),
+      onTap: locked ? null : () => _openEntity(worldController, e.id),
     );
   }
 

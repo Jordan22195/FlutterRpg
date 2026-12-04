@@ -9,6 +9,8 @@ import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
+import 'package:rpg/data/ui_state.dart';
+import 'package:rpg/screens/action_screen.dart';
 import 'package:rpg/screens/encounter_screen.dart';
 import 'package:rpg/screens/explore_node_screen.dart';
 import 'package:rpg/screens/explore_screen.dart';
@@ -37,8 +39,9 @@ SaveGameData newSave() {
 }
 
 void main() {
-  testWidgets('relaunch restores the map tab stack down to the entity '
-      'screen', (tester) async {
+  testWidgets('relaunch restores the Action tab on the entity screen', (
+    tester,
+  ) async {
     // the anvil has to be standing in the zone the save is in, or this is
     // the fallback case below rather than the restore one — so take the
     // zone from the catalog rather than naming one that has an anvil today
@@ -49,8 +52,9 @@ void main() {
     final save = newSave();
     save.playerData.currentZoneId = zoneId;
     save.playerData.currentEntityViewId = EntityId.ANVIL;
-    save.uiState.tabIndex = 0;
-    save.uiState.mapRouteStack = ['explore', 'crafting'];
+    save.uiState.tab = ShellTab.action;
+    save.uiState.actionTarget = UiState.actionEntity;
+    save.uiState.actionZone = zoneId;
 
     await tester.pumpWidget(
       MyApp(rawSave: toRawSave(save), fileManagerService: FileManagerService()),
@@ -61,30 +65,30 @@ void main() {
     // the station's header names the skill it trains
     expect(find.text('Blacksmithing'), findsOneWidget);
 
-    // the restored stack pops back through explore
+    // under it is the Action tab's own screen, not the zone: browsing is
+    // the Map tab's
     await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back));
     await settle(tester);
-    expect(find.text(zoneId.definition.name), findsWidgets);
+    expect(find.byType(ActionScreen), findsOneWidget);
   });
 
-  testWidgets('an entity missing from the zone falls back to the nearest '
-      'restorable ancestor', (tester) async {
+  testWidgets('an entity missing from the zone leaves the Action tab on its '
+      'own screen', (tester) async {
     const zoneId = ZoneId.SOUTHWOOD_FOREST;
     final save = newSave();
     save.playerData.currentZoneId = zoneId;
     // goblins are discovered entities; a new game hasn't found one
     save.playerData.currentEntityViewId = EntityId.GOBLIN;
-    save.uiState.tabIndex = 0;
-    save.uiState.mapRouteStack = ['explore', 'encounter'];
+    save.uiState.tab = ShellTab.action;
+    save.uiState.actionTarget = UiState.actionEntity;
 
     await tester.pumpWidget(
       MyApp(rawSave: toRawSave(save), fileManagerService: FileManagerService()),
     );
     await settle(tester);
 
-    // explore screen restored, encounter screen skipped
-    expect(find.text(zoneId.definition.name), findsWidgets);
-    expect(find.text('Action'), findsNothing);
+    expect(find.byType(ActionScreen), findsOneWidget);
+    expect(find.byType(EncounterScreen), findsNothing);
   });
 
   testWidgets('relaunch restores the explore encounter on its node', (
@@ -93,9 +97,9 @@ void main() {
     final save = newSave();
     final zoneId = save.playerData.currentZoneId;
     final node = NodeId.inZone(zoneId).first;
-    save.uiState.tabIndex = 0;
-    save.uiState.mapRouteStack = ['explore', ExploreNodeScreen.routeName];
-    save.uiState.exploreTarget = 'node:${node.name}';
+    save.uiState.tab = ShellTab.action;
+    save.uiState.actionTarget = 'node:${node.name}';
+    save.uiState.actionZone = zoneId;
 
     await tester.pumpWidget(
       MyApp(rawSave: toRawSave(save), fileManagerService: FileManagerService()),
@@ -107,20 +111,18 @@ void main() {
     );
     expect(screen.node, node);
 
-    // the zone sits under it
     await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back).last);
     await settle(tester);
     expect(find.byType(ExploreNodeScreen), findsNothing);
-    expect(find.byType(ExploreScreen), findsOneWidget);
+    expect(find.byType(ActionScreen), findsOneWidget);
   });
 
-  testWidgets('an explore target that no longer exists stops at the zone', (
+  testWidgets('an explore target that no longer exists is skipped', (
     tester,
   ) async {
     final save = newSave();
-    save.uiState.tabIndex = 0;
-    save.uiState.mapRouteStack = ['explore', ExploreNodeScreen.routeName];
-    save.uiState.exploreTarget = 'node:NOT_A_NODE';
+    save.uiState.tab = ShellTab.action;
+    save.uiState.actionTarget = 'node:NOT_A_NODE';
 
     await tester.pumpWidget(
       MyApp(rawSave: toRawSave(save), fileManagerService: FileManagerService()),
@@ -128,7 +130,24 @@ void main() {
     await settle(tester);
 
     expect(find.byType(ExploreNodeScreen), findsNothing);
+    expect(find.byType(ActionScreen), findsOneWidget);
+  });
+
+  testWidgets('relaunch restores the zone the Map tab was open on', (
+    tester,
+  ) async {
+    final save = newSave();
+    final zoneId = save.playerData.currentZoneId;
+    save.uiState.tab = ShellTab.map;
+    save.uiState.mapZone = zoneId;
+
+    await tester.pumpWidget(
+      MyApp(rawSave: toRawSave(save), fileManagerService: FileManagerService()),
+    );
+    await settle(tester);
+
     expect(find.byType(ExploreScreen), findsOneWidget);
+    expect(find.text(zoneId.definition.name), findsWidgets);
   });
 
   testWidgets('relaunch restores a dungeon floor mid-fight', (tester) async {
@@ -144,10 +163,8 @@ void main() {
     );
     session.dungeonController.startSlot(DungeonId.SPIDER_DEN, 0);
     session.encounterController.doEncounterAction(1);
-    save.uiState.tabIndex = 0;
-    save.uiState.mapRouteStack = ['dungeon', 'encounter'];
-    save.uiState.dungeonId = DungeonId.SPIDER_DEN;
-    save.uiState.dungeonSlot = 0;
+    save.uiState.tab = ShellTab.action;
+    save.uiState.actionTarget = 'dungeon:${DungeonId.SPIDER_DEN.name}';
     // the app was closed on this card for long enough to be worth a
     // report, but not long enough to finish the floor or the player
     for (final id in [SkillId.ATTACK, SkillId.DEFENCE, SkillId.HITPOINTS]) {
@@ -174,7 +191,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await settle(tester);
 
-    // back on the card's encounter, not stopped at the card list
+    // back on the card's encounter, not stopped at the card list: the run
+    // says which floor, the save only which dungeon
     expect(find.byType(EncounterScreen), findsOneWidget);
     expect(find.text('Giant Spider'), findsWidgets);
 
@@ -188,7 +206,7 @@ void main() {
 
   testWidgets('relaunch restores the active tab', (tester) async {
     final save = newSave();
-    save.uiState.tabIndex = 2;
+    save.uiState.tab = ShellTab.inventory;
 
     await tester.pumpWidget(
       MyApp(rawSave: toRawSave(save), fileManagerService: FileManagerService()),
@@ -197,5 +215,32 @@ void main() {
 
     // the inventory tab is the one on stage
     expect(find.byType(InventoryScreen), findsOneWidget);
+  });
+
+  testWidgets('a save from before the Action tab lands on its screen there', (
+    tester,
+  ) async {
+    final zoneId = ZoneId.values.firstWhere(
+      (z) => z.definition.permanentEntities.contains(EntityId.ANVIL),
+    );
+    final save = newSave();
+    save.playerData.currentZoneId = zoneId;
+    save.playerData.currentEntityViewId = EntityId.ANVIL;
+    final raw = toRawSave(save);
+    // the old shape: one map tab carrying every screen
+    raw['uiState'] = {
+      'tabIndex': 0,
+      'mapRouteStack': ['explore', 'crafting'],
+      'dungeonId': 'NULL',
+      'dungeonSlot': -1,
+      'exploreTarget': '',
+    };
+
+    await tester.pumpWidget(
+      MyApp(rawSave: raw, fileManagerService: FileManagerService()),
+    );
+    await settle(tester);
+
+    expect(find.text('Blacksmithing'), findsOneWidget);
   });
 }

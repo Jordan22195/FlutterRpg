@@ -9,30 +9,17 @@ import '../theme/hearth_theme.dart';
 import '../theme/zone_palette.dart';
 import '../utilities/util.dart';
 import 'action_timer.dart';
-import 'fading_number.dart';
 import 'icon_renderer.dart';
 import 'info_sheet.dart';
 import 'skill_info_sheet.dart';
 import 'fill_bar.dart';
 
-/// The status row: what the player is doing, their stamina and boost, and
-/// the numbers behind them. Character-level state only — it outlives any
-/// one screen, so it rides above all of them.
+/// The status row: the player's hitpoints, stamina and boost, and the
+/// numbers behind them. Character-level state only — it outlives any one
+/// screen, so it rides above all of them. What the player is doing is the
+/// Action tab's: its icon pulses while something runs.
 class ProgressBars extends StatelessWidget {
-  const ProgressBars({
-    super.key,
-    this.onActivityTap,
-    this.encounterScreenInView = false,
-  });
-
-  /// Called with the current activity's icon id when the activity
-  /// button is tapped. Only invoked while an activity is running.
-  final void Function(Enum activityIconId)? onActivityTap;
-
-  /// Whether an encounter screen is currently visible to the user.
-  /// When the active encounter is on screen it shows its own damage
-  /// numbers, so the activity button stays quiet.
-  final bool encounterScreenInView;
+  const ProgressBars({super.key});
 
   /// The row's own height.
   static const double height = 48;
@@ -58,12 +45,6 @@ class ProgressBars extends StatelessWidget {
     final timing = context.watch<ActionTimingController>();
     final encounter = context.watch<EncounterController>();
 
-    // flash damage on the button unless the active encounter's own screen
-    // is in view (it shows the numbers over the entity image instead)
-    final damageOnIcon =
-        !(encounterScreenInView && encounter.isViewingActiveEncounter());
-    final damageDone = encounter.latestActionResult.damageDone;
-
     // the bars sit on a see-through track, so the art behind the row shows
     final barTrack = palette.borderStrong.withValues(alpha: 0.6);
 
@@ -77,53 +58,6 @@ class ProgressBars extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          AnimatedBuilder(
-            animation: timing,
-            builder: (_, _) {
-              final iconId = timing.activityIconId;
-              return Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  ActivityButton(
-                    activityId: iconId,
-                    count: timing.activityCount,
-                    onTap: iconId == null || onActivityTap == null
-                        ? null
-                        : () => onActivityTap!(iconId),
-                  ),
-                  // presence, not progress: the pulse says the loop is
-                  // still turning without repeating the action bar the
-                  // acting entity's own row carries. it is what the screens
-                  // with no encounter on them — inventory, skills, gear —
-                  // are glanced at for.
-                  if (iconId != null)
-                    const Positioned(
-                      top: -3,
-                      left: -3,
-                      child: _ActivityPulseDot(),
-                    ),
-                  if (iconId != null && damageOnIcon)
-                    IgnorePointer(
-                      child: FadingNumber(
-                        number: damageDone,
-                        trigger: encounter.actionSequence,
-                        autoplay: false,
-                        color: damageDone > 0 ? colors.hp : palette.textMuted,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          shadows: [
-                            Shadow(blurRadius: 6, color: palette.titleShadow),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -536,13 +470,13 @@ class CountPill extends StatelessWidget {
   }
 }
 
-/// The heartbeat on the activity tile: a dot pulsing once per action, so the
-/// banner still answers "am I still working?" from a screen that has no
+/// The heartbeat on the Action tab: a dot pulsing once per action, so the
+/// bottom bar answers "am I still working?" from a screen that has no
 /// encounter on it. Deliberately not a progress readout — one action's worth
 /// of progress belongs to the acting entity's row, and drawing it twice was
 /// what put the player's timer 900px from the enemy's.
-class _ActivityPulseDot extends StatefulWidget {
-  const _ActivityPulseDot();
+class ActivityPulseDot extends StatefulWidget {
+  const ActivityPulseDot({super.key});
 
   static const double _size = 8;
 
@@ -551,10 +485,10 @@ class _ActivityPulseDot extends StatefulWidget {
   static const double _minOpacity = 0.35;
 
   @override
-  State<_ActivityPulseDot> createState() => _ActivityPulseDotState();
+  State<ActivityPulseDot> createState() => _ActivityPulseDotState();
 }
 
-class _ActivityPulseDotState extends State<_ActivityPulseDot>
+class _ActivityPulseDotState extends State<ActivityPulseDot>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
@@ -603,12 +537,12 @@ class _ActivityPulseDotState extends State<_ActivityPulseDot>
     return IgnorePointer(
       child: FadeTransition(
         opacity: Tween<double>(
-          begin: _ActivityPulseDot._minOpacity,
+          begin: ActivityPulseDot._minOpacity,
           end: 1.0,
         ).animate(_pulse),
         child: Container(
-          width: _ActivityPulseDot._size,
-          height: _ActivityPulseDot._size,
+          width: ActivityPulseDot._size,
+          height: ActivityPulseDot._size,
           decoration: BoxDecoration(
             color: context.palette.text,
             shape: BoxShape.circle,

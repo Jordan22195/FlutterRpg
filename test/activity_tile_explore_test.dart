@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -9,7 +8,8 @@ import 'package:rpg/screens/explore_node_screen.dart';
 import 'package:rpg/screens/explore_screen.dart';
 import 'package:rpg/screens/main_shell.dart';
 import 'package:rpg/services/file_manager_service.dart';
-import 'package:rpg/widgets/progress_bars.dart';
+import 'package:rpg/screens/action_screen.dart';
+import 'package:rpg/widgets/hearth_nav_bar.dart';
 
 // fixed pumps: the session's periodic timers never settle
 Future<void> settle(WidgetTester tester) async {
@@ -20,9 +20,7 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('the dock activity tile opens the node being explored', (
-    tester,
-  ) async {
+  testWidgets('the Action tab opens the node being explored', (tester) async {
     await tester.pumpWidget(
       MyApp(rawSave: const {}, fileManagerService: FileManagerService()),
     );
@@ -42,15 +40,21 @@ void main() {
     await settle(tester);
     expect(world.exploringPick()?.node, node);
 
-    await tester.tap(find.byType(ActivityButton).first);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(HearthNavBar),
+        matching: find.text('Action'),
+      ),
+    );
     await settle(tester);
 
     final screen = tester.widget<ExploreNodeScreen>(
       find.byType(ExploreNodeScreen),
     );
     expect(screen.node, node);
-    // the zone sits under it, so back lands on the zone
-    expect(find.byType(ExploreScreen, skipOffstage: false), findsOneWidget);
+    // the Action tab's own screen sits under it, not a zone
+    expect(find.byType(ExploreScreen), findsNothing);
+    expect(find.byType(ActionScreen, skipOffstage: false), findsOneWidget);
 
     session.worldController.stopExplore();
   });

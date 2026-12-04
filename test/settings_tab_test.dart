@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:rpg/data/ui_state.dart';
 import 'package:rpg/main.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
@@ -22,10 +23,10 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
-Map<String, dynamic> newRawSave({int tabIndex = 0}) {
+Map<String, dynamic> newRawSave({ShellTab tab = ShellTab.map}) {
   final factory = GameSessionFactory();
   final save = factory.newGame(factory.catalog1());
-  save.uiState.tabIndex = tabIndex;
+  save.uiState.tab = tab;
   return jsonDecode(jsonEncode(save.toJson())) as Map<String, dynamic>;
 }
 
@@ -53,7 +54,7 @@ void main() {
     final session = tester
         .element(find.byType(SettingsScreen))
         .read<GameSession>();
-    expect(session.saveGameData.uiState.tabIndex, 4);
+    expect(session.saveGameData.uiState.tab, ShellTab.settings);
   });
 
   testWidgets('re-tapping the active tab pops it back to its root', (
@@ -65,7 +66,7 @@ void main() {
 
     await tester.pumpWidget(
       MyApp(
-        rawSave: newRawSave(tabIndex: 4),
+        rawSave: newRawSave(tab: ShellTab.settings),
         fileManagerService: FileManagerService(store: MemorySaveStore()),
       ),
     );
@@ -88,7 +89,7 @@ void main() {
   testWidgets('relaunch restores the settings tab', (tester) async {
     await tester.pumpWidget(
       MyApp(
-        rawSave: newRawSave(tabIndex: 4),
+        rawSave: newRawSave(tab: ShellTab.settings),
         fileManagerService: FileManagerService(store: MemorySaveStore()),
       ),
     );
@@ -103,7 +104,7 @@ void main() {
     (tester) async {
       final factory = GameSessionFactory();
       final save = factory.newGame(factory.catalog1());
-      save.uiState.tabIndex = 4;
+      save.uiState.tab = ShellTab.settings;
       final attack = save.playerData.skillData[SkillId.ATTACK]!;
       attack.xp = attack.xpTable[30];
       save.debugSettings.maxSkillLevel = 7;
@@ -153,7 +154,7 @@ void main() {
 
     await tester.pumpWidget(
       MyApp(
-        rawSave: newRawSave(tabIndex: 4),
+        rawSave: newRawSave(tab: ShellTab.settings),
         fileManagerService: FileManagerService(store: MemorySaveStore()),
       ),
     );
@@ -193,7 +194,7 @@ void main() {
 
     final factory = GameSessionFactory();
     final save = factory.newGame(factory.catalog1());
-    save.uiState.tabIndex = 4;
+    save.uiState.tab = ShellTab.settings;
     save.timeStats
       ..onlineActiveMicros = const Duration(
         minutes: 4,

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:rpg/screens/entity_opener.dart';
+import 'package:rpg/data/ui_state.dart';
 import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
@@ -13,9 +15,7 @@ import 'package:rpg/main.dart';
 import 'package:rpg/screens/dungeon_screen.dart';
 import 'package:rpg/screens/encounter_screen.dart';
 import 'package:rpg/screens/map_screen.dart';
-import 'package:rpg/services/entity_screen_router_service.dart';
 import 'package:rpg/services/file_manager_service.dart';
-import 'package:rpg/utilities/shell_page_route.dart';
 import 'package:rpg/widgets/art_header.dart';
 import 'package:rpg/widgets/boss_arena.dart';
 import 'package:rpg/widgets/chest_loot_dialog.dart';
@@ -46,7 +46,7 @@ Future<void> settle(WidgetTester tester) async {
 
 GameSession sessionOf(WidgetTester tester, {Finder? at}) =>
     Provider.of<GameSession>(
-      tester.element(at ?? find.byType(MapScreen)),
+      tester.element(at ?? find.byType(MapScreen, skipOffstage: false)),
       listen: false,
     );
 
@@ -98,9 +98,8 @@ void tallSurface(WidgetTester tester) {
 Future<void> openDungeonFromSave(WidgetTester tester, DungeonId id) async {
   final factory = GameSessionFactory();
   final save = factory.newGame(factory.catalog1());
-  save.uiState.tabIndex = 0;
-  save.uiState.mapRouteStack = ['dungeon'];
-  save.uiState.dungeonId = id;
+  save.uiState.tab = ShellTab.action;
+  save.uiState.actionTarget = 'dungeon:${id.name}';
   // the open header is the art's square, as tall as the screen is wide:
   // a tall surface leaves the floors as much room as a phone does
   tallSurface(tester);
@@ -114,20 +113,14 @@ Future<void> openDungeonFromSave(WidgetTester tester, DungeonId id) async {
   await settle(tester);
 }
 
-// the lair is off the map for now, so it is pushed from the map screen
-// as the detail pane's Enter would
+// the lair is off the map for now, so it is opened on the Action tab as
+// the map's detail pane's Enter would
 Future<void> openLair(WidgetTester tester) async {
   tallSurface(tester);
-  const id = DungeonId.GOBLIN_QUEEN_LAIR;
-  Navigator.of(tester.element(find.byType(MapScreen))).push(
-    ShellPageRoute(
-      settings: const RouteSettings(
-        name: EntityScreenRouterService.dungeonRouteName,
-        arguments: id,
-      ),
-      builder: (_) => const DungeonScreen(dungeonId: id),
-    ),
-  );
+  tester
+      .element(find.byType(MapScreen, skipOffstage: false))
+      .read<EntityOpener>()
+      .openDungeon(DungeonId.GOBLIN_QUEEN_LAIR);
   await settle(tester);
 }
 

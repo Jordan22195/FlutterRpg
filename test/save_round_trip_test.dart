@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rpg/data/ui_state.dart';
 import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
@@ -153,9 +154,11 @@ void main() {
       final catalogs = factory.catalog1();
       final save = factory.newGame(catalogs);
 
-      save.uiState.tabIndex = 3;
-      save.uiState.mapRouteStack = ['explore', 'shop'];
-      save.uiState.dungeonId = DungeonId.GOBLIN_QUEEN_LAIR;
+      save.uiState.tab = ShellTab.gear;
+      save.uiState.mapZone = ZoneId.SOUTHWOOD_FOREST;
+      save.uiState.actionTarget = 'dungeon:${DungeonId.GOBLIN_QUEEN_LAIR.name}';
+      save.uiState.actionZone = ZoneId.SOUTHWOOD_FOREST;
+      save.uiState.noteRecent(EntityId.ANVIL, ZoneId.SOUTHWOOD_FOREST);
 
       final session = reload(save, catalogs);
       final restored = session.saveGameData;
@@ -168,9 +171,11 @@ void main() {
         restored.worldData.zones.values.map((z) => z.permanentEntities.length),
         save.worldData.zones.values.map((z) => z.permanentEntities.length),
       );
-      expect(restored.uiState.tabIndex, save.uiState.tabIndex);
-      expect(restored.uiState.mapRouteStack, save.uiState.mapRouteStack);
-      expect(restored.uiState.dungeonId, save.uiState.dungeonId);
+      expect(restored.uiState.tab, save.uiState.tab);
+      expect(restored.uiState.mapZone, save.uiState.mapZone);
+      expect(restored.uiState.actionTarget, save.uiState.actionTarget);
+      expect(restored.uiState.actionZone, save.uiState.actionZone);
+      expect(restored.uiState.recentEntities, save.uiState.recentEntities);
 
       session.dispose();
     });

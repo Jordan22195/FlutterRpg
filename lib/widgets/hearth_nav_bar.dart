@@ -9,10 +9,19 @@ class HearthNavItem {
     required this.icon,
     required this.label,
     this.badge = false,
+    this.iconBuilder,
+    this.overlay,
   });
 
   final IconData icon;
   final String label;
+
+  /// Draws the icon in place of [icon], given the colour the bar would
+  /// use - the Action tab wears what is being done.
+  final Widget Function(Color color)? iconBuilder;
+
+  /// Laid over the icon's top-left corner - the Action tab's pulse.
+  final Widget? overlay;
 
   /// A dot on the icon: something here wants a look.
   final bool badge;
@@ -107,7 +116,10 @@ class _NavButton extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Icon(item.icon, size: 22, color: color),
+                  item.iconBuilder?.call(color) ??
+                      Icon(item.icon, size: 22, color: color),
+                  if (item.overlay case final overlay?)
+                    Positioned(top: -3, left: -6, child: overlay),
                   if (item.badge)
                     Positioned(
                       top: -2,

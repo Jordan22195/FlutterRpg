@@ -4,6 +4,7 @@ import 'package:rpg/controllers/player_data_controller.dart';
 import 'package:rpg/controllers/world_controller.dart';
 import 'explore_screen.dart';
 import 'dungeon_screen.dart';
+import 'entity_opener.dart';
 import '../catalogs/dungeons/dungeons.dart';
 import '../catalogs/zones/zones.dart';
 import '../data/skill_data.dart';
@@ -217,7 +218,12 @@ class _MapScreenState extends State<MapScreen>
         });
   }
 
+  // a dungeon's floors are worked on the Action tab, as every entity
+  // screen is; pumped on its own, the map opens it over itself
   void _enterLandmark(DungeonId dungeonId) {
+    if (EntityOpener.maybeOf(context)?.openDungeon(dungeonId) ?? false) {
+      return;
+    }
     Navigator.of(context).push(
       ShellPageRoute(
         settings: RouteSettings(

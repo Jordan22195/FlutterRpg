@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:rpg/data/ui_state.dart';
+import 'package:rpg/screens/action_screen.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/controllers/encounter_controller.dart';
@@ -79,7 +81,7 @@ void main() {
     },
   );
 
-  testWidgets('dying unwinds the map tab to the map screen and says so', (
+  testWidgets('dying unwinds the Action tab to its own screen and says so', (
     tester,
   ) async {
     // empty raw save triggers the new-game fallback
@@ -112,19 +114,20 @@ void main() {
     expect(encounter.deathSequence, 1);
     await settle(tester);
 
-    // back on the map screen, with the notice
+    // on the Action tab's own screen, with the notice
     expect(find.text('You died'), findsOneWidget);
-    expect(find.byType(MapScreen), findsOneWidget);
-    expect(find.byType(ExploreScreen), findsNothing);
+    expect(find.byType(ActionScreen), findsOneWidget);
+    // the Map tab was left on the zone the player was browsing
+    expect(find.byType(ExploreScreen, skipOffstage: false), findsOneWidget);
 
     // the notice dismisses
     await tester.tap(find.text('Continue'));
     await settle(tester);
     expect(find.text('You died'), findsNothing);
 
-    // the saved ui state followed the player back to the map tab root
-    expect(session.saveGameData.uiState.tabIndex, 0);
-    expect(session.saveGameData.uiState.mapRouteStack, isEmpty);
+    // the saved ui state followed the player to the Action tab's root
+    expect(session.saveGameData.uiState.tab, ShellTab.action);
+    expect(session.saveGameData.uiState.actionTarget, isEmpty);
 
     // unmount so the session disposes its timers and ticker
     await tester.pumpWidget(const SizedBox());
