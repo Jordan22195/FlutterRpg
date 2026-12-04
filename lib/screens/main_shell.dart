@@ -36,11 +36,11 @@ import '../widgets/progress_bars.dart';
 ///
 /// Two tabs split what the map tab used to do alone:
 /// - **Action** shows what is being done: every entity screen (a fight, a
-///   station, a shop), a dungeon and its floors, and the explore encounter
-///   that is running. Under them sits [ActionScreen], what is left when
+///   station, a shop), a dungeon and its floors, and the explore encounters
+///   and a zone's exploration screen. Under them sits [ActionScreen], what is left when
 ///   nothing is.
-/// - **Map** is for browsing: the map, a zone, its nodes. Opening an entity
-///   from a zone opens it on the Action tab, so looking around never loses
+/// - **Map** is for browsing: the map and a zone. Opening an entity, a node
+///   or the zone's exploration from a zone opens it on the Action tab, so looking around never loses
 ///   the screen of the thing being done, and backing out of a screen opened
 ///   that way lands back on the zone it came from.
 class MainShell extends StatefulWidget {
@@ -221,7 +221,11 @@ class _MainShellState extends State<MainShell> {
     // a dialog's "Dropped by" row, a zone's entity tiles and the map's
     // dungeons open their screens through this
     _entityOpener = EntityOpener.maybeOf(context);
-    _entityOpener?.attach(_openEntityScreen, dungeon: _openDungeonScreen);
+    _entityOpener?.attach(
+      _openEntityScreen,
+      dungeon: _openDungeonScreen,
+      route: _openActionRoute,
+    );
 
     // the tab navigators don't exist until after the first build
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -372,6 +376,26 @@ class _MainShellState extends State<MainShell> {
     _switchTo(ShellTab.action);
     _resetAction();
     _nav(ShellTab.action)?.push(_dungeonRoute(dungeon));
+    _backToMap = fromMap;
+    _captureUiState();
+    _syncMapInView();
+  }
+
+  /// Opens [route] - an explore encounter, a zone's exploration screen -
+  /// on the Action tab, looking at [zone]. From elsewhere it opens alone;
+  /// from the Action tab itself (a node off the exploration screen) it goes
+  /// on top, so backing out retraces the way in.
+  void _openActionRoute(Route<void> route, ZoneId zone) {
+    if (_tab == ShellTab.action) {
+      _setActionZone(zone);
+      _nav(ShellTab.action)?.push(route);
+      return;
+    }
+    final fromMap = _tab == ShellTab.map;
+    _switchTo(ShellTab.action);
+    _resetAction();
+    _setActionZone(zone);
+    _nav(ShellTab.action)?.push(route);
     _backToMap = fromMap;
     _captureUiState();
     _syncMapInView();

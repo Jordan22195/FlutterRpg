@@ -439,8 +439,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   /// Opens the explore encounter on [node].
-  void _openNode(NodeId node) {
-    Navigator.of(context).push(ExploreNodeScreen.route(node: node));
+  void _openNode(NodeId node) =>
+      _openExplore(ExploreNodeScreen.route(node: node));
+
+  /// Opens an explore screen. In the app that is the Action tab, where
+  /// exploring is done as everything else is; a zone screen pumped on its
+  /// own opens it right here.
+  void _openExplore(Route<void> route) {
+    final opener = EntityOpener.maybeOf(context);
+    final zone = context.read<WorldController>().viewedZoneId;
+    if (opener != null && opener.openRoute(route, zone)) return;
+    Navigator.of(context).push(route);
   }
 
   /// A road out of the zone not yet found, as a goal card: how many more
@@ -1037,9 +1046,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               _ExplorationButton(
                 found: nodeCount.found,
                 total: nodeCount.total,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(ExploreScreen.explorationRoute()),
+                onTap: () => _openExplore(ExploreScreen.explorationRoute()),
               ),
               entitiesBody,
             ],

@@ -14,6 +14,7 @@ import 'package:rpg/screens/explore_screen.dart';
 import 'package:rpg/screens/main_shell.dart';
 import 'package:rpg/services/file_manager_service.dart';
 import 'package:rpg/widgets/hearth_nav_bar.dart';
+import 'package:rpg/widgets/node_tile.dart';
 import 'package:rpg/widgets/progress_bars.dart';
 
 // The Action tab shows what is being done; the Map tab is for browsing.
@@ -99,6 +100,57 @@ void main() {
     expect(find.byType(ExploreScreen), findsOneWidget);
     expect(session.saveGameData.uiState.tab, ShellTab.map);
     expect(session.saveGameData.uiState.mapZone, zoneId);
+
+    await unmount(tester);
+  });
+
+  testWidgets('a zone exploration screen and its nodes open on the Action tab, '
+      'and backing out retraces the way in', (tester) async {
+    await boot(tester, phone: false);
+    await enterFarm(tester);
+    final session = sessionOf(tester);
+
+    await tester.tap(find.byKey(const ValueKey('exploration-button')));
+    await settle(tester);
+    expect(session.saveGameData.uiState.tab, ShellTab.action);
+    expect(
+      session.saveGameData.uiState.actionTarget,
+      UiState.actionExploration,
+    );
+    expect(
+      tester.widget<ExploreScreen>(find.byType(ExploreScreen)).exploration,
+      isTrue,
+    );
+
+    final tile = find.byType(NodeTile).first;
+    await tester.ensureVisible(tile);
+    await settle(tester);
+    final node = tester.widget<NodeTile>(tile).view.node;
+    await tester.tap(tile);
+    await settle(tester);
+    expect(
+      tester.widget<ExploreNodeScreen>(find.byType(ExploreNodeScreen)).node,
+      node,
+    );
+    expect(session.saveGameData.uiState.actionTarget, 'node:${node.name}');
+
+    // back to the exploration screen, still on the Action tab
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back).last);
+    await settle(tester);
+    expect(find.byType(ExploreNodeScreen), findsNothing);
+    expect(
+      tester.widget<ExploreScreen>(find.byType(ExploreScreen)).exploration,
+      isTrue,
+    );
+
+    // and back to the zone on the Map tab
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back).last);
+    await settle(tester);
+    expect(session.saveGameData.uiState.tab, ShellTab.map);
+    expect(
+      tester.widget<ExploreScreen>(find.byType(ExploreScreen)).exploration,
+      isFalse,
+    );
 
     await unmount(tester);
   });
