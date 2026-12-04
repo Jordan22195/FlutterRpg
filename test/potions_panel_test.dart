@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:rpg/catalogs/catalog_icons.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/controllers/buff_controller.dart';
+import 'package:rpg/controllers/encounter_controller.dart';
 import 'package:rpg/controllers/equipment_controller.dart';
 import 'package:rpg/controllers/inventory_controller.dart';
 import 'package:rpg/controllers/potion_controller.dart';
@@ -54,6 +55,9 @@ void main() {
         ),
         ChangeNotifierProvider<EquipmentController>.value(
           value: session.equipmentController,
+        ),
+        ChangeNotifierProvider<EncounterController>.value(
+          value: session.encounterController,
         ),
       ],
       child: MaterialApp(home: home),

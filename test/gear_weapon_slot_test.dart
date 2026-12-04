@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:rpg/catalogs/catalog_icons.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/controllers/buff_controller.dart';
+import 'package:rpg/controllers/encounter_controller.dart';
 import 'package:rpg/controllers/equipment_controller.dart';
 import 'package:rpg/controllers/inventory_controller.dart';
 import 'package:rpg/controllers/potion_controller.dart';
@@ -67,6 +68,9 @@ void main() {
           ),
           ChangeNotifierProvider<EquipmentController>.value(
             value: session.equipmentController,
+          ),
+          ChangeNotifierProvider<EncounterController>.value(
+            value: session.encounterController,
           ),
         ],
         child: const MaterialApp(home: GearScreen()),
@@ -169,5 +173,24 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('gear-tools-jump')));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(tool).dy, lessThan(screenHeight));
+  });
+
+  testWidgets('tapping the eat button on the gear screen eats equipped food', (
+    tester,
+  ) async {
+    final inv = session.saveGameData.inventoryData;
+    session.inventoryService.setItemCount(inv, ItemId.COOKED_TROUT, 3);
+    session.equipmentController.setEquipedFood(ItemId.COOKED_TROUT);
+    final player = session.saveGameData.playerData;
+    player.hitpoints = 1;
+
+    await pumpGear(tester);
+    final eat = find.byKey(const ValueKey('gear-eat-food'));
+    await tester.ensureVisible(eat);
+    await tester.tap(eat);
+    await tester.pump();
+
+    expect(session.inventoryService.getItemCount(inv, ItemId.COOKED_TROUT), 2);
+    expect(player.hitpoints, greaterThan(1));
   });
 }

@@ -171,12 +171,6 @@ void showEquipmentInfoDialog(BuildContext context, EquipmentItem item) {
                 label: 'Owned',
                 value: Util.formatShortCount(owned),
               ),
-              HearthStatTile(
-                key: const ValueKey('equipment-value'),
-                label: 'Sells for',
-                value: '${Util.formatShortCount(shown.value)}g',
-                valueColor: dialogContext.gameColors.xp,
-              ),
             ]),
             ItemSourceSections(item: shown.id, madeFromTitle: 'How to get'),
             const SizedBox(height: 8),

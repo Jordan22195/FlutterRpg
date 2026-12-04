@@ -329,20 +329,10 @@ void main() {
       }
     });
 
-    testWidgets('the coin value sits under the stats', (tester) async {
-      final helmet = piece(ItemId.COPPER_HELMET);
-      await open(tester, helmet);
-
-      final value = find.byKey(const ValueKey('equipment-value'));
-      expect(
-        find.descendant(of: value, matching: find.text('${helmet.value}g')),
-        findsOneWidget,
-      );
-      final lastRow = find.byType(EquipmentStatRow).last;
-      expect(
-        tester.getRect(value).top,
-        greaterThanOrEqualTo(tester.getRect(lastRow).bottom),
-      );
+    testWidgets('the detail shows no coin value', (tester) async {
+      await open(tester, piece(ItemId.COPPER_HELMET));
+      expect(find.byKey(const ValueKey('equipment-value')), findsNothing);
+      expect(find.text('Sells for'), findsNothing);
     });
 
     testWidgets('the dev tools start folded away', (tester) async {

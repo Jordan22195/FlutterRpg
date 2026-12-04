@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../catalogs/items/items.dart';
 import '../controllers/buff_controller.dart';
+import '../controllers/encounter_controller.dart';
 import '../controllers/equipment_controller.dart';
 import '../controllers/inventory_controller.dart';
 import '../data/equipment_data.dart';
@@ -14,6 +15,7 @@ import '../services/equipment_service.dart';
 import '../theme/hearth_text.dart';
 import '../widgets/equipment_info_dialog.dart';
 import '../theme/hearth_theme.dart';
+import '../widgets/eat_food_button.dart';
 import '../widgets/equipment_picker.dart';
 import '../widgets/icon_renderer.dart';
 import '../widgets/item_stack_tile.dart';
@@ -234,6 +236,7 @@ class _GearScreenState extends State<GearScreen> {
     context.watch<BuffController>();
     // the bag, so a slot's new-gear dot comes and goes with what is picked up
     context.watch<InventoryController>();
+    final encounter = context.watch<EncounterController>();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Gear')),
@@ -256,6 +259,23 @@ class _GearScreenState extends State<GearScreen> {
               child: _sectionHeader(context, 'Tools'),
             ),
             _toolsRow(context, equipmentController),
+            _sectionHeader(context, 'Food'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: EatFoodButton(
+                  key: const ValueKey('gear-eat-food'),
+                  foodItemId: encounter.getEquipedFoodItemId(),
+                  foodItemCount: encounter.getEquipedFoodItemCount(),
+                  onEat: encounter.eatSingleEquipedFood,
+                  onPickFood: () => FoodPicker.build(
+                    context,
+                    equipmentController.setEquipedFood,
+                  ),
+                ),
+              ),
+            ),
             _sectionHeader(context, 'Potions'),
             const PotionsPanel(),
           ],
@@ -304,9 +324,9 @@ class _GearScreenState extends State<GearScreen> {
       child: Text(
         text.toUpperCase(),
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12.5,
           letterSpacing: 0.6,
-          color: Theme.of(context).colorScheme.outline,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -352,7 +372,7 @@ class _GearScreenState extends State<GearScreen> {
         text,
         textAlign: TextAlign.right,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 14,
           color: color,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
           fontFeatures: const [FontFeature.tabularFigures()],
@@ -380,10 +400,10 @@ class _GearScreenState extends State<GearScreen> {
           text.toUpperCase(),
           textAlign: TextAlign.right,
           style: TextStyle(
-            fontSize: 9,
+            fontSize: 11,
             letterSpacing: 0.5,
             fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-            color: scheme.outline,
+            color: scheme.onSurfaceVariant,
           ),
         ),
       );
@@ -402,16 +422,16 @@ class _GearScreenState extends State<GearScreen> {
           Text(
             'STATS',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 13,
               letterSpacing: 0.6,
-              color: scheme.outline,
+              color: scheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 6),
           if (rows.isEmpty)
             Text(
               'Nothing equipped — your stats are your skill levels',
-              style: TextStyle(fontSize: 12, color: scheme.outline),
+              style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
             )
           else ...[
             Row(
@@ -433,7 +453,7 @@ class _GearScreenState extends State<GearScreen> {
                   children: [
                     cell(
                       Util.formatShortCount(stats.skills[stat] ?? 0),
-                      color: scheme.outline,
+                      color: scheme.onSurfaceVariant,
                     ),
                     cell(plus(stats.gear[stat] ?? 0), color: statGainColor),
                     cell(plus(stats.buffs[stat] ?? 0), color: scheme.primary),
@@ -559,7 +579,7 @@ class _GearScreenState extends State<GearScreen> {
       label: const Text('Tools (pickaxe, axe…) are below'),
       style: TextButton.styleFrom(
         visualDensity: VisualDensity.compact,
-        textStyle: const TextStyle(fontSize: 11.5),
+        textStyle: const TextStyle(fontSize: 13),
       ),
     );
   }
@@ -592,8 +612,8 @@ class _GearScreenState extends State<GearScreen> {
                   Text(
                     _toolLabels[skill]!,
                     style: TextStyle(
-                      fontSize: 10.5,
-                      color: Theme.of(context).colorScheme.outline,
+                      fontSize: 12.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -657,9 +677,9 @@ class _GearScreenState extends State<GearScreen> {
                 child: Text(
                   emptyLabel.toUpperCase(),
                   style: TextStyle(
-                    fontSize: 8,
+                    fontSize: 10,
                     letterSpacing: 0.4,
-                    color: scheme.outline.withOpacity(0.8),
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -746,9 +766,9 @@ class _GearScreenState extends State<GearScreen> {
                   Text(
                     '${slotLabel.toUpperCase()} — SELECTED',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       letterSpacing: 0.6,
-                      color: scheme.outline,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -760,7 +780,7 @@ class _GearScreenState extends State<GearScreen> {
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       color: item == null
-                          ? scheme.outline
+                          ? scheme.onSurfaceVariant
                           : rarityTextColor(item.quality),
                     ),
                   ),
@@ -809,7 +829,7 @@ class _GearScreenState extends State<GearScreen> {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 'Save what you are wearing to swap back into it in one tap',
-                style: TextStyle(fontSize: 12, color: scheme.outline),
+                style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
               ),
             ),
           for (var i = 0; i < sets.length; i++)
@@ -873,7 +893,10 @@ class _GearScreenState extends State<GearScreen> {
                 Text(
                   '$pieces ${pieces == 1 ? 'piece' : 'pieces'}'
                   '${set.includesTools ? ' · with tools' : ''}',
-                  style: TextStyle(fontSize: 11, color: scheme.outline),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

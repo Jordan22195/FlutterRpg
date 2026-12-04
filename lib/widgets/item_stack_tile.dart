@@ -348,12 +348,6 @@ class ItemStackTile<T extends Enum> extends StatelessWidget {
                   label: 'Used in',
                   value: usedIn == 1 ? '1 recipe' : '$usedIn recipes',
                 ),
-              HearthStatTile(
-                key: const ValueKey('item-value'),
-                label: 'Sells for',
-                value: '${Util.formatShortCount(itemDef.value)}g',
-                valueColor: screenContext.gameColors.xp,
-              ),
             ]),
           ],
 
