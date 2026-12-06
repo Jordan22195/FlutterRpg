@@ -1,13 +1,14 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../data/regen_details.dart';
 import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import '../theme/zone_palette.dart';
 import '../utilities/util.dart';
+import 'countdown_timer.dart';
 import 'stage_buff_icons.dart';
 
 /// The big tinted panel the subject of a combat or crafting screen stands
@@ -214,10 +215,12 @@ class StagePanel extends StatelessWidget {
 /// How many are left, in the corner of a stage panel: the number only,
 /// unless a [label] says it in words ("3 of 10 left", "Boss").
 ///
-/// With [regen], the count sits in a circle instead, ringed by how far the
-/// next one is through growing back — a zone's farm pool, whose nodes
-/// regrow. The ring samples [regen] a few times a second, count included,
-/// so it moves and the number ticks up without the screen rebuilding.
+/// With [regen], a zone's farm pool whose nodes regrow, it is a strip for a
+/// stage's footer, [regenHeight] tall and as wide as it is given: "12/20
+/// left" at one end and "+1 in 00:14" (or "Full") at the other, over a bar
+/// along its bottom edge filling as the next one grows back. It samples
+/// [regen] a few times a second, so the clock ticks and the count goes up
+/// without the screen rebuilding.
 class StageCountPill extends StatelessWidget {
   const StageCountPill({
     super.key,
@@ -226,19 +229,18 @@ class StageCountPill extends StatelessWidget {
     this.label,
     this.color,
     this.regen,
-    this.ringColor,
     this.onTap,
   });
 
-  /// Tapping the count, e.g. to open the regen details popup.
+  /// The strip's height with [regen], for the stage's footerHeight.
+  static const double regenHeight = _RegenPill.height;
+
+  /// Tapping the count, e.g. to open the regen details popup. With one the
+  /// pill wears an info mark, so the tap can be found.
   final VoidCallback? onTap;
 
-  /// The regrowth arc's colour; the exploration gold by default.
-  final Color? ringColor;
-
-  /// The count and the next one's regrowth, 0..1 (null while full), read
-  /// fresh on every tick.
-  final ({int count, double? progress})? Function()? regen;
+  /// The pool's count, cap and regrowth, read fresh on every tick.
+  final RegenDetails? Function()? regen;
 
   final int count;
   final Color borderColor;
@@ -254,12 +256,12 @@ class StageCountPill extends StatelessWidget {
     final palette = context.palette;
     if (regen != null && label == null) {
       return _tappable(
-        _RegenCountRing(
+        _RegenPill(
           regen: regen!,
           fallbackCount: count,
           borderColor: borderColor,
           color: color,
-          ringColor: ringColor,
+          showInfo: onTap != null,
         ),
       );
     }
@@ -300,40 +302,53 @@ class StageCountPill extends StatelessWidget {
   }
 }
 
-/// [StageCountPill]'s count in a circle, ringed by its regrowth.
-class _RegenCountRing extends StatefulWidget {
-  const _RegenCountRing({
+/// [StageCountPill] for a farm pool: the count of its cap, when the next
+/// one is due, and a bar of how far it has grown, across a stage's foot.
+class _RegenPill extends StatefulWidget {
+  const _RegenPill({
     required this.regen,
     required this.fallbackCount,
     required this.borderColor,
+    required this.showInfo,
     this.color,
-    this.ringColor,
   });
 
-  final ({int count, double? progress})? Function() regen;
+  final RegenDetails? Function() regen;
   final int fallbackCount;
   final Color borderColor;
+  final bool showInfo;
   final Color? color;
-  final Color? ringColor;
 
-  /// The circle's size: room for a three-digit count inside the ring.
-  static const double size = 38;
+  static const double height = 26;
 
-  /// How often the ring samples the regrowth: smooth enough to read as
-  /// moving, rare enough to cost nothing (and to let tests settle).
+  /// The regrowth bar along the pill's bottom edge.
+  static const double barHeight = 3;
+
+  /// How often the pill samples the regrowth: smooth enough for the bar to
+  /// read as moving, rare enough to cost nothing (and to let tests settle).
   static const Duration tick = Duration(milliseconds: 250);
 
+  /// What the pill says after the count: when the next one is due, or that
+  /// the pool is full. Null when nothing feeds the pool.
+  static String? status(RegenDetails d) {
+    if (d.count >= d.cap) return 'Full';
+    final period = d.period;
+    final progress = d.progress;
+    if (period == null || progress == null) return null;
+    return '+1 in ${CountdownTimer.formatClock(period * (1 - progress))}';
+  }
+
   @override
-  State<_RegenCountRing> createState() => _RegenCountRingState();
+  State<_RegenPill> createState() => _RegenPillState();
 }
 
-class _RegenCountRingState extends State<_RegenCountRing> {
+class _RegenPillState extends State<_RegenPill> {
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(_RegenCountRing.tick, (_) {
+    _timer = Timer.periodic(_RegenPill.tick, (_) {
       if (mounted) setState(() {});
     });
   }
@@ -347,95 +362,96 @@ class _RegenCountRingState extends State<_RegenCountRing> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final status = widget.regen();
-    final count = status?.count ?? widget.fallbackCount;
-    final progress = status?.progress;
+    final d = widget.regen();
+    final count = d?.count ?? widget.fallbackCount;
+    final status = d == null ? null : _RegenPill.status(d);
+    final full = d != null && count >= d.cap;
+    // full, the bar stands filled and dimmed: nothing is growing
+    final fill = full ? 1.0 : (d?.progress ?? 0);
+    final barColor = context.gameColors.exploration;
+    final countText = d == null
+        ? Util.formatShortCount(count)
+        : '${Util.formatShortCount(count)}/${Util.formatShortCount(d.cap)}';
+    final semantics = [
+      d == null ? '$count left' : '$count of ${d.cap} left',
+      if (full) 'full' else if (status != null) 'next one $status',
+    ].join(', ');
+
     return Semantics(
-      label: progress == null
-          ? '$count left'
-          : '$count left, next one ${(progress * 100).round()} percent grown',
+      label: semantics,
       excludeSemantics: true,
-      child: SizedBox(
+      child: Container(
         key: const ValueKey('stage-count-regen'),
-        width: _RegenCountRing.size,
-        height: _RegenCountRing.size,
-        child: CustomPaint(
-          painter: _RegenRingPainter(
-            progress: progress,
-            track: widget.borderColor,
-            fill: widget.ringColor ?? context.gameColors.exploration,
-            background: palette.bg.withValues(alpha: 0.8),
-          ),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  Util.formatShortCount(count),
-                  style: HearthText.timer.copyWith(
-                    fontSize: 14,
-                    color: widget.color ?? palette.text,
+        height: _RegenPill.height,
+        decoration: BoxDecoration(
+          color: palette.bg.withValues(alpha: 0.8),
+          borderRadius: BorderRadius.circular(_RegenPill.height / 2),
+          border: Border.all(color: widget.borderColor),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(
+                left: 10,
+                right: widget.showInfo ? 6 : 10,
+                bottom: _RegenPill.barHeight - 1,
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    '$countText left',
+                    key: const ValueKey('stage-count-regen-count'),
+                    style: HearthText.timer.copyWith(
+                      fontSize: 13,
+                      // none standing: the count turns to the warning colour,
+                      // so an empty pool reads as spent, not as a number
+                      color: count <= 0
+                          ? context.gameColors.levelHard
+                          : widget.color ?? palette.text,
+                    ),
                   ),
+                  const Spacer(),
+                  if (status != null)
+                    Text(
+                      status,
+                      key: const ValueKey('stage-count-regen-status'),
+                      style: HearthText.timer.copyWith(
+                        fontSize: 12,
+                        // none standing: the wait is what the screen is
+                        // doing, so it reads in the bar's colour
+                        color: count <= 0 ? barColor : palette.textMuted,
+                      ),
+                    ),
+                  if (widget.showInfo) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 13,
+                      color: palette.textMuted,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: _RegenPill.barHeight,
+              child: FractionallySizedBox(
+                key: const ValueKey('stage-count-regen-bar'),
+                alignment: Alignment.centerLeft,
+                widthFactor: fill.clamp(0.0, 1.0),
+                child: ColoredBox(
+                  color: full ? barColor.withValues(alpha: 0.4) : barColor,
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
-}
-
-/// A filled disc, its track ring, and the arc of [progress] over the track
-/// from twelve o'clock, clockwise. No arc while [progress] is null.
-class _RegenRingPainter extends CustomPainter {
-  _RegenRingPainter({
-    required this.progress,
-    required this.track,
-    required this.fill,
-    required this.background,
-  });
-
-  final double? progress;
-  final Color track;
-  final Color fill;
-  final Color background;
-
-  static const double _stroke = 3;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - _stroke / 2;
-    canvas.drawCircle(center, radius, Paint()..color = background);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = track
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = _stroke,
-    );
-    final p = progress;
-    if (p == null || p <= 0) return;
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      2 * math.pi * p,
-      false,
-      Paint()
-        ..color = fill
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = _stroke
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RegenRingPainter old) =>
-      old.progress != progress ||
-      old.track != track ||
-      old.fill != fill ||
-      old.background != background;
 }

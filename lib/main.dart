@@ -166,6 +166,8 @@ class _GameBootstrapState extends State<GameBootstrap>
     }
 
     session = factory.create(save: saveData, catalogs: catalogs, vsync: this);
+    // regen ran in every zone while the app was closed, not only here
+    session.worldController.settleAllZones();
 
     _binding = BoundSaveSession(
       save: () => session.saveGameData,
@@ -222,6 +224,7 @@ class _GameBootstrapState extends State<GameBootstrap>
       session.timeStatsController.onPaused();
     } else if (state == AppLifecycleState.resumed) {
       session.timeStatsController.onResumed();
+      session.worldController.settleAllZones();
     }
   }
 

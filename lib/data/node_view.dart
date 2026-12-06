@@ -1,105 +1,112 @@
 import '../catalogs/entities/entities.dart';
 import '../catalogs/zones/zones.dart';
-import 'explore_target.dart';
 
-/// How a node reads on the Explore tab.
-enum NodeTileKind {
-  /// Found: its name, stock and regen.
-  found,
+/// One entity cell on a node's tile: its icon and rate once discovered, a
+/// "???" while not.
+typedef NodeEntityCell = ({
+  EntityId entity,
+  bool discovered,
 
-  /// Not found yet, shown as a rumour: its entity's silhouette and its HP.
-  rumour,
+  /// What the node adds of it a minute: base × discoveries.
+  double perMinute,
+});
 
-  /// Not found and not shown: the zone just says something hides here.
-  hidden,
-
-  /// Its entity opens above the player's Exploration.
-  locked,
-}
-
-/// One node as the Explore tab draws it.
+/// One node as the exploration screen's grid draws it
+/// (design/EXPLORATION_NODES.md).
 class NodeView {
   final NodeId node;
-  final NodeTileKind kind;
 
-  /// A node holds nothing itself. Once found, these read the zone's farm
-  /// pool for the node's first entity (the one it is drawn as): what
-  /// stands, and the cap of a day's growth at the zone's rate.
-  final int stock;
-  final int cap;
-
-  /// How far that pool is to its next one, 0..1; null when full or not
-  /// found.
-  final double? regenProgress;
-
-  /// When the next one grows; null when full or not found.
-  final DateTime? nextRegenAt;
-
-  /// The explore target on it — its discovery — while it is still to find;
-  /// null once found.
-  final ExploreTarget? target;
-
-  /// Whether the next explore swings at it.
-  final bool isCurrentTarget;
+  /// Opens above the player's Exploration: drawn locked, not selectable.
+  final bool locked;
 
   /// The Exploration level it opens at.
   final int unlockLevel;
 
-  /// Whether it is locked on the zone's other nodes rather than on
-  /// [unlockLevel]: a dungeon entrance waits until every other node in its
-  /// zone is fully explored ([NodeService.awaitsOtherNodes]).
-  final bool awaitsOtherNodes;
+  /// Whether it is the node the explore action works on.
+  final bool selected;
 
-  /// What it adds to the zone's rates a minute once found, across its
-  /// entities.
-  final double regenPerMinute;
+  /// Every entity discovered at least once.
+  final bool fullyExplored;
 
-  /// What it adds a minute for each entity it feeds, in authored order:
-  /// one chip each on its card. Empty for a dungeon entrance.
-  final List<NodeEntityRate> rates;
-
-  /// How full its progress bar is toward its next level, 0..1, once
-  /// found: each exploration fills a step. Null while not found, and for a
-  /// dungeon entrance.
-  final double? progress;
-
-  /// Its node level: 1 once found, up one for each full bar.
-  final int nodeLevel;
+  /// One cell per distinct entity on its table, in authored order.
+  final List<NodeEntityCell> entities;
 
   const NodeView({
     required this.node,
-    required this.kind,
-    this.stock = 0,
-    this.cap = 0,
-    this.regenProgress,
-    this.nextRegenAt,
-    this.target,
-    this.isCurrentTarget = false,
-    this.unlockLevel = 0,
-    this.awaitsOtherNodes = false,
-    this.regenPerMinute = 0,
-    this.rates = const [],
-    this.progress,
-    this.nodeLevel = 1,
+    required this.locked,
+    required this.unlockLevel,
+    required this.selected,
+    required this.fullyExplored,
+    required this.entities,
   });
 
   NodeDefinition get definition => node.definition;
-  EntityId get entity => node.definition.entity;
 }
 
-/// One entity a node feeds, what the node adds of it a minute, and
-/// whether this node's bar has unlocked it ([known]: drawn in full rather
-/// than as a "?").
-typedef NodeEntityRate = ({EntityId entity, double perMinute, bool known});
+/// One entity row on a node's detail sheet.
+class NodeEntityDetail {
+  final EntityId entity;
+  final bool discovered;
 
-/// One entity type's farm across all its found nodes: what the Farm
-/// section's card shows.
+  /// The chance one roll off the node's table lands on it.
+  final double chance;
+  final int discoveries;
+
+  /// Per minute: what each discovery adds, and what the node adds now.
+  final double baseRate;
+  final double rate;
+
+  /// How many stand in the zone, and the zone's cap.
+  final int standing;
+  final int cap;
+
+  const NodeEntityDetail({
+    required this.entity,
+    required this.discovered,
+    required this.chance,
+    required this.discoveries,
+    required this.baseRate,
+    required this.rate,
+    required this.standing,
+    required this.cap,
+  });
+}
+
+/// Everything a node's detail sheet shows.
+class NodeDetailView {
+  final NodeId node;
+  final int unlockLevel;
+  final int defence;
+  final int hp;
+  final double xp;
+
+  /// The player's chance to land an action on it, the top damage, and the
+  /// entries a landed action rolls on average.
+  final double hitChance;
+  final int maxHit;
+  final double hitsPerLanded;
+  final List<NodeEntityDetail> entities;
+
+  const NodeDetailView({
+    required this.node,
+    required this.unlockLevel,
+    required this.defence,
+    required this.hp,
+    required this.xp,
+    required this.hitChance,
+    required this.maxHit,
+    required this.hitsPerLanded,
+    required this.entities,
+  });
+}
+
+/// One entity type's farm across all its nodes: what the Farm section's
+/// card shows.
 class FarmGroupView {
   final EncounterEntity pool;
   final int nodes;
 
-  /// The zone's rate for it: what its found nodes add a minute between
-  /// them.
+  /// The zone's rate for it: what its nodes add a minute between them.
   final double regenPerMinute;
 
   const FarmGroupView({
@@ -107,61 +114,4 @@ class FarmGroupView {
     required this.nodes,
     required this.regenPerMinute,
   });
-}
-
-/// One of a node's rates as its encounter screen shows it: what the node
-/// adds for [entity], its upgrades and the rarity they read as, and the
-/// zone's pool it feeds.
-class NodeRateView {
-  final EntityId entity;
-
-  /// Whether this node's bar has unlocked [entity]: one still locked here
-  /// is shown as a "?" with no name, wherever else it has been seen.
-  final bool known;
-
-  /// What the node adds a minute for it now, upgrades included.
-  final double rate;
-
-  /// What it adds before upgrades.
-  final double baseRate;
-
-  /// Upgrades summed, as a share of [baseRate] (0.12 is +12%).
-  final double bonus;
-  final int upgrades;
-  final Rarity rarity;
-
-  /// The zone's rate for [entity] now, and what it would be with this node
-  /// found (the same once it is).
-  final double zoneRate;
-  final double zoneRateIfFound;
-
-  /// The zone's pool of it, and its cap.
-  final int standing;
-  final int cap;
-
-  /// Whether the node's progress bar has unlocked it, so the node adds it.
-  final bool unlocked;
-
-  /// The share of the node's first bar that unlocks it, 0..1 (0 on the
-  /// find).
-  final double unlockAt;
-
-  const NodeRateView({
-    required this.entity,
-    required this.known,
-    required this.rate,
-    required this.baseRate,
-    required this.bonus,
-    required this.upgrades,
-    required this.rarity,
-    required this.zoneRate,
-    required this.zoneRateIfFound,
-    required this.standing,
-    required this.cap,
-    this.unlocked = true,
-    this.unlockAt = 0,
-  });
-
-  /// Nothing in the zone grows it yet.
-  bool get isNew => zoneRate <= 0;
 }

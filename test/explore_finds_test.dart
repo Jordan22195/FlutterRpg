@@ -106,20 +106,12 @@ void main() {
     skill.xp = skill.xpTable.last;
 
     world.startExplore();
-    // an explore that fells no node turns up nothing: a node's exploration
-    // pays its entities' drops, which is not an item find, so only the
-    // explores without one are checked
-    var explores = 0;
+    // an explore turns up entities and caches, which stand in the zone:
+    // never an item in the bag
     for (var i = 0; i < 300; i++) {
       final before = Map.of(save.inventoryData.itemMap);
       world.doExplore(1);
-      final explored = world.lastExploreResult!.events.any(
-        (e) => e.node != null,
-      );
-      if (explored) continue;
-      explores++;
       expect(save.inventoryData.itemMap, before);
     }
-    expect(explores, greaterThan(20));
   });
 }

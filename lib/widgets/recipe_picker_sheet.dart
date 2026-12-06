@@ -230,9 +230,11 @@ class _RecipePickerSheetState extends State<RecipePickerSheet> {
     final media = MediaQuery.of(context);
 
     return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: media.size.height * 0.9),
+      constraints: BoxConstraints(
+        maxHeight: media.size.height * _maxSheetHeight,
+      ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + media.viewPadding.bottom),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + media.viewPadding.bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -253,26 +255,116 @@ class _RecipePickerSheetState extends State<RecipePickerSheet> {
             ],
             const SizedBox(height: 14),
             Flexible(
-              child: ListView.separated(
-                controller: _scroll,
-                shrinkWrap: true,
-                itemCount: sorted.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, i) {
-                  final r = sorted[i];
-                  return RecipePickerCard(
-                    recipe: r,
-                    skill: skill,
-                    locked: level < r.levelRequirement,
-                    selected: isPicked?.call(r) ?? false,
-                    onTap: () => onSelected(r),
-                  );
-                },
+              child: PullDownToClose(
+                child: ListView.separated(
+                  controller: _scroll,
+                  shrinkWrap: true,
+                  itemCount: sorted.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final r = sorted[i];
+                    return RecipePickerCard(
+                      recipe: r,
+                      skill: skill,
+                      locked: level < r.levelRequirement,
+                      selected: isPicked?.call(r) ?? false,
+                      onTap: () => onSelected(r),
+                    );
+                  },
+                ),
               ),
             ),
+            const SheetCloseButton(),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// How much of the screen a picker sheet may take. Short of the top, so a
+/// strip of the screen above it is left to tap the sheet away.
+const double _maxSheetHeight = 0.8;
+
+/// A full-width Close at the foot of a picker sheet, where a thumb reaches
+/// it one-handed; the header's close is at the far end of the screen.
+class SheetCloseButton extends StatelessWidget {
+  const SheetCloseButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: SizedBox(
+        height: 48,
+        child: OutlinedButton(
+          key: const ValueKey('sheet-close-bottom'),
+          onPressed: () => Navigator.of(context).pop(),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: _Sheet.closeFill,
+            foregroundColor: _Sheet.text,
+            side: const BorderSide(color: _Sheet.border),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: const Text(
+            'Close',
+            style: TextStyle(
+              fontFamily: HearthText.body,
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Closes the sheet when its list, already at the top, is pulled further
+/// down - so a sheet whose list fills it still drags away from anywhere,
+/// not only from the handle.
+class PullDownToClose extends StatefulWidget {
+  const PullDownToClose({super.key, required this.child});
+
+  final Widget child;
+
+  /// How far past the top the list is pulled before the sheet goes.
+  static const double threshold = 72;
+
+  @override
+  State<PullDownToClose> createState() => _PullDownToCloseState();
+}
+
+class _PullDownToCloseState extends State<PullDownToClose> {
+  double _pulled = 0;
+  bool _closed = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (_closed || n.depth != 0) return false;
+    if (n is ScrollStartNotification) _pulled = 0;
+    // clamping physics: the pull arrives as overscroll
+    if (n is OverscrollNotification && n.dragDetails != null) {
+      if (n.overscroll < 0) _pulled -= n.overscroll;
+    }
+    // bouncing physics: the list itself runs past its top
+    if (n is ScrollUpdateNotification && n.dragDetails != null) {
+      final past = n.metrics.minScrollExtent - n.metrics.pixels;
+      if (past > _pulled) _pulled = past;
+    }
+    if (_pulled >= PullDownToClose.threshold) {
+      _closed = true;
+      Navigator.of(context).maybePop();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: widget.child,
     );
   }
 }
@@ -448,13 +540,15 @@ Future<void> showEnchantPickerSheet(
       }
 
       return ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: media.size.height * 0.9),
+        constraints: BoxConstraints(
+          maxHeight: media.size.height * _maxSheetHeight,
+        ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             16,
             8,
             16,
-            32 + media.viewPadding.bottom,
+            12 + media.viewPadding.bottom,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -466,24 +560,27 @@ Future<void> showEnchantPickerSheet(
               ),
               const SizedBox(height: 14),
               Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: recipes.length + 1,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) {
-                    final r = i == 0 ? null : recipes[i - 1];
-                    return EnchantRecipeRow(
-                      recipe: r,
-                      have: have,
-                      locked: r != null && level < r.levelRequirement,
-                      selected: r == null
-                          ? disenchantSelected
-                          : !disenchantSelected && r.id == selectedRecipeId,
-                      onTap: () => pick(r?.id ?? _disenchantId),
-                    );
-                  },
+                child: PullDownToClose(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: recipes.length + 1,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, i) {
+                      final r = i == 0 ? null : recipes[i - 1];
+                      return EnchantRecipeRow(
+                        recipe: r,
+                        have: have,
+                        locked: r != null && level < r.levelRequirement,
+                        selected: r == null
+                            ? disenchantSelected
+                            : !disenchantSelected && r.id == selectedRecipeId,
+                        onTap: () => pick(r?.id ?? _disenchantId),
+                      );
+                    },
+                  ),
                 ),
               ),
+              const SheetCloseButton(),
             ],
           ),
         ),

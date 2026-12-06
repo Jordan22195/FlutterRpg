@@ -253,7 +253,7 @@ class EncounterController extends ChangeNotifier {
   }
 
   /// The entity in view's count and how far its next one is through
-  /// growing back, brought up to now: what the stage's count ring shows.
+  /// growing back, brought up to now.
   /// Null for anything nodes don't fill — a dungeon member, a fishing spot.
   ({int count, double? progress})? regenStatus() {
     final e = getActiveEntity();
@@ -261,19 +261,11 @@ class EncounterController extends ChangeNotifier {
   }
 
   /// The pool in view's count, cap and regen rate, brought up to now: what
-  /// the count ring's details popup shows. Null for anything nodes don't
+  /// the count pill's details popup shows. Null for anything nodes don't
   /// fill.
   RegenDetails? regenDetails() {
     final e = getActiveEntity();
     return _encounterSystem.regenDetails(_playerState, _worldState, e);
-  }
-
-  /// When the next one grows back for the pool in front of the player,
-  /// while the farm waits on it; null otherwise.
-  DateTime? get nextRegenAt {
-    final e = _encounterState.entity;
-    if (e == null || e.count > 0) return null;
-    return _encounterSystem.nextRegenAt(_playerState, _worldState, e);
   }
 
   // basic fight-or-gather conditions plus, for a tree or ore, the tool
@@ -1250,10 +1242,12 @@ class EncounterController extends ChangeNotifier {
   }
 
   ItemId getEquipedFoodItemId() {
+    _encounterSystem.ensureFoodEquipped(_playerState, _inventoryState);
     return _playerState.equipmentData.equipedFood;
   }
 
   int getEquipedFoodItemCount() {
+    _encounterSystem.ensureFoodEquipped(_playerState, _inventoryState);
     final id = _playerState.equipmentData.equipedFood;
     return _inventoryService.getItemCount(_inventoryState, id);
   }

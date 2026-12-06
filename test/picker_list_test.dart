@@ -211,7 +211,7 @@ void main() {
 
       expect(find.byType(RecipePickerSheet), findsOneWidget);
       expect(find.text('Anvil'), findsWidgets);
-      expect(find.bySemanticsLabel('Close'), findsOneWidget);
+      expect(find.bySemanticsLabel('Close'), findsWidgets);
 
       final levels = session.craftingController
           .availableRecipes()

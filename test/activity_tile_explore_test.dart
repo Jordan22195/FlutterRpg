@@ -1,10 +1,10 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/main.dart';
-import 'package:rpg/screens/explore_node_screen.dart';
+import 'package:rpg/services/node_service.dart';
 import 'package:rpg/screens/explore_screen.dart';
 import 'package:rpg/screens/main_shell.dart';
 import 'package:rpg/services/file_manager_service.dart';
@@ -20,7 +20,9 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('the Action tab opens the node being explored', (tester) async {
+  testWidgets('the Action tab opens the exploration screen being explored', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MyApp(rawSave: const {}, fileManagerService: FileManagerService()),
     );
@@ -32,13 +34,12 @@ void main() {
     );
     final world = session.worldController;
     final zone = world.viewedZoneId;
-    // a node still to find in the zone, picked and explored
-    final node = NodeId.inZone(
-      zone,
-    ).firstWhere((n) => world.targetOn(zone, n) != null);
+    // the zone's first node, selected and explored
+    final node = NodeService.explorable(zone).first;
     world.exploreNode(node);
     await settle(tester);
-    expect(world.exploringPick()?.node, node);
+    expect(world.exploringZone(), zone);
+    expect(world.selectedNode(zone), node);
 
     await tester.tap(
       find.descendant(
@@ -48,12 +49,10 @@ void main() {
     );
     await settle(tester);
 
-    final screen = tester.widget<ExploreNodeScreen>(
-      find.byType(ExploreNodeScreen),
-    );
-    expect(screen.node, node);
+    final screen = tester.widget<ExploreScreen>(find.byType(ExploreScreen));
+    expect(screen.exploration, isTrue);
+    expect(find.byKey(ValueKey('node-${node.name}')), findsOneWidget);
     // the Action tab's own screen sits under it, not a zone
-    expect(find.byType(ExploreScreen), findsNothing);
     expect(find.byType(ActionScreen, skipOffstage: false), findsOneWidget);
 
     session.worldController.stopExplore();

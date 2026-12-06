@@ -6,7 +6,7 @@ import '../data/regen_details.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 
-/// The count ring's details: how fast the farm pool in view regrows, how
+/// The count pill's details: how fast the farm pool in view regrows, how
 /// long each one takes, and how many stand out of its cap. [read] is
 /// sampled a few times a second, so the numbers keep up while it is open.
 void showRegenDetailsDialog(
@@ -112,6 +112,30 @@ class _RegenDetailsBodyState extends State<_RegenDetailsBody> {
               ],
             ),
           ),
+        const SizedBox(height: 12),
+        // each discovery raises the zone's rate for the entity, and the cap
+        // with it (NodeService): the one lever the player holds here
+        Row(
+          key: const ValueKey('regen-details-tip'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.lightbulb_outline_rounded,
+              size: 16,
+              color: context.gameColors.exploration,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Explore this zone to find more of these: every find raises '
+                'the spawn rate, and how many can stand at once.',
+                style: HearthText.rowMeta.copyWith(
+                  color: context.palette.textMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

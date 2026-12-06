@@ -6,7 +6,6 @@ import '../catalogs/zones/zones.dart';
 import '../data/ObjectStack.dart';
 import '../data/action_result.dart';
 import '../data/combat_tuning.dart';
-import '../data/explore_target.dart';
 import '../data/inventory_data.dart';
 import '../data/scouting_result.dart';
 import '../data/player_data.dart';
@@ -21,13 +20,11 @@ import '../services/path_discovery_service.dart';
 import '../services/player_data_service.dart';
 import '../services/weighted_drop_table_service.dart';
 
-/// Owns the explore action (design/EXPLORATION_NODES.md): a fight against
-/// the zone's undiscovered nodes and roads, weakest first, and once nothing
-/// is left to find, further explorations of the found nodes — repeatable
-/// defeats that reveal and raise their entities and pay items, scouting maps
-/// and hidden caches. Sits above the
-/// services because one explore touches world, player, skill and inventory
-/// state at once.
+/// Owns the explore action (design/EXPLORATION_NODES.md): a fishing-style
+/// cast at the selected node that misses or rolls entities off its table,
+/// each roll raising that entity's rate in the zone, with a chance at a
+/// hidden cache. Sits above the services because one explore touches
+/// world, player, skill and inventory state at once.
 class ExplorationSystem {
   final ExplorationService _explorationService;
   final PlayerDataService _playerDataService;
@@ -58,22 +55,15 @@ class ExplorationSystem {
 
   NodeService get nodeService => _nodeService;
 
-  /// Whether exploring rolls a zone's item table at all. Off for now: an
-  /// explore turns up entities only, and the explore screen hides its Loot
-  /// tab and the zone's Finds table to match. The item roll is kept, and
-  /// its tests switch this on to keep it honest.
+  /// Whether exploring rolls a zone's item table at all. Off: an explore
+  /// turns up entities only. The item roll is kept, and its tests switch
+  /// this on to keep it honest.
   static bool itemFindsEnabled = false;
 
-  /// The chance a node's exploration turns up a hidden cache. Its tier follows the node's level,
-  /// so harder nodes turn up deeper caches.
-  static double cacheChancePerExploration = 0.02;
-
-  /// The chance an exploration turns up a common scouting map of its zone.
-  static double mapChancePerExploration = 0.05;
-
-  /// Explores' worth of the zone's xp a node's exploration pays on top,
-  /// times the node's weight.
-  static const double defeatXpExplores = 10;
+  /// The chance an explore action turns up a hidden cache, rolled once an
+  /// action however many entries it rolls. Its tier follows the node's
+  /// defence, so harder nodes turn up deeper caches.
+  static double cacheChancePerAction = 0.02;
 
   /// The player's Exploration level including gear and buffs, matching the
   /// convention every other level gate in the game uses. It is also the
@@ -87,84 +77,50 @@ class ExplorationSystem {
   }
 
   /// What one explore deals before the attack multiplier: the compass's
-  /// damage, or a bare hand's.
+  /// damage, from the exploration tool slot, or a bare hand's.
   double weaponDamage(PlayerData playerState) =>
       _playerDataService.swingDamage(playerState, SkillId.EXPLORATION) ??
       unarmedDamage;
 
-  /// The target the next explore in [zoneId] swings at, at the player's
-  /// stats now; null when nothing is worth attacking.
-  ExploreTarget? currentTarget(
+  /// The node exploring [zoneId] works on now: the selected one, or the
+  /// zone's first open one. Null when none is open to the player.
+  NodeId? selectedNode(
     PlayerData playerState,
     WorldData worldState,
     ZoneId zoneId,
   ) {
     final zone = worldState.zones[zoneId];
     if (zone == null) return null;
-    final level = explorationLevel(playerState);
-    return _nodeService.currentTarget(
-      zone,
-      worldState,
-      level: level,
-      attack: level,
-      weaponDamage: weaponDamage(playerState),
-    );
+    return _nodeService.selectedNode(zone, explorationLevel(playerState));
   }
 
-  /// Every target in [zoneId] in the order exploring would take them, for
-  /// the target picker: viable ones weakest first, then any beyond the
-  /// player.
-  ({List<ExploreTarget> order, List<ExploreTarget> stalled}) targetOrder(
+  /// How an explore of [node] lands for the player now.
+  ({double hitChance, int maxHit, double hitsPerLanded}) swingAt(
     PlayerData playerState,
-    WorldData worldState,
-    ZoneId zoneId,
-  ) {
-    final zone = worldState.zones[zoneId];
-    if (zone == null) return (order: const [], stalled: const []);
-    final level = explorationLevel(playerState);
-    final damage = weaponDamage(playerState);
-    final all = _nodeService.targets(zone, worldState, level);
-    final order = _nodeService.ordered(
-      all,
-      attack: level,
-      weaponDamage: damage,
-    );
-    return (
-      order: order,
-      stalled: [
-        for (final t in all)
-          if (!order.contains(t)) t,
-      ],
-    );
-  }
-
-  /// How a swing at [target] lands for the player now.
-  ({double hitChance, int maxHit, double perExplore}) swingAt(
-    PlayerData playerState,
-    ExploreTarget target,
+    NodeId node,
   ) => _nodeService.swingAt(
-    target,
+    node,
     attack: explorationLevel(playerState),
     weaponDamage: weaponDamage(playerState),
   );
 
-  /// Picks [key] ([ExploreTarget.key]) as [zoneId]'s next target, a
-  /// one-off; null goes back to weakest-first.
-  void pickTarget(WorldData worldState, ZoneId zoneId, String? key) {
-    worldState.zones[zoneId]?.pickedTarget = key;
+  /// Selects [node] as what exploring [zoneId] works on.
+  void selectNode(WorldData worldState, ZoneId zoneId, NodeId node) {
+    worldState.zones[zoneId]?.pickedTarget = NodeService.keyOf(node);
   }
 
-  /// Runs [numTimesToExplore] explore actions in the player's current zone,
-  /// defaulting to one.
+  /// Runs [numTimesToExplore] explore actions on the selected node of the
+  /// player's current zone, defaulting to one.
   ///
-  /// A live explore is one swing — the same roll as combat, Exploration
-  /// against the target's defence — at the current target. Every explore
-  /// pays the zone's xp, and a defeat pays a lump on top and its rewards.
+  /// Each action is a fishing cast against the node: Exploration against
+  /// its defence to land, and one entry rolled off its table for every
+  /// [NodeService.hpOf] of damage. Each entry is a discovery
+  /// ([NodeService.discover]). A landed action pays the node's xp once,
+  /// and every action rolls once for a hidden cache.
   ///
-  /// With [offline] set the whole batch is settled in one pass off average
-  /// damage: targets fall in order, each taking the explores its hitpoints
-  /// need. That is what lets hours of offline progress resolve in one
-  /// call.
+  /// With [offline] set, or more than one action, the batch is settled in
+  /// one pass off the average: what lands, how many entries those roll,
+  /// and the entries split over the table.
   ExploreResult explore({
     required PlayerData playerState,
     required WorldData worldState,
@@ -189,38 +145,83 @@ class ExplorationSystem {
     final damage = weaponDamage(playerState);
 
     result.actionsPerformed = numTimesToExplore;
-    final before = _poolCounts(zone);
+    final node = _nodeService.selectedNode(zone, level);
+    if (node == null) return result;
+    result.node = node;
+    // the time before grew at the old rates
+    _nodeService.settle(zone, now);
 
-    final hits = offline || numTimesToExplore > 1
-        ? _spendBatch(
-            zone,
-            worldState,
-            result,
-            explores: numTimesToExplore,
-            level: level,
-            weaponDamage: damage,
-            now: now,
-            rng: random,
-          )
-        : _swingOnce(
-            zone,
-            worldState,
-            result,
-            level: level,
-            weaponDamage: damage,
-            now: now,
-            rng: random,
-          );
-
-    _payRewards(zone, worldState, playerInventory, result, random);
-    _collectStock(zone, before, result);
-
-    // the zone's rate for every explore, and a lump for each defeat
-    final xpPerExplore = zoneId.definition.xpPerExplore;
-    result.xp = xpPerExplore * numTimesToExplore;
-    for (final e in result.events) {
-      result.xp += e.bonusXp;
+    final grants = <EntityId, int>{};
+    void discover(EntityId e) {
+      final first = !(zone.nodes[node]?.isDiscovered(e) ?? false);
+      final grant = _nodeService.discover(zone, worldState, node, e, now);
+      result.discoveries.add(e);
+      if (first) result.firstDiscoveries.add(e);
+      if (grant > 0) grants[e] = (grants[e] ?? 0) + grant;
     }
+
+    final defence = _nodeService.defenceOf(node);
+    var cacheRolls = numTimesToExplore;
+    if (offline || numTimesToExplore > 1) {
+      final swing = _nodeService.swingAt(
+        node,
+        attack: level,
+        weaponDamage: damage,
+      );
+      result.landed = (numTimesToExplore * swing.hitChance).round();
+      final entries = (result.landed * swing.hitsPerLanded).round();
+      final split = _nodeService.rollEntries(node, entries, random);
+      for (final MapEntry(key: e, value: n) in split.entries) {
+        for (var i = 0; i < n; i++) {
+          discover(e);
+        }
+      }
+    } else {
+      final maxHit = _nodeService.maxHitOn(
+        node,
+        attack: level,
+        weaponDamage: damage,
+      );
+      // the node never takes the damage: what it rolls is how many entries
+      // the action lands, as a fishing cast's overkill is more catches
+      final rolled = _encounterService.calculateAttackDamage(
+        attackerAttack: level,
+        defenderDefense: defence,
+        defenderHp: maxHit,
+        weaponDamage: damage,
+        rng: random,
+      );
+      result.damage = rolled;
+      result.maxRoll = maxHit;
+      final hits = _encounterService.catchesFor(
+        rolled,
+        _nodeService.hpOf(node),
+      );
+      if (hits > 0) result.landed = 1;
+      for (var i = 0; i < hits; i++) {
+        discover(_nodeService.rollEntry(node, random));
+      }
+      cacheRolls = 1;
+    }
+
+    var caches = 0;
+    for (var i = 0; i < cacheRolls; i++) {
+      if (random.nextDouble() < cacheChancePerAction) caches++;
+    }
+    final cache = cacheFor(node);
+    if (caches > 0 && cache != null) {
+      _explorationService.addEntityToZone(cache, caches, zone.id, worldState);
+      result.caches = caches;
+    }
+
+    for (final MapEntry(:key, :value) in grants.entries) {
+      result.entities.add(ObjectStack<EntityId>(id: key, count: value));
+    }
+    if (result.caches > 0 && cache != null) {
+      result.entities.add(ObjectStack<EntityId>(id: cache, count: caches));
+    }
+
+    result.xp = result.landed * _nodeService.xpOf(node);
     if (result.xp > 0) {
       _playerDataService.applyXp(playerState, {SkillId.EXPLORATION: result.xp});
     }
@@ -231,252 +232,20 @@ class ExplorationSystem {
     return result;
   }
 
-  /// One live swing. Returns the hits it landed (0 or 1).
-  double _swingOnce(
-    Zone zone,
-    WorldData world,
-    ExploreResult result, {
-    required int level,
-    required double weaponDamage,
-    required DateTime now,
-    required Random rng,
-  }) {
-    _nodeService.settle(zone, now);
-    final target = _nodeService.currentTarget(
-      zone,
-      world,
-      level: level,
-      attack: level,
-      weaponDamage: weaponDamage,
-    );
-    final defence = target?.defence ?? _zoneDefence(zone.id);
-    final rolled = _encounterService.calculateAttackDamage(
-      attackerAttack: level,
-      defenderDefense: defence,
-      // a swing at nothing still rolls, for the stage
-      defenderHp: target == null ? 1 << 30 : target.remaining,
-      weaponDamage: weaponDamage,
-      rng: rng,
-    );
-    result.target = target;
-    result.damage = rolled;
-    result.maxRoll = _encounterService.weaponMaxHit(
-      damage: weaponDamage,
-      attack: level,
-      defense: defence,
-    );
-    if (target != null) {
-      final event = _nodeService.applyDamage(
-        zone,
-        world,
-        target,
-        rolled,
-        now,
-        rng: rng,
-      );
-      if (event != null) _record(zone.id, result, event);
-    }
-    return rolled > 0 ? 1 : 0;
-  }
-
-  /// [explores] explores settled off average damage: each target falls in
-  /// the explores a live explorer takes on average, the last hit's overkill
-  /// wasted ([NodeService.exploresToFell]). Returns the hits they landed,
-  /// on average.
-  double _spendBatch(
-    Zone zone,
-    WorldData world,
-    ExploreResult result, {
-    required int explores,
-    required int level,
-    required double weaponDamage,
-    required DateTime now,
-    required Random rng,
-  }) {
-    _nodeService.settle(zone, now);
-    // fractional: a target falls in the explores it takes on average, so
-    // what one leaves over goes toward the next
-    var left = explores.toDouble();
-    var hits = 0.0;
-    while (left > 1e-9) {
-      final target = _nodeService.currentTarget(
-        zone,
-        world,
-        level: level,
-        attack: level,
-        weaponDamage: weaponDamage,
-      );
-      if (target == null) break;
-      final swing = _nodeService.swingAt(
-        target,
-        attack: level,
-        weaponDamage: weaponDamage,
-      );
-      if (swing.perExplore <= 0) break;
-      // what a live explorer takes to fell it, the last hit's overkill
-      // wasted as it is live
-      final need = _nodeService.exploresToFell(
-        target,
-        attack: level,
-        weaponDamage: weaponDamage,
-      );
-      if (!need.isFinite) break;
-      final use = min(need, left);
-      final dealt = use >= need
-          ? target.remaining
-          : min(target.remaining - 1, (use * swing.perExplore).floor());
-      hits += use * swing.hitChance;
-      left -= use;
-      final event = _nodeService.applyDamage(
-        zone,
-        world,
-        target,
-        dealt,
-        now,
-        rng: rng,
-      );
-      if (event != null) {
-        _record(zone.id, result, event);
-      } else if (use >= need) {
-        // nothing fell though its hitpoints were met: stop rather than spin
-        break;
-      }
-    }
-    // what is left had nothing worth swinging at: it still swung, for the
-    // xp, and lands nowhere
-    if (left > 0) {
-      hits +=
-          left * _encounterService.chanceToHit(level, _zoneDefence(zone.id));
-    }
-    return hits;
-  }
-
-  /// A swing with nothing to aim at meets the zone's own level.
-  int _zoneDefence(ZoneId zone) => max(1, zone.definition.explorationLevel);
-
-  void _record(ZoneId zone, ExploreResult result, NodeEvent event) {
-    final bonus = bonusXpFor(zone, event);
-    result.events.add(
-      NodeEvent(
-        kind: event.kind,
-        node: event.node,
-        path: event.path,
-        bonusXp: bonus,
-        upgrade: event.upgrade,
-        levelUp: event.levelUp,
-        unlocked: event.unlocked,
-      ),
-    );
-    if (event.kind == ExploreTargetKind.path) result.pathFound = event.path;
-  }
-
-  /// The xp defeating a target pays on top of the explore: a few explores'
-  /// worth, more for a road. A node's exploration — the first, which finds
-  /// it, or any after — pays it in proportion to how hard the node is, so a
-  /// slow exploration of a hard node is worth its time.
-  double bonusXpFor(ZoneId zone, NodeEvent event) {
-    final rate = zone.definition.xpPerExplore;
-    if (event.kind == ExploreTargetKind.path) {
-      return rate * defeatXpExplores * 2;
-    }
-    final node = event.node;
-    if (node != null) {
-      return rate * defeatXpExplores * _nodeService.weight(node);
-    }
-    return rate * defeatXpExplores;
-  }
-
-  /// The hidden cache a defeat of [node] turns up: the tier its level has
-  /// reached, so a harder node holds a deeper one.
+  /// The hidden cache an action on [node] turns up: the tier its defence
+  /// has reached, so a harder node holds a deeper one.
   EntityId? cacheFor(NodeId node) => cacheForNode(_nodeService, node);
 
-  /// [cacheFor], for callers without a system: the cache of the tier
-  /// [node]'s level has reached.
+  /// [cacheFor], for callers without a system.
   static EntityId? cacheForNode(NodeService nodes, NodeId node) {
     final tier = HiddenCacheEntityDefinition.tierForZoneLevel(
-      nodes.nodeLevel(node),
+      nodes.defenceOf(node),
     );
     for (final id in EntityId.values) {
       final def = id.definition;
       if (def is HiddenCacheEntityDefinition && def.tier == tier) return id;
     }
     return null;
-  }
-
-  /// What each node defeat in [result] pays besides its xp, the first
-  /// exploration that finds it the same as any after: one of the node's own
-  /// drops, and maybe a cache or a scouting map of the zone.
-  void _payRewards(
-    Zone zone,
-    WorldData world,
-    InventoryData inventory,
-    ExploreResult result,
-    Random rng,
-  ) {
-    final caches = <EntityId, int>{};
-    final items = <ItemId, int>{};
-    for (final e in result.events) {
-      final node = e.node;
-      if (node == null) continue;
-      if (rng.nextDouble() < cacheChancePerExploration) {
-        final cache = cacheFor(node);
-        if (cache != null) caches[cache] = (caches[cache] ?? 0) + 1;
-      }
-      final drop = _nodeDrop(node, zone.nodes[node], rng);
-      if (drop != null) items[drop.id] = (items[drop.id] ?? 0) + drop.count;
-      if (rng.nextDouble() < mapChancePerExploration) {
-        final map = ScoutingMaps.mapOf(zone.id, Rarity.COMMON);
-        if (map != null) items[map] = (items[map] ?? 0) + 1;
-      }
-    }
-    for (final MapEntry(:key, :value) in caches.entries) {
-      _explorationService.addEntityToZone(key, value, zone.id, world);
-      result.caches += value;
-      result.entities.add(ObjectStack<EntityId>(id: key, count: value));
-    }
-    if (items.isEmpty) return;
-    final stacks = [
-      for (final MapEntry(:key, :value) in items.entries)
-        ObjectStack<ItemId>(id: key, count: value),
-    ];
-    _inventoryService.addItems(inventory, stacks);
-    // the zone's running tally of this session's finds, as the screen's
-    // Loot tab shows it
-    _inventoryService.addItems(zone.discoveredItems, stacks);
-    result.items.addAll(stacks);
-  }
-
-  /// One drop off a random entity [node] has unlocked at [state], as
-  /// killing or gathering it would roll its main table. Equipment is left
-  /// out for now: an exploration pays only what stacks. Null when the roll lands
-  /// on nothing.
-  ObjectStack<ItemId>? _nodeDrop(NodeId node, NodeState? state, Random rng) {
-    final fed = _nodeService.unlockedBy(node, state: state);
-    if (fed.isEmpty) return null;
-    final def = fed[rng.nextInt(fed.length)].definition;
-    if (def is! EncounterEntityDefinition) return null;
-    final table = def.weightedDropTable;
-    if (table.isEmpty) return null;
-    final rolled = _dropTableService.roll(table, rng: rng);
-    final id = rolled.id.id;
-    if (id == ItemId.NULL || rolled.count <= 0) return null;
-    if (id.build() is EquipmentItem) return null;
-    return ObjectStack<ItemId>(id: id, count: rolled.count);
-  }
-
-  Map<EntityId, int> _poolCounts(Zone zone) => {
-    for (final e in zone.discoveredEntities)
-      if (e is EncounterEntity) e.id: e.count,
-  };
-
-  /// What the explores added to each farm pool, as [ExploreResult.entities].
-  void _collectStock(Zone zone, Map<EntityId, int> before, ExploreResult r) {
-    for (final e in zone.discoveredEntities) {
-      if (e is! EncounterEntity) continue;
-      final gained = e.count - (before[e.id] ?? 0);
-      if (gained > 0)
-        r.entities.add(ObjectStack<EntityId>(id: e.id, count: gained));
-    }
   }
 
   /// Each explore still rolls the zone's item table: a miss can find
@@ -615,7 +384,7 @@ class ExplorationSystem {
             iconAsset: def.iconAsset,
             unlockLevel: entry.unlockLevel,
             locked: locked,
-            chance: locked ? 0 : cacheChancePerExploration,
+            chance: locked ? 0 : cacheChancePerAction,
             xp: 0,
             minCount: 0,
             maxCount: 0,
@@ -639,15 +408,7 @@ class ExplorationSystem {
           chance: locked || NodeId.inZone(zoneId).isEmpty
               ? 0
               : nodes.length / NodeId.inZone(zoneId).length,
-          xp: locked || nodes.isEmpty
-              ? 0
-              : bonusXpFor(
-                  zoneId,
-                  NodeEvent(
-                    kind: ExploreTargetKind.discover,
-                    node: nodes.first,
-                  ),
-                ),
+          xp: locked || nodes.isEmpty ? 0 : _nodeService.xpOf(nodes.first),
           minCount: nodes.length,
           maxCount: nodes.length,
         ),

@@ -2,16 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rpg/catalogs/zones/model/node_state.dart';
 import 'package:rpg/catalogs/zones/nodes/node_id.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/player_data.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/data/world_data.dart';
 import 'package:rpg/game_session.dart';
-import 'package:rpg/data/explore_target.dart';
-import 'package:rpg/services/node_service.dart';
 import 'package:rpg/services/path_discovery_service.dart';
+import 'support/explore_nodes.dart';
 
 // Zones are found, not unlocked: out in the wild a road is never fought, it
 // waits as a tile that opens once enough of the zone's nodes are found and
@@ -19,8 +17,6 @@ import 'package:rpg/services/path_discovery_service.dart';
 // and only a road the player has opened can be walked.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  final nodes = NodeService();
 
   GameSession buildSession([SaveGameData? from]) {
     final factory = GameSessionFactory();
@@ -54,25 +50,9 @@ void main() {
     final z = world.zones[zone]!;
     for (final n in NodeId.inZone(zone).take(count)) {
       // a node counts for a road once fully explored
-      z.nodes[n] = NodeState(
-        discovered: true,
-        explorations: NodeService.explorationsToFill(n),
-      );
+      z.nodes[n] = fullyExploredState(n);
     }
   }
-
-  test('a road is never an explore target', () {
-    final session = buildSession();
-    final save = session.saveGameData;
-    final farm = save.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-    expect(
-      nodes
-          .targets(farm, save.worldData, 999)
-          .where((t) => t.kind == ExploreTargetKind.path),
-      isEmpty,
-    );
-    session.dispose();
-  });
 
   test('a zone\'s roads are spread over its nodes, cheapest first', () {
     for (final from in ZoneId.values) {

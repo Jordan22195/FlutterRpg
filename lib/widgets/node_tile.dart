@@ -1,81 +1,79 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../catalogs/entities/entities.dart';
-import '../utilities/image_resolver.dart';
-
 import '../data/node_view.dart';
-import '../services/node_service.dart';
 import '../theme/hearth_text.dart';
-import '../theme/hearth_theme.dart';
+import '../utilities/image_resolver.dart';
 import 'exploration_style.dart';
 import 'fill_bar.dart';
 import 'icon_renderer.dart';
-import 'station_tile.dart';
 
-/// One of a zone's nodes on the Explore tab, as an art tile laid two to a
-/// row by [NodeTileGrid] (design/EXPLORATION_NODES.md): a lit patch of
-/// ground with the node's finds standing on it as sprites, its level (and
-/// a star with its node level once it has levelled up) as chips on the
-/// scene, and its name over a line of progress below.
+/// One of a zone's nodes on the exploration screen's grid
+/// (design/EXPLORATION_NODES.md): its name, a grid of the entities on its
+/// table, and a thin bar for the explore action running on it.
 ///
-/// - found: each find in full art once this node's bar has unlocked it, a
-///   "?" while still to unlock, whatever has been seen elsewhere; a
-///   progress bar of its explorations toward the next level, one a step, and
-///   the percentage;
-/// - a rumour: every find a "?" ("Contents unknown"), since its bar has
-///   unlocked nothing yet;
-/// - locked: a fainter tile, every find a "?", a lock and the
-///   Exploration level it wants; it can't be tapped until then.
+/// - Each discovered entity shows its art and the rate the node adds of it
+///   a minute. An undiscovered one is a "???" with no label.
+/// - The selected node — what the action button explores — wears the
+///   zone's active border.
+/// - When an action discovers entities here, each one's cell flashes once
+///   ([flashSequence] moves on, [flashEntities] names them).
+/// - Locked: fainter, every entity a "???", a lock and the Exploration
+///   level it wants. It can't be tapped.
 ///
-/// Gather rates aren't shown here: they live on the Entities tab and the
-/// node's own screen. The node being explored is ringed and badged in
-/// the zone's active colour; the one the next explore swings at wears a
-/// fainter ring of it.
-/// Every tap opens the node's explore encounter.
-class NodeTile extends StatelessWidget {
-  const NodeTile({
+/// The first tap selects a node; tapping the selected one opens its
+/// details. The screen decides which through [onTap].
+class ExploreNodeTile extends StatelessWidget {
+  const ExploreNodeTile({
     super.key,
     required this.view,
     this.active = false,
+    this.progress,
+    this.ticker,
+    this.flashSequence = 0,
+    this.flashEntities = const {},
     this.onTap,
-    this.onLongPress,
   });
 
   final NodeView view;
 
   /// Exploring this node is the action running.
   final bool active;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
 
-  static const double sceneHeight = 92;
+  /// How far the running action is, 0..1, sampled per frame; drawn only
+  /// while [active].
+  final double Function()? progress;
+
+  /// What ticks while the action runs, so [progress] is re-sampled each
+  /// frame: the action timing loop on the screen.
+  final Listenable? ticker;
+
+  /// Bumped for each live action; with [flashEntities], what flashes.
+  final int flashSequence;
+
+  /// The entities the latest action discovered here.
+  final Set<EntityId> flashEntities;
+  final VoidCallback? onTap;
 
   /// A rate a minute, to a tenth below 10.
-  static String rate(double perMinute) => perMinute >= 10
-      ? perMinute.round().toString()
-      : perMinute.toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '');
+  /// [perMinute] to two significant figures (a whole number from 10 up),
+  /// trailing zeros dropped: 34, 2.8, 0.28, 0.028. A discovery adds only a
+  /// small share of a node's full rate, so early rates sit well under one.
+  static String rate(double perMinute) {
+    if (perMinute <= 0) return '0';
+    if (perMinute >= 10) return perMinute.round().toString();
+    final digits = (1 - (log(perMinute) / ln10).floor()).clamp(1, 6);
+    final s = perMinute.toStringAsFixed(digits);
+    return s.contains('.') ? s.replaceAll(RegExp(r'\.?0+$'), '') : s;
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = ExplorationColors.of(context);
     final v = view;
-    if (v.kind == NodeTileKind.hidden) return const SizedBox.shrink();
-    final target = v.target;
-    final current = v.isCurrentTarget && target != null;
-    final found = v.kind == NodeTileKind.found;
-    final locked = v.kind == NodeTileKind.locked;
-    final progress = v.progress;
-    final levelled = found && v.nodeLevel > 1;
-
-    // what it holds: a dungeon entrance holds its dungeon. Otherwise one
-    // shows once this node's bar has unlocked it, as on the node's own
-    // screen. Locked, none
-    final finds = v.rates.isEmpty
-        ? [(entity: v.entity, known: found)]
-        : [
-            for (final r in v.rates)
-              (entity: r.entity, known: !locked && r.known),
-          ];
+    final locked = v.locked;
 
     final name = Text(
       v.definition.name,
@@ -83,182 +81,97 @@ class NodeTile extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: locked
           ? c
-                .pixel(17, height: 1, color: c.textFaint)
+                .pixel(16, height: 1, color: c.textFaint)
                 .copyWith(shadows: const [])
-          : c.pixel(17, height: 1),
+          : c.pixel(16, height: 1),
     );
-
     final metaStyle = HearthText.rowMeta.copyWith(
-      fontSize: 12,
+      fontSize: 11,
       height: 1.2,
-      fontWeight: FontWeight.w600,
-      color: c.textMuted,
+      fontWeight: FontWeight.w700,
+      color: locked ? c.lockedText : c.textMuted,
     );
-    final Widget foot = locked
-        ? Row(
-            children: [
-              Icon(
-                Icons.lock_outline,
-                key: const ValueKey('node-lock'),
-                size: 12,
-                color: c.lockedText,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  v.awaitsOtherNodes
-                      ? 'Explore every node'
-                      : 'Exploration ${v.unlockLevel}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: metaStyle.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: c.lockedText,
-                  ),
-                ),
-              ),
-            ],
-          )
-        : found && progress != null
-        ? Row(
-            key: const ValueKey('node-progress'),
-            children: [
-              Expanded(
-                child: LeafBar(
-                  filled:
-                      (progress.clamp(0.0, 1.0) *
-                              NodeService.explorationsToFill(v.node))
-                          .round(),
-                  total: NodeService.explorationsToFill(v.node),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '${(progress.clamp(0.0, 1.0) * 100).round()}%',
-                key: const ValueKey('node-progress-label'),
-                style: c
-                    .pixel(13, height: 1.2, color: c.textMuted)
-                    .copyWith(shadows: const []),
-              ),
-            ],
-          )
-        : Text(
-            found
-                ? 'Explored'
-                : finds.any((f) => f.known)
-                ? 'Undiscovered'
-                : 'Contents unknown',
-            key: const ValueKey('node-tile-meta'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: metaStyle,
-          );
-
-    final scene = SizedBox(
-      height: sceneHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: _Scene(
-              locked: locked,
-              finds: [
-                for (final f in finds)
-                  f.known
-                      ? _FindSprite(
-                          key: ValueKey('node-find-${f.entity.name}'),
-                          entity: f.entity,
-                        )
-                      : const UnknownFind(),
-              ],
-            ),
+    final header = Row(
+      children: [
+        Expanded(child: name),
+        if (locked) ...[
+          Icon(
+            Icons.lock_outline,
+            key: const ValueKey('node-lock'),
+            size: 12,
+            color: c.lockedText,
           ),
-          if (!locked)
-            Positioned(
-              left: 6,
-              top: 6,
-              child: Row(
-                spacing: 4,
-                children: [
-                  SceneChip(label: 'Lv ${v.unlockLevel}'),
-                  if (levelled)
-                    SceneChip(
-                      key: const ValueKey('node-level'),
-                      label: '★${v.nodeLevel}',
-                      highlight: true,
-                    ),
-                ],
-              ),
-            ),
-          if (active)
-            const Positioned(right: 6, top: 6, child: _ExploringBadge()),
+          const SizedBox(width: 3),
         ],
-      ),
+        Text('Lv ${v.unlockLevel}', style: metaStyle),
+      ],
+    );
+
+    final cells = Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        for (final e in v.entities)
+          _EntityCell(
+            key: ValueKey('node-cell-${v.node.name}-${e.entity.name}'),
+            cell: e,
+            locked: locked,
+            flashSequence: flashEntities.contains(e.entity)
+                ? flashSequence
+                : null,
+          ),
+      ],
+    );
+
+    final bar = SizedBox(
+      height: 4,
+      child: active && progress != null && ticker != null
+          ? AnimatedBuilder(
+              animation: ticker!,
+              builder: (context, _) => FillBar(
+                key: const ValueKey('node-action-progress'),
+                value: progress!().clamp(0.0, 1.0),
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: c.track,
+                foregroundColor: c.progress,
+              ),
+            )
+          : FillBar(
+              value: 0,
+              height: 4,
+              borderRadius: 2,
+              backgroundColor: c.track,
+              foregroundColor: c.progress,
+            ),
     );
 
     final tile = ExplorationTile(
       locked: locked,
-      borderColor: active
-          ? c.active
-          : current
-          ? c.active.withValues(alpha: 0.5)
-          : null,
-      padding: const EdgeInsets.all(5),
-      onTap: onTap,
-      onLongPress: onLongPress,
+      borderColor: v.selected && !locked ? c.active : null,
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      onTap: locked ? null : onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          scene,
-          const SizedBox(height: 7),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 5,
-              children: [name, foot],
-            ),
-          ),
-        ],
+        spacing: 8,
+        children: [header, cells, bar],
       ),
     );
 
-    final rates = [
-      for (final r in v.rates)
-        if (found) '${r.entity.definition.name} ${rate(r.perMinute)} a minute',
-    ];
-    final unknown = finds.where((f) => !f.known).length;
-    final spoken = switch (v.kind) {
-      NodeTileKind.found => [
-        v.definition.name,
-        '${v.stock} of ${v.cap}',
-        if (levelled) 'node level ${v.nodeLevel}',
-        if (progress != null) NodeProgressBar.spoken(progress),
-        if (current) 'stocking it now',
-      ],
-      NodeTileKind.rumour => [
-        v.definition.name,
-        'undiscovered',
-        if (target != null) '${target.remaining} HP',
-        v.definition.hint ?? '',
-        if (current) 'exploring it now',
-      ],
-      _ => [
-        v.definition.name,
-        v.awaitsOtherNodes
-            ? 'locked, needs every other node here fully explored'
-            : 'locked, needs Exploration ${v.unlockLevel}',
-      ],
-    };
+    final unknown = v.entities.where((e) => !e.discovered).length;
     return Semantics(
-      button: onTap != null,
+      button: !locked && onTap != null,
+      selected: v.selected,
       label: [
-        ...spoken.where((s) => s.isNotEmpty),
-        if (!locked) 'Exploration ${v.unlockLevel}',
-        ...rates,
+        v.definition.name,
+        if (locked) 'locked, needs Exploration ${v.unlockLevel}',
+        if (v.fullyExplored) 'fully explored',
+        for (final e in v.entities)
+          if (e.discovered && !locked)
+            '${e.entity.definition.name} spawns ${rate(e.perMinute)} a minute more',
         if (unknown > 0)
-          unknown == 1 ? '1 find to discover' : '$unknown finds to discover',
-        if (active) 'active',
+          unknown == 1 ? '1 undiscovered' : '$unknown undiscovered',
+        if (active) 'exploring',
       ].join(', '),
       excludeSemantics: true,
       child: KeyedSubtree(
@@ -271,7 +184,115 @@ class NodeTile extends StatelessWidget {
   }
 }
 
-/// [NodeTile]s two to a row, each row as tall as its tallest tile, a
+/// One entity on a node tile: its art and rate, or a "???" while
+/// undiscovered. Flashes once each time [flashSequence] moves on.
+class _EntityCell extends StatefulWidget {
+  const _EntityCell({
+    super.key,
+    required this.cell,
+    required this.locked,
+    this.flashSequence,
+  });
+
+  final NodeEntityCell cell;
+  final bool locked;
+
+  /// The sequence of the latest action that discovered this entity; null
+  /// when the latest action didn't.
+  final int? flashSequence;
+
+  static const double width = 48;
+  static const double art = 30;
+  static const Duration flash = Duration(milliseconds: 700);
+
+  @override
+  State<_EntityCell> createState() => _EntityCellState();
+}
+
+class _EntityCellState extends State<_EntityCell>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flash = AnimationController(
+    vsync: this,
+    duration: _EntityCell.flash,
+  );
+
+  @override
+  void didUpdateWidget(_EntityCell old) {
+    super.didUpdateWidget(old);
+    final seq = widget.flashSequence;
+    if (seq != null && seq != old.flashSequence) _flash.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _flash.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ExplorationColors.of(context);
+    final cell = widget.cell;
+    final known = cell.discovered && !widget.locked;
+    final body = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox.square(
+          dimension: _EntityCell.art,
+          child: known
+              ? FindSprite(
+                  key: ValueKey('node-find-${cell.entity.name}'),
+                  entity: cell.entity,
+                  size: _EntityCell.art,
+                )
+              : const UnknownFind(size: 15, label: '???'),
+        ),
+        const SizedBox(height: 2),
+        SizedBox(
+          height: 13,
+          child: known
+              ? Text(
+                  '+${ExploreNodeTile.rate(cell.perMinute)}/m',
+                  key: ValueKey('node-rate-${cell.entity.name}'),
+                  maxLines: 1,
+                  style: c
+                      .pixel(12, height: 1.1, color: c.textMuted)
+                      .copyWith(shadows: const []),
+                )
+              : null,
+        ),
+      ],
+    );
+    return SizedBox(
+      width: _EntityCell.width,
+      child: AnimatedBuilder(
+        animation: _flash,
+        builder: (context, child) => Stack(
+          children: [
+            child!,
+            if (_flash.isAnimating)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Container(
+                    key: ValueKey('discovery-flash-${cell.entity.name}'),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      color: c.progress.withValues(
+                        alpha: 0.45 * (1 - _flash.value),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        child: body,
+      ),
+    );
+  }
+}
+
+/// [ExploreNodeTile]s two to a row, each row as tall as its tallest tile, a
 /// short last row left-aligned.
 class NodeTileGrid extends StatelessWidget {
   const NodeTileGrid({super.key, required this.tiles});
@@ -307,166 +328,59 @@ class NodeTileGrid extends StatelessWidget {
   }
 }
 
-/// A node's patch of ground: lit from below, its finds standing on a soft
-/// shadow. Up to three stand in one row; more stand in two, the back row
-/// smaller and a shade darker. Locked, it is a dark well of "?"s.
-class _Scene extends StatelessWidget {
-  const _Scene({required this.locked, required this.finds});
+/// A find the player has seen, on an [ExploreNodeTile]: its
+/// sprite over a hard drop shadow, [size] square. The size is fixed rather
+/// than read off the layout, so the tile grid can size its rows to their
+/// tallest tile.
+class FindSprite extends StatelessWidget {
+  const FindSprite({super.key, required this.entity, required this.size});
 
-  final bool locked;
-  final List<Widget> finds;
+  final EntityId entity;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final c = ExplorationColors.of(context);
-    const r = BorderRadius.all(Radius.circular(ExplorationStyle.radius - 5));
-    if (locked) {
-      return Container(
-        decoration: BoxDecoration(color: c.lockedScene, borderRadius: r),
-        alignment: Alignment.center,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 10,
-          children: finds.take(4).map((_) => const UnknownFind()).toList(),
-        ),
-      );
-    }
-    final twoRows = finds.length > 3;
-    final size = switch (finds.length) {
-      1 || 2 => 46.0,
-      3 => 38.0,
-      _ => 32.0,
-    };
-    Widget row(Iterable<Widget> items, double size, {bool back = false}) {
-      final r = Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        spacing: 6,
+    final image = EnumImageProviderLookup.resolveDynamic(entity);
+    final fallback = Center(
+      child: IconRenderer(id: entity, size: size * 0.8),
+    );
+    if (image == null) return SizedBox.square(dimension: size, child: fallback);
+    Widget sprite({Color? tint}) => Image(
+      image: image,
+      fit: BoxFit.contain,
+      alignment: Alignment.bottomCenter,
+      color: tint,
+      colorBlendMode: tint == null ? null : BlendMode.srcIn,
+      // pixel art: smoothing would blur it
+      filterQuality: FilterQuality.none,
+      errorBuilder: (_, _, _) => tint == null ? fallback : const SizedBox(),
+    );
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
         children: [
-          for (final f in items) SizedBox.square(dimension: size, child: f),
+          Transform.translate(
+            offset: const Offset(0, 3),
+            child: sprite(tint: const Color(0x8C000000)),
+          ),
+          sprite(),
         ],
-      );
-      if (!back) return r;
-      // the back row: a shade darker, so the front row reads in front
-      return ColorFiltered(
-        colorFilter: const ColorFilter.mode(
-          Color(0xFFD1D1D1),
-          BlendMode.modulate,
-        ),
-        child: r,
-      );
-    }
-
-    final back = twoRows
-        ? finds.take((finds.length + 1) ~/ 2)
-        : const <Widget>[];
-    final front = twoRows ? finds.skip(back.length) : finds;
-    return ClipRRect(
-      borderRadius: r,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.4),
-            radius: 0.9,
-            colors: [c.sceneLight, c.sceneDark],
-          ),
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, 0.85),
-              radius: 0.7,
-              colors: [
-                c.progress.withValues(alpha: 0.28),
-                c.progress.withValues(alpha: 0),
-              ],
-            ),
-            border: const Border(
-              top: BorderSide(color: Color(0x8C000000), width: 2),
-            ),
-          ),
-          child: Stack(
-            alignment: Alignment.bottomCenter,
-            children: [
-              // the shadow the finds stand on
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 5,
-                child: FractionallySizedBox(
-                  widthFactor: twoRows ? 0.8 : 0.64,
-                  child: Container(
-                    height: 11,
-                    decoration: const BoxDecoration(
-                      color: Color(0x73000000),
-                      borderRadius: BorderRadius.all(Radius.elliptical(80, 6)),
-                    ),
-                  ),
-                ),
-              ),
-              if (twoRows)
-                Positioned(bottom: 34, child: row(back, size, back: true)),
-              Positioned(
-                bottom: twoRows ? 8 : 12,
-                child: row(front, twoRows ? size + 2 : size),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
 }
 
-/// A find the player has seen, standing in a [NodeTile]'s scene: its
-/// sprite over a hard drop shadow.
-class _FindSprite extends StatelessWidget {
-  const _FindSprite({super.key, required this.entity});
-
-  final EntityId entity;
-
-  @override
-  Widget build(BuildContext context) {
-    final image = EnumImageProviderLookup.resolveDynamic(entity);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final fallback = Center(
-          child: IconRenderer(id: entity, size: c.maxHeight * 0.8),
-        );
-        if (image == null) return fallback;
-        Widget sprite({Color? tint}) => Image(
-          image: image,
-          fit: BoxFit.contain,
-          alignment: Alignment.bottomCenter,
-          color: tint,
-          colorBlendMode: tint == null ? null : BlendMode.srcIn,
-          // pixel art: smoothing would blur it
-          filterQuality: FilterQuality.none,
-          errorBuilder: (_, _, _) => tint == null ? fallback : const SizedBox(),
-        );
-        return Stack(
-          clipBehavior: Clip.none,
-          fit: StackFit.expand,
-          children: [
-            Transform.translate(
-              offset: const Offset(0, 3),
-              child: sprite(tint: const Color(0x8C000000)),
-            ),
-            sprite(),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// A find still to find: a big pixel "?". The node screen's stage uses it
-/// too, at a sprite's size.
+/// An entity still undiscovered: a big pixel "?".
 class UnknownFind extends StatelessWidget {
-  const UnknownFind({super.key, this.size = 34});
+  const UnknownFind({super.key, this.size = 34, this.label = '?'});
 
   /// The glyph's font size.
   final double size;
+
+  /// What it reads: "?", or "???" on a node tile's entity cell.
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -474,163 +388,11 @@ class UnknownFind extends StatelessWidget {
     return Center(
       key: const ValueKey('node-find-unknown'),
       child: Text(
-        '?',
+        label,
         style: c
             .pixel(size, height: 1, color: c.unknown)
             .copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }
-}
-
-/// The compass badge on the place being explored.
-class _ExploringBadge extends StatelessWidget {
-  const _ExploringBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = ExplorationColors.of(context);
-    return Container(
-      key: const ValueKey('node-exploring-badge'),
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        // lit along its top edge
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0, 0.09, 0.09, 1],
-          colors: [c.activeHighlight, c.activeHighlight, c.active, c.active],
-        ),
-        boxShadow: [BoxShadow(color: c.drop, offset: const Offset(0, 2))],
-      ),
-      child: Icon(Icons.explore_outlined, size: 15, color: c.activeInk),
-    );
-  }
-}
-
-/// A found node's progress bar toward its next level: each exploration fills
-/// a step, and a full bar levels the node up and starts over. The
-/// percentage sits beside it.
-class NodeProgressBar extends StatelessWidget {
-  const NodeProgressBar({super.key, required this.progress});
-
-  /// 0..1.
-  final double progress;
-
-  bool get full => progress >= 1;
-
-  static String label(double progress) => '${(progress * 100).round()}%';
-
-  static String spoken(double progress) =>
-      'progress ${(progress * 100).round()} percent';
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final gold = context.gameColors.exploration;
-    return Row(
-      key: const ValueKey('node-progress'),
-      children: [
-        Expanded(
-          child: FillBar(
-            value: progress.clamp(0.0, 1.0),
-            height: 6,
-            backgroundColor: palette.track,
-            foregroundColor: gold,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          label(progress),
-          key: const ValueKey('node-progress-label'),
-          style: HearthText.rowMeta.copyWith(
-            fontSize: 12,
-            height: 1.15,
-            fontWeight: FontWeight.w800,
-            color: full ? gold : palette.textMuted,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The zone's hidden nodes, as one slot: something else hides here, with
-/// no hint at what.
-class HiddenNodesTile extends StatelessWidget {
-  const HiddenNodesTile({super.key, required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Semantics(
-      label: count == 1
-          ? 'One more place hides here'
-          : '$count more places hide here',
-      excludeSemantics: true,
-      child: CustomPaint(
-        key: const ValueKey('hidden-nodes-tile'),
-        painter: _Dashes(color: palette.border),
-        child: SizedBox(
-          height: StationTile.height,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              children: [
-                Icon(Icons.help_outline, size: 22, color: palette.chevron),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    count == 1
-                        ? 'Something else hides here'
-                        : '$count more hide here',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: HearthText.rowMeta.copyWith(
-                      fontSize: 11,
-                      height: 1.3,
-                      fontWeight: FontWeight.w600,
-                      color: palette.chevron,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Dashes extends CustomPainter {
-  _Dashes({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(10)),
-      );
-    for (final metric in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, d + 5), paint);
-        d += 9;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Dashes old) => old.color != color;
 }

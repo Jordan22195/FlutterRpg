@@ -389,15 +389,16 @@ void main() {
     expect(find.byKey(const ValueKey('dungeon-banner-locked')), findsOneWidget);
     expect(find.text(DungeonBanner.lockedHint), findsOneWidget);
     expect(DungeonBanner.lockedHint, 'Explore every node');
-    // the scene goes grey and dim
+    // the scene goes to a black silhouette, dim
     final art = tester.widget<Ink>(
       find.byKey(const ValueKey('dungeon-banner-art')),
     );
     final image = (art.decoration! as BoxDecoration).image!;
     expect(image.colorFilter, isNotNull);
     expect(image.opacity, lessThan(1));
-    // what it drops still shows
-    expect(slot(grainery.first), findsOneWidget);
+    // obscured like an unfound entity: no name, no loot
+    expect(find.text('???'), findsOneWidget);
+    expect(slot(grainery.first), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('dungeon-banner-tap')));
     await tester.pump();

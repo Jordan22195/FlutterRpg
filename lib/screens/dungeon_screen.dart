@@ -38,6 +38,7 @@ import '../widgets/travel_row.dart';
 import '../widgets/art_header.dart';
 import '../widgets/zone_backdrop.dart';
 import '../widgets/zone_header.dart';
+import '../utilities/shell_page_route.dart';
 import 'encounter_screen.dart';
 
 /// A dungeon: its art, how far down it the player has got, and its floors
@@ -840,7 +841,9 @@ class _DungeonScreenState extends State<DungeonScreen> {
     final token = controller.enterSlot(dungeonId, i);
     if (token == null) return;
     await navigator.push(
-      MaterialPageRoute(
+      // a floor is a tab screen like any other: solid ground under it, or
+      // the list shows through it while it slides (the whole of an edge swipe)
+      ShellPageRoute(
         settings: RouteSettings(
           name: EntityScreenRouterService.encounterRouteName,
           arguments: i,

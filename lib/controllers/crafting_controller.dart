@@ -381,6 +381,20 @@ class CraftingController extends ChangeNotifier {
     );
   }
 
+  /// The chance one cook of [recipeId] burns at the player's current level,
+  /// or null for a recipe that cannot burn (anything but cooking).
+  double? burnChance(String recipeId) {
+    final recipe = getRecipe(recipeId);
+    if (recipe.skill != SkillId.COOKING ||
+        !recipe.output.any((e) => e.id == ItemId.BURNT_FOOD)) {
+      return null;
+    }
+    for (final o in recipeDetails(recipeId).outcomes) {
+      if (o.itemId == ItemId.BURNT_FOOD) return o.chance;
+    }
+    return null;
+  }
+
   /// Crafts an hour of [recipeId] at the rate the bench is working at, boost
   /// included, the way the fight screens quote theirs. 0 with no interval.
   double craftsPerHour(String recipeId) {

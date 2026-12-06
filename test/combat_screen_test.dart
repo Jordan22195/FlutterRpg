@@ -8,6 +8,7 @@ import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/data/ObjectStack.dart';
+import 'package:rpg/data/regen_details.dart';
 import 'package:rpg/data/action_result.dart';
 import 'package:rpg/widgets/icon_renderer.dart';
 import 'support/gathering_tools.dart';
@@ -26,11 +27,15 @@ import 'package:rpg/widgets/eat_food_button.dart';
 import 'package:rpg/widgets/empty_state.dart';
 import 'package:rpg/widgets/entity_info_dialog.dart';
 import 'package:rpg/widgets/encounter_info_panel.dart';
+import 'package:rpg/controllers/action_timing_controller.dart';
 import 'package:rpg/widgets/fill_bar.dart';
+import 'package:rpg/widgets/primary_button.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
+import 'package:rpg/widgets/stage_buff_icons.dart';
 import 'package:rpg/widgets/stage_panel.dart';
 import 'package:rpg/widgets/stance_button.dart';
 import 'package:rpg/widgets/status_row.dart';
+import 'support/explore_nodes.dart';
 
 // The combat screen sits under its zone's art strip — always collapsed —
 // with the creature on a stage, the two fighters' rows, the tabs, and the
@@ -79,15 +84,14 @@ Future<({GameSession session, EncounterEntity chicken})> openChickenFight(
   final world = session.saveGameData.worldData;
   final zone = world.zones[zoneId]!;
   final nodes = NodeService();
-  final coop = nodes
-      .targets(zone, world, 999)
-      .firstWhere((t) => t.entity == EntityId.CHICKEN);
-  nodes.applyDamage(zone, world, coop, coop.maxHp, DateTime.now());
-  // the find reveals the first entity; the rest of its bar the others
-  for (var i = 1; i < NodeService.explorationsToFill(coop.node!); i++) {
-    final s = nodes.nodeTarget(zone, coop.node!)!;
-    nodes.applyDamage(zone, world, s, s.maxHp, DateTime.now());
-  }
+  // at its full rate, so the pool's cap sits well above a few chickens
+  exploreNodeOf(
+    zone,
+    world,
+    EntityId.CHICKEN,
+    nodes: nodes,
+    times: NodeService.discoveriesToFullRate.round(),
+  );
   final chicken = nodes.poolFor(zone, EntityId.CHICKEN)!;
   // a found node stands nothing on the spot: give the farm some standing
   chicken.count = 10;
@@ -116,41 +120,228 @@ Future<({GameSession session, EncounterEntity chicken})> openChickenFight(
 }
 
 void main() {
-  testWidgets('a farm pool\'s count is ringed by its next one regrowing', (
-    tester,
-  ) async {
-    final (:session, :chicken) = await openChickenFight(tester);
-    final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-    final nodes = NodeService();
+  group('the empty-pool hint', () {
+    RegenDetails d({int count = 0, Duration? period, double? progress}) =>
+        RegenDetails(
+          count: count,
+          cap: 215,
+          perMinute: 1,
+          period: period,
+          progress: progress,
+        );
 
-    // full: the count sits in its circle with no arc
-    final ring = find.byKey(const ValueKey('stage-count-regen'));
-    expect(ring, findsOneWidget);
-    chicken.count = nodes.capOfType(zone, EntityId.CHICKEN);
-    expect(
-      session.encounterController.regenStatus()?.progress,
-      isNull,
-      reason: 'a pool at its cap has nothing regrowing',
-    );
+    test('says nothing while anything stands', () {
+      expect(
+        EmptyPoolHint.message(
+          d(count: 1, period: const Duration(minutes: 1)),
+          acting: false,
+        ),
+        isNull,
+      );
+    });
 
-    // farm most of them: the next is regrowing, part way
-    chicken.count = 8;
-    final now = DateTime.now();
-    nodes.settle(zone, now);
-    final period = nodes.typePeriod(zone, EntityId.CHICKEN)!;
-    zone.regenClocks[EntityId.CHICKEN] = now.subtract(period * 0.5);
-    await tester.pump(const Duration(milliseconds: 300));
-    final status = session.encounterController.regenStatus()!;
-    expect(status.count, chicken.count);
-    expect(status.progress, closeTo(0.5, 0.05));
-    expect(
-      find.descendant(of: ring, matching: find.text('${chicken.count}')),
-      findsOneWidget,
-    );
-    expect(tester.getSemantics(ring).label, contains('percent grown'));
+    test('waiting and idle read differently, both with the clock', () {
+      final read = d(period: const Duration(minutes: 1), progress: 0.5);
+      expect(
+        EmptyPoolHint.message(read, acting: true),
+        'Out of enemies. Waiting for the next, in 00:30.',
+      );
+      expect(
+        EmptyPoolHint.message(read, acting: false),
+        contains('Press Action to wait'),
+      );
+    });
+
+    test('nothing feeding the pool points at travel or explore', () {
+      expect(
+        EmptyPoolHint.message(d(), acting: false),
+        contains('Travel or explore'),
+      );
+      expect(EmptyPoolHint.regrowing(d()), isFalse);
+      expect(
+        EmptyPoolHint.regrowing(d(period: const Duration(minutes: 1))),
+        isTrue,
+      );
+    });
   });
 
-  testWidgets('tapping the count ring opens the pool\'s regen details', (
+  group('the stage\'s count pill', () {
+    final pill = find.byKey(const ValueKey('stage-count-regen'));
+    String text(WidgetTester tester, String key) =>
+        tester.widget<Text>(find.byKey(ValueKey(key))).data!;
+    double barFill(WidgetTester tester) => tester
+        .widget<FractionallySizedBox>(
+          find.byKey(const ValueKey('stage-count-regen-bar')),
+        )
+        .widthFactor!;
+
+    testWidgets('full: the count of its cap, and Full', (tester) async {
+      final (:session, :chicken) = await openChickenFight(tester);
+      final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+      final cap = NodeService().capOfType(zone, EntityId.CHICKEN);
+      chicken.count = cap;
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(pill, findsOneWidget);
+      expect(text(tester, 'stage-count-regen-count'), '$cap/$cap left');
+      expect(text(tester, 'stage-count-regen-status'), 'Full');
+      expect(barFill(tester), 1.0, reason: 'the bar stands filled while full');
+      expect(tester.getSemantics(pill).label, '$cap of $cap left, full');
+    });
+
+    testWidgets('regrowing: the count of its cap, and when the next is due', (
+      tester,
+    ) async {
+      final (:session, :chicken) = await openChickenFight(tester);
+      final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+      final nodes = NodeService();
+      final cap = nodes.capOfType(zone, EntityId.CHICKEN);
+      chicken.count = 8;
+      final now = DateTime.now();
+      nodes.settle(zone, now);
+      final period = nodes.typePeriod(zone, EntityId.CHICKEN)!;
+      zone.regenClocks[EntityId.CHICKEN] = now.subtract(period * 0.5);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(text(tester, 'stage-count-regen-count'), '8/$cap left');
+      final status = text(tester, 'stage-count-regen-status');
+      expect(status, startsWith('+1 in '));
+      // half the period left, give or take the ticks since
+      final left = (period * 0.5).inSeconds;
+      final clock = status.substring('+1 in '.length).split(':');
+      final shown = int.parse(clock[0]) * 60 + int.parse(clock[1]);
+      expect(shown, inInclusiveRange(left - 1, left + 1));
+      expect(barFill(tester), closeTo(0.5, 0.05));
+      expect(
+        tester.getSemantics(pill).label,
+        startsWith('8 of $cap left, next one +1 in '),
+      );
+    });
+
+    testWidgets('none standing: 0 of its cap, counting down to the next', (
+      tester,
+    ) async {
+      final (:session, :chicken) = await openChickenFight(tester);
+      final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+      final nodes = NodeService();
+      final cap = nodes.capOfType(zone, EntityId.CHICKEN);
+      final now = DateTime.now();
+      chicken.count = 0;
+      zone.regenClocks[EntityId.CHICKEN] = now;
+      nodes.settle(zone, now);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(text(tester, 'stage-count-regen-count'), '0/$cap left');
+      expect(text(tester, 'stage-count-regen-status'), startsWith('+1 in '));
+      expect(
+        find.byKey(const ValueKey('encounter-regrowing')),
+        findsNothing,
+        reason: 'the wait lives on the pill, not in a row above the fight',
+      );
+    });
+
+    testWidgets('none standing: a hint says when the next grows back', (
+      tester,
+    ) async {
+      final (:session, :chicken) = await openChickenFight(tester);
+      final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+      final nodes = NodeService();
+      final now = DateTime.now();
+      chicken.count = 0;
+      zone.regenClocks[EntityId.CHICKEN] = now;
+      nodes.settle(zone, now);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final hint = find.byKey(const ValueKey('empty-pool-hint'));
+      expect(hint, findsOneWidget);
+      expect(tester.widget<Text>(hint).data, contains('Out of enemies'));
+      expect(tester.widget<Text>(hint).data, contains('grows back in'));
+    });
+
+    testWidgets('none standing: Action stays live and starts the wait', (
+      tester,
+    ) async {
+      final (:session, :chicken) = await openChickenFight(tester);
+      final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+      final now = DateTime.now();
+      chicken.count = 0;
+      zone.regenClocks[EntityId.CHICKEN] = now;
+      NodeService().settle(zone, now);
+      tester
+          .element(find.byType(EncounterScreen))
+          .read<ActionTimingController>()
+          .stop();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final button = tester.widget<MomentumPrimaryButton>(
+        find.byType(MomentumPrimaryButton).first,
+      );
+      expect(button.enabled, isTrue);
+      button.startActionFunction();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(session.encounterController.isActingOnViewedEntity(), isTrue);
+    });
+
+    testWidgets('with stock the hint is gone', (tester) async {
+      final (:session, :chicken) = await openChickenFight(tester);
+      chicken.count = 3;
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('empty-pool-hint')), findsNothing);
+    });
+
+    testWidgets('sits inside the stage, clear of the sprite and the buffs', (
+      tester,
+    ) async {
+      final (:session, :chicken) = await openChickenFight(tester);
+      final zone = session.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+      final nodes = NodeService();
+      // the widest it reads: a three-digit count and a running clock
+      chicken.count = 8;
+      final now = DateTime.now();
+      nodes.settle(zone, now);
+      zone.regenClocks[EntityId.CHICKEN] = now;
+      session.playerDataController.setStance(Stance.offensive);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final stage = tester.getRect(find.byType(StagePanel));
+      final box = tester.getRect(pill);
+      expect(stage.contains(box.topLeft), isTrue);
+      expect(stage.contains(box.bottomRight), isTrue);
+      final sprite = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(StagePanel),
+              // the creature's sprite, the stage's biggest icon
+              matching: find.byWidgetPredicate(
+                (w) => w is IconRenderer && w.size == 124,
+              ),
+            )
+            .first,
+      );
+      expect(
+        box.overlaps(sprite),
+        isFalse,
+        reason: 'pill $box, sprite $sprite',
+      );
+      final buffs = find.descendant(
+        of: find.byType(StagePanel),
+        matching: find.byType(StageBuffIcons),
+      );
+      if (buffs.evaluate().isNotEmpty) {
+        expect(box.overlaps(tester.getRect(buffs)), isFalse);
+      }
+      expect(
+        find.descendant(
+          of: pill,
+          matching: find.byIcon(Icons.info_outline_rounded),
+        ),
+        findsOneWidget,
+        reason: 'the pill opens its details, and says so',
+      );
+    });
+  });
+
+  testWidgets('tapping the count pill opens the pool\'s regen details', (
     tester,
   ) async {
     final (:session, :chicken) = await openChickenFight(tester);
@@ -178,6 +369,14 @@ void main() {
       secs >= 100 ? '${secs.round()}s' : '${secs.toStringAsFixed(1)}s',
     );
     expect(value('Entities'), '${chicken.count} / $cap');
+    // the one lever the player holds over regen: exploring more
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('regen-details-tip')),
+        matching: find.textContaining('Explore this zone'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the action interval stands still while none are alive', (

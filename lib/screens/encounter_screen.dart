@@ -1,4 +1,6 @@
+import 'dart:async';
 import '../utilities/util.dart';
+import '../widgets/countdown_timer.dart';
 import 'package:flutter/material.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/widgets/action_timer.dart';
@@ -25,7 +27,6 @@ import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import '../widgets/action_dock.dart';
 import '../widgets/art_header.dart';
-import '../widgets/countdown_timer.dart';
 import '../widgets/scene_backdrop.dart';
 import '../widgets/boss_arena.dart';
 import '../widgets/floor_clear_panel.dart';
@@ -173,13 +174,9 @@ class CombatViewState {
   /// equipped — an axe for a tree. Null when nothing is missing.
   final SkillId? missingTool;
 
-  /// The entity's count and how far its next one is through growing back,
-  /// sampled by the stage's count ring; null for anything nodes don't fill
-  /// (a dungeon member, a fishing spot).
-  final ({int count, double? progress})? Function()? regenStatus;
-
-  /// The pool's count, cap and regen rate for the count ring's details
-  /// popup; null wherever [regenStatus] is.
+  /// The pool's count, cap and regrowth, sampled by the stage's count pill
+  /// and its details popup; null for anything nodes don't fill (a dungeon
+  /// member, a fishing spot).
   final RegenDetails? Function()? regenDetails;
 
   /// How far the entity is through its attack windup, 0..1. A getter rather
@@ -220,7 +217,6 @@ class CombatViewState {
     this.locked = false,
     this.missingTool,
     this.entityActionProgress,
-    this.regenStatus,
     this.regenDetails,
   });
 }
@@ -809,6 +805,8 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
       return _buildFloorStage(context, view, dungeon, hit: hit);
     }
 
+    final regen = view.regenDetails;
+
     return StagePanel(
       tint: tint,
       sprite: sprite,
@@ -820,20 +818,26 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
       // it stands in a pool of the zone's own colour over the place's art
       spotlight: context.palette.scene,
       onTap: portraitTap(context, entity),
-      // a farm pool's count is ringed by its next one growing back
-      corner: StageCountPill(
-        count: entity.count,
-        borderColor: tint.border,
-        regen: view.regenStatus,
-        ringColor: entityBarColor(context, entity),
-        onTap: view.regenStatus == null || view.regenDetails == null
-            ? null
-            : () => showRegenDetailsDialog(
+      // a farm pool's count reads across the stage's foot, against its
+      // cap, with when the next one grows back and a bar of how far it has;
+      // the stage grows by the strip so the sprite keeps its room
+      height: regen == null ? 164 : 164 + StageCountPill.regenHeight - 10,
+      footer: regen == null
+          ? null
+          : StageCountPill(
+              count: entity.count,
+              borderColor: tint.border,
+              regen: regen,
+              onTap: () => showRegenDetailsDialog(
                 context,
                 name: entity.name,
-                read: view.regenDetails!,
+                read: regen,
               ),
-      ),
+            ),
+      footerHeight: regen == null ? 0 : StageCountPill.regenHeight,
+      corner: regen != null
+          ? null
+          : StageCountPill(count: entity.count, borderColor: tint.border),
       leading: view.queueRemaining.isEmpty
           ? null
           : SizedBox(
@@ -1434,34 +1438,6 @@ class EncounterScreen extends StatefulWidget {
 }
 
 class _EncounterScreenState extends CombatScreenState<EncounterScreen> {
-  /// A zone's farm pool with none standing waits on its nodes to regrow
-  /// (design/EXPLORATION_NODES.md §3): say when the next one is due, so the
-  /// running loop doesn't read as stuck.
-  @override
-  Widget? buildAboveFight(BuildContext context) {
-    final next = context.watch<EncounterController>().nextRegenAt;
-    if (next == null) return null;
-    final palette = context.palette;
-    return Padding(
-      key: const ValueKey('encounter-regrowing'),
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          Icon(Icons.hourglass_bottom, size: 14, color: palette.textMuted),
-          const SizedBox(width: 6),
-          Text(
-            'Regrowing · next in ',
-            style: HearthText.rowMeta.copyWith(
-              fontSize: 12,
-              color: palette.textMuted,
-            ),
-          ),
-          CountdownTimer(expirationTime: next, size: 12, showIcon: false),
-        ],
-      ),
-    );
-  }
-
   @override
   VoidCallback? portraitTap(BuildContext context, EncounterEntity entity) {
     // a gathering screen carries the same details in its info tab, so the
@@ -1509,7 +1485,6 @@ class _EncounterScreenState extends CombatScreenState<EncounterScreen> {
       locked: controller.viewedLocked(),
       missingTool: controller.viewedMissingTool(),
       entityActionProgress: controller.entityAttackProgress,
-      regenStatus: controller.regenStatus,
       regenDetails: controller.regenDetails,
       // both gated on this screen being the one the actions fire on
       playerActionProgress: controller.playerActionProgress,
@@ -1557,13 +1532,17 @@ class _EncounterScreenState extends CombatScreenState<EncounterScreen> {
   Widget buildActionBar(BuildContext context, CombatViewState view) {
     final controller = context.read<EncounterController>();
 
-    return ActionButtonRow(
+    final row = ActionButtonRow(
       // the dock pads the row
       padding: EdgeInsets.zero,
       actionButton: ActionOrTravelButton(
-        // a depleted entity has nothing left to take: the action
-        // conditions reject it, so the button says so up front
-        enabled: !view.locked && view.entity.count > 0,
+        // a depleted entity has nothing left to take, unless its pool is
+        // regrowing: then the press starts the wait, and the fight or gather
+        // picks up on the next one (EncounterController._waitingOnRegen)
+        enabled:
+            !view.locked &&
+            (view.entity.count > 0 ||
+                EmptyPoolHint.regrowing(view.regenDetails?.call())),
         label: "Action",
         isActive: controller.isActingOnViewedEntity,
         startActionFunction: () {
@@ -1587,6 +1566,87 @@ class _EncounterScreenState extends CombatScreenState<EncounterScreen> {
             ),
           ),
       ],
+    );
+
+    // an emptied pool says why the stage is still, and what ends it
+    final regen = view.regenDetails;
+    if (regen == null || view.dungeonFloor != null) return row;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        EmptyPoolHint(regen: regen, acting: controller.isActingOnViewedEntity),
+        row,
+      ],
+    );
+  }
+}
+
+/// A line above the action button while a farm pool stands empty: that it is
+/// out, when the next one grows back, and that the fight or gather carries on
+/// by itself once it does. Draws nothing while anything stands. Samples the
+/// pool on a tick, like the stage's count pill.
+class EmptyPoolHint extends StatefulWidget {
+  const EmptyPoolHint({super.key, required this.regen, required this.acting});
+
+  final RegenDetails? Function() regen;
+  final bool Function() acting;
+
+  /// Whether [d] is an empty pool with something growing back into it.
+  static bool regrowing(RegenDetails? d) =>
+      d != null && d.count <= 0 && d.period != null;
+
+  /// The hint's words for [d], or null while the pool has stock.
+  static String? message(RegenDetails? d, {required bool acting}) {
+    if (d == null || d.count > 0) return null;
+    final period = d.period;
+    final progress = d.progress;
+    if (period == null || progress == null) {
+      return 'Out of enemies here, and nothing grows back. '
+          'Travel or explore to find more.';
+    }
+    final next = CountdownTimer.formatClock(period * (1 - progress));
+    return acting
+        ? 'Out of enemies. Waiting for the next, in $next.'
+        : 'Out of enemies. The next grows back in $next. '
+              'Press Action to wait for it.';
+  }
+
+  @override
+  State<EmptyPoolHint> createState() => _EmptyPoolHintState();
+}
+
+class _EmptyPoolHintState extends State<EmptyPoolHint> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = EmptyPoolHint.message(widget.regen(), acting: widget.acting());
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        key: const ValueKey('empty-pool-hint'),
+        textAlign: TextAlign.center,
+        style: HearthText.timer.copyWith(
+          fontSize: 12,
+          color: context.palette.textMuted,
+        ),
+      ),
     );
   }
 }

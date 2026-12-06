@@ -109,9 +109,9 @@ class SkillRingRow extends StatelessWidget {
   }
 }
 
-/// The ring row for an activity screen: the skills the activity itself
-/// trains, followed by the three the action loop trains whatever you are
-/// doing - stamina drains as you boost, recovery refills it, and the boost
+/// The ring row for an activity screen: the activity's main skill, then
+/// the three the action loop trains whatever you are doing, then the rest
+/// the activity trains - stamina drains as you boost, recovery refills it, and the boost
 /// trains either speed or strength depending on the stance in play.
 class ActivitySkillRingRow extends StatelessWidget {
   const ActivitySkillRingRow({
@@ -138,13 +138,16 @@ class ActivitySkillRingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final boostSkill = context.watch<PlayerDataController>().getBoostSkill();
 
-    // a set: an activity that already lists one of the loop skills should
-    // not draw it twice
+    // the main skill leads, then the loop's boost, stamina and recovery,
+    // then whatever else the activity trains (hitpoints and defence in
+    // combat). a set: an activity that already lists one of the loop skills
+    // should not draw it twice
     final all = <SkillId>{
-      ...skills,
-      SkillId.STAMINA,
+      ...skills.take(1),
       boostSkill,
+      SkillId.STAMINA,
       SkillId.RECOVERY,
+      ...skills.skip(1),
     };
 
     return SkillRingRow(

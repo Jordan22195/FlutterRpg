@@ -520,4 +520,20 @@ void main() {
       expect(find.byType(HealBadge), findsNothing);
     });
   });
+
+  group('cooking burn chance', () {
+    test('the controller quotes 50% at the recipe level, none off cooking', () {
+      expect(session.craftingController.burnChance('cook_chicken'), 0.5);
+      expect(session.craftingController.burnChance('smelt_copper'), isNull);
+    });
+
+    testWidgets('a cooking card says how often it burns', (tester) async {
+      await pumpCard(
+        tester,
+        recipeId: 'cook_chicken',
+        lockWhenUnderLevel: false,
+      );
+      expect(find.text('Burns 50%'), findsOneWidget);
+    });
+  });
 }

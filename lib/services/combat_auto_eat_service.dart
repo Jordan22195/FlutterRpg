@@ -31,6 +31,7 @@ class CombatAutoEatService {
     required InventoryData playerInventory,
     AutoEatRule? rule,
   }) {
+    ensureFoodEquipped(playerState, playerInventory);
     final food = equippedFood(playerState);
     if (food == null) return false;
     if (availableFood(playerState, playerInventory) <= 0) return false;
@@ -79,6 +80,26 @@ class CombatAutoEatService {
       orElse: () => carried.first,
     );
     playerState.equipmentData.equipedFood = next;
+    return true;
+  }
+
+  /// Keeps food in the eat slot whenever the bag holds any: with nothing
+  /// equipped it equips the best healer carried; with the equipped stack
+  /// spent it moves on as [switchFoodIfOut] does. Returns true when it
+  /// changed the slot.
+  bool ensureFoodEquipped(
+    PlayerData playerState,
+    InventoryData playerInventory,
+  ) {
+    final current = playerState.equipmentData.equipedFood;
+    if (current != ItemId.NULL && current.definition is FoodItemDefinition) {
+      return switchFoodIfOut(playerState, playerInventory);
+    }
+    final carried = _inventoryService.getFoodItemsSortedByHealing(
+      playerInventory,
+    );
+    if (carried.isEmpty) return false;
+    playerState.equipmentData.equipedFood = carried.first;
     return true;
   }
 

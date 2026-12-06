@@ -10,8 +10,8 @@ import 'package:rpg/controllers/inventory_controller.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/services/node_service.dart';
-import 'package:rpg/systems/exploration_system.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
+import 'support/explore_nodes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,21 +98,20 @@ void main() {
     expect(dagger.damagePerSecond, greaterThan(0));
   });
 
-  /// Finds [node] in its zone, as a defeat would, and explores it through
-  /// its first bar so everything it feeds stands revealed.
+  /// Discovers everything on [node] in its zone once.
   void findNode(GameSession session, NodeId node) {
     final world = session.saveGameData.worldData;
     final zone = world.zones[node.definition.zone]!;
     final nodes = session.explorationSystem.nodeService;
-    final target = nodes
-        .targets(zone, world, 999)
-        .firstWhere((t) => t.node == node);
-    nodes.applyDamage(zone, world, target, target.maxHp, DateTime.now());
-    // the find reveals the first entity; the rest of its bar the others
-    for (var i = 1; i < NodeService.explorationsToFill(node); i++) {
-      final s = nodes.nodeTarget(zone, node)!;
-      nodes.applyDamage(zone, world, s, s.maxHp, DateTime.now());
-    }
+    // at its full rate: a map grows farms by a span of their rates, and a
+    // single discovery's share of a rate is too small to show in one
+    exploreNodeFully(
+      zone,
+      world,
+      node,
+      nodes: nodes,
+      times: NodeService.discoveriesToFullRate.round(),
+    );
   }
 
   test('scouting a zone grows its farms by a span of their rates', () {

@@ -102,7 +102,7 @@ void main() {
             .zones[session.saveGameData.playerData.currentZoneId]!
             .nodes
             .values
-            .where((n) => n.discovered),
+            .where((n) => n.total > 0),
         isNotEmpty,
       );
       expect(session.actionTimingController.offlineReportSequence, 1);

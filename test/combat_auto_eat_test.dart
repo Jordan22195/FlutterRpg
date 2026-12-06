@@ -230,4 +230,159 @@ void main() {
       session.dispose();
     });
   });
+
+  group('food is always equipped', () {
+    ItemId equipped(GameSession session) =>
+        session.saveGameData.playerData.equipmentData.equipedFood;
+
+    void stock(GameSession session, Map<ItemId, int> counts) {
+      for (final entry in counts.entries) {
+        session.inventoryService.setItemCount(
+          session.saveGameData.inventoryData,
+          entry.key,
+          entry.value,
+        );
+      }
+    }
+
+    int count(GameSession session, ItemId id) => session.inventoryService
+        .getItemCount(session.saveGameData.inventoryData, id);
+
+    test('an empty slot takes the best healer carried', () {
+      final session = buildSession();
+      final player = session.saveGameData.playerData;
+      player.equipmentData.equipedFood = ItemId.NULL;
+      stock(session, {
+        ItemId.COOKED_MINNOW: 3,
+        ItemId.COOKED_SHARK: 1,
+        ItemId.COOKED_CHICKEN: 2,
+      });
+
+      expect(
+        session.encounterSystem.ensureFoodEquipped(
+          player,
+          session.saveGameData.inventoryData,
+        ),
+        isTrue,
+      );
+      expect(equipped(session), ItemId.COOKED_SHARK);
+      session.dispose();
+    });
+
+    test('an empty slot with no food carried stays empty', () {
+      final session = buildSession();
+      final player = session.saveGameData.playerData;
+      player.equipmentData.equipedFood = ItemId.NULL;
+      for (final id in session.inventoryService.getFoodItemsSortedByHealing(
+        session.saveGameData.inventoryData,
+      )) {
+        stock(session, {id: 0});
+      }
+
+      expect(
+        session.encounterSystem.ensureFoodEquipped(
+          player,
+          session.saveGameData.inventoryData,
+        ),
+        isFalse,
+      );
+      expect(equipped(session), ItemId.NULL);
+      // and auto-eat still does nothing
+      player.hitpoints = 1;
+      expect(
+        session.encounterSystem.autoEat(
+          playerState: player,
+          playerInventory: session.saveGameData.inventoryData,
+        ),
+        isFalse,
+      );
+      expect(equipped(session), ItemId.NULL);
+      session.dispose();
+    });
+
+    test('a non-food item in the slot is replaced by the best food', () {
+      final session = buildSession();
+      final player = session.saveGameData.playerData;
+      player.equipmentData.equipedFood = ItemId.COPPER_ORE;
+      stock(session, {ItemId.COOKED_CHICKEN: 2, ItemId.COOKED_BEEF: 1});
+
+      session.encounterSystem.ensureFoodEquipped(
+        player,
+        session.saveGameData.inventoryData,
+      );
+      expect(equipped(session), ItemId.COOKED_BEEF);
+      session.dispose();
+    });
+
+    test('equipped food with some left is kept, even if not the best', () {
+      final session = buildSession();
+      final player = session.saveGameData.playerData;
+      stock(session, {ItemId.COOKED_SHARK: 1, ItemId.COOKED_CHICKEN: 2});
+      player.equipmentData.equipedFood = ItemId.COOKED_CHICKEN;
+
+      expect(
+        session.encounterSystem.ensureFoodEquipped(
+          player,
+          session.saveGameData.inventoryData,
+        ),
+        isFalse,
+      );
+      expect(equipped(session), ItemId.COOKED_CHICKEN);
+      session.dispose();
+    });
+
+    test('the eat button with nothing equipped eats the best food', () {
+      final session = buildSession();
+      final player = session.saveGameData.playerData;
+      player.equipmentData.equipedFood = ItemId.NULL;
+      stock(session, {ItemId.COOKED_SHARK: 2, ItemId.COOKED_CHICKEN: 3});
+      player.hitpoints = 1;
+
+      expect(
+        session.encounterSystem.eatEquipedFood(
+          playerState: player,
+          playerInventory: session.saveGameData.inventoryData,
+        ),
+        isTrue,
+      );
+      expect(player.hitpoints, greaterThan(1));
+      expect(count(session, ItemId.COOKED_SHARK), 1);
+      expect(count(session, ItemId.COOKED_CHICKEN), 3);
+      expect(equipped(session), ItemId.COOKED_SHARK);
+      session.dispose();
+    });
+
+    test('auto-eat with nothing equipped eats the best food', () {
+      final session = buildSession();
+      final player = session.saveGameData.playerData;
+      player.equipmentData.equipedFood = ItemId.NULL;
+      stock(session, {ItemId.COOKED_BEEF: 2, ItemId.COOKED_MINNOW: 3});
+      player.hitpoints = 1;
+
+      expect(
+        session.encounterSystem.autoEat(
+          playerState: player,
+          playerInventory: session.saveGameData.inventoryData,
+        ),
+        isTrue,
+      );
+      expect(count(session, ItemId.COOKED_BEEF), 1);
+      expect(count(session, ItemId.COOKED_MINNOW), 3);
+      session.dispose();
+    });
+
+    test('the encounter controller reports the food it will eat', () {
+      final session = buildSession();
+      final player = session.saveGameData.playerData;
+      player.equipmentData.equipedFood = ItemId.NULL;
+      stock(session, {ItemId.COOKED_SHARK: 4, ItemId.COOKED_CHICKEN: 9});
+
+      expect(
+        session.encounterController.getEquipedFoodItemId(),
+        ItemId.COOKED_SHARK,
+      );
+      expect(session.encounterController.getEquipedFoodItemCount(), 4);
+      session.dispose();
+    });
+  });
 }

@@ -1,135 +1,89 @@
 import 'package:rpg/catalogs/entities/entity_id.dart';
-import 'package:rpg/catalogs/rarity.dart';
+import 'package:rpg/catalogs/zones/nodes/node_id.dart';
 
-/// what exploring has added to one of a node's rates: every upgrade it has
-/// rolled, summed into [bonus], and the rarest of them, which is the
-/// rarity the rate shows.
-class RateUpgrades {
-  /// The rate's multiplier above its base, summed over every upgrade: 0.37
-  /// grows it 37% faster. No diminishing returns.
-  double bonus;
-
-  /// The rarest upgrade rolled on it.
-  Rarity best;
-
-  /// How many upgrades it has rolled.
-  int count;
-
-  RateUpgrades({this.bonus = 0, this.best = Rarity.COMMON, this.count = 0});
-
-  Map<String, dynamic> toJson() => {
-    'bonus': bonus,
-    'best': best.name,
-    'count': count,
-  };
-
-  static RateUpgrades? tryFromJson(Object? json) {
-    if (json is! Map) return null;
-    final rawBonus = json['bonus'];
-    final rawBest = json['best'];
-    final rawCount = json['count'];
-    return RateUpgrades(
-      bonus: rawBonus is num && rawBonus > 0 ? rawBonus.toDouble() : 0,
-      best: rawBest is String
-          ? Rarity.values.asNameMap()[rawBest] ?? Rarity.COMMON
-          : Rarity.COMMON,
-      count: rawCount is int && rawCount > 0 ? rawCount : 0,
-    );
-  }
-}
-
-/// What a zone remembers about one of its nodes: whether it has been found,
-/// the explore damage dealt toward finding it (or, once found, toward its
-/// next exploration), and the upgrades exploring has rolled on its rates.
+/// What a zone remembers about one of its nodes: how many times exploring
+/// has rolled each of its entities (design/EXPLORATION_NODES.md).
 ///
-/// A node holds no entities: it is a set of regen rates, and what stands
-/// lives on the zone's farm pools. Only this is saved; the node's name,
-/// rates and derived stats come off the catalog (`NodeId`), so a tuning
-/// change reaches every save.
+/// An entity with no discoveries is undiscovered: it adds nothing to the
+/// zone. Each discovery raises the node's rate for it by its base rate, so
+/// the rate is always base × discoveries. Only this is saved; the node's
+/// name, table and derived stats come off the catalog (`NodeId`), so a
+/// tuning change reaches every save.
 class NodeState {
-  /// Whether exploring has found it.
-  bool discovered;
+  /// Discoveries by entity. A duplicate entry in the node's table shares
+  /// its entity's count.
+  final Map<EntityId, int> discoveries;
 
-  /// Explore damage dealt toward finding the node, or toward its next
-  /// exploration once found. Kept across target switches, so exploring something
-  /// else never wastes it.
-  int damage;
+  NodeState({Map<EntityId, int>? discoveries})
+    : discoveries = discoveries ?? <EntityId, int>{};
 
-  /// The upgrades each of its rates has rolled, by entity. A rate with no
-  /// entry has none.
-  final Map<EntityId, RateUpgrades> upgrades;
+  /// How many times [entity] has been rolled here.
+  int discoveriesOf(EntityId entity) => discoveries[entity] ?? 0;
 
-  /// How many times it has been explored: the first exploration finds
-  /// it, and each one reveals or raises one of its entities.
-  int explorations;
+  /// Whether [entity] has been rolled here at least once.
+  bool isDiscovered(EntityId entity) => discoveriesOf(entity) > 0;
 
-  NodeState({
-    this.discovered = false,
-    this.damage = 0,
-    Map<EntityId, RateUpgrades>? upgrades,
-    this.explorations = 0,
-  }) : upgrades = upgrades ?? <EntityId, RateUpgrades>{};
+  /// Every discovery on the node, summed over its entities.
+  int get total => discoveries.values.fold(0, (s, n) => s + n);
 
   /// Folds a retired node's [other] state into this one, its successor:
-  /// found if either was, the explorations and the upgrades on the rates this
-  /// node keeps (in [keep]) added together, the further damage kept.
+  /// the discoveries on the entities this node keeps (in [keep]) added
+  /// together.
   void absorb(NodeState other, Iterable<EntityId> keep) {
-    discovered = discovered || other.discovered;
-    damage = damage > other.damage ? damage : other.damage;
-    explorations += other.explorations;
     final kept = keep.toSet();
-    for (final MapEntry(:key, :value) in other.upgrades.entries) {
-      if (!kept.contains(key)) continue;
-      final mine = upgrades[key];
-      if (mine == null) {
-        upgrades[key] = value;
-        continue;
-      }
-      mine
-        ..bonus += value.bonus
-        ..count += value.count
-        ..best = value.best.index > mine.best.index ? value.best : mine.best;
+    for (final MapEntry(:key, :value) in other.discoveries.entries) {
+      if (!kept.contains(key) || value <= 0) continue;
+      discoveries[key] = discoveriesOf(key) + value;
     }
   }
 
   Map<String, dynamic> toJson() => {
-    if (discovered) 'found': true,
-    'damage': damage,
-    // saved under its old name, so older saves keep their count
-    if (explorations > 0) 'surveys': explorations,
-    if (upgrades.isNotEmpty)
-      'upgrades': {
-        for (final MapEntry(:key, :value) in upgrades.entries)
-          key.name: value.toJson(),
-      },
+    'discoveries': {
+      for (final MapEntry(:key, :value) in discoveries.entries)
+        if (value > 0) key.name: value,
+    },
   };
 
-  /// Null for anything that is not a node state at all; a field that is
-  /// missing or no longer parses falls back to its default. A save from
-  /// when nodes held stock has its `stock` and `lastUpdated` ignored: the
-  /// farm pool's own count already carried what stood.
-  static NodeState? tryFromJson(Object? json) {
+  /// Null for anything that is not a node state at all.
+  ///
+  /// A save from before discoveries ([node] given) kept a count of
+  /// explorations under `surveys`, walked over the node's entities in
+  /// authored order, one each, round after round. Each entity gets the
+  /// explorations that landed on it as its discoveries, so what was
+  /// revealed stays revealed. A found node with no explorations reveals
+  /// nothing. Its old `found`, `damage` and `upgrades` are dropped.
+  static NodeState? tryFromJson(Object? json, {NodeId? node}) {
     if (json is! Map) return null;
-    final rawDamage = json['damage'];
-    final rawExplorations = json['surveys'];
-    final upgrades = <EntityId, RateUpgrades>{};
-    final rawUpgrades = json['upgrades'];
-    if (rawUpgrades is Map) {
+    final discoveries = <EntityId, int>{};
+    final raw = json['discoveries'];
+    if (raw is Map) {
       final byName = EntityId.values.asNameMap();
-      for (final MapEntry(:key, :value) in rawUpgrades.entries) {
+      for (final MapEntry(:key, :value) in raw.entries) {
         final entity = key is String ? byName[key] : null;
-        final up = RateUpgrades.tryFromJson(value);
-        if (entity != null && up != null) upgrades[entity] = up;
+        if (entity != null && value is int && value > 0) {
+          discoveries[entity] = value;
+        }
       }
+      return NodeState(discoveries: discoveries);
     }
-    return NodeState(
-      // a save from when nodes had tiers marks a found one by its tier
-      discovered: json['found'] == true || json['rarity'] is String,
-      damage: rawDamage is int && rawDamage > 0 ? rawDamage : 0,
-      upgrades: upgrades,
-      explorations: rawExplorations is int && rawExplorations > 0
-          ? rawExplorations
-          : 0,
-    );
+    final explorations = json['surveys'];
+    if (node != null && explorations is int && explorations > 0) {
+      discoveries.addAll(legacyDiscoveries(node, explorations));
+    }
+    return NodeState(discoveries: discoveries);
+  }
+
+  /// What [explorations] old-style explorations of [node] come to as
+  /// discoveries: they walked its distinct entities in authored order, one
+  /// each, round after round.
+  static Map<EntityId, int> legacyDiscoveries(NodeId node, int explorations) {
+    final fed = node.definition.entities.toSet().toList();
+    if (fed.isEmpty) return const {};
+    final n = fed.length;
+    return {
+      for (final (i, e) in fed.indexed)
+        if (explorations ~/ n + (explorations % n > i ? 1 : 0) > 0)
+          e: explorations ~/ n + (explorations % n > i ? 1 : 0),
+    };
   }
 }

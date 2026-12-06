@@ -1,4 +1,4 @@
-/// A node-fed farm pool's standing and regen, as the count ring's details
+/// A node-fed farm pool's standing and regen, as the count pill's details
 /// popup shows it.
 class RegenDetails {
   const RegenDetails({

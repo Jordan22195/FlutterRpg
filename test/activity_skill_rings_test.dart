@@ -73,8 +73,8 @@ void main() {
 
     expect(ringIds(tester), [
       SkillId.MINING,
-      SkillId.STAMINA,
       SkillId.SPEED,
+      SkillId.STAMINA,
       SkillId.RECOVERY,
     ]);
   });
@@ -113,11 +113,11 @@ void main() {
 
     expect(ringIds(tester), [
       SkillId.ATTACK,
+      SkillId.STRENGTH,
+      SkillId.STAMINA,
+      SkillId.RECOVERY,
       SkillId.HITPOINTS,
       SkillId.DEFENCE,
-      SkillId.STAMINA,
-      SkillId.STRENGTH,
-      SkillId.RECOVERY,
     ]);
     expect(find.byType(OverflowChip), findsNothing);
   });

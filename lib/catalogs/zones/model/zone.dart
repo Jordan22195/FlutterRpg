@@ -21,9 +21,9 @@ class Zone {
   /// inventory, and this list is session-scoped rather than saved.
   final InventoryData discoveredItems;
 
-  /// Every node exploring here has worked on: found ones, and undiscovered
-  /// ones exploring has dealt damage to. A node with
-  /// no entry is untouched. See design/EXPLORATION_NODES.md.
+  /// Every node exploring here has rolled an entity on, with its
+  /// discoveries. A node with no entry is untouched. See
+  /// design/EXPLORATION_NODES.md.
   final Map<NodeId, NodeState> nodes;
 
   /// When each farm pool's regen was last worked out up to, by entity.
@@ -36,19 +36,15 @@ class Zone {
   /// the zone it leads to.
   final Map<ZoneId, int> pathDamage;
 
-  /// The target the player picked by hand ([ExploreTarget.key]), or null
-  /// for weakest-first. A one-off: it clears when that target falls.
+  /// The node selected on the exploration screen, as `node:NAME`: what the
+  /// explore action works on. Null for none picked yet, which reads as the
+  /// zone's first unlocked node.
   String? pickedTarget;
 
   /// Paths an older save had turned up and not yet opened. Nothing adds to
   /// this any more — a road is opened the moment its target falls — and
   /// GameSessionFactory.create opens whatever a save brings in.
   final List<ZoneId> pendingPaths;
-
-  /// Whether the zone's explorer's chest has been opened: the one-time
-  /// reward for filling every node's progress bar here. Waiting while the
-  /// zone is fully explored and this is false.
-  bool explorersChestClaimed;
 
   Zone({
     required this.id,
@@ -61,7 +57,6 @@ class Zone {
     Map<ZoneId, int>? pathDamage,
     this.pickedTarget,
     List<ZoneId>? pendingPaths,
-    this.explorersChestClaimed = false,
   }) : discoveredItems = discoveredItems ?? InventoryData(itemMap: {}),
        nodes = nodes ?? <NodeId, NodeState>{},
        regenClocks = regenClocks ?? <EntityId, DateTime>{},
@@ -87,7 +82,6 @@ class Zone {
           key.name: value,
       },
       if (pickedTarget != null) 'pickedTarget': pickedTarget,
-      if (explorersChestClaimed) 'explorersChestClaimed': true,
     };
   }
 
@@ -163,7 +157,7 @@ class Zone {
         final successor = NodeId.retiredSuccessor[key];
         final node = successor ?? NodeId.byName(key);
         if (node == null || node.definition.zone != zoneId) continue;
-        final state = NodeState.tryFromJson(value);
+        final state = NodeState.tryFromJson(value, node: node);
         if (state == null) continue;
         if (successor != null) {
           (retired[node] ??= []).add(state);
@@ -231,7 +225,6 @@ class Zone {
       pathDamage: pathDamage,
       pickedTarget: rawPicked is String ? _successorTarget(rawPicked) : null,
       pendingPaths: pendingPaths,
-      explorersChestClaimed: json['explorersChestClaimed'] == true,
     );
   }
 
@@ -261,7 +254,7 @@ class Zone {
           ? named
           : zoneNodes.where((n) => n.definition.feeds(e.id));
       if (first.isEmpty) continue;
-      nodes[first.first] = NodeState(discovered: true);
+      nodes[first.first] = NodeState(discoveries: {e.id: 1});
     }
   }
 }

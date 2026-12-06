@@ -20,6 +20,9 @@ const double kActionBarButtonHeight = 52.0;
 /// far it travels when pressed.
 const double kActionBarLip = 4.0;
 
+/// Identifies the swipe-up hint that floats above a held primary button.
+const Key kBoostLockHintKey = Key('boost-lock-hint');
+
 /// Footprint of the stop button on the left: a square.
 const double kActionBarSideButtonWidth = 52.0;
 
@@ -91,6 +94,19 @@ class _MomentumPrimaryButtonState extends State<MomentumPrimaryButton> {
 
   bool _lockTriggeredThisDrag = false;
 
+  /// The swipe-up hint lives in the overlay rather than in the bar: the dock
+  /// clips to its own bounds, and the hint has to sit above the face. It is
+  /// always attached and fades in and out on its own, so showing it never
+  /// waits on a frame.
+  final OverlayPortalController _hintPortal = OverlayPortalController();
+  final LayerLink _hintLink = LayerLink();
+
+  @override
+  void initState() {
+    super.initState();
+    _hintPortal.show();
+  }
+
   /// Whether a finger is currently on the button. Driven by raw pointer
   /// events rather than the recognizers below: a tap competing in the arena
   /// doesn't report onTapDown until the 100ms deadline, and the face has to
@@ -116,11 +132,12 @@ class _MomentumPrimaryButtonState extends State<MomentumPrimaryButton> {
     if (_fingerDown == down) return;
     final was = _pressed;
     _fingerDown = down;
-    if (_pressed != was) {
-      // the tick under the finger, so the travel is felt as well as seen
-      if (_pressed) HapticFeedback.lightImpact();
-      setState(() {});
-    }
+    // the tick under the finger, so the travel is felt as well as seen
+    if (_pressed && !was) HapticFeedback.lightImpact();
+    // rebuilt even when the face doesn't move (a latched button is already
+    // down): the finger is what shows the lock hint, and a touch that
+    // releases the lock has to take the lock icon off at once
+    setState(() {});
   }
 
   /// Finger down: start the action if nothing is running yet, then boost it
@@ -228,106 +245,207 @@ class _MomentumPrimaryButtonState extends State<MomentumPrimaryButton> {
         final owns = _ownsAction;
         final showsLock = locked && owns;
         _latched = showsLock;
-        return Listener(
-          // press and release drive the whole interaction, straight off the
-          // raw pointer: pressing down starts the action and begins the
-          // boost, and letting go lets the boost fall. there is no hold
-          // timer to wait out.
-          onPointerDown: (_) => _onPressed(controller, locked),
-          onPointerUp: (_) => _onReleased(controller),
-          onPointerCancel: (_) => _onReleased(controller),
-          child: RawGestureDetector(
-            behavior: HitTestBehavior.opaque,
-            gestures: <Type, GestureRecognizerFactory>{
-              // Drag up to lock: dragging the button upward holds the boost
-              // after the finger comes off. The gesture is invisible — the
-              // lock icon on the face is the only thing that reports it.
-              PanGestureRecognizer:
-                  GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
-                    () => PanGestureRecognizer(debugOwner: this),
-                    (recognizer) {
-                      recognizer
-                        ..onStart = (_) {
-                          _lockTriggeredThisDrag = false;
-                          _panDy = 0.0;
-                        }
-                        ..onUpdate = (details) {
-                          _panDy += details.delta.dy;
-                          _onDragTo(controller, _panDy);
-                        }
-                        ..onEnd = (_) {
-                          _onDragEnd();
-                        }
-                        ..onCancel = () {
-                          _onDragEnd();
-                        };
-                    },
-                  ),
-            },
+        // a finger on an unlocked button is the moment the lock applies, so
+        // that is when the hint says the button can be swiped up. it goes
+        // as soon as the lock lands, where the real lock takes over.
+        final showsHint =
+            widget.enabled &&
+            _fingerDown &&
+            !controller.getActionSpeedLockState();
+        return OverlayPortal(
+          controller: _hintPortal,
+          overlayChildBuilder: (context) => _LockHint(
+            link: _hintLink,
+            visible: showsHint,
+            color: face,
+            content: content,
+          ),
+          child: CompositedTransformTarget(
+            link: _hintLink,
+            child: _buildButton(
+              controller,
+              locked,
+              owns,
+              showsLock,
+              face,
+              lip,
+              content,
+            ),
+          ),
+        );
+      },
+    );
+  }
 
-            // button container. a disabled button keeps its footprint but
-            // drops to a plain surface with no lip, so the action bar
-            // doesn't reflow when the action becomes available again
-            child: Semantics(
-              button: true,
-              enabled: widget.enabled,
-              label: showsLock ? '${widget.label}, locked' : widget.label,
-              excludeSemantics: true,
-              child: RaisedSurface(
-                pressed: _pressed,
-                height: _buttonHeight,
-                depth: _pressDepth,
-                color: face,
-                lipColor: lip,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 8,
+  Widget _buildButton(
+    ActionTimingController controller,
+    bool locked,
+    bool owns,
+    bool showsLock,
+    Color face,
+    Color lip,
+    Color content,
+  ) {
+    return Listener(
+      // press and release drive the whole interaction, straight off the
+      // raw pointer: pressing down starts the action and begins the
+      // boost, and letting go lets the boost fall. there is no hold
+      // timer to wait out.
+      onPointerDown: (_) => _onPressed(controller, locked),
+      onPointerUp: (_) => _onReleased(controller),
+      onPointerCancel: (_) => _onReleased(controller),
+      child: RawGestureDetector(
+        behavior: HitTestBehavior.opaque,
+        gestures: <Type, GestureRecognizerFactory>{
+          // Drag up to lock: dragging the button upward holds the boost
+          // after the finger comes off. The gesture is invisible — the
+          // lock icon on the face is the only thing that reports it.
+          PanGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
+                () => PanGestureRecognizer(debugOwner: this),
+                (recognizer) {
+                  recognizer
+                    ..onStart = (_) {
+                      _lockTriggeredThisDrag = false;
+                      _panDy = 0.0;
+                    }
+                    ..onUpdate = (details) {
+                      _panDy += details.delta.dy;
+                      _onDragTo(controller, _panDy);
+                    }
+                    ..onEnd = (_) {
+                      _onDragEnd();
+                    }
+                    ..onCancel = () {
+                      _onDragEnd();
+                    };
+                },
+              ),
+        },
+
+        // button container. a disabled button keeps its footprint but
+        // drops to a plain surface with no lip, so the action bar
+        // doesn't reflow when the action becomes available again
+        child: Semantics(
+          button: true,
+          enabled: widget.enabled,
+          label: showsLock ? '${widget.label}, locked' : widget.label,
+          excludeSemantics: true,
+          child: RaisedSurface(
+            pressed: _pressed,
+            height: _buttonHeight,
+            depth: _pressDepth,
+            color: face,
+            lipColor: lip,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            // the button fills the middle of the bar, so the icons
+            // center in it
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // fast forward while this screen's action is running:
+                // the button no longer stops anything, so it never shows
+                // a pause. a hold or lock boosting some other screen's
+                // action leaves this one at rest.
+                Icon(
+                  owns &&
+                          (controller.isButtonHeld ||
+                              locked ||
+                              widget.isActive != null)
+                      ? Icons.fast_forward
+                      : (widget.idleIcon ?? Icons.play_arrow),
+                  size: _iconSize,
+                  color: content,
                 ),
-                // the button fills the middle of the bar, so the icons
-                // center in it
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // fast forward while this screen's action is running:
-                    // the button no longer stops anything, so it never shows
-                    // a pause. a hold or lock boosting some other screen's
-                    // action leaves this one at rest.
-                    Icon(
-                      owns &&
-                              (controller.isButtonHeld ||
-                                  locked ||
-                                  widget.isActive != null)
-                          ? Icons.fast_forward
-                          : (widget.idleIcon ?? Icons.play_arrow),
-                      size: _iconSize,
-                      color: content,
-                    ),
-                    if (widget.showLabel) ...[
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          widget.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: HearthText.rowTitle.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: content,
-                          ),
-                        ),
+                if (widget.showLabel) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: HearthText.rowTitle.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: content,
                       ),
-                    ],
-                    if (showsLock) ...[
-                      const SizedBox(width: 8),
-                      Icon(Icons.lock, size: 18, color: content),
-                    ],
+                    ),
+                  ),
+                ],
+                if (showsLock) ...[
+                  const SizedBox(width: 8),
+                  Icon(Icons.lock, size: 18, color: content),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small tab in the button's own colour, floating just above a held
+/// button: an up chevron over an open lock, saying the hold can be swiped up
+/// and kept. It rises a touch as it fades in, which is the swipe it asks for.
+/// Never takes a touch, so the drag it points at is never interrupted.
+class _LockHint extends StatelessWidget {
+  const _LockHint({
+    required this.link,
+    required this.visible,
+    required this.color,
+    required this.content,
+  });
+
+  final LayerLink link;
+  final bool visible;
+  final Color color;
+  final Color content;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 160);
+    return CompositedTransformFollower(
+      link: link,
+      // an offstage button (another tab) has no target painted, and its
+      // hint goes with it
+      showWhenUnlinked: false,
+      targetAnchor: Alignment.topCenter,
+      followerAnchor: Alignment.bottomCenter,
+      offset: const Offset(0, -6),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: IgnorePointer(
+          child: AnimatedSlide(
+            offset: visible ? Offset.zero : const Offset(0, 0.4),
+            duration: duration,
+            curve: Curves.easeOut,
+            child: AnimatedOpacity(
+              key: kBoostLockHintKey,
+              opacity: visible ? 1 : 0,
+              duration: duration,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.keyboard_arrow_up, size: 18, color: content),
+                    Icon(Icons.lock_outline, size: 14, color: content),
                   ],
                 ),
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

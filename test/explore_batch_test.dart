@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/ObjectStack.dart';
@@ -52,7 +51,7 @@ void main() {
         .zones[ZoneId.DEV_FOREST]!
         .nodes
         .values
-        .where((n) => n.discovered)
+        .where((n) => n.total > 0)
         .length;
     session.dispose();
     return total;

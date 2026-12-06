@@ -81,7 +81,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Select a recipe'));
     await settle(tester);
-    expect(find.bySemanticsLabel('Close'), findsOneWidget);
+    expect(find.bySemanticsLabel('Close'), findsWidgets);
     final sheetCards = find.descendant(
       of: find.byType(RecipePickerSheet),
       matching: find.bySemanticsLabel(RegExp(r', level \d+, ')),

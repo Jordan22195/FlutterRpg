@@ -5,7 +5,6 @@ import 'action_screen.dart';
 import 'dungeon_screen.dart';
 import 'encounter_screen.dart';
 import 'entity_opener.dart';
-import 'explore_node_screen.dart';
 import 'explore_screen.dart';
 import 'gear_screen.dart';
 import 'inventory_screen.dart';
@@ -79,9 +78,12 @@ class _MainShellState extends State<MainShell> {
   /// on the way isn't taken for the player backing out.
   bool _rebuildingAction = false;
 
-  /// The Action tab's screen was opened from the Map tab: backing out of it
-  /// goes back to the map, where the player was.
-  bool _backToMap = false;
+  /// The Action tab's last screen, as [UiState.actionTarget] keys it, and
+  /// the zone it was looking at. The tab is never left empty: backing out of
+  /// its last screen goes to the map, and coming back rebuilds this one.
+  /// Empty until something has been opened there.
+  String _lastActionTarget = '';
+  ZoneId? _lastActionZone;
 
   // what the Map and Action tabs are to rebuild after the first frame,
   // copied from the save in initState before route changes start
@@ -89,6 +91,16 @@ class _MainShellState extends State<MainShell> {
   ZoneId? _restoreMapZone;
   String _restoreActionTarget = '';
   ZoneId? _restoreActionZone;
+
+  /// Set while the player is swiping the Action tab's last screen away
+  /// (the iOS edge swipe). Letting go lands on the Map tab, as the back
+  /// arrow does, so that is what the swipe uncovers: the map's tab is drawn
+  /// under the Action tab and the tab's idle screen, which backing out never
+  /// stops on, steps aside.
+  final _swipingToMap = ValueNotifier<bool>(false);
+  late final _BackSwipeObserver _actionSwipe = _BackSwipeObserver(
+    _onActionSwipe,
+  );
 
   /// The Action tab's recent entities, for its idle screen.
   late final ValueNotifier<List<({ZoneId zone, EntityId entity})>> _recents;
@@ -103,7 +115,6 @@ class _MainShellState extends State<MainShell> {
     EntityScreenRouterService.firepitRouteName,
     EntityScreenRouterService.enchantingRouteName,
     ExploreScreen.explorationRouteName,
-    ExploreNodeScreen.routeName,
   };
 
   // the map itself draws the row over its terrain too, so on the Map tab
@@ -152,15 +163,23 @@ class _MainShellState extends State<MainShell> {
 
   void _onActionRouteChanged() {
     _onRouteChanged();
-    // the player backed out of a screen they opened from a zone: they go
-    // back to that zone, not to the Action tab's own screen
-    if (_rebuildingAction || !_backToMap) return;
+    // the player backed out of the tab's last screen: they go back to the
+    // map, where they were browsing; the tab rebuilds that screen when it
+    // is next opened
+    if (_rebuildingAction) return;
     if (_actionObserver.namedRouteSettings.isNotEmpty) return;
-    _backToMap = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _tab != ShellTab.action) return;
+      // still empty by then: the tab root's own push at launch lands here
+      // too, ahead of the restore that fills the tab
+      if (!mounted || _tab != ShellTab.action || _actionHasScreen) return;
       _selectTab(ShellTab.map);
     });
+  }
+
+  void _onActionSwipe(bool emptiesTab) {
+    if (!mounted || _swipingToMap.value == emptiesTab) return;
+    _swipingToMap.value = emptiesTab;
+    setState(() {});
   }
 
   // the map is in view when its tab is showing and nothing named is pushed
@@ -202,6 +221,8 @@ class _MainShellState extends State<MainShell> {
     _restoreMapZone = ui.mapZone;
     _restoreActionTarget = ui.actionTarget;
     _restoreActionZone = ui.actionZone;
+    _lastActionTarget = ui.actionTarget;
+    _lastActionZone = ui.actionZone;
 
     _encounter = context.read<EncounterController>();
     _handledDeathSequence = _encounter.deathSequence;
@@ -236,6 +257,17 @@ class _MainShellState extends State<MainShell> {
       // screen but deliberately leaves it stopped, and this is what starts
       // it - with the offline gap it was closed on still owed
       context.read<GameSession>().resumeBoundAction();
+      // a launch onto an Action tab with nothing to rebuild shows what
+      // runs, or else goes to the map
+      if (_tab == ShellTab.action && !_actionHasScreen) {
+        if (_timing.activityIconId != null) {
+          _showRunning();
+        } else {
+          _switchTo(ShellTab.map);
+        }
+        _captureUiState();
+        _syncMapInView();
+      }
     });
   }
 
@@ -247,6 +279,7 @@ class _MainShellState extends State<MainShell> {
     _timing.removeListener(_onTimingChanged);
     _offlineRevision.dispose();
     _recents.dispose();
+    _swipingToMap.dispose();
     super.dispose();
   }
 
@@ -254,25 +287,55 @@ class _MainShellState extends State<MainShell> {
 
   /// The bottom bar's tap, and the shell's own tab switches.
   void _selectTab(ShellTab tab) {
+    if (tab == ShellTab.action && !_actionEnabled) return;
     if (tab == _tab) {
       // re-tapping a tab returns it to its root; the Action tab's "root" is
       // whatever is running
       if (tab == ShellTab.action) {
-        _showRunning();
+        if (_timing.activityIconId != null) _showRunning();
       } else {
         _nav(tab)?.popUntil((route) => route.isFirst);
       }
     } else {
       _switchTo(tab);
-      // coming to an empty Action tab while something runs shows it
+      // coming to an empty Action tab shows what runs, or else the screen
+      // it was last on
       if (tab == ShellTab.action &&
-          _actionObserver.namedRouteSettings.isEmpty &&
-          _timing.activityIconId != null) {
-        _showRunning();
+          _actionObserver.namedRouteSettings.isEmpty) {
+        if (_timing.activityIconId != null) {
+          _showRunning();
+        } else {
+          _reopenLastAction();
+        }
       }
     }
     _captureUiState();
     _syncMapInView();
+  }
+
+  /// The Action tab has something to show: a screen on it, something
+  /// running, or a screen it was last on to rebuild.
+  bool get _actionEnabled =>
+      _actionObserver.namedRouteSettings.isNotEmpty ||
+      _timing.activityIconId != null ||
+      _lastActionTarget.isNotEmpty;
+
+  /// A screen is pushed over the Action tab's root. Asked of the navigator
+  /// rather than the route observer, which may not have heard of a push
+  /// made a moment ago.
+  bool get _actionHasScreen => _nav(ShellTab.action)?.canPop() ?? false;
+
+  /// Rebuilds the Action tab on the screen it was last on. When that screen
+  /// can't be rebuilt any more (its entity gone from the zone) the tab
+  /// forgets it and the player goes back to the map.
+  void _reopenLastAction() {
+    final zone = _lastActionZone;
+    if (zone != null) _setActionZone(zone);
+    _restoreAction(_lastActionTarget);
+    if (_actionHasScreen) return;
+    _lastActionTarget = '';
+    _lastActionZone = null;
+    _switchTo(ShellTab.map);
   }
 
   /// Puts [tab] on stage, handing the viewed zone over from the tab going.
@@ -288,7 +351,6 @@ class _MainShellState extends State<MainShell> {
 
   /// Empties the Action tab down to its own screen.
   void _resetAction() {
-    _backToMap = false;
     _rebuildingAction = true;
     try {
       _nav(ShellTab.action)?.popUntil((route) => route.isFirst);
@@ -306,8 +368,9 @@ class _MainShellState extends State<MainShell> {
 
   /// Rebuilds the Action tab on the running activity's screen: a dungeon's
   /// floor over its list, the node or road being explored, or the entity
-  /// being worked. With nothing running it is left on its own screen.
+  /// being worked. With nothing running it is left as it is.
   void _showRunning() {
+    if (_timing.activityIconId == null) return;
     _switchTo(ShellTab.action);
     _resetAction();
     final nav = _nav(ShellTab.action);
@@ -329,14 +392,10 @@ class _MainShellState extends State<MainShell> {
     }
 
     if (activity == SkillId.EXPLORATION) {
-      final pick = _world.exploringPick();
-      if (pick == null) return;
-      _setActionZone(pick.zone);
-      if (pick.node != null || pick.path != null) {
-        nav.push(ExploreNodeScreen.route(node: pick.node, path: pick.path));
-      } else {
-        nav.push(ExploreScreen.explorationRoute());
-      }
+      final zone = _world.exploringZone();
+      if (zone == null) return;
+      _setActionZone(zone);
+      nav.push(ExploreScreen.explorationRoute());
       return;
     }
 
@@ -354,7 +413,6 @@ class _MainShellState extends State<MainShell> {
       context,
       rootNavigator: true,
     ).popUntil((route) => route is! PopupRoute);
-    final fromMap = _tab == ShellTab.map;
     _switchTo(ShellTab.action);
     _resetAction();
     _setActionZone(zone);
@@ -362,7 +420,6 @@ class _MainShellState extends State<MainShell> {
     final navContext = _navKeys[ShellTab.action]!.currentContext;
     if (navContext == null) return;
     _world.navigateToEntity(entity, navContext);
-    _backToMap = fromMap;
 
     _ui.noteRecent(entity, zone);
     _recents.value = _ui.recents;
@@ -372,11 +429,9 @@ class _MainShellState extends State<MainShell> {
 
   /// Opens [dungeon]'s floor list alone on the Action tab.
   void _openDungeonScreen(DungeonId dungeon) {
-    final fromMap = _tab == ShellTab.map;
     _switchTo(ShellTab.action);
     _resetAction();
     _nav(ShellTab.action)?.push(_dungeonRoute(dungeon));
-    _backToMap = fromMap;
     _captureUiState();
     _syncMapInView();
   }
@@ -391,12 +446,10 @@ class _MainShellState extends State<MainShell> {
       _nav(ShellTab.action)?.push(route);
       return;
     }
-    final fromMap = _tab == ShellTab.map;
     _switchTo(ShellTab.action);
     _resetAction();
     _setActionZone(zone);
     _nav(ShellTab.action)?.push(route);
-    _backToMap = fromMap;
     _captureUiState();
     _syncMapInView();
   }
@@ -411,7 +464,7 @@ class _MainShellState extends State<MainShell> {
     builder: (_) => DungeonScreen(dungeonId: dungeonId),
   );
 
-  static Route<void> _floorRoute(int slot) => MaterialPageRoute(
+  static Route<void> _floorRoute(int slot) => ShellPageRoute(
     settings: RouteSettings(
       name: EntityScreenRouterService.encounterRouteName,
       arguments: slot,
@@ -479,7 +532,7 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
-  // dying unwinds the Action tab to its own screen and says so; the
+  // dying rebuilds the Action tab on the screen it was on and says so; the
   // encounter itself is already stopped by the controller, and the Map tab
   // is left where it was. dying on a dungeon floor sends that floor back to
   // the top — the same cost as walking away from it to do something else.
@@ -492,6 +545,7 @@ class _MainShellState extends State<MainShell> {
       dungeons.resetRunningFloor();
       _switchTo(ShellTab.action);
       _resetAction();
+      _reopenLastAction();
       _captureUiState();
       _syncMapInView();
       // a death while away is already the headline of the offline report,
@@ -536,8 +590,14 @@ class _MainShellState extends State<MainShell> {
     );
     ui.mapZone = onZone ? zoneOf(ShellTab.map) : null;
 
-    ui.actionTarget = _actionTarget();
-    ui.actionZone = ui.actionTarget.isEmpty ? null : zoneOf(ShellTab.action);
+    // an emptied Action tab keeps the screen it was last on, to rebuild
+    final target = _actionTarget();
+    if (target.isNotEmpty) {
+      _lastActionTarget = target;
+      _lastActionZone = zoneOf(ShellTab.action);
+    }
+    ui.actionTarget = _lastActionTarget;
+    ui.actionZone = _lastActionZone;
 
     widget.onUiStateChanged?.call();
   }
@@ -555,8 +615,6 @@ class _MainShellState extends State<MainShell> {
     if (routes.isEmpty) return '';
     final top = routes.last;
     return switch (top.name) {
-      ExploreNodeScreen.routeName when top.arguments is String =>
-        top.arguments as String,
       ExploreScreen.explorationRouteName => UiState.actionExploration,
       EntityScreenRouterService.encounterRouteName ||
       EntityScreenRouterService.craftingRouteName ||
@@ -632,9 +690,11 @@ class _MainShellState extends State<MainShell> {
       case UiState.actionExploration:
         nav.push(ExploreScreen.explorationRoute());
       default:
-        // the node or road it was on, rebuilt from its saved key
-        final route = ExploreNodeScreen.routeForKey(target);
-        if (route != null) nav.push(route);
+        // a save from when a node had its own screen: its node now lives on
+        // the exploration screen's grid
+        if (target.startsWith('node:') || target.startsWith('path:')) {
+          nav.push(ExploreScreen.explorationRoute());
+        }
     }
   }
 
@@ -666,6 +726,11 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     // the Gear button wears a dot while any gear tile does
     final gearBadge = context.watch<InventoryController>().hasNewGear();
+    // the Action tab is enabled by what runs too; the timing controller
+    // notifies every frame, so only whether anything runs is watched
+    context.select<ActionTimingController, bool>(
+      (t) => t.activityIconId != null,
+    );
     return WillPopScope(
       onWillPop: _onWillPop,
       child: Scaffold(
@@ -680,46 +745,72 @@ class _MainShellState extends State<MainShell> {
                 titleSpacing: 16,
                 title: const ProgressBars(),
               ),
-        body: IndexedStack(
-          index: _tab.index,
+        // one tab on stage, as an IndexedStack would show it - except while
+        // the Action tab's last screen is swiped away, when the Map tab it
+        // lands on shows under it. the Map tab is first so it paints below
+        body: Stack(
           children: [
-            for (final tab in ShellTab.values)
-              switch (tab) {
-                ShellTab.action => _tabNavigator(
-                  tab: tab,
-                  root: ValueListenableBuilder(
-                    valueListenable: _recents,
-                    builder: (_, recents, _) => ActionScreen(
-                      recents: recents,
-                      onOpenRunning: _showRunning,
-                      onOpenMap: () => _selectTab(ShellTab.map),
-                      onOpenRecent: _openEntityScreen,
+            for (final tab in [
+              ShellTab.map,
+              for (final t in ShellTab.values)
+                if (t != ShellTab.map) t,
+            ])
+              Visibility(
+                key: ValueKey(tab),
+                visible:
+                    tab == _tab ||
+                    (tab == ShellTab.map &&
+                        _tab == ShellTab.action &&
+                        _swipingToMap.value),
+                // hidden tabs keep their state and run on, as in an
+                // IndexedStack
+                maintainState: true,
+                maintainAnimation: true,
+                child: switch (tab) {
+                  ShellTab.action => _tabNavigator(
+                    tab: tab,
+                    root: ValueListenableBuilder(
+                      valueListenable: _swipingToMap,
+                      builder: (_, swiping, _) => Visibility(
+                        visible: !swiping,
+                        maintainState: true,
+                        maintainAnimation: true,
+                        child: ValueListenableBuilder(
+                          valueListenable: _recents,
+                          builder: (_, recents, _) => ActionScreen(
+                            recents: recents,
+                            onOpenRunning: _showRunning,
+                            onOpenMap: () => _selectTab(ShellTab.map),
+                            onOpenRecent: _openEntityScreen,
+                          ),
+                        ),
+                      ),
                     ),
+                    observers: [_actionObserver, _actionSwipe],
                   ),
-                  observers: [_actionObserver],
-                ),
-                ShellTab.map => _tabNavigator(
-                  tab: tab,
-                  root: const MapScreen(),
-                  observers: [_mapObserver],
-                ),
-                ShellTab.skills => _tabNavigator(
-                  tab: tab,
-                  root: const SkillsScreen(),
-                ),
-                ShellTab.inventory => _tabNavigator(
-                  tab: tab,
-                  root: const InventoryScreen(),
-                ),
-                ShellTab.gear => _tabNavigator(
-                  tab: tab,
-                  root: const GearScreen(),
-                ),
-                ShellTab.settings => _tabNavigator(
-                  tab: tab,
-                  root: const SettingsScreen(),
-                ),
-              },
+                  ShellTab.map => _tabNavigator(
+                    tab: tab,
+                    root: const MapScreen(),
+                    observers: [_mapObserver],
+                  ),
+                  ShellTab.skills => _tabNavigator(
+                    tab: tab,
+                    root: const SkillsScreen(),
+                  ),
+                  ShellTab.inventory => _tabNavigator(
+                    tab: tab,
+                    root: const InventoryScreen(),
+                  ),
+                  ShellTab.gear => _tabNavigator(
+                    tab: tab,
+                    root: const GearScreen(),
+                  ),
+                  ShellTab.settings => _tabNavigator(
+                    tab: tab,
+                    root: const SettingsScreen(),
+                  ),
+                },
+              ),
           ],
         ),
         bottomNavigationBar: HearthNavBar(
@@ -731,6 +822,7 @@ class _MainShellState extends State<MainShell> {
                 ShellTab.action => HearthNavItem(
                   icon: Icons.play_circle_outline,
                   label: 'Action',
+                  enabled: _actionEnabled,
                   iconBuilder: (color) => _ActionTabIcon(color: color),
                   overlay: const _ActionTabPulse(),
                 ),
@@ -806,4 +898,21 @@ class _ActionTabPulse extends StatelessWidget {
         ? const ActivityPulseDot(key: ValueKey('action-tab-pulse'))
         : const SizedBox.shrink();
   }
+}
+
+/// Tells whether an edge swipe under way on a tab's navigator would empty
+/// it: the route being swiped away is the last one over the tab's root.
+class _BackSwipeObserver extends NavigatorObserver {
+  _BackSwipeObserver(this.onChanged);
+
+  final void Function(bool emptiesTab) onChanged;
+
+  @override
+  void didStartUserGesture(
+    Route<dynamic> route,
+    Route<dynamic>? previousRoute,
+  ) => onChanged(previousRoute?.isFirst ?? false);
+
+  @override
+  void didStopUserGesture() => onChanged(false);
 }

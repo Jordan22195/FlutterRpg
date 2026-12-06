@@ -75,18 +75,21 @@ class EncounterSystem {
 
   // ---- farming a zone's nodes (design/EXPLORATION_NODES.md §3) ----
 
-  /// The zone [entity] is the farm pool of, when nodes keep it filled: the
-  /// player's current zone, and only for the zone's own instance — a
-  /// dungeon's members are not, and run as they always did.
+  /// The zone [entity] is the farm pool of, when nodes keep it filled:
+  /// whichever zone holds this very instance, the player's own or not, so a
+  /// pool in a zone the player has left still regrows when it is looked at.
+  /// A dungeon's members are no zone's pool, and run as they always did.
   Zone? _nodeZoneOf(
     PlayerData playerState,
     WorldData worldState,
     EncounterEntity? entity,
   ) {
     if (entity == null) return null;
-    final zone = worldState.zones[playerState.currentZoneId];
-    if (zone == null || !_nodeService.isNodeBacked(zone, entity)) return null;
-    return zone;
+    return _nodeService.zoneOfPool(
+      worldState,
+      entity,
+      hint: playerState.currentZoneId,
+    );
   }
 
   /// Whether farming [entity] should keep running with none standing: its
@@ -120,7 +123,7 @@ class EncounterSystem {
   }
 
   /// [entity]'s farm pool brought up to [now], with the zone's regen for
-  /// it: what the count ring's details popup shows. Null when it is not a
+  /// it: what the count pill's details popup shows. Null when it is not a
   /// node-backed farm pool.
   RegenDetails? regenDetails(
     PlayerData playerState,
@@ -139,16 +142,6 @@ class EncounterSystem {
       period: _nodeService.typePeriod(zone, entity.id),
       progress: _nodeService.regenProgressOfType(zone, entity.id, at),
     );
-  }
-
-  /// When the next of [entity] grows back, while farming waits on it.
-  DateTime? nextRegenAt(
-    PlayerData playerState,
-    WorldData worldState,
-    EncounterEntity entity,
-  ) {
-    final zone = _nodeZoneOf(playerState, worldState, entity);
-    return zone == null ? null : _nodeService.nextRegenOfType(zone, entity.id);
   }
 
   /// Runs [body] for a node-backed farm pool: brought up to date first, and
@@ -622,6 +615,7 @@ class EncounterSystem {
   }) {
     final maxHp = maxHitpointsFrom(stats);
     final defence = stats[SkillId.DEFENCE] ?? 1;
+    _autoEatService.ensureFoodEquipped(playerState, playerInventory);
     final food = _autoEatService.equippedFood(playerState);
 
     final outcome = _encounterService.resolveIncomingDamage(
@@ -684,6 +678,11 @@ class EncounterSystem {
     }
   }
 
+  /// Fills the eat slot with the best food carried when it is empty or
+  /// its stack is spent. See [CombatAutoEatService.ensureFoodEquipped].
+  bool ensureFoodEquipped(PlayerData playerState, InventoryData inventory) =>
+      _autoEatService.ensureFoodEquipped(playerState, inventory);
+
   /// Eats one of the equipped food items: consumes it from the player
   /// inventory and restores its heal amount, capped at max hp. Returns
   /// false (and changes nothing) when no edible food is equipped, the
@@ -692,6 +691,7 @@ class EncounterSystem {
     required PlayerData playerState,
     required InventoryData playerInventory,
   }) {
+    _autoEatService.ensureFoodEquipped(playerState, playerInventory);
     final foodId = playerState.equipmentData.equipedFood;
     if (foodId == ItemId.NULL) return false;
 

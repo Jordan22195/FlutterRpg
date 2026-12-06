@@ -12,9 +12,9 @@ import 'package:rpg/game_session.dart';
 import 'package:rpg/data/ui_state.dart';
 import 'package:rpg/screens/action_screen.dart';
 import 'package:rpg/screens/encounter_screen.dart';
-import 'package:rpg/screens/explore_node_screen.dart';
 import 'package:rpg/screens/explore_screen.dart';
 import 'package:rpg/screens/inventory_screen.dart';
+import 'package:rpg/screens/map_screen.dart';
 import 'package:rpg/services/file_manager_service.dart';
 
 // Boots the real app from a save carrying ui state and verifies the
@@ -65,15 +65,15 @@ void main() {
     // the station's header names the skill it trains
     expect(find.text('Blacksmithing'), findsOneWidget);
 
-    // under it is the Action tab's own screen, not the zone: browsing is
-    // the Map tab's
+    // backing out goes to the map: browsing is the Map tab's
     await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back));
     await settle(tester);
-    expect(find.byType(ActionScreen), findsOneWidget);
+    expect(find.byType(MapScreen), findsOneWidget);
   });
 
-  testWidgets('an entity missing from the zone leaves the Action tab on its '
-      'own screen', (tester) async {
+  testWidgets('an entity missing from the zone lands on the map instead', (
+    tester,
+  ) async {
     const zoneId = ZoneId.SOUTHWOOD_FOREST;
     final save = newSave();
     save.playerData.currentZoneId = zoneId;
@@ -87,11 +87,11 @@ void main() {
     );
     await settle(tester);
 
-    expect(find.byType(ActionScreen), findsOneWidget);
+    expect(find.byType(MapScreen), findsOneWidget);
     expect(find.byType(EncounterScreen), findsNothing);
   });
 
-  testWidgets('relaunch restores the explore encounter on its node', (
+  testWidgets('relaunch restores an old node key as the exploration screen', (
     tester,
   ) async {
     final save = newSave();
@@ -101,23 +101,29 @@ void main() {
     save.uiState.actionTarget = 'node:${node.name}';
     save.uiState.actionZone = zoneId;
 
+    // phone-sized: the exploration screen's header is as tall as the window
+    // is wide, and on a wide window it pushes the tiles and its back arrow
+    // off the bottom
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MyApp(rawSave: toRawSave(save), fileManagerService: FileManagerService()),
     );
     await settle(tester);
 
-    final screen = tester.widget<ExploreNodeScreen>(
-      find.byType(ExploreNodeScreen),
-    );
-    expect(screen.node, node);
+    // a node's own screen is gone: its key restores the exploration
+    // screen, where the node is a tile
+    final screen = tester.widget<ExploreScreen>(find.byType(ExploreScreen));
+    expect(screen.exploration, isTrue);
+    expect(find.byKey(ValueKey('node-${node.name}')), findsOneWidget);
 
     await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back).last);
     await settle(tester);
-    expect(find.byType(ExploreNodeScreen), findsNothing);
-    expect(find.byType(ActionScreen), findsOneWidget);
+    expect(find.byType(MapScreen), findsOneWidget);
   });
 
-  testWidgets('an explore target that no longer exists is skipped', (
+  testWidgets('an explore target that no longer exists opens no node', (
     tester,
   ) async {
     final save = newSave();
@@ -129,8 +135,7 @@ void main() {
     );
     await settle(tester);
 
-    expect(find.byType(ExploreNodeScreen), findsNothing);
-    expect(find.byType(ActionScreen), findsOneWidget);
+    expect(find.byType(ActionScreen, skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('relaunch restores the zone the Map tab was open on', (

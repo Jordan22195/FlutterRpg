@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../utilities/util.dart';
 import 'dart:math' as math;
 
@@ -49,10 +50,10 @@ import '../widgets/fill_bar.dart';
 import '../data/level_standing.dart';
 import '../widgets/icon_renderer.dart';
 import '../widgets/node_tile.dart';
+import '../widgets/node_detail_sheet.dart';
 import '../widgets/progress_bars.dart';
 import '../data/node_view.dart';
 import 'entity_opener.dart';
-import 'explore_node_screen.dart';
 import '../utilities/shell_page_route.dart';
 
 /// A zone: the things you can walk into or work for materials, opened on
@@ -86,10 +87,37 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// The list's scroll, which the backdrop reads to grow the art behind it.
   final _scroll = ScrollController();
 
+  /// Fires when the next farm pool in the viewed zone grows back, so its
+  /// count goes up on screen with nothing running to redraw it.
+  Timer? _regenTimer;
+  DateTime? _regenAt;
+  static const _regenMinWait = Duration(seconds: 1);
+
   @override
   void dispose() {
+    _regenTimer?.cancel();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Waits for the next regrowth in [zone], unless already waiting for
+  /// that same moment. Firing rebuilds, which settles the zone and waits
+  /// for the one after.
+  void _waitForRegen(WorldController world, ZoneId zone) {
+    final at = world.nextRegenIn(zone);
+    if (at == _regenAt && (_regenTimer?.isActive ?? false)) return;
+    _regenTimer?.cancel();
+    _regenAt = at;
+    if (at == null) return;
+    // a beat past the moment, so the settle on rebuild lands it, and never
+    // more often than once a second however fast the zone regrows
+    final wait =
+        at.difference(DateTime.now()) + const Duration(milliseconds: 50);
+    _regenTimer = Timer(wait < _regenMinWait ? _regenMinWait : wait, () {
+      if (!mounted) return;
+      _regenAt = null;
+      setState(() {});
+    });
   }
 
   /// Skills trained by the explore action itself. The action loop's own
@@ -363,13 +391,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ];
   }
 
-  /// The zone's expedition log under its Places found count: the goals
-  /// exploring works toward (the roads out still to find and the
-  /// Explorer's Chest) three to a row, then every place as an art tile two
-  /// to a row in the order they open, the ones still above the player's
-  /// Exploration last, and after them a slot for whatever hides here and
-  /// [extra] (the zone's caches). A place opens its explore encounter; a
-  /// locked one opens nothing.
+  /// The zone's expedition log under its Places found count: the roads
+  /// out still to find, three to a row, then every node as a tile two to a
+  /// row in the order they open, the ones still above the player's
+  /// Exploration last, and after them [extra] (the zone's caches).
+  ///
+  /// Tapping a node selects it, so the action button explores it; tapping
+  /// the selected one opens its details. A locked one does nothing.
   List<Widget> _nodeGroups(
     WorldController worldController,
     ZoneId zoneId, {
@@ -378,32 +406,34 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final catalog = {for (final (i, n) in NodeId.inZone(zoneId).indexed) n: i};
     final views = worldController.nodeViews(zoneId).toList()
       ..sort((a, b) {
+        if (a.locked != b.locked) return a.locked ? 1 : -1;
         final byLevel = a.unlockLevel.compareTo(b.unlockLevel);
         if (byLevel != 0) return byLevel;
         return catalog[a.node]!.compareTo(catalog[b.node]!);
       });
-    final open = views
-        .where(
-          (v) => v.kind == NodeTileKind.found || v.kind == NodeTileKind.rumour,
-        )
-        .toList();
-    final locked = views.where((v) => v.kind == NodeTileKind.locked).toList();
-    final hidden = views.where((v) => v.kind == NodeTileKind.hidden).length;
     final roads = worldController.roadsToOpen(zoneId);
-    final chest = _explorersChestCard(worldController);
     final goals = [
       for (final r in roads) _roadCard(worldController, r),
-      ?chest,
+      // the zone's shut dungeon, a goal beside the roads: open by exploring
+      // every node
+      if (worldController.viewedZoneLockedDungeons().isNotEmpty)
+        _dungeonGoalCard(worldController, zoneId),
     ];
+    final exploring = worldController.isExploringViewed();
+    final last = worldController.lastExploreResult;
 
-    NodeTile tile(NodeView v) => NodeTile(
+    ExploreNodeTile tile(NodeView v) => ExploreNodeTile(
       view: v,
-      // a node row is exploration's: lit while exploring it, and tapped
-      // into its explore encounter. Fights and gathering run from the
-      // entity's encounter tile
-      active: v.isCurrentTarget && worldController.isExploringViewed(),
-      // a node beyond the player's Exploration can't be picked
-      onTap: v.kind == NodeTileKind.locked ? null : () => _openNode(v.node),
+      active: v.selected && exploring,
+      progress: worldController.exploreProgress,
+      ticker: context.read<ActionTimingController>(),
+      flashSequence: worldController.exploreSequence,
+      flashEntities: last != null && last.node == v.node
+          ? last.discoveries.toSet()
+          : const {},
+      onTap: () => v.selected
+          ? showNodeDetailSheet(context, zone: zoneId, node: v.node)
+          : worldController.selectNode(v.node),
     );
 
     final out = <Widget>[];
@@ -412,20 +442,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ..add(ExplorationGoalRow(cards: goals))
         ..add(const SizedBox(height: 12));
     }
-    if (open.isNotEmpty || locked.isNotEmpty) {
+    if (views.isNotEmpty) {
       out
+        ..add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Exploring finds enemies and resources. Each find raises how '
+              'fast they spawn in this zone (+/m, per minute).',
+              key: const ValueKey('explore-supply-hint'),
+              style: HearthText.rowMeta.copyWith(
+                fontSize: 12,
+                color: context.palette.textSubtitle,
+              ),
+            ),
+          ),
+        )
         ..add(
           NodeTileGrid(
             key: const ValueKey('discovered-places'),
-            tiles: [
-              for (final v in [...open, ...locked]) tile(v),
-            ],
+            tiles: [for (final v in views) tile(v)],
           ),
         )
         ..add(const SizedBox(height: 16));
     }
-    final rest = [if (hidden > 0) HiddenNodesTile(count: hidden), ...extra];
-    if (rest.isNotEmpty) out.add(StationGrid(tiles: rest));
+    if (extra.isNotEmpty) out.add(StationGrid(tiles: extra));
     return out;
   }
 
@@ -437,10 +478,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (opener != null && opener.open(id, world.viewedZoneId)) return;
     world.navigateToEntity(id, context);
   }
-
-  /// Opens the explore encounter on [node].
-  void _openNode(NodeId node) =>
-      _openExplore(ExploreNodeScreen.route(node: node));
 
   /// Opens an explore screen. In the app that is the Action tab, where
   /// exploring is done as everything else is; a zone screen pumped on its
@@ -491,6 +528,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
+  /// The zone's shut dungeon as a goal card: how many of its nodes are
+  /// fully explored out of all of them. It opens by itself at the last one.
+  Widget _dungeonGoalCard(WorldController worldController, ZoneId zoneId) {
+    final (:found, :total) = worldController.nodesFoundIn(zoneId);
+    final toGo = total - found;
+    return ExplorationGoalCard(
+      key: const ValueKey('dungeon-to-open'),
+      icon: Icon(Icons.fort, size: 22, color: context.palette.textMuted),
+      label: 'Dungeon ???',
+      found: found.clamp(0, total),
+      need: total,
+      semanticsLabel:
+          'Locked dungeon, $toGo ${toGo == 1 ? 'node' : 'nodes'} to fully explore',
+      onTap: () {
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Fully explore every node here to open the dungeon'),
+          ),
+        );
+      },
+    );
+  }
+
   /// The zone's hidden caches: one tile however many are stacked on it.
   /// Tapping it opens them in the chest dialog, as a dungeon's waiting
   /// chests open; holding it shows what one can hold here. It flashes when
@@ -533,46 +595,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
           title: '${e.name} · ${zoneId.definition.name}',
           rolls: hiddenCacheRolls(e.id, zoneId),
         ),
-      ),
-    );
-  }
-
-  /// The zone's explorer's chest, as a goal card: the one-time reward for
-  /// filling every node's progress bar here, with how many are full so
-  /// far. Tapping it once ready opens it in the chest dialog; holding it
-  /// shows what it holds. Gone once opened.
-  Widget? _explorersChestCard(WorldController worldController) {
-    final zoneId = worldController.viewedZoneId;
-    if (worldController.explorersChestClaimed) return null;
-    final (:done, :total) = worldController.nodesExploredIn(zoneId);
-    if (total == 0) return null;
-    final ready = worldController.explorersChestWaiting;
-    const name = "Explorer's Chest";
-    return ExplorationGoalCard(
-      key: const ValueKey('explorers-chest'),
-      icon: IconRenderer(id: explorersChestIcon(zoneId), size: 24),
-      label: ready ? 'Ready' : 'Chest',
-      found: done,
-      need: total,
-      ready: ready,
-      semanticsLabel: ready
-          ? '$name, every node explored, ready to open'
-          : '$name, $done of $total nodes fully explored',
-      onTap: ready
-          ? () => showDialog<void>(
-              context: context,
-              builder: (_) => ChestLootDialog(
-                title: name,
-                startWithAll: true,
-                remaining: () => worldController.explorersChestWaiting ? 1 : 0,
-                open: ({int? max}) => worldController.openExplorersChest(),
-              ),
-            )
-          : null,
-      onLongPress: () => showChestInfoDialog(
-        context,
-        title: '$name · ${zoneId.definition.name}',
-        rolls: explorersChestRolls(zoneId),
       ),
     );
   }
@@ -874,6 +896,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
     final zoneDef = worldController.viewedZoneDefinition();
     final entities = worldController.viewedZoneEntities();
+    _waitForRegen(worldController, worldController.viewedZoneId);
     final zoneItems = worldController.viewedZoneItems();
 
     // a town keeps nothing to find: it is its stations and shops alone,
@@ -957,7 +980,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         : _encounterTiles(worldController, zoneId, entities);
     final anyNodeFound = worldController
         .nodeViews(zoneId)
-        .any((v) => v.kind == NodeTileKind.found);
+        .any((v) => v.entities.any((e) => e.discovered));
 
     final stationTiles = [...fireTiles, ...craftingTiles, ...shopTiles];
     final dungeons = entities.whereType<DungeonEntity>().toList();
@@ -1193,15 +1216,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 actionButton: isTown && worldController.isViewingCurrentZone
                     ? _TownTravelButton(world: worldController)
                     : ActionOrTravelButton(
-                        enabled: true,
                         label: "Explore",
                         // exploring is wandering the zone, so the button wears the
                         // compass the activity button shows for it
                         idleIcon: Icons.explore_outlined,
-                        // the zone's own button explores the zone, weakest
-                        // first: a target is picked on its explore encounter
-                        isActive: worldController.isExploringZoneViewed,
-                        startActionFunction: worldController.exploreZone,
+                        // explores the node selected on the grid
+                        enabled:
+                            worldController.selectedNode(
+                              worldController.viewedZoneId,
+                            ) !=
+                            null,
+                        isActive: worldController.isExploringViewed,
+                        startActionFunction: worldController.exploreSelected,
                       ),
               ),
             ),

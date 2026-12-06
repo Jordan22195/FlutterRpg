@@ -351,6 +351,17 @@ class RecipeCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                      // cooking says how likely the cook is to burn the
+                      // food, so a short stack of cooked is no mystery
+                      if (crafting.burnChance(recipeId) case final burn?)
+                        Text(
+                          'Burns ${(burn * 100).round()}%',
+                          key: ValueKey('recipe-burn-$recipeId'),
+                          style: HearthText.xpSuffix.copyWith(
+                            fontSize: 11,
+                            color: palette.textMuted,
+                          ),
+                        ),
                     ],
                   ),
                 ),

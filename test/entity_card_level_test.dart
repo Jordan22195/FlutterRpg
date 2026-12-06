@@ -17,7 +17,6 @@ import 'package:rpg/controllers/potion_controller.dart';
 import 'package:rpg/controllers/world_controller.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
-import 'package:rpg/screens/explore_node_screen.dart';
 import 'package:rpg/screens/explore_screen.dart';
 import 'package:rpg/services/entity_screen_router_service.dart';
 import 'package:rpg/utilities/image_resolver.dart';
@@ -35,10 +34,10 @@ import 'package:rpg/widgets/zone_entity_tile.dart';
 import 'package:rpg/widgets/dungeon_banner.dart';
 import 'package:rpg/widgets/icon_renderer.dart';
 import 'package:rpg/widgets/progress_bars.dart';
-import 'package:rpg/data/explore_target.dart';
 import 'package:rpg/services/node_service.dart';
 import 'package:rpg/services/path_discovery_service.dart';
 import 'support/gathering_tools.dart';
+import 'support/explore_nodes.dart';
 
 /// A zone card says how hard the thing is, not what skill it trains — the
 /// frame's tint and the filter chips already carry the kind. A combat
@@ -76,23 +75,14 @@ void main() {
   /// The pond's card in the Farm section: fishing sits with the farms.
   Finder pondCard() => find.byKey(const ValueKey('farm-TRANQUIL_POND'));
 
-  /// Finds [entity]'s first node in [zone], as exploring would, and
-  /// explores it until its bar reveals [entity] (still at node level 1).
+  /// Discovers [entity] on its first node in [zone], as exploring would.
   void discoverNode(GameSession session, Zone zone, EntityId entity) {
     final nodes = NodeService();
     final world = session.saveGameData.worldData;
     final node = firstNode(entity);
-    for (final t in nodes.targets(zone, world, 999)) {
-      if (t.node == node && t.kind == ExploreTargetKind.discover) {
-        nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
-        break;
-      }
-    }
-    while (!nodes.isUnlocked(node, entity, state: zone.nodes[node])) {
-      final t = nodes.nodeTarget(zone, node);
-      if (t == null) return;
-      nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
-    }
+    if (zone.nodes[node]?.isDiscovered(entity) ?? false) return;
+    nodes.settle(zone, DateTime.now());
+    nodes.discover(zone, world, node, entity, DateTime.now());
   }
 
   Future<void> settle(WidgetTester tester) async {
@@ -177,19 +167,9 @@ void main() {
       discoverNode(session, zone, EntityId.TREE);
     }
     if (dungeonOpen) {
-      final nodes = NodeService();
       final world = session.saveGameData.worldData;
-      for (final t in nodes.targets(zone, world, 999)) {
-        if (t.kind != ExploreTargetKind.discover) continue;
-        nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
-      }
-      // and every one explored through its first bar
-      for (final n in NodeId.inZone(zone.id)) {
-        while (!NodeService.isCompleted(zone, n)) {
-          final t = nodes.nodeTarget(zone, n);
-          if (t == null) break;
-          nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
-        }
+      for (final n in NodeService.explorable(zone.id)) {
+        exploreNodeFully(zone, world, n);
       }
       expect(NodeService.dungeonOpen(zone), isTrue);
     }
@@ -259,21 +239,9 @@ void main() {
         .saveGameData
         .worldData
         .zones[session.worldController.viewedZoneId]!;
-    // every node found: exploring's way of standing a zone's table in it
-    final nodes = NodeService();
-    for (final t in nodes.targets(zone, session.saveGameData.worldData, 999)) {
-      if (t.kind != ExploreTargetKind.discover) continue;
-      nodes.applyDamage(
-        zone,
-        session.saveGameData.worldData,
-        t,
-        t.maxHp,
-        DateTime.now(),
-      );
-    }
-    // each node's bar unlocks the entity it is drawn as, so the zone's
-    // whole table stands (one node per entity), every node still level 1
-    for (final n in NodeId.inZone(zone.id)) {
+    // each node's headline entity discovered, so the zone's whole table
+    // stands (one node per entity)
+    for (final n in NodeService.explorable(zone.id)) {
       discoverNode(session, zone, n.definition.entity);
     }
     // the zone's roads are among its discoveries too
@@ -359,7 +327,7 @@ void main() {
     expect(stations, findsOneWidget);
     // the discoveries are on the Exploration tab, not here
     expect(find.text('DISCOVERED'), findsNothing);
-    expect(find.byType(NodeTile), findsNothing);
+    expect(find.byType(ExploreNodeTile), findsNothing);
     // the always-there places are cards; nothing says they always are
     for (final id in [EntityId.ANVIL, EntityId.TANNERY, EntityId.FARMER]) {
       expect(tester.widget(entityTile(id)), isA<StationTile>(), reason: '$id');
@@ -622,7 +590,7 @@ void main() {
     final tiles = find
         .descendant(
           of: find.byType(StationGrid),
-          matching: find.byType(NodeTile),
+          matching: find.byType(ExploreNodeTile),
         )
         .evaluate()
         .map((e) => tester.getRect(find.byWidget(e.widget)))
@@ -634,7 +602,7 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('a found node opens its explore encounter, not its farm', (
+  testWidgets('a node selects on its first tap, opens details on its next', (
     tester,
   ) async {
     final session = await pumpExplore(tester, nested: true);
@@ -643,38 +611,37 @@ void main() {
         .saveGameData
         .worldData
         .zones[session.worldController.viewedZoneId]!;
+    zone.pickedTarget = null;
+    session.worldController.refresh();
+    await settle(tester);
+    final tile = entityTile(EntityId.CHICKEN);
+    await tester.ensureVisible(tile);
 
-    await tester.ensureVisible(entityTile(EntityId.CHICKEN));
-    await tester.tap(entityTile(EntityId.CHICKEN));
+    // the first tap selects it: no screen opens over the grid
+    if (session.worldController.selectedNode(zone.id) != node) {
+      await tester.tap(tile);
+      await settle(tester);
+    }
+    expect(session.worldController.selectedNode(zone.id), node);
+    expect(find.byKey(const ValueKey('node-detail-body')), findsNothing);
+
+    // the next opens its details: each entity with its chance and rates
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('node-detail-body')), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-detail-CHICKEN')), findsOneWidget);
+    Navigator.of(
+      tester.element(find.byKey(const ValueKey('node-detail-body'))),
+    ).pop();
     await tester.pumpAndSettle();
 
-    // the node's stats sit in the Info tab, with the hit chance; its
-    // entity stands in full, and Explore is live
-    expect(find.byKey(const ValueKey('explore-node-stats')), findsNothing);
-    await tester.ensureVisible(find.text('Info'));
-    await tester.tap(find.text('Info'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('explore-node-stats')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('explore-node-explores-left')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('explore-node-silhouette')), findsNothing);
-    expect(find.text(node.definition.name), findsWidgets);
-    final button = tester.widget<ActionOrTravelButton>(
-      find.byType(ActionOrTravelButton).last,
-    );
-    expect(button.enabled, isTrue);
-
-    // Explore picks the node to stock, and stays on it
+    // Explore explores the selected node
     await tester.tap(find.byType(ActionOrTravelButton).last);
     await settle(tester);
     expect(zone.pickedTarget, 'node:${node.name}');
-    expect(
-      session.worldController.exploreTarget(zone.id)?.kind,
-      ExploreTargetKind.explore,
-    );
+    expect(session.worldController.exploringZone(), zone.id);
 
+    session.actionTimingController.stop();
     session.dispose();
   });
 
@@ -695,7 +662,7 @@ void main() {
     expect(banner, findsOneWidget);
     expect(tester.widget(banner), isA<DungeonBanner>());
     // the node grid is on the Exploration tab
-    expect(find.byType(NodeTile), findsNothing);
+    expect(find.byType(ExploreNodeTile), findsNothing);
 
     // full width inside the body's margins
     final card = tester.getRect(banner);
@@ -1137,9 +1104,9 @@ void main() {
 
     Finder barOn(EntityId id) => find.descendant(
       of: entityTile(id),
-      matching: find.byKey(const ValueKey('station-card-progress')),
+      matching: find.byKey(const ValueKey('node-action-progress')),
     );
-    expect(find.byKey(const ValueKey('station-card-progress')), findsNothing);
+    expect(find.byKey(const ValueKey('node-action-progress')), findsNothing);
 
     // chopping the zone's tree is the encounter tile's, not the node tile's
     final zone = session
@@ -1165,7 +1132,7 @@ void main() {
     // a paused loop is working nothing
     session.actionTimingController.stop();
     await settle(tester);
-    expect(find.byKey(const ValueKey('station-card-progress')), findsNothing);
+    expect(find.byKey(const ValueKey('node-action-progress')), findsNothing);
 
     session.dispose();
   });
@@ -1196,18 +1163,9 @@ void main() {
 
     // every node explored through its bar: the same banner, open
     final zone = session.saveGameData.worldData.zones[tileZone]!;
-    final nodes = NodeService();
     final world = session.saveGameData.worldData;
-    for (final t in nodes.targets(zone, world, 999)) {
-      if (t.kind != ExploreTargetKind.discover) continue;
-      nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
-    }
-    for (final n in NodeId.inZone(zone.id)) {
-      while (!NodeService.isCompleted(zone, n)) {
-        final t = nodes.nodeTarget(zone, n);
-        if (t == null) break;
-        nodes.applyDamage(zone, world, t, t.maxHp, DateTime.now());
-      }
+    for (final n in NodeService.explorable(zone.id)) {
+      exploreNodeFully(zone, world, n);
     }
     session.worldController.notifyListeners();
     await settle(tester);
@@ -1301,7 +1259,7 @@ void main() {
       session.dispose();
     });
 
-    testWidgets("the zone's Explore explores the zone, dropping a pick", (
+    testWidgets("Explore explores the selected node, keeping the pick", (
       tester,
     ) async {
       final session = await pumpExplore(tester);
@@ -1310,64 +1268,10 @@ void main() {
       zone.pickedTarget = 'node:SOUTHGLEN_FIELDSTONE_QUARRY';
       await tester.tap(find.byType(ActionOrTravelButton));
       await settle(tester);
-      expect(zone.pickedTarget, isNull);
-      expect(world.isExploringZoneViewed(), isTrue);
-      session.dispose();
-    });
-
-    testWidgets('an explore bar fills as it is explored, not drains', (
-      tester,
-    ) async {
-      final session = await pumpExplore(tester, nested: true);
-      final world = session.worldController;
-      final zone = session.saveGameData.worldData.zones[world.viewedZoneId]!;
-      const loft = NodeId.SOUTHGLEN_ROOT_CELLAR;
-      final hp = NodeService().discoveryHp(loft);
-      zone.nodes.putIfAbsent(loft, () => NodeState()).damage = hp ~/ 4;
-      final tile = find.byKey(const ValueKey('node-SOUTHGLEN_ROOT_CELLAR'));
-      await tester.ensureVisible(tile);
-      await tester.tap(tile);
-      await tester.pumpAndSettle();
-      final count = find.text('${hp ~/ 4} / $hp');
-      expect(count, findsOneWidget);
-      final bar = tester.widget<FillBar>(
-        find.ancestor(of: count, matching: find.byType(FillBar)),
-      );
-      expect(bar.value, closeTo(0.25, 0.02));
-      session.dispose();
-    });
-
-    testWidgets('a rumour opens on the gathering screen, and picks there', (
-      tester,
-    ) async {
-      final session = await pumpExplore(tester, nested: true);
-      final world = session.worldController;
-      final zone = session.saveGameData.worldData.zones[world.viewedZoneId]!;
-      final tile = find.byKey(const ValueKey('node-SOUTHGLEN_ROOT_CELLAR'));
-      await tester.ensureVisible(tile);
-      await tester.tap(tile);
-      await tester.pumpAndSettle();
-      // the shared gathering layout: the stage, the target's row, yours
-      expect(find.byKey(const ValueKey('explore-node-stage')), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('explore-node-silhouette')),
-        findsOneWidget,
-      );
-      // what it grows that was never seen stands as a "?", as on its tile
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('explore-node-stage')),
-          matching: find.byKey(const ValueKey('node-find-unknown')),
-        ),
-        findsWidgets,
-      );
-      expect(find.text('Target'), findsOneWidget);
-      expect(find.text('You'), findsOneWidget);
-      expect(find.text('? ? ?'), findsWidgets);
-      // its own button picks it
-      await tester.tap(find.byType(ActionOrTravelButton).last);
-      await settle(tester);
-      expect(zone.pickedTarget, 'node:SOUTHGLEN_ROOT_CELLAR');
+      expect(zone.pickedTarget, 'node:SOUTHGLEN_FIELDSTONE_QUARRY');
+      expect(world.selectedNode(zone.id), NodeId.SOUTHGLEN_FIELDSTONE_QUARRY);
+      expect(world.isExploringViewed(), isTrue);
+      session.actionTimingController.stop();
       session.dispose();
     });
 
@@ -1396,8 +1300,11 @@ void main() {
         await tester.tap(locked, warnIfMissed: false);
         await tester.longPress(locked, warnIfMissed: false);
         await tester.pumpAndSettle();
-        expect(pushed.names, isNot(contains(ExploreNodeScreen.routeName)));
-        expect(find.byKey(const ValueKey('explore-node-stage')), findsNothing);
+        expect(find.byKey(const ValueKey('node-detail-body')), findsNothing);
+        expect(
+          session.worldController.selectedNode(tileZone),
+          isNot(NodeId.SOUTHGLEN_NORTH_PASTURE),
+        );
         session.dispose();
       },
     );

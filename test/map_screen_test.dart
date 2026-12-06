@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rpg/catalogs/zones/model/node_state.dart';
 import 'package:rpg/catalogs/zones/nodes/node_id.dart';
 import 'package:rpg/services/node_service.dart';
 import 'package:rpg/services/path_discovery_service.dart';
@@ -31,6 +30,7 @@ import 'package:rpg/theme/zone_palette.dart';
 import 'package:rpg/widgets/hearth_nav_bar.dart';
 import 'support/gathering_tools.dart';
 import 'support/world_roads.dart';
+import 'support/explore_nodes.dart';
 
 // Fixed pumps (the app has periodic timers that never settle).
 Future<void> settle(WidgetTester tester) async {
@@ -704,19 +704,12 @@ void main() {
       final world = session.saveGameData.worldData;
       final reedwater = world.zones[ZoneId.REEDWATER_VALE]!;
       final nodes = NodeService();
-      final pond = nodes
-          .targets(reedwater, world, 999)
-          .firstWhere((t) => t.node == NodeId.REEDWATER_STILL_POND);
-      nodes.applyDamage(reedwater, world, pond, pond.maxHp, DateTime.now());
-      // the find reveals the first entity; the rest of its bar the others
-      for (
-        var i = 1;
-        i < NodeService.explorationsToFill(NodeId.REEDWATER_STILL_POND);
-        i++
-      ) {
-        final s = nodes.nodeTarget(reedwater, NodeId.REEDWATER_STILL_POND)!;
-        nodes.applyDamage(reedwater, world, s, s.maxHp, DateTime.now());
-      }
+      exploreNodeFully(
+        reedwater,
+        world,
+        NodeId.REEDWATER_STILL_POND,
+        nodes: nodes,
+      );
       session.worldController.refresh();
       await settle(tester);
 
@@ -887,10 +880,7 @@ void main() {
         ZoneId.SOUTHWOOD_FOREST,
       );
       for (final n in NodeId.inZone(ZoneId.TUTORIAL_FARM).take(need)) {
-        farm.nodes[n] = NodeState(
-          discovered: true,
-          explorations: NodeService.explorationsToFill(n),
-        );
+        farm.nodes[n] = fullyExploredState(n);
       }
       await select(tester, 'TUTORIAL_FARM');
       await tester.tap(find.text('Enter'));

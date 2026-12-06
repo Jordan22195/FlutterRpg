@@ -69,6 +69,7 @@ class _GearScreenState extends State<GearScreen> {
     SkillId.MINING,
     SkillId.FISHING,
     SkillId.HERBALISM,
+    SkillId.EXPLORATION,
   ];
 
   static const Map<ArmorSlots, String> _slotLabels = {
@@ -111,6 +112,7 @@ class _GearScreenState extends State<GearScreen> {
     SkillId.MINING: 'Mining',
     SkillId.FISHING: 'Fishing',
     SkillId.HERBALISM: 'Herbs',
+    SkillId.EXPLORATION: 'Explore',
   };
 
   // selection is either an armor/weapon slot or a tool skill

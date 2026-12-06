@@ -163,13 +163,13 @@ class DungeonBanner extends StatelessWidget {
         ),
     ];
     final complete = progress.where((p) => p.complete).length;
-    final level = this.level;
+    final level = locked ? null : this.level;
     final label = [
-      name,
+      locked ? 'unknown' : name,
       'dungeon',
       if (locked) 'locked, explore every node in the zone to open it',
       if (level != null) 'combat level $level',
-      if (uniques.isNotEmpty)
+      if (!locked && uniques.isNotEmpty)
         '$complete of ${uniques.length} unique items at their best rarity',
       if (active) 'active',
     ].join(', ');
@@ -216,7 +216,9 @@ class DungeonBanner extends StatelessWidget {
                 // undrawn art: the card is the palette's background alone
                 onError: (_, _) {},
                 // a locked dungeon's scene in greys, faded into the card
-                colorFilter: locked ? _grayscale : null,
+                colorFilter: locked
+                    ? const ColorFilter.mode(Colors.black, BlendMode.srcIn)
+                    : null,
                 opacity: locked ? 0.45 : 1,
               ),
             ),
@@ -274,7 +276,9 @@ class DungeonBanner extends StatelessWidget {
   }
 
   Widget _info(BuildContext context) {
-    final level = this.level;
+    // a shut dungeon is unknown: no name, level or loot, as an unfound
+    // entity shows
+    final level = locked ? null : this.level;
     final colors = context.gameColors;
     final palette = context.palette;
     final overline = _overline(palette);
@@ -310,7 +314,7 @@ class DungeonBanner extends StatelessWidget {
         const SizedBox(height: 2),
         ExcludeSemantics(
           child: Text(
-            name,
+            locked ? '???' : name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: HearthText.title.copyWith(
@@ -345,7 +349,7 @@ class DungeonBanner extends StatelessWidget {
             ),
           ),
         ],
-        if (uniques.isNotEmpty) ...[
+        if (!locked && uniques.isNotEmpty) ...[
           const SizedBox(height: 6),
           DungeonLootRow(
             dungeonId: dungeonId,

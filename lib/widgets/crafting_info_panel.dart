@@ -7,6 +7,11 @@ import 'inventory_grid.dart';
 import 'recipe_info_body.dart';
 import 'segmented_tabs.dart';
 
+/// How much burnt food [items] holds: the cooks that went wrong.
+int burntFoodCount(List<ObjectStack> items) => items
+    .where((s) => s.id == ItemId.BURNT_FOOD)
+    .fold(0, (sum, s) => sum + s.count);
+
 /// What a crafting bench reports while you work: what this session has
 /// produced, and the odds behind the recipe itself.
 enum _CraftingTab { crafted, extra, info }
@@ -154,10 +159,29 @@ class _CraftingInfoPanelState extends State<CraftingInfoPanel> {
         }
         // items and equipment share one grid; the equipment tiles wear
         // their rolled quality and open the equipment dialog
-        return InventoryGrid(
+        final burnt = burntFoodCount(widget.items);
+        final grid = InventoryGrid(
           items: widget.items,
           equipment: widget.equipment,
           shrinkWrap: true,
+        );
+        if (burnt == 0) return grid;
+        // a cook that burns gives burnt food instead of the dish, so say
+        // how many of the cooks went that way
+        final total = widget.items.fold<int>(0, (sum, s) => sum + s.count);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '$burnt of $total burnt',
+                key: const ValueKey('burnt-summary'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            grid,
+          ],
         );
     }
   }

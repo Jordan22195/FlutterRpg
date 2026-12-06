@@ -39,6 +39,7 @@ class InventoryData {
     SkillId.MINING,
     SkillId.FISHING,
     SkillId.HERBALISM,
+    SkillId.EXPLORATION,
   ];
 
   /// The gear-screen tiles [item] can be worn on, as keys: the slot's name

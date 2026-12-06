@@ -345,9 +345,9 @@ void main() {
         offline: offline,
       );
       actions += result.actionsPerformed;
-      // the nodes found or raised and roads opened: what a batch settles
-      // off the mean where the loop rolls each swing
-      finds += result.events.length;
+      // the entries rolled off the node's table: what a batch settles off
+      // the mean where the loop rolls each action
+      finds += result.discoveries.length;
       items += itemTotal(result.items);
       entities += itemTotal(result.entities);
       xp += result.xp;

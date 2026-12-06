@@ -106,41 +106,48 @@ void main() {
 
       expect(explorationXp(session), 0);
 
-      session.worldController.doExplore(1);
-
-      // the meadow's baseline table is uniform, so every find pays the
-      // zone's whole pool — read that pool off the catalog rather than
-      // restating it, since it is a tuning number
-      final pool = save.playerData.currentZoneId.definition.xpPerExplore;
-      expect(explorationXp(session), closeTo(pool.toDouble(), 1e-9));
+      // an action pays the selected node's xp once if it lands, nothing if
+      // it misses: explore until one lands
+      final node = session.explorationSystem.selectedNode(
+        save.playerData,
+        save.worldData,
+        save.playerData.currentZoneId,
+      )!;
+      final xp = session.explorationSystem.nodeService.xpOf(node);
+      for (var i = 0; i < 50 && explorationXp(session) == 0; i++) {
+        session.worldController.doExplore(1);
+        expect(explorationXp(session), anyOf(0, closeTo(xp, 1e-9)));
+      }
+      expect(explorationXp(session), closeTo(xp, 1e-9));
       session.dispose();
     });
 
-    test('a locked discovery is no explore target until its level', () {
-      // whichever entry the meadow gates, read off the catalog: which
-      // monster is gated and at what level are tuning decisions that have
-      // moved before, but the gate itself is the mechanic under test
-      final gated = ZoneId.TUTORIAL_FARM.definition.discoverableEntities
-          .where((e) => e.unlockLevel > 1)
-          .reduce((a, b) => a.unlockLevel <= b.unlockLevel ? a : b);
+    test('a locked node can be explored only from its level', () {
+      // whichever node the meadow gates, read off the catalog: the gate
+      // itself is the mechanic under test
+      final gated = NodeId.inZone(ZoneId.TUTORIAL_FARM)
+          .where((n) => n.definition.unlockLevel > 1)
+          .reduce(
+            (a, b) =>
+                a.definition.unlockLevel <= b.definition.unlockLevel ? a : b,
+          );
 
       final session = buildSession();
       final save = session.saveGameData;
+      save.worldData.zones[ZoneId.TUTORIAL_FARM]!.pickedTarget =
+          'node:${gated.name}';
 
-      // a node is only a target once its entity opens: weakest-first and
-      // the ones beyond you, between them, are every target there is
-      Iterable<EntityId?> tableAt(int level) {
+      NodeId? selectedAt(int level) {
         setExplorationLevel(session, level);
-        final queue = session.explorationSystem.targetOrder(
+        return session.explorationSystem.selectedNode(
           save.playerData,
           save.worldData,
           ZoneId.TUTORIAL_FARM,
         );
-        return [...queue.order, ...queue.stalled].map((t) => t.entity);
       }
 
-      expect(tableAt(gated.unlockLevel - 1), isNot(contains(gated.id)));
-      expect(tableAt(gated.unlockLevel), contains(gated.id));
+      expect(selectedAt(gated.definition.unlockLevel - 1), isNot(gated));
+      expect(selectedAt(gated.definition.unlockLevel), gated);
 
       session.dispose();
     });

@@ -30,7 +30,6 @@ import '../services/inventory_service.dart';
 import '../services/weighted_drop_table_service.dart';
 import '../data/chest_loot.dart';
 import '../data/zone_details.dart';
-import '../data/explore_target.dart';
 import '../data/node_view.dart';
 import '../data/action_result.dart';
 import '../services/node_service.dart';
@@ -112,6 +111,28 @@ class WorldController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// When the next farm pool in [zone] grows back, brought up to now: what
+  /// the zone screen waits on to redraw its counts while nothing else
+  /// changes. Null when nothing there is regrowing.
+  DateTime? nextRegenIn(ZoneId zone) {
+    final z = _worldState.zones[zone];
+    if (z == null) return null;
+    _nodes.settle(z, DateTime.now());
+    return _nodes.nextRegenInZone(z);
+  }
+
+  /// Brings every other zone's farm pools up to now: on load and on coming
+  /// back to the app, so whatever reads a count sees the regen it missed.
+  /// The player's own zone is the offline catch-up's to settle.
+  void settleAllZones() {
+    _nodes.settleAll(
+      _worldState,
+      DateTime.now(),
+      except: _playerState.currentZoneId,
+    );
+    notifyListeners();
+  }
+
   /// What's standing in the zone on screen. The viewed zone, not the current
   /// one: the map can walk you into a place to look at before you decide to
   /// make the trip, and the list has to show that place's things.
@@ -150,181 +171,86 @@ class WorldController extends ChangeNotifier {
     return (found: done, total: total);
   }
 
-  /// [zone]'s nodes as the Explore tab draws them: found ones with their
-  /// stock, rumours, hidden ones and the ones still locked, in catalog order.
+  /// [zone]'s explorable nodes as the exploration screen's grid draws
+  /// them, in catalog order: each with its entity cells, whether it is
+  /// locked, and whether it is selected.
   List<NodeView> nodeViews(ZoneId zone) {
     final z = _worldState.zones[zone];
     if (z == null) return const [];
-    final now = DateTime.now();
-    _nodes.settle(z, now);
+    _nodes.settle(z, DateTime.now());
     final level = playerExplorationLevel;
-    final targets = {
-      for (final t in _nodes.targets(z, _worldState, level))
-        if (t.node != null) t.node!: t,
-    };
-    final current = zone == _playerState.currentZoneId || zone == viewedZoneId
-        ? _explorationSystem.currentTarget(_playerState, _worldState, zone)
-        : null;
+    final selected = _nodes.selectedNode(z, level);
     return [
-      for (final n in NodeId.inZone(zone))
-        _nodeView(z, n, targets[n], current, level, now),
+      for (final n in NodeService.explorable(zone))
+        NodeView(
+          node: n,
+          locked: _nodes.unlockLevel(n) > level,
+          unlockLevel: _nodes.unlockLevel(n),
+          selected: n == selected,
+          fullyExplored: NodeService.isCompleted(z, n),
+          entities: [
+            for (final e in NodeService.entitiesOf(n))
+              (
+                entity: e,
+                discovered: z.nodes[n]?.isDiscovered(e) ?? false,
+                perMinute: _nodes.rateOf(n, e, state: z.nodes[n]),
+              ),
+          ],
+        ),
     ];
   }
 
-  NodeView _nodeView(
-    Zone z,
-    NodeId n,
-    ExploreTarget? target,
-    ExploreTarget? current,
-    int level,
-    DateTime now,
-  ) {
-    final state = z.nodes[n];
-    final isCurrent = current?.node == n;
-    if (state == null || !state.discovered) {
-      final unlock = _nodes.unlockLevel(n);
-      final awaits = NodeService.awaitsOtherNodes(z, n);
-      return NodeView(
-        node: n,
-        kind: unlock > level || awaits
-            ? NodeTileKind.locked
-            : n.definition.hidden && !isCurrent
-            ? NodeTileKind.hidden
-            : NodeTileKind.rumour,
-        target: target,
-        isCurrentTarget: isCurrent,
-        unlockLevel: unlock,
-        awaitsOtherNodes: awaits && unlock <= level,
-        regenPerMinute: _nodes.regenPerMinute(n),
-        rates: _nodeRates(n, null),
-      );
-    }
-    // a node holds nothing: what it shows standing is the zone's pool of
-    // the entity it is drawn as
-    final entity = n.definition.entity;
-    final pool = _nodes.poolFor(z, entity);
-    return NodeView(
-      node: n,
-      kind: NodeTileKind.found,
-      stock: pool?.count ?? 0,
-      // exploring a found node stocks one of its entities
-      target: target ?? _nodes.nodeTarget(z, n),
-      cap: _nodes.capOfType(z, entity),
-      regenProgress: _nodes.regenProgressOfType(z, entity, now),
-      nextRegenAt: _nodes.nextRegenOfType(z, entity),
-      isCurrentTarget: isCurrent,
-      unlockLevel: _nodes.unlockLevel(n),
-      regenPerMinute: _nodes.regenPerMinute(n, state: state),
-      rates: _nodeRates(n, state),
-      progress: NodeService.isDungeon(n)
-          ? null
-          : NodeService.progressOf(n, state),
-      nodeLevel: NodeService.levelOf(n, state),
+  /// Everything [node]'s detail sheet in [zone] shows: its stats, the
+  /// player's odds on it, and each entity on its table.
+  NodeDetailView nodeDetail(ZoneId zone, NodeId node) {
+    final z = _worldState.zones[zone];
+    if (z != null) _nodes.settle(z, DateTime.now());
+    final state = z?.nodes[node];
+    final swing = _explorationSystem.swingAt(_playerState, node);
+    return NodeDetailView(
+      node: node,
+      unlockLevel: _nodes.unlockLevel(node),
+      defence: _nodes.defenceOf(node),
+      hp: _nodes.hpOf(node),
+      xp: _nodes.xpOf(node),
+      hitChance: swing.hitChance,
+      maxHit: swing.maxHit,
+      hitsPerLanded: swing.hitsPerLanded,
+      entities: [
+        for (final e in NodeService.entitiesOf(node))
+          NodeEntityDetail(
+            entity: e,
+            discovered: state?.isDiscovered(e) ?? false,
+            chance: _nodes.chanceOf(node, e),
+            discoveries: state?.discoveriesOf(e) ?? 0,
+            baseRate: _nodes.baseRateOf(node, e),
+            rate: _nodes.rateOf(node, e, state: state),
+            standing: z == null ? 0 : _nodes.poolFor(z, e)?.count ?? 0,
+            cap: z == null ? 0 : _nodes.capOfType(z, e),
+          ),
+      ],
     );
   }
 
-  /// What [n] adds a minute for each entity it feeds: 0 for one its
-  /// progress bar has yet to unlock, raised by its levels. Known only once
-  /// unlocked here: never on a node still to find.
-  List<NodeEntityRate> _nodeRates(NodeId n, NodeState? state) => [
-    for (final e in _nodes.fedBy(n))
-      (
-        entity: e,
-        perMinute: _nodes.rateOf(n, e, state: state),
-        known: _nodes.isUnlocked(n, e, state: state),
-      ),
-  ];
-
-  /// How full [node]'s progress bar is in [zone] toward its next level,
-  /// 0..1: each exploration fills a step.
-  double nodeProgress(ZoneId zone, NodeId node) =>
-      NodeService.progressOf(node, _worldState.zones[zone]?.nodes[node]);
-
-  /// [node]'s level in [zone]: 1 once found, up one for each full bar.
-  int nodeLevelOf(ZoneId zone, NodeId node) =>
-      NodeService.levelOf(node, _worldState.zones[zone]?.nodes[node]);
-
-  /// How many explorations [node] in [zone] has had toward its next level, of
-  /// [NodeService.explorationsToFill].
-  int nodeExplorationsThisLevel(ZoneId zone, NodeId node) =>
-      NodeService.explorationsThisLevel(
-        node,
-        _worldState.zones[zone]?.nodes[node],
-      );
-
-  /// The entity [node]'s next exploration in [zone] lands on.
-  EntityId? nodeNextExplored(ZoneId zone, NodeId node) =>
-      NodeService.nextExplored(
-        node,
-        state: _worldState.zones[zone]?.nodes[node],
-      );
-
-  /// [node]'s rates as its encounter screen shows them, in authored order:
-  /// what it adds for each entity, the upgrades exploring has rolled, and
-  /// the zone's pool each one feeds.
-  List<NodeRateView> nodeRates(ZoneId zone, NodeId node) {
-    final z = _worldState.zones[zone];
-    if (z == null) return const [];
-    _nodes.settle(z, DateTime.now());
-    final state = z.nodes[node];
-    final found = state?.discovered ?? false;
-    return [
-      for (final e in _nodes.fedBy(node))
-        () {
-          final zoneRate = _nodes.typeRegenPerMinute(z, e);
-          final up = NodeService.rateUpgradesEnabled
-              ? state?.upgrades[e]
-              : null;
-          return NodeRateView(
-            entity: e,
-            known: found && _nodes.isUnlocked(node, e, state: state),
-            rate: _nodes.rateOf(node, e, state: state),
-            baseRate: _nodes.baseRateOf(node, e),
-            unlocked: _nodes.isUnlocked(node, e, state: state),
-            unlockAt: _nodes.unlockAt(node, e) ?? 0,
-            bonus: up?.bonus ?? 0,
-            upgrades: up?.count ?? 0,
-            rarity: up?.best ?? Rarity.COMMON,
-            zoneRate: zoneRate,
-            zoneRateIfFound: found
-                ? zoneRate
-                : zoneRate +
-                      _nodes.rateOf(
-                        node,
-                        e,
-                        state: NodeService.nextState(state),
-                      ),
-            standing: _nodes.poolFor(z, e)?.count ?? 0,
-            cap: _nodes.capOfType(z, e),
-          );
-        }(),
-    ];
-  }
-
-  /// What [zone] keeps of [node]; null before any explore touched it.
+  /// What [zone] keeps of [node]; null before any explore rolled on it.
   NodeState? nodeState(ZoneId zone, NodeId node) =>
       _worldState.zones[zone]?.nodes[node];
 
-  /// How many times [node] in [zone] has been explored.
-  int explorationsOf(ZoneId zone, NodeId node) =>
-      _worldState.zones[zone]?.nodes[node]?.explorations ?? 0;
+  /// Every entity type some node in [zone] holds, discovered or not, in
+  /// catalog order: the Encounters grid's full roster, the undiscovered
+  /// ones drawn as silhouettes.
+  List<EntityId> zoneEncounterRoster(ZoneId zone) => {
+    for (final n in NodeService.explorable(zone)) ...NodeService.entitiesOf(n),
+  }.toList();
 
-  /// Every entity type some node in [zone] feeds, found or not, in catalog
-  /// order: the Encounters grid's full roster, the unfound ones drawn as
-  /// silhouettes. Dungeon entrances feed nothing, so they're not here.
-  List<EntityId> zoneEncounterRoster(ZoneId zone) =>
-      {for (final n in NodeId.inZone(zone)) ..._nodes.fedBy(n)}.toList();
-
-  /// One card per entity type found in [zone], for the Farm section: its
-  /// farm pool, how many nodes feed it, and their regen between them.
+  /// One card per entity type discovered in [zone], for the Farm section:
+  /// its farm pool, how many nodes feed it, and their regen between them.
   List<FarmGroupView> farmGroups(ZoneId zone) {
     final z = _worldState.zones[zone];
     if (z == null) return const [];
     _nodes.settle(z, DateTime.now());
-    final seen = <EntityId>{};
     final out = <FarmGroupView>[];
     for (final entity in _nodes.fedEntities(z)) {
-      if (!seen.add(entity)) continue;
       final found = _nodes.foundNodesOf(z, entity);
       if (found.isEmpty) continue;
       final pool = _nodes.poolFor(z, entity);
@@ -340,147 +266,56 @@ class WorldController extends ChangeNotifier {
     return out;
   }
 
-  /// The farm pool [entity] is worked through in [zone], once a node of it
-  /// is found.
+  /// The farm pool [entity] is worked through in [zone], once a node has
+  /// discovered it.
   EncounterEntity? farmPool(ZoneId zone, EntityId entity) {
     final z = _worldState.zones[zone];
     return z == null ? null : _nodes.poolFor(z, entity);
   }
 
-  /// What the next explore in [zone] swings at; null when it stocks.
-  ExploreTarget? exploreTarget(ZoneId zone) =>
-      _explorationSystem.currentTarget(_playerState, _worldState, zone);
-
-  /// [zone]'s targets in the order exploring takes them, and any beyond the
-  /// player, for the target picker.
-  ({List<ExploreTarget> order, List<ExploreTarget> stalled}) exploreTargetOrder(
-    ZoneId zone,
-  ) => _explorationSystem.targetOrder(_playerState, _worldState, zone);
-
-  /// What exploring [zone] as a whole takes on next — weakest first, with
-  /// no target picked by hand; null when it would stock.
-  ExploreTarget? zoneExploreTarget(ZoneId zone) {
-    final order = exploreTargetOrder(zone).order;
-    return order.isEmpty ? null : order.first;
-  }
-
-  /// How the player's swing lands on [target].
-  ({double hitChance, int maxHit, double perExplore}) swingAt(
-    ExploreTarget target,
-  ) => _explorationSystem.swingAt(_playerState, target);
-
   /// What one explore deals before the multiplier: compass or bare hand.
   double get exploreWeaponDamage =>
       _explorationSystem.weaponDamage(_playerState);
 
-  /// The explore target on [node] in [zone] right now: its discovery while
-  /// it is still to find, its stock once found. Null for a node still out
-  /// of reach, or a dungeon entrance already found.
-  ExploreTarget? targetOn(ZoneId zone, NodeId node) {
-    final z = _worldState.zones[zone];
-    if (z == null) return null;
-    for (final t in _nodes.targets(z, _worldState, playerExplorationLevel)) {
-      if (t.node == node) return t;
-    }
-    return _nodes.nodeTarget(z, node);
+  /// The node exploring [zone] works on: the selected one, or the zone's
+  /// first open one. Null when none is open to the player.
+  NodeId? selectedNode(ZoneId zone) =>
+      _explorationSystem.selectedNode(_playerState, _worldState, zone);
+
+  /// Selects [node] in the zone on screen. A running explore there moves
+  /// onto it with its next action.
+  void selectNode(NodeId node) {
+    _explorationSystem.selectNode(_worldState, viewedZoneId, node);
+    notifyListeners();
   }
 
-  /// The target the player picked by hand in [zone], or null for
-  /// weakest-first.
-  String? pickedExploreTarget(ZoneId zone) =>
-      _worldState.zones[zone]?.pickedTarget;
-
-  /// What the running explore is on, for the dock's activity tile: its zone
-  /// and the node or road picked there, both null when the zone is explored
-  /// as a whole. Null when nothing is being explored.
-  ({ZoneId zone, NodeId? node, ZoneId? path})? exploringPick() {
+  /// The zone being explored, for the Action tab; null when exploring is
+  /// not the action running.
+  ZoneId? exploringZone() {
     final zone = _exploreZoneId;
     if (zone == null || !_actionTimingController.isRunningAction(doExplore)) {
       return null;
     }
-    final key = pickedExploreTarget(zone);
-    final parts = key?.split(':');
-    if (parts == null || parts.length != 2) {
-      return (zone: zone, node: null, path: null);
-    }
-    return switch (parts[0]) {
-      'node' => (
-        zone: zone,
-        node: NodeId.values.asNameMap()[parts[1]],
-        path: null,
-      ),
-      'path' => (
-        zone: zone,
-        node: null,
-        path: ZoneId.values.asNameMap()[parts[1]],
-      ),
-      _ => (zone: zone, node: null, path: null),
-    };
+    return zone;
   }
 
-  /// Picks [key] as [zone]'s next target — a one-off; null goes back to
-  /// weakest-first.
-  void pickExploreTarget(ZoneId zone, String? key) {
-    _explorationSystem.pickTarget(_worldState, zone, key);
-    notifyListeners();
-  }
+  /// The exploration screen's action button: explores the selected node.
+  void exploreSelected() => startExplore();
 
-  /// The explore xp each explore in [zone] pays.
-  double xpPerExplore(ZoneId zone) => zone.definition.xpPerExplore;
-
-  /// The node the explore encounter screen is showing.
-  NodeId? viewedExploreNode;
-
-  /// Opens the explore encounter screen on [node] — a rumour in the zone on
-  /// screen.
-  void viewExploreNode(NodeId? node) {
-    viewedExploreNode = node;
-    notifyListeners();
-  }
-
-  /// Starts exploring with [node]'s target picked: the explore encounter
-  /// screen's action button. A one-off — once it is found, exploring falls
-  /// back on the zone, weakest first.
+  /// Selects [node] and starts exploring it.
   void exploreNode(NodeId node) {
-    final target = targetOn(viewedZoneId, node);
-    if (target != null) pickExploreTarget(viewedZoneId, target.key);
+    selectNode(node);
     startExplore();
   }
 
-  /// The explore target on the road to [to] from [zone], while it is still
-  /// to find.
-  ExploreTarget? pathTargetTo(ZoneId zone, ZoneId to) {
-    final z = _worldState.zones[zone];
-    if (z == null) return null;
-    for (final t in _nodes.targets(z, _worldState, playerExplorationLevel)) {
-      if (t.path == to) return t;
-    }
-    return null;
-  }
-
-  /// Starts exploring with the road to [to] picked, as [exploreNode] does
-  /// for a node.
-  void explorePath(ZoneId to) {
-    final target = pathTargetTo(viewedZoneId, to);
-    if (target != null) pickExploreTarget(viewedZoneId, target.key);
-    startExplore();
-  }
-
-  /// The zone screen's Explore button: explores the zone itself, weakest
-  /// first, dropping any target picked on an explore encounter.
-  void exploreZone() {
-    pickExploreTarget(viewedZoneId, null);
-    startExplore();
-  }
-
-  /// Whether the zone on screen is being explored as a whole, with no
-  /// target picked by hand.
-  bool isExploringZoneViewed() =>
-      isExploringViewed() && pickedExploreTarget(viewedZoneId) == null;
+  /// The explore xp each explore in [zone] paid before actions could
+  /// miss; the base a node's xp is derived from.
+  double xpPerExplore(ZoneId zone) => zone.definition.xpPerExplore;
 
   // ---- the last live explore, for the screen ----
 
-  /// The latest live explore's result, for its hit number and any defeat.
+  /// The latest live explore's result: the node it worked on and the
+  /// entities it discovered, which that node's tile flashes.
   ExploreResult? lastExploreResult;
 
   /// Counts live explores, so a screen can tell a new one from a rebuild.
@@ -506,30 +341,10 @@ class WorldController extends ChangeNotifier {
     return loot;
   }
 
-  /// Whether the zone on screen's explorer's chest waits to be opened.
-  bool get explorersChestWaiting =>
-      _hiddenCacheSystem.explorersChestWaiting(viewedZoneId, _worldState);
-
-  /// Whether the zone on screen's explorer's chest has been opened.
-  bool get explorersChestClaimed =>
-      _worldState.zones[viewedZoneId]?.explorersChestClaimed ?? false;
-
   /// How many of [zone]'s nodes are fully explored, out of how many.
   ({int done, int total}) nodesExploredIn(ZoneId zone) {
     final z = _worldState.zones[zone];
     return z == null ? (done: 0, total: 0) : NodeService.exploredCount(z);
-  }
-
-  /// Opens the zone on screen's explorer's chest into the bag and returns
-  /// the haul.
-  List<ChestLoot> openExplorersChest() {
-    final loot = _hiddenCacheSystem.openExplorersChest(
-      zoneId: viewedZoneId,
-      worldState: _worldState,
-      playerInventory: _inventoryState,
-    );
-    notifyListeners();
-    return loot;
   }
 
   // ---- paths between zones ----
@@ -642,9 +457,6 @@ class WorldController extends ChangeNotifier {
 
   /// The roads the player has found, the only ones routes run along.
   Set<(ZoneId, ZoneId)> get knownRoads => _worldState.discoveredRoads;
-
-  /// The path the last live explore turned up, for flashing its tile.
-  ZoneId? lastFoundPath;
 
   // ---- explore find flash ----
 
@@ -1328,17 +1140,10 @@ class WorldController extends ChangeNotifier {
       lastExploreResult = result;
       exploreSequence++;
     }
-    if (!offline && (result.entities.isNotEmpty || result.pathFound != null)) {
+    if (!offline && result.entities.isNotEmpty) {
       lastFoundEntityIds = {for (final s in result.entities) s.id};
-      lastFoundPath = result.pathFound;
       lastFoundAt = DateTime.now();
       exploreFindSequence++;
-    }
-    // a road that fell is drawn in on the map, as opening a path tile was
-    final opened = result.pathFound;
-    if (!offline && opened != null) {
-      pendingPathReveal = (_playerState.currentZoneId, opened);
-      pathRevealSequence++;
     }
     notifyListeners();
   }

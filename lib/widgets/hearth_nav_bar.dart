@@ -11,7 +11,10 @@ class HearthNavItem {
     this.badge = false,
     this.iconBuilder,
     this.overlay,
+    this.enabled = true,
   });
+
+  /// False greys the item out and ignores taps on it.
 
   final IconData icon;
   final String label;
@@ -22,6 +25,8 @@ class HearthNavItem {
 
   /// Laid over the icon's top-left corner - the Action tab's pulse.
   final Widget? overlay;
+
+  final bool enabled;
 
   /// A dot on the icon: something here wants a look.
   final bool badge;
@@ -65,7 +70,7 @@ class HearthNavBar extends StatelessWidget {
                   child: _NavButton(
                     item: items[i],
                     selected: i == currentIndex,
-                    onTap: () => onTap(i),
+                    onTap: items[i].enabled ? () => onTap(i) : null,
                   ),
                 ),
             ],
@@ -85,15 +90,21 @@ class _NavButton extends StatelessWidget {
 
   final HearthNavItem item;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final color = selected ? palette.text : palette.textNavInactive;
+    final enabled = onTap != null;
+    final color = !enabled
+        ? palette.textNavInactive.withValues(alpha: 0.35)
+        : selected
+        ? palette.text
+        : palette.textNavInactive;
 
     return Semantics(
       button: true,
+      enabled: enabled,
       selected: selected,
       label: item.label,
       excludeSemantics: true,

@@ -193,4 +193,17 @@ void main() {
     expect(session.inventoryService.getItemCount(inv, ItemId.COOKED_TROUT), 2);
     expect(player.hitpoints, greaterThan(1));
   });
+
+  testWidgets('exploration has a tool tile of its own', (tester) async {
+    await pumpGear(tester);
+    final tool = find.byKey(const ValueKey('gear-tool-EXPLORATION'));
+    await tester.ensureVisible(tool);
+    expect(tool, findsOneWidget);
+    // its caption sits under the tile, in the tile's column
+    final column = find.ancestor(of: tool, matching: find.byType(Column)).first;
+    expect(
+      find.descendant(of: column, matching: find.text('Explore')),
+      findsOneWidget,
+    );
+  });
 }

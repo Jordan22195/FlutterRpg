@@ -5,17 +5,16 @@ import 'package:rpg/catalogs/catalog_icons.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/node_view.dart';
-import 'package:rpg/theme/hearth_theme.dart';
-import 'package:rpg/theme/zone_palette.dart';
 import 'package:rpg/widgets/exploration_goal_card.dart';
 import 'package:rpg/widgets/exploration_style.dart';
 import 'package:rpg/widgets/fill_bar.dart';
 import 'package:rpg/widgets/node_tile.dart';
 
-// The Exploration tab's expedition log: each place an art tile with its
-// finds standing in its scene ("?" until seen), locked places fainter, with
-// a lock and the level they want, goals as cards with a count and one bar
-// segment per step, and the places found as one segment each.
+// The exploration screen's grid (design/EXPLORATION_NODES.md): each node a
+// tile with a cell per entity on its table — its art and rate once
+// discovered, "???" with no label while not — the selected one bordered, a
+// bar for the action running on it, and a flash on each cell an action
+// discovers. Goals sit above as cards with a count and a bar segment a step.
 void main() {
   setUpAll(registerCatalogIconResolvers);
 
@@ -26,84 +25,185 @@ void main() {
   );
 
   const node = NodeId.SOUTHGLEN_ROOT_CELLAR;
-  final entity = node.definition.entity;
 
-  testWidgets('a found place shows the finds it has unlocked, the rest a "?"', (
+  NodeView viewOf(
+    NodeId n, {
+    bool locked = false,
+    bool selected = false,
+    Set<EntityId> discovered = const {},
+  }) => NodeView(
+    node: n,
+    locked: locked,
+    unlockLevel: n.definition.unlockLevel,
+    selected: selected,
+    fullyExplored: false,
+    entities: [
+      for (final e in n.definition.entities.toSet())
+        (
+          entity: e,
+          discovered: discovered.contains(e),
+          perMinute: discovered.contains(e) ? 2.5 : 0,
+        ),
+    ],
+  );
+
+  testWidgets('a discovered entity shows its art and rate, the rest ???', (
     tester,
   ) async {
-    // a save whose seen-list predates this node still shows its finds:
-    // finding the node placed them all
+    final first = node.definition.entities.first;
+    final second = node.definition.entities.toSet().elementAt(1);
     await pump(
       tester,
-      NodeTile(
-        view: NodeView(
-          node: node,
-          kind: NodeTileKind.found,
-          unlockLevel: 3,
-          progress: 0.1,
-          rates: [
-            (entity: EntityId.CHICKEN, perMinute: 2, known: true),
-            (entity: EntityId.TREE, perMinute: 1, known: false),
-          ],
-        ),
+      SizedBox(
+        width: 200,
+        child: ExploreNodeTile(view: viewOf(node, discovered: {first})),
       ),
     );
     expect(find.text(node.definition.name), findsOneWidget);
-    expect(find.text('Lv 3'), findsOneWidget);
-    expect(find.text('10%'), findsOneWidget);
-    // a find its bar has yet to unlock (never seen) is still a "?"
-    expect(find.byKey(const ValueKey('node-find-CHICKEN')), findsOneWidget);
-    expect(find.byKey(const ValueKey('node-find-TREE')), findsNothing);
-    expect(find.byKey(const ValueKey('node-find-unknown')), findsOneWidget);
-    // no rates on the tile: they live on the Entities tab
-    expect(find.textContaining('/min'), findsNothing);
+    expect(find.byKey(ValueKey('node-find-${first.name}')), findsOneWidget);
+    expect(find.byKey(ValueKey('node-rate-${first.name}')), findsOneWidget);
+    expect(find.text('+2.5/m'), findsOneWidget);
+    // an undiscovered one is a ??? with no label
+    expect(find.byKey(ValueKey('node-find-${second.name}')), findsNothing);
+    expect(find.byKey(ValueKey('node-rate-${second.name}')), findsNothing);
+    expect(find.text('???'), findsOneWidget);
   });
 
-  testWidgets('a rumour shows the finds seen elsewhere, ? for the rest', (
+  testWidgets('a locked node wears a lock and its level, and is not tapped', (
     tester,
   ) async {
-    Future<void> rumour({required bool chickenSeen}) => pump(
+    var taps = 0;
+    await pump(
       tester,
-      NodeTile(
-        view: NodeView(
-          node: node,
-          kind: NodeTileKind.rumour,
-          rates: [
-            (entity: EntityId.CHICKEN, perMinute: 2, known: chickenSeen),
-            (entity: EntityId.TREE, perMinute: 1, known: false),
-          ],
+      SizedBox(
+        width: 200,
+        child: ExploreNodeTile(
+          view: viewOf(NodeId.SOUTHGLEN_SCARECROW_FIELD, locked: true),
+          onTap: () => taps++,
         ),
       ),
     );
-
-    await rumour(chickenSeen: false);
-    expect(find.text('Contents unknown'), findsOneWidget);
-    expect(find.byKey(const ValueKey('node-find-unknown')), findsNWidgets(2));
-
-    await rumour(chickenSeen: true);
-    expect(find.text('Undiscovered'), findsOneWidget);
-    expect(find.byKey(const ValueKey('node-find-CHICKEN')), findsOneWidget);
-    expect(find.byKey(const ValueKey('node-find-unknown')), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-lock')), findsOneWidget);
+    expect(
+      find.text(
+        'Lv ${NodeId.SOUTHGLEN_SCARECROW_FIELD.definition.unlockLevel}',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(ExploreNodeTile));
+    expect(taps, 0);
   });
 
-  testWidgets('a locked place wears a lock and the Exploration it wants', (
+  testWidgets('the selected node is bordered in the active colour', (
     tester,
   ) async {
     await pump(
       tester,
-      NodeTile(
-        view: NodeView(
-          node: node,
-          kind: NodeTileKind.locked,
-          unlockLevel: 10,
-          rates: [(entity: entity, perMinute: 2, known: true)],
+      SizedBox(
+        width: 200,
+        child: ExploreNodeTile(view: viewOf(node, selected: true)),
+      ),
+    );
+    final tile = tester.widget<ExplorationTile>(find.byType(ExplorationTile));
+    final colors = ExplorationColors.of(
+      tester.element(find.byType(ExploreNodeTile)),
+    );
+    expect(tile.borderColor, colors.active);
+  });
+
+  testWidgets('an action flashes each entity it discovered, once', (
+    tester,
+  ) async {
+    final entities = node.definition.entities.toSet().toList();
+    Widget tile(int seq, Set<EntityId> flash) => SizedBox(
+      width: 200,
+      child: ExploreNodeTile(
+        view: viewOf(node, discovered: entities.toSet()),
+        flashSequence: seq,
+        flashEntities: flash,
+      ),
+    );
+    await pump(tester, tile(0, const {}));
+    expect(
+      find.byKey(ValueKey('discovery-flash-${entities[0].name}')),
+      findsNothing,
+    );
+
+    await pump(tester, tile(1, entities.toSet()));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (final e in entities) {
+      expect(find.byKey(ValueKey('discovery-flash-${e.name}')), findsOneWidget);
+    }
+    // it fades away, and a rebuild with the same action doesn't replay it
+    await tester.pump(const Duration(seconds: 1));
+    await pump(tester, tile(1, entities.toSet()));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.byKey(ValueKey('discovery-flash-${entities[0].name}')),
+      findsNothing,
+    );
+
+    // the next action flashes only what it discovered
+    await pump(tester, tile(2, {entities[1]}));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.byKey(ValueKey('discovery-flash-${entities[0].name}')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(ValueKey('discovery-flash-${entities[1].name}')),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the node being explored shows the action filling', (
+    tester,
+  ) async {
+    final ticker = ValueNotifier(0);
+    addTearDown(ticker.dispose);
+    await pump(
+      tester,
+      SizedBox(
+        width: 200,
+        child: ExploreNodeTile(
+          view: viewOf(node, selected: true),
+          active: true,
+          progress: () => 0.4,
+          ticker: ticker,
         ),
       ),
     );
-    expect(find.byKey(ValueKey('node-locked-${node.name}')), findsOneWidget);
-    expect(find.byKey(const ValueKey('node-lock')), findsOneWidget);
-    expect(find.text('Exploration 10'), findsOneWidget);
-    expect(find.byKey(const ValueKey('node-find-unknown')), findsOneWidget);
+    final bar = tester.widget<FillBar>(
+      find.byKey(const ValueKey('node-action-progress')),
+    );
+    expect(bar.value, 0.4);
+  });
+
+  testWidgets('nodes sit two to a row', (tester) async {
+    await pump(
+      tester,
+      SizedBox(
+        width: 358,
+        child: NodeTileGrid(
+          tiles: [
+            for (final n in const [
+              NodeId.SOUTHGLEN_ROOT_CELLAR,
+              NodeId.SOUTHGLEN_HEDGEROW,
+              NodeId.SOUTHGLEN_NORTH_PASTURE,
+            ])
+              ExploreNodeTile(view: viewOf(n)),
+          ],
+        ),
+      ),
+    );
+    final tiles = find.byType(ExploreNodeTile);
+    final r0 = tester.getRect(tiles.at(0));
+    final r1 = tester.getRect(tiles.at(1));
+    final r2 = tester.getRect(tiles.at(2));
+    expect(r1.top, r0.top);
+    expect(r1.left, greaterThan(r0.right));
+    expect(r2.top, greaterThan(r0.bottom));
   });
 
   testWidgets('goal cards sit three to a row and count the steps to go', (
@@ -147,41 +247,6 @@ void main() {
     expect(tapped, 1);
   });
 
-  testWidgets('places sit two to a row, the active one badged', (tester) async {
-    await pump(
-      tester,
-      SizedBox(
-        width: 358,
-        child: NodeTileGrid(
-          tiles: [
-            for (final (i, n) in const [
-              NodeId.SOUTHGLEN_ROOT_CELLAR,
-              NodeId.SOUTHGLEN_HEDGEROW,
-              NodeId.SOUTHGLEN_NORTH_PASTURE,
-            ].indexed)
-              NodeTile(
-                active: i == 0,
-                view: NodeView(
-                  node: n,
-                  kind: NodeTileKind.found,
-                  unlockLevel: 1,
-                  progress: 0,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-    final tiles = find.byType(NodeTile);
-    final r0 = tester.getRect(tiles.at(0));
-    final r1 = tester.getRect(tiles.at(1));
-    final r2 = tester.getRect(tiles.at(2));
-    expect(r1.top, r0.top);
-    expect(r1.left, greaterThan(r0.right));
-    expect(r2.top, greaterThan(r0.bottom));
-    expect(find.byKey(const ValueKey('node-exploring-badge')), findsOneWidget);
-  });
-
   testWidgets('places found draw one segment each', (tester) async {
     await pump(
       tester,
@@ -210,53 +275,14 @@ void main() {
     ]);
   });
 
-  testWidgets('a tile takes its colours from the zone it is drawn in', (
-    tester,
-  ) async {
-    Future<ExplorationColors> drawnIn(ZonePalette palette) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: hearthTheme(palette),
-          home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: 175,
-                child: NodeTile(
-                  active: true,
-                  view: NodeView(
-                    node: node,
-                    kind: NodeTileKind.found,
-                    progress: 0.4,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      // the app's theme eases from one zone to the next
-      await tester.pump(const Duration(seconds: 1));
-      final colors = ExplorationColors.of(
-        tester.element(find.byType(NodeTile)),
-      );
-      final bar = tester.widget<SegmentedFillBar>(
-        find.descendant(
-          of: find.byKey(const ValueKey('node-progress')),
-          matching: find.byType(SegmentedFillBar),
-        ),
-      );
-      expect(bar.foregroundColor, colors.progress);
-      expect(colors.progress, ExplorationColors.from(palette).progress);
-      return colors;
-    }
-
-    final meadow = await drawnIn(ZonePalette.meadow);
-    final swamp = await drawnIn(ZonePalette.swamp);
-    expect(swamp.progress, isNot(meadow.progress));
-    expect(swamp.active, isNot(meadow.active));
-    expect(swamp.active, ZonePalette.swamp.accent);
-    expect(swamp.progress, ZonePalette.swamp.accent);
-    expect(swamp.track, ZonePalette.swamp.track);
-    expect(swamp.border, ZonePalette.swamp.border);
+  test('a rate reads to two significant figures, whole from 10 up', () {
+    expect(ExploreNodeTile.rate(0), '0');
+    expect(ExploreNodeTile.rate(0.028), '0.028');
+    expect(ExploreNodeTile.rate(0.28), '0.28');
+    expect(ExploreNodeTile.rate(2.8), '2.8');
+    expect(ExploreNodeTile.rate(2), '2');
+    expect(ExploreNodeTile.rate(0.5), '0.5');
+    expect(ExploreNodeTile.rate(9.99), '10');
+    expect(ExploreNodeTile.rate(34.4), '34');
   });
 }

@@ -81,7 +81,7 @@ void main() {
     },
   );
 
-  testWidgets('dying unwinds the Action tab to its own screen and says so', (
+  testWidgets('dying with no Action screen to rebuild says so over the map', (
     tester,
   ) async {
     // empty raw save triggers the new-game fallback
@@ -114,9 +114,10 @@ void main() {
     expect(encounter.deathSequence, 1);
     await settle(tester);
 
-    // on the Action tab's own screen, with the notice
+    // the fight was started without opening a screen for it, so there is
+    // no Action screen to rebuild: the notice shows over the map tab
     expect(find.text('You died'), findsOneWidget);
-    expect(find.byType(ActionScreen), findsOneWidget);
+    expect(find.byType(ActionScreen), findsNothing);
     // the Map tab was left on the zone the player was browsing
     expect(find.byType(ExploreScreen, skipOffstage: false), findsOneWidget);
 
@@ -125,8 +126,8 @@ void main() {
     await settle(tester);
     expect(find.text('You died'), findsNothing);
 
-    // the saved ui state followed the player to the Action tab's root
-    expect(session.saveGameData.uiState.tab, ShellTab.action);
+    // the saved ui state followed the player to the map
+    expect(session.saveGameData.uiState.tab, ShellTab.map);
     expect(session.saveGameData.uiState.actionTarget, isEmpty);
 
     // unmount so the session disposes its timers and ticker

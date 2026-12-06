@@ -16,6 +16,7 @@ import 'skil_tile.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import '../catalogs/items/items.dart';
+import 'crafting_info_panel.dart' show burntFoodCount;
 
 /// What the loop paid out while the player was away, shown once on the way
 /// back in. Raised by [MainShell] rather than any one screen, so it reaches
@@ -86,6 +87,11 @@ class OfflineProgressBody extends StatelessWidget {
             _StatRow(label: 'Actions', value: '${report.actionCount}'),
             if (report.enemiesDefeated > 0)
               _StatRow(label: 'Defeated', value: '${report.enemiesDefeated}'),
+            if (burntFoodCount(items) > 0)
+              _StatRow(
+                label: 'Burnt food',
+                value: '${burntFoodCount(items)}',
+              ),
             if (report.died) _StatRow(label: 'Died', value: _death(report)),
           ],
         ),
