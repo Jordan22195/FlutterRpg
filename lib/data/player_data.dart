@@ -198,6 +198,11 @@ class PlayerData {
   SkillId skillBoost = SkillId.SPEED;
   Stance stance = Stance.fast;
 
+  /// The stance the player last picked. [stance] is dropped to fast by
+  /// actions that offer none (and by fights that don't offer the pick); this
+  /// is what comes back when an action offers it again.
+  Stance preferredStance = Stance.fast;
+
   /// When automated combat eats. Read by the live frame loop and by an
   /// offline settle alike.
   AutoEatRule autoEatRule = AutoEatRule.standard;
@@ -363,6 +368,7 @@ class PlayerData {
     final skillBoost = SkillId.values.asNameMap()[json['skillBoost']];
     if (stance != null && skillBoost != null) {
       data.stance = stance;
+      data.preferredStance = stance;
       data.skillBoost = skillBoost;
     }
 

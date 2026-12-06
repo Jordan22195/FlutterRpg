@@ -210,6 +210,8 @@ class PlayerDataService {
   /// The stance is stored as the skill the action loop boosts.
   void setStance(Stance stance, PlayerData playerState) {
     playerState.stance = stance;
+    // a pick, not a coercion: remembered across actions that can't offer it
+    playerState.preferredStance = stance;
     if (stance == Stance.strong) {
       // the strong stance spends strength on whatever the open entity is
       // worked with - mining on a rock, woodcutting on a tree
@@ -240,6 +242,17 @@ class PlayerDataService {
   void coerceStanceFor(EncounterEntity entity, PlayerData playerState) {
     final allowed = stancesForEntity(entity);
     final current = getStance(playerState);
+    final preferred = playerState.preferredStance;
+    // the player's own pick comes back as soon as an action offers it again,
+    // instead of staying lost to the last fast reset
+    if (allowed.contains(preferred) && preferred != current) {
+      setStance(preferred, playerState);
+      // the view may not be on this entity yet: the boost follows it
+      if (preferred == Stance.strong) {
+        playerState.skillBoost = entity.entityType;
+      }
+      return;
+    }
     if (current != null && allowed.contains(current)) return;
     resetStanceToFast(playerState);
   }

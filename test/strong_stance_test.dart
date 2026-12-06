@@ -250,6 +250,29 @@ void main() {
       session.actionTimingController.stop();
       session.dispose();
     });
+
+    test('a picked stance comes back after an action that offers none', () {
+      final session = buildSession();
+      final save = session.saveGameData;
+
+      final chicken = EntityId.CHICKEN.build() as EncounterEntity;
+      save.worldData.zones[save.playerData.currentZoneId]!.discoveredEntities
+          .add(chicken);
+      session.playerDataService.setStance(Stance.defensive, save.playerData);
+      // bench work and exploring drop the live stance to fast...
+      session.playerDataService.resetStanceToFast(save.playerData);
+      expect(save.playerData.stance, Stance.fast);
+      // ...but the next fight puts the player's pick back
+      expect(
+        session.encounterController.startEncounterActionFor(chicken),
+        isTrue,
+      );
+      expect(save.playerData.stance, Stance.defensive);
+      expect(save.playerData.skillBoost, SkillId.DEFENCE);
+
+      session.actionTimingController.stop();
+      session.dispose();
+    });
   });
 
   // Both boost stats run on one curve. The fast stance spends it on the
