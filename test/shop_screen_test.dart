@@ -91,7 +91,9 @@ void main() {
     await tester.pump();
     expect(session.shopController.playerCoins(), lessThan(coinsBeforeBuy));
 
-    // the sell section sits below the fold; drag the list up to reveal it
+    await tester.tap(find.byKey(const ValueKey('shop-tab-sell')));
+    await tester.pump();
+    // the list may still be long; drag it up to reveal the sell rows
     final listView = find.byKey(const ValueKey('shop-list'));
     for (
       int i = 0;
@@ -411,6 +413,9 @@ void main() {
     );
     await tester.pump();
 
+    await tester.tap(find.byKey(const ValueKey('shop-tab-sell')));
+    await tester.pump();
+
     Finder rowOf(String name) =>
         find.ancestor(of: find.text(name), matching: find.byType(Card)).first;
     final copperRow = rowOf('Copper Ore');
@@ -495,6 +500,8 @@ void main() {
     await tester.pump();
 
     final price = session.shopController.sellPrice(ItemId.COPPER_ORE);
+    await tester.tap(find.byKey(const ValueKey('shop-tab-sell')));
+    await tester.pump();
     Finder rowOf(String name) =>
         find.ancestor(of: find.text(name), matching: find.byType(Card)).first;
 
@@ -674,7 +681,12 @@ void main() {
     await tester.enterText(search, 'zzzz no such item');
     await tester.pump();
     expect(rows, findsNothing);
-    expect(find.text('No matches.'), findsNWidgets(2));
+    expect(find.text('No matches.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('shop-tab-sell')));
+    await tester.pump();
+    expect(find.text('No matches.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('shop-tab-buy')));
+    await tester.pump();
 
     // clearing the field brings every row back
     await tester.enterText(search, '');

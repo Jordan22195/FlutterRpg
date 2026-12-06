@@ -22,6 +22,7 @@ shop screen contents:
 -coin balance and restock countdown
 -search field: as you type, every list keeps only the rows whose name
  contains the text (any case)
+-Buy / Sell tabs under the search field; each shows only its own list
 -"for sale" list: shop stock with buy buttons (price = value + markup), and
  a "buy all" toggle that makes each button buy the whole slot
 -"sell" list: the player's items with sell buttons (price = value), and a
@@ -46,6 +47,9 @@ class _ShopScreenState extends State<ShopScreen> {
 
   /// What the search field holds, lowercased; empty shows every row.
   String _query = '';
+
+  /// Which tab is showing: the shelf to buy from, or the player's items to sell.
+  bool _sellTab = false;
 
   bool _matches(String name) =>
       _query.isEmpty || name.toLowerCase().contains(_query);
@@ -272,147 +276,175 @@ class _ShopScreenState extends State<ShopScreen> {
               ),
             ),
 
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: SegmentedButton<bool>(
+                key: const ValueKey('shop-tabs'),
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    label: Text('Buy', key: ValueKey('shop-tab-buy')),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text('Sell', key: ValueKey('shop-tab-sell')),
+                  ),
+                ],
+                selected: {_sellTab},
+                onSelectionChanged: (v) => setState(() => _sellTab = v.first),
+              ),
+            ),
+
             Expanded(
               child: ListView(
                 key: const ValueKey('shop-list'),
                 children: [
-                  _toggleHeader(
-                    context: context,
-                    title: "For Sale",
-                    toggleLabel: "Buy all",
-                    toggleKey: const ValueKey('shop-buy-all-toggle'),
-                    value: buyAll,
-                    onChanged: controller.setBuyAllMode,
-                  ),
-                  if (stock.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(_query.isEmpty ? "Sold out." : "No matches."),
-                    ),
-                  for (final entry in stock)
-                    _tradeRow(
+                  if (!_sellTab) ...[
+                    _toggleHeader(
                       context: context,
-                      flashId: ('buy', entry.itemId),
-                      soldOut: entry.count <= 0,
-                      unaffordable:
-                          canTrade &&
-                          entry.count > 0 &&
-                          controller.affordableCount(entry) <= 0,
-                      tile: ItemStackTile(
-                        size: 48,
-                        count: entry.count,
-                        id: entry.itemId,
-                        // bought out: the art darkens with the row
-                        depleted: entry.count <= 0,
-                      ),
-                      name: controller.itemName(entry.itemId),
-                      // buying all prices what the purse actually covers: the
-                      // whole slot, or as much of it as the coins reach
-                      buttonLabel: buyAll
-                          ? "Buy all ${controller.buyPrice(entry.itemId) * controller.affordableCount(entry)}c"
-                          : "Buy ${controller.buyPrice(entry.itemId)}c",
-                      onPressed: !canTrade
-                          ? null
-                          : buyAll
-                          ? (controller.affordableCount(entry) > 0
-                                ? _trade((
-                                    'buy',
-                                    entry.itemId,
-                                  ), () => controller.buyAll(entry))
-                                : null)
-                          : (controller.canAfford(entry.itemId)
-                                ? _trade((
-                                    'buy',
-                                    entry.itemId,
-                                  ), () => controller.buy(entry))
-                                : null),
+                      title: "For Sale",
+                      toggleLabel: "Buy all",
+                      toggleKey: const ValueKey('shop-buy-all-toggle'),
+                      value: buyAll,
+                      onChanged: controller.setBuyAllMode,
                     ),
+                    if (stock.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(
+                          _query.isEmpty ? "Sold out." : "No matches.",
+                        ),
+                      ),
+                    for (final entry in stock)
+                      _tradeRow(
+                        context: context,
+                        flashId: ('buy', entry.itemId),
+                        soldOut: entry.count <= 0,
+                        unaffordable:
+                            canTrade &&
+                            entry.count > 0 &&
+                            controller.affordableCount(entry) <= 0,
+                        tile: ItemStackTile(
+                          size: 48,
+                          count: entry.count,
+                          id: entry.itemId,
+                          // bought out: the art darkens with the row
+                          depleted: entry.count <= 0,
+                        ),
+                        name: controller.itemName(entry.itemId),
+                        // buying all prices what the purse actually covers: the
+                        // whole slot, or as much of it as the coins reach
+                        buttonLabel: buyAll
+                            ? "Buy all ${controller.buyPrice(entry.itemId) * controller.affordableCount(entry)}c"
+                            : "Buy ${controller.buyPrice(entry.itemId)}c",
+                        onPressed: !canTrade
+                            ? null
+                            : buyAll
+                            ? (controller.affordableCount(entry) > 0
+                                  ? _trade((
+                                      'buy',
+                                      entry.itemId,
+                                    ), () => controller.buyAll(entry))
+                                  : null)
+                            : (controller.canAfford(entry.itemId)
+                                  ? _trade((
+                                      'buy',
+                                      entry.itemId,
+                                    ), () => controller.buy(entry))
+                                  : null),
+                      ),
+                  ],
 
-                  const Divider(),
-                  _toggleHeader(
-                    context: context,
-                    title: "Sell",
-                    toggleLabel: "Sell all",
-                    toggleKey: const ValueKey('shop-sell-all-toggle'),
-                    value: sellAll,
-                    onChanged: controller.setSellAllMode,
-                  ),
-                  if (sellableItems.isEmpty && sellableEquipment.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(
-                        _query.isEmpty ? "Nothing to sell." : "No matches.",
-                      ),
-                    ),
-                  for (final (index, item) in sellableItems.indexed)
-                    _tradeRow(
+                  if (_sellTab) ...[
+                    _toggleHeader(
                       context: context,
-                      key: ValueKey(('sell', item.id)),
-                      flashId: ('sell', item.id),
-                      onHoldChanged: (held) => _holdItem(item.id, index, held),
-                      // sold down to nothing under a held button
-                      soldOut: item.count <= 0,
-                      soldOutLabel: 'None left',
-                      tile: ItemStackTile(
-                        size: 48,
-                        count: item.count,
-                        id: item.id,
-                        depleted: item.count <= 0,
-                      ),
-                      name: controller.itemName(item.id),
-                      buttonLabel: sellAll
-                          ? "Sell all "
-                                "${controller.sellPrice(item.id) * item.count}c"
-                          : "Sell ${controller.sellPrice(item.id)}c",
-                      onPressed: !canTrade
-                          ? null
-                          : sellAll
-                          ? _trade((
-                              'sell',
-                              item.id,
-                            ), () => controller.sellAll(item.id))
-                          : _trade((
-                              'sell',
-                              item.id,
-                            ), () => controller.sellOne(item.id)),
+                      title: "Sell",
+                      toggleLabel: "Sell all",
+                      toggleKey: const ValueKey('shop-sell-all-toggle'),
+                      value: sellAll,
+                      onChanged: controller.setSellAllMode,
                     ),
-                  for (final (index, item) in sellableEquipment.indexed)
-                    _tradeRow(
-                      context: context,
-                      key: ValueKey(('sell', item.instanceId)),
-                      flashId: ('sell', item.instanceId),
-                      onHoldChanged: (held) =>
-                          _holdEquipment(item, index, held),
-                      // sold out of the bag under a held button
-                      soldOut: controller.sellableEquipment().every(
-                        (e) => e.instanceId != item.instanceId,
+                    if (sellableItems.isEmpty && sellableEquipment.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(
+                          _query.isEmpty ? "Nothing to sell." : "No matches.",
+                        ),
                       ),
-                      soldOutLabel: 'None left',
-                      tile: ItemStackTile(
-                        size: 48,
-                        count: item.count,
-                        id: item.id,
-                        quality: item.quality,
-                        onTap: () => showEquipmentInfoDialog(context, item),
+                    for (final (index, item) in sellableItems.indexed)
+                      _tradeRow(
+                        context: context,
+                        key: ValueKey(('sell', item.id)),
+                        flashId: ('sell', item.id),
+                        onHoldChanged: (held) =>
+                            _holdItem(item.id, index, held),
+                        // sold down to nothing under a held button
+                        soldOut: item.count <= 0,
+                        soldOutLabel: 'None left',
+                        tile: ItemStackTile(
+                          size: 48,
+                          count: item.count,
+                          id: item.id,
+                          depleted: item.count <= 0,
+                        ),
+                        name: controller.itemName(item.id),
+                        buttonLabel: sellAll
+                            ? "Sell all "
+                                  "${controller.sellPrice(item.id) * item.count}c"
+                            : "Sell ${controller.sellPrice(item.id)}c",
+                        onPressed: !canTrade
+                            ? null
+                            : sellAll
+                            ? _trade((
+                                'sell',
+                                item.id,
+                              ), () => controller.sellAll(item.id))
+                            : _trade((
+                                'sell',
+                                item.id,
+                              ), () => controller.sellOne(item.id)),
                       ),
-                      name: item.name,
-                      buttonLabel: sellAll
-                          ? "Sell all ${item.value * item.count}c"
-                          : "Sell ${item.value}c",
-                      onPressed: !canTrade
-                          ? null
-                          : sellAll
-                          ? _trade(
-                              ('sell', item.instanceId),
-                              () =>
-                                  controller.sellAllEquipment(item.instanceId),
-                            )
-                          : _trade(
-                              ('sell', item.instanceId),
-                              () =>
-                                  controller.sellOneEquipment(item.instanceId),
-                            ),
-                    ),
+                    for (final (index, item) in sellableEquipment.indexed)
+                      _tradeRow(
+                        context: context,
+                        key: ValueKey(('sell', item.instanceId)),
+                        flashId: ('sell', item.instanceId),
+                        onHoldChanged: (held) =>
+                            _holdEquipment(item, index, held),
+                        // sold out of the bag under a held button
+                        soldOut: controller.sellableEquipment().every(
+                          (e) => e.instanceId != item.instanceId,
+                        ),
+                        soldOutLabel: 'None left',
+                        tile: ItemStackTile(
+                          size: 48,
+                          count: item.count,
+                          id: item.id,
+                          quality: item.quality,
+                          onTap: () => showEquipmentInfoDialog(context, item),
+                        ),
+                        name: item.name,
+                        buttonLabel: sellAll
+                            ? "Sell all ${item.value * item.count}c"
+                            : "Sell ${item.value}c",
+                        onPressed: !canTrade
+                            ? null
+                            : sellAll
+                            ? _trade(
+                                ('sell', item.instanceId),
+                                () => controller.sellAllEquipment(
+                                  item.instanceId,
+                                ),
+                              )
+                            : _trade(
+                                ('sell', item.instanceId),
+                                () => controller.sellOneEquipment(
+                                  item.instanceId,
+                                ),
+                              ),
+                      ),
+                  ],
                 ],
               ),
             ),
