@@ -56,12 +56,13 @@ Displaced: Wolf Hide Bracers, Wolf Den Gloves. Trash drops Wolf Den Cloak and Wo
 
 ### The Reedmaze — Attack / Defence balanced + Strength
 
-Two bosses: boss 1 drops the chest piece and boss 2 the legs. No helm from bosses.
+Three bosses: boss 1 drops the chest piece, boss 2 the legs, and boss 3 (the Wellspring, added 2026-12-08 as the last floor so saved floor progress keeps its place) the helm.
 
 | Source | Core piece | Flavor piece |
 |---|---|---|
 | Old Croaker | Croaker's Hide Vest* (chest) | Croaker's Charm (neck) |
 | Old Snapjaw | Snapjaw Greaves* (legs) | Turtleshell Cloak* (back) |
+| Wellspring Elemental | Rivermist Helm (head) | Eddyglass Cuffs (wrist) |
 | Chest | Rivercane Mantle (shoulder), Snapjaw Shell (offhand) | |
 
 ### Spider Den — Attack / Speed
@@ -222,12 +223,12 @@ Displaced: Cinderfang, Emberglass Pendant.
 |---|---|---|
 | Neck | 8 | Grainery, Reedmaze, Drowned Fen, Tempest Reach, Haunted Ruins, Redwall Eyrie, Spinehold, Hoarfrost |
 | Back | 8 | Reedmaze, Spider Den, Silt Warrens, Tempest Reach, Redwall Eyrie, Gaunt Tor, Ashen Vaults, Thunderhall |
-| Wrist | 8 | Wolf Den, Spider Den, Drowned Fen, Brinedeep, Old Sorrow Mine, Gaunt Tor, Ashen Vaults, Caldera |
+| Wrist | 9 | Reedmaze, Wolf Den, Spider Den, Drowned Fen, Brinedeep, Old Sorrow Mine, Gaunt Tor, Ashen Vaults, Caldera |
 | Hands | 9 | Grainery, Silt Warrens, Drowned Fen, Tempest Reach, Haunted Ruins, Ashen Vaults, Hoarfrost, Thunderhall, Caldera |
 | Feet | 8 | Wolf Den, Silt Warrens, Brinedeep, Old Sorrow Mine, Redwall Eyrie, Spinehold, Hoarfrost, Thunderhall |
 | Ring | 9 | Grainery, Wolf Den, Spider Den, Brinedeep, Haunted Ruins, Old Sorrow Mine, Gaunt Tor, Spinehold, Caldera |
 
-50 flavor pieces in all. The first five dungeons (Grainery, Wolf Den, Reedmaze, Spider Den, Silt Warrens) have two necks between them.
+51 flavor pieces in all. The first five dungeons (Grainery, Wolf Den, Reedmaze, Spider Den, Silt Warrens) have two necks between them.
 
 Displaced belts and girdles (no waist flavor slot): Wolf Hide Belt (trash drop, unchanged), Ooze-Slick Belt, Leviathan Girdle, Giantbone Girdle, Tollkeeper's Belt.
 

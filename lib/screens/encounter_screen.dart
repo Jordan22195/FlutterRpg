@@ -881,7 +881,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
         : SpriteKind.gathering;
     final tint = SpriteFrame.tintFor(context, kind);
     final boss = DungeonFloorTrack.isBoss(entity);
-    final level = entity is CombatEntity ? entity.level : entity.defence;
+    final level = entity.definition.displayLevel;
 
     Widget sprite = IconRenderer(size: boss ? 96 : 84, id: entity.id);
     if (entity.count <= 0) {
@@ -1086,12 +1086,14 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
         child: buildPlayerStatusRow(context, view, boss.entityType),
       ),
       const SizedBox(height: 12),
-      buildInfoPanel(context, view, trainedSkills),
+      // the tabs follow as their own slivers: see [buildInfoPanel]
     ];
   }
 
   /// Loot, active buffs and (per screen) trained skills or the entity's
-  /// details, sharing one slot switched by tab.
+  /// details, sharing one slot switched by tab. A sliver: its tab bar pins
+  /// to the top of the page's scroll, so a long haul or info page never
+  /// scrolls the tabs out of reach.
   Widget buildInfoPanel(
     BuildContext context,
     CombatViewState view,
@@ -1099,7 +1101,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
   ) {
     final entity = view.entity;
     final isCombatEntity = entity is CombatEntity;
-    return EncounterInfoPanel(
+    return EncounterInfoPanel.sliver(
       // gathering draws its rings above the panel, so the tab would only
       // repeat them; it gets the entity's details in that slot instead of
       // reaching them by popup. the placeholder entity a screen falls back to
@@ -1189,7 +1191,7 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
 
     final zone = context.watch<WorldController>().viewedZoneDefinition();
     final topPadding = MediaQuery.paddingOf(context).top;
-    final level = entity is CombatEntity ? entity.level : entity.defence;
+    final level = entity.definition.displayLevel;
     final dungeon = view.dungeonFloor;
     final dungeonDef = dungeon?.id.definition;
     // a floor's boss gets the screen to itself, and a floor just cleared
@@ -1305,102 +1307,121 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
           // scrollable middle so short screens don't overflow; the header
           // above and the dock below stay pinned
           Expanded(
-            child: ListView(
-              // no room under the tabs: a screen whose content fits springs
-              // back to rest when dragged, instead of settling scrolled
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              children: [
-                if (aboveFight != null) aboveFight,
-                if (cleared != null)
-                  ..._floorClearContent(context, dungeon!, cleared)
-                else if (bossFight)
-                  ..._bossFightContent(context, view, dungeon!, trainedSkills)
-                else ...[
-                  if (dungeon != null) ...[
-                    DungeonFloorTrack(
-                      floor: dungeon.floor,
-                      fullCounts: dungeon.fullCounts,
-                      onMemberTap: (member) =>
-                          showEntityInfoDialog(context, member),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // the entity, with whatever is queued behind it. the damage
-                  // the player deals floats up beside it, and the damage
-                  // coming back shows under the player's label, so neither
-                  // covers a bar
-                  buildPortrait(
-                    context,
-                    view,
-                    hit: view.showActionFeedback && hitOnStage
-                        ? buildHitNumber(context, view)
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-
-                  buildEntityStatusRow(
-                    context,
-                    entity,
-                    view.requiredLevel,
-                    // a row with no bar keeps what the action did in the
-                    // bar's band: what a cast caught, or the herb picked. a
-                    // row with a bar has its hit on the stage instead
-                    damageSlot: !view.showActionFeedback || hitOnStage
-                        ? null
-                        : skillType == SkillId.FISHING
-                        ? buildCatchChip(
-                            context,
-                            entity,
-                            view.playerCatchItem,
-                            view.playerCatches,
-                            view.playerMaxHit,
-                            view.actionSequence,
-                          )
-                        : buildDamageNumber(
-                            context,
-                            view.playerDamage,
-                            view.actionSequence,
+            child: CustomScrollView(
+              key: const ValueKey('encounter-scroll'),
+              slivers: [
+                SliverPadding(
+                  // no room under the tabs: a screen whose content fits
+                  // springs back to rest when dragged, instead of settling
+                  // scrolled
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  sliver: SliverList.list(
+                    children: [
+                      if (aboveFight != null) aboveFight,
+                      if (cleared != null)
+                        ..._floorClearContent(context, dungeon!, cleared)
+                      else if (bossFight)
+                        ..._bossFightContent(
+                          context,
+                          view,
+                          dungeon!,
+                          trainedSkills,
+                        )
+                      else ...[
+                        if (dungeon != null) ...[
+                          DungeonFloorTrack(
+                            floor: dungeon.floor,
+                            fullCounts: dungeon.fullCounts,
+                            onMemberTap: (member) =>
+                                showEntityInfoDialog(context, member),
                           ),
-                    actionProgress: view.entityActionProgress,
-                  ),
-                  // combat needs the player's own hp and stats in view;
-                  // nothing gathered fights back, so that strip gives way to
-                  // the rings for the skills the activity trains
-                  if (isCombatEntity)
-                    buildPlayerStatusRow(context, view, skillType)
-                  else
-                    buildGatheringStatusRow(
-                      context,
-                      view,
-                      skillType,
-                      trainedSkills,
-                    ),
+                          const SizedBox(height: 12),
+                        ],
 
-                  if (view.locked)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        // the level reads first; with it met, the missing tool
-                        view.missingTool != null &&
-                                view.requiredLevel <=
-                                    (view.playerStats[skillType] ?? 0)
-                            ? "Needs ${toolNoun(view.missingTool!)} — equip "
-                                  "one in Gear"
-                            : "Requires ${skillDisplayName(skillType)} level "
-                                  "${view.requiredLevel}",
-                        textAlign: TextAlign.center,
-                        style: HearthText.rowMeta.copyWith(
-                          color: context.gameColors.hp,
+                        // the entity, with whatever is queued behind it. the damage
+                        // the player deals floats up beside it, and the damage
+                        // coming back shows under the player's label, so neither
+                        // covers a bar
+                        buildPortrait(
+                          context,
+                          view,
+                          hit: view.showActionFeedback && hitOnStage
+                              ? buildHitNumber(context, view)
+                              : null,
                         ),
-                      ),
-                    ),
-                  const SizedBox(height: 6),
+                        const SizedBox(height: 16),
 
-                  // loot, active buffs and (per screen) trained skills or the
-                  // entity's details share one slot, switched by tab
-                  buildInfoPanel(context, view, trainedSkills),
-                ],
+                        buildEntityStatusRow(
+                          context,
+                          entity,
+                          view.requiredLevel,
+                          // a row with no bar keeps what the action did in the
+                          // bar's band: what a cast caught, or the herb picked. a
+                          // row with a bar has its hit on the stage instead
+                          damageSlot: !view.showActionFeedback || hitOnStage
+                              ? null
+                              : skillType == SkillId.FISHING
+                              ? buildCatchChip(
+                                  context,
+                                  entity,
+                                  view.playerCatchItem,
+                                  view.playerCatches,
+                                  view.playerMaxHit,
+                                  view.actionSequence,
+                                )
+                              : buildDamageNumber(
+                                  context,
+                                  view.playerDamage,
+                                  view.actionSequence,
+                                ),
+                          actionProgress: view.entityActionProgress,
+                        ),
+                        // combat needs the player's own hp and stats in view;
+                        // nothing gathered fights back, so that strip gives way to
+                        // the rings for the skills the activity trains
+                        if (isCombatEntity)
+                          buildPlayerStatusRow(context, view, skillType)
+                        else
+                          buildGatheringStatusRow(
+                            context,
+                            view,
+                            skillType,
+                            trainedSkills,
+                          ),
+
+                        if (view.locked)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Text(
+                              // the level reads first; with it met, the missing tool
+                              view.missingTool != null &&
+                                      view.requiredLevel <=
+                                          (view.playerStats[skillType] ?? 0)
+                                  ? "Needs ${toolNoun(view.missingTool!)} — equip "
+                                        "one in Gear"
+                                  : "Requires ${skillDisplayName(skillType)} level "
+                                        "${view.requiredLevel}",
+                              textAlign: TextAlign.center,
+                              style: HearthText.rowMeta.copyWith(
+                                color: context.gameColors.hp,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 6),
+                      ],
+                    ],
+                  ),
+                ),
+
+                // loot, active buffs and (per screen) trained skills or the
+                // entity's details share one slot, switched by tab. its tab
+                // bar pins to the top as the page scrolls. a cleared floor's
+                // summary has no tabs
+                if (cleared == null)
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: buildInfoPanel(context, view, trainedSkills),
+                  ),
               ],
             ),
           ),

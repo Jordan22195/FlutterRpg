@@ -93,6 +93,12 @@ class InventoryController extends ChangeNotifier {
     });
   }
 
+  /// Whether [item] is flagged new on the gear tile [tile]: it came in at a
+  /// rarity never held before and the tile's picker has not been opened
+  /// since.
+  bool isNewGear(String tile, EquipmentItem item) =>
+      _inventoryData.newGear.contains(InventoryData.newGearKey(tile, item));
+
   /// Opening a gear tile's picker: its indicator is seen.
   void markGearSeen(String tile) {
     _inventoryData.clearNewGear(tile);

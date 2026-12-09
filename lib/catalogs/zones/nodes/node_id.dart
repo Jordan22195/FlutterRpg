@@ -15,17 +15,21 @@ import 'node_definition.dart';
 /// spread over the nodes it rides on. Dungeon entrances keep a node each.
 enum NodeId {
   // ── SOUTHGLEN MEADOW (TUTORIAL_FARM) ────────────────────────────
-  // six nodes, each a mix headed by what it is drawn as. Scales are sized so
-  // the mapped zone totals hit design/ZONE_NODES.md §4: rat 5, chicken 5,
-  // meadowsweet 4, cow 1.5, tree 1.5, copper 1, scarecrow 0.75. Retired
-  // nodes hand their finds on through NodeId.retiredSuccessor.
+  // six nodes of 3–6 rows, each stocked with what would be there: rats in
+  // the cellar, copper in the quarry, trees in the orchard. A repeated row
+  // is a heavier share of the table (and of the entity's rate), shown as
+  // its own cell. Zone totals: rat 7, tree 5, meadowsweet 5, copper 4,
+  // chicken 4, cow 3, scarecrow 2.25. Retired nodes hand their finds
+  // on through NodeId.retiredSuccessor.
   SOUTHGLEN_ROOT_CELLAR(
     NodeDefinition(
       ZoneId.TUTORIAL_FARM,
       'Root Cellar',
       rates: [
-        NodeRate(EntityId.FIELD_RAT, scale: 2),
-        NodeRate(EntityId.COPPER, scale: 0.5),
+        NodeRate(EntityId.FIELD_RAT),
+        NodeRate(EntityId.FIELD_RAT),
+        NodeRate(EntityId.FIELD_RAT),
+        NodeRate(EntityId.COPPER),
       ],
       hint: 'Gnawed turnips by the cellar door',
       unlockLevel: 1,
@@ -36,7 +40,10 @@ enum NodeId {
       ZoneId.TUTORIAL_FARM,
       'Fieldstone Quarry',
       rates: [
-        NodeRate(EntityId.COPPER, scale: 0.5),
+        NodeRate(EntityId.COPPER),
+        NodeRate(EntityId.COPPER),
+        NodeRate(EntityId.COPPER),
+        NodeRate(EntityId.FIELD_RAT),
         NodeRate(EntityId.FIELD_RAT),
       ],
       hint: 'Green streaks in the stone wall',
@@ -48,7 +55,8 @@ enum NodeId {
       ZoneId.TUTORIAL_FARM,
       'Hedgerow',
       rates: [
-        NodeRate(EntityId.MEADOWSWEET, scale: 2),
+        NodeRate(EntityId.MEADOWSWEET),
+        NodeRate(EntityId.MEADOWSWEET),
         NodeRate(EntityId.TREE),
         NodeRate(EntityId.CHICKEN),
       ],
@@ -61,9 +69,11 @@ enum NodeId {
       ZoneId.TUTORIAL_FARM,
       'Orchard',
       rates: [
-        NodeRate(EntityId.CHICKEN, scale: 2),
-        NodeRate(EntityId.TREE, scale: 0.5),
-        NodeRate(EntityId.FIELD_RAT),
+        NodeRate(EntityId.TREE),
+        NodeRate(EntityId.TREE),
+        NodeRate(EntityId.TREE),
+        NodeRate(EntityId.TREE),
+        NodeRate(EntityId.CHICKEN),
       ],
       hint: 'Hens scratching under the apple trees',
       unlockLevel: 2,
@@ -74,9 +84,12 @@ enum NodeId {
       ZoneId.TUTORIAL_FARM,
       'North Pasture',
       rates: [
-        NodeRate(EntityId.COW, scale: 1.5),
-        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.COW),
+        NodeRate(EntityId.COW),
+        NodeRate(EntityId.COW),
         NodeRate(EntityId.MEADOWSWEET),
+        NodeRate(EntityId.MEADOWSWEET),
+        NodeRate(EntityId.ROTWOOD_SCARECROW, scale: 0.75),
       ],
       hint: 'A bell on the hill',
       unlockLevel: 3,
@@ -88,9 +101,12 @@ enum NodeId {
       'Scarecrow Field',
       rates: [
         NodeRate(EntityId.ROTWOOD_SCARECROW, scale: 0.75),
-        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.ROTWOOD_SCARECROW, scale: 0.75),
         NodeRate(EntityId.MEADOWSWEET),
         NodeRate(EntityId.FIELD_RAT),
+        NodeRate(EntityId.FIELD_RAT),
+        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.CHICKEN),
       ],
       hint: 'Something stands very still in the wheat',
       unlockLevel: 4,
@@ -98,14 +114,20 @@ enum NodeId {
   ),
 
   // ── SOUTHWOOD FOREST ────────────────────────────────────────────
+  // 3–6 rows a node, stocked by what lives there; a repeated row is a
+  // heavier share. Zone totals: oak 6, bramblewort 5, wolf 5, copper 4,
+  // goblin 4, bear 4.
   SOUTHWOOD_OLD_OAK_STAND(
     NodeDefinition(
       ZoneId.SOUTHWOOD_FOREST,
       'Old Oak Stand',
       rates: [
         NodeRate(EntityId.OAK_TREE),
-        NodeRate(EntityId.BRAMBLEWORT, scale: 0.16),
-        NodeRate(EntityId.COPPER, scale: 0.13),
+        NodeRate(EntityId.OAK_TREE),
+        NodeRate(EntityId.OAK_TREE),
+        NodeRate(EntityId.OAK_TREE),
+        NodeRate(EntityId.BRAMBLEWORT),
+        NodeRate(EntityId.BEAR),
       ],
       unlockLevel: 7,
     ),
@@ -115,9 +137,10 @@ enum NodeId {
       ZoneId.SOUTHWOOD_FOREST,
       'Goblin Trail',
       rates: [
-        NodeRate(EntityId.GOBLIN, scale: 1.2),
-        NodeRate(EntityId.BRAMBLEWORT, scale: 0.16),
-        NodeRate(EntityId.COPPER, scale: 0.13),
+        NodeRate(EntityId.GOBLIN),
+        NodeRate(EntityId.GOBLIN),
+        NodeRate(EntityId.GOBLIN),
+        NodeRate(EntityId.OAK_TREE),
       ],
       unlockLevel: 10,
     ),
@@ -127,9 +150,10 @@ enum NodeId {
       ZoneId.SOUTHWOOD_FOREST,
       'Wolf Run',
       rates: [
-        NodeRate(EntityId.FOREST_WOLF, scale: 1.2),
-        NodeRate(EntityId.BRAMBLEWORT, scale: 0.16),
-        NodeRate(EntityId.GOBLIN, scale: 0.4),
+        NodeRate(EntityId.FOREST_WOLF),
+        NodeRate(EntityId.FOREST_WOLF),
+        NodeRate(EntityId.FOREST_WOLF),
+        NodeRate(EntityId.GOBLIN),
       ],
       unlockLevel: 12,
     ),
@@ -139,10 +163,11 @@ enum NodeId {
       ZoneId.SOUTHWOOD_FOREST,
       'Bear Hollow',
       rates: [
-        NodeRate(EntityId.BEAR, scale: 2),
-        NodeRate(EntityId.BRAMBLEWORT, scale: 0.16),
-        NodeRate(EntityId.GOBLIN, scale: 0.4),
-        NodeRate(EntityId.FOREST_WOLF, scale: 0.8),
+        NodeRate(EntityId.BEAR),
+        NodeRate(EntityId.BEAR),
+        NodeRate(EntityId.BEAR),
+        NodeRate(EntityId.OAK_TREE),
+        NodeRate(EntityId.FOREST_WOLF),
       ],
       unlockLevel: 13,
     ),
@@ -152,18 +177,13 @@ enum NodeId {
       ZoneId.SOUTHWOOD_FOREST,
       'Mossy Outcrop',
       rates: [
-        NodeRate(EntityId.COPPER, scale: 0.6),
-        NodeRate(EntityId.BRAMBLEWORT, scale: 0.16),
+        NodeRate(EntityId.COPPER),
+        NodeRate(EntityId.COPPER),
+        NodeRate(EntityId.COPPER),
+        NodeRate(EntityId.BRAMBLEWORT),
+        NodeRate(EntityId.FOREST_WOLF),
       ],
       unlockLevel: 1,
-    ),
-  ),
-  SOUTHWOOD_GOBLIN_CAMP(
-    NodeDefinition(
-      ZoneId.SOUTHWOOD_FOREST,
-      'Goblin Camp',
-      rates: [NodeRate(EntityId.GOBLIN_CAMP)],
-      unlockLevel: 5,
     ),
   ),
   SOUTHWOOD_BRAMBLE_PATCH(
@@ -171,22 +191,28 @@ enum NodeId {
       ZoneId.SOUTHWOOD_FOREST,
       'Bramble Patch',
       rates: [
-        NodeRate(EntityId.BRAMBLEWORT, scale: 1.2),
-        NodeRate(EntityId.COPPER, scale: 0.13),
+        NodeRate(EntityId.BRAMBLEWORT),
+        NodeRate(EntityId.BRAMBLEWORT),
+        NodeRate(EntityId.BRAMBLEWORT),
+        NodeRate(EntityId.COPPER),
       ],
       unlockLevel: 6,
     ),
   ),
 
   // ── REEDWATER VALE ──────────────────────────────────────────────
+  // 3–6 rows a node, stocked by what lives there; a repeated row is a
+  // heavier share. Zone totals: toad 6, strider 7, reedmint 5, elemental 4,
+  // fisher 4, willow 4, boar 4, iron 3, turtle 2.
   REEDWATER_MINT_SHALLOWS(
     NodeDefinition(
       ZoneId.REEDWATER_VALE,
       'Mint Shallows',
       rates: [
-        NodeRate(EntityId.REEDMINT, scale: 0.6),
-        NodeRate(EntityId.RIVER_TOAD, scale: 0.24),
-        NodeRate(EntityId.WATER_STRIDER, scale: 0.24),
+        NodeRate(EntityId.REEDMINT),
+        NodeRate(EntityId.REEDMINT),
+        NodeRate(EntityId.REEDMINT),
+        NodeRate(EntityId.WATER_STRIDER),
       ],
       unlockLevel: 10,
     ),
@@ -196,9 +222,10 @@ enum NodeId {
       ZoneId.REEDWATER_VALE,
       'Toad Pools',
       rates: [
-        NodeRate(EntityId.RIVER_TOAD, scale: 1.8),
-        NodeRate(EntityId.WATER_STRIDER, scale: 0.24),
-        NodeRate(EntityId.REEDMINT, scale: 0.2),
+        NodeRate(EntityId.RIVER_TOAD),
+        NodeRate(EntityId.RIVER_TOAD),
+        NodeRate(EntityId.RIVER_TOAD),
+        NodeRate(EntityId.REEDMINT),
       ],
       unlockLevel: 10,
     ),
@@ -208,9 +235,11 @@ enum NodeId {
       ZoneId.REEDWATER_VALE,
       'Still Pond',
       rates: [
-        NodeRate(EntityId.WATER_STRIDER, scale: 1.8),
-        NodeRate(EntityId.RIVER_TOAD, scale: 0.24),
-        NodeRate(EntityId.REEDMINT, scale: 0.2),
+        NodeRate(EntityId.WATER_STRIDER),
+        NodeRate(EntityId.WATER_STRIDER),
+        NodeRate(EntityId.WATER_STRIDER),
+        NodeRate(EntityId.RIVER_TOAD),
+        NodeRate(EntityId.MINOR_WATER_ELEMENTAL),
       ],
       unlockLevel: 10,
     ),
@@ -220,9 +249,10 @@ enum NodeId {
       ZoneId.REEDWATER_VALE,
       'Mudlurc Weir',
       rates: [
-        NodeRate(EntityId.MUDLURC_FISHER, scale: 1.2),
-        NodeRate(EntityId.RIVER_TOAD, scale: 0.24),
-        NodeRate(EntityId.WATER_STRIDER, scale: 0.24),
+        NodeRate(EntityId.MUDLURC_FISHER),
+        NodeRate(EntityId.MUDLURC_FISHER),
+        NodeRate(EntityId.MUDLURC_FISHER),
+        NodeRate(EntityId.WATER_STRIDER),
       ],
       unlockLevel: 11,
     ),
@@ -233,11 +263,40 @@ enum NodeId {
       'Turtle Rock',
       rates: [
         NodeRate(EntityId.SNAPPING_TURTLE),
-        NodeRate(EntityId.RIVER_TOAD, scale: 0.24),
-        NodeRate(EntityId.WATER_STRIDER, scale: 0.24),
+        NodeRate(EntityId.SNAPPING_TURTLE),
+        NodeRate(EntityId.RIVER_TOAD),
       ],
       hidden: true,
       unlockLevel: 12,
+    ),
+  ),
+  REEDWATER_SPRING_EDDY(
+    NodeDefinition(
+      ZoneId.REEDWATER_VALE,
+      'Spring Eddy',
+      rates: [
+        NodeRate(EntityId.MINOR_WATER_ELEMENTAL),
+        NodeRate(EntityId.MINOR_WATER_ELEMENTAL),
+        NodeRate(EntityId.MINOR_WATER_ELEMENTAL),
+        NodeRate(EntityId.WATER_STRIDER),
+        NodeRate(EntityId.REEDMINT),
+      ],
+      hint: 'Water turning where there is no current',
+      unlockLevel: 10,
+    ),
+  ),
+  REEDWATER_BOAR_WALLOW(
+    NodeDefinition(
+      ZoneId.REEDWATER_VALE,
+      'Boar Wallow',
+      rates: [
+        NodeRate(EntityId.RIVER_BOAR),
+        NodeRate(EntityId.RIVER_BOAR),
+        NodeRate(EntityId.RIVER_BOAR),
+        NodeRate(EntityId.RIVER_TOAD),
+      ],
+      hint: 'Churned mud and tusk-scored roots',
+      unlockLevel: 11,
     ),
   ),
   REEDWATER_RUSTED_BANK(
@@ -246,22 +305,43 @@ enum NodeId {
       'Rusted Bank',
       rates: [
         NodeRate(EntityId.IRON),
-        NodeRate(EntityId.RIVER_TOAD, scale: 0.24),
-        NodeRate(EntityId.WATER_STRIDER, scale: 0.24),
-        NodeRate(EntityId.MUDLURC_FISHER, scale: 0.8),
+        NodeRate(EntityId.IRON),
+        NodeRate(EntityId.IRON),
+        NodeRate(EntityId.MUDLURC_FISHER),
+        NodeRate(EntityId.WILLOW_TREE),
       ],
+      unlockLevel: 20,
+    ),
+  ),
+  REEDWATER_WILLOW_BEND(
+    NodeDefinition(
+      ZoneId.REEDWATER_VALE,
+      'Willow Bend',
+      rates: [
+        NodeRate(EntityId.WILLOW_TREE),
+        NodeRate(EntityId.WILLOW_TREE),
+        NodeRate(EntityId.WILLOW_TREE),
+        NodeRate(EntityId.WATER_STRIDER),
+        NodeRate(EntityId.RIVER_BOAR),
+      ],
+      hint: 'Long branches trailing in the current',
       unlockLevel: 20,
     ),
   ),
 
   // ── MUDMOUTH DELTA ──────────────────────────────────────────────
+  // 3–6 rows a node, stocked by what lives there; a repeated row is a
+  // heavier share. Zone totals: crab 7, silt lily 5, hippo 5, bog tree 3,
+  // crocodile 2.
   MUDMOUTH_SILT_FLATS(
     NodeDefinition(
       ZoneId.MUDMOUTH_DELTA,
       'Silt Flats',
       rates: [
-        NodeRate(EntityId.SILT_LILY, scale: 0.6),
-        NodeRate(EntityId.MUD_CRAB, scale: 0.4),
+        NodeRate(EntityId.SILT_LILY),
+        NodeRate(EntityId.SILT_LILY),
+        NodeRate(EntityId.SILT_LILY),
+        NodeRate(EntityId.MUD_CRAB),
       ],
       unlockLevel: 15,
     ),
@@ -271,8 +351,10 @@ enum NodeId {
       ZoneId.MUDMOUTH_DELTA,
       'Crab Mudbanks',
       rates: [
-        NodeRate(EntityId.MUD_CRAB, scale: 1.8),
-        NodeRate(EntityId.SILT_LILY, scale: 0.13),
+        NodeRate(EntityId.MUD_CRAB),
+        NodeRate(EntityId.MUD_CRAB),
+        NodeRate(EntityId.MUD_CRAB),
+        NodeRate(EntityId.SILT_LILY),
       ],
       unlockLevel: 15,
     ),
@@ -282,9 +364,11 @@ enum NodeId {
       ZoneId.MUDMOUTH_DELTA,
       'Hippo Wallow',
       rates: [
-        NodeRate(EntityId.MIRE_HIPPO, scale: 1.2),
-        NodeRate(EntityId.MUD_CRAB, scale: 0.4),
-        NodeRate(EntityId.SILT_LILY, scale: 0.13),
+        NodeRate(EntityId.MIRE_HIPPO),
+        NodeRate(EntityId.MIRE_HIPPO),
+        NodeRate(EntityId.MIRE_HIPPO),
+        NodeRate(EntityId.MUD_CRAB),
+        NodeRate(EntityId.SILT_LILY),
       ],
       unlockLevel: 16,
     ),
@@ -295,11 +379,26 @@ enum NodeId {
       'Basking Sandbar',
       rates: [
         NodeRate(EntityId.CROCODILE),
-        NodeRate(EntityId.MUD_CRAB, scale: 0.4),
-        NodeRate(EntityId.MIRE_HIPPO, scale: 0.8),
-        NodeRate(EntityId.SILT_LILY, scale: 0.13),
+        NodeRate(EntityId.CROCODILE),
+        NodeRate(EntityId.MUD_CRAB),
+        NodeRate(EntityId.MIRE_HIPPO),
       ],
       unlockLevel: 17,
+    ),
+  ),
+  MUDMOUTH_DROWNED_GROVE(
+    NodeDefinition(
+      ZoneId.MUDMOUTH_DELTA,
+      'Drowned Grove',
+      rates: [
+        NodeRate(EntityId.BOG_TREE),
+        NodeRate(EntityId.BOG_TREE),
+        NodeRate(EntityId.BOG_TREE),
+        NodeRate(EntityId.MUD_CRAB),
+        NodeRate(EntityId.MIRE_HIPPO),
+      ],
+      hint: 'Grey trunks standing in the tide',
+      unlockLevel: 20,
     ),
   ),
 
@@ -1944,6 +2043,8 @@ enum NodeId {
     'SOUTHWOOD_THORN_GULLY': SOUTHWOOD_BRAMBLE_PATCH,
     'SOUTHWOOD_BURNT_CLEARING': SOUTHWOOD_GOBLIN_TRAIL,
     'SOUTHWOOD_HOWLING_RIDGE': SOUTHWOOD_WOLF_RUN,
+    // the Goblin Camp, switched off: its finds go to the goblins' trail
+    'SOUTHWOOD_GOBLIN_CAMP': SOUTHWOOD_GOBLIN_TRAIL,
     'SOUTHWOOD_BERRY_THICKET': SOUTHWOOD_BEAR_HOLLOW,
     'REEDWATER_LILY_MARSH': REEDWATER_TOAD_POOLS,
     'REEDWATER_CROAKING_REEDS': REEDWATER_TOAD_POOLS,

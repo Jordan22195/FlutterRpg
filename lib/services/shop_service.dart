@@ -224,6 +224,42 @@ class ShopService {
     return sold;
   }
 
+  /// Whether [itemId] is junk: defined at [Rarity.JUNK] quality — the
+  /// monster junk, fishing junk and burnt food that sell and do nothing
+  /// else.
+  bool isJunk(ItemId itemId) =>
+      itemId != ItemId.COINS && itemId.definition.quality == Rarity.JUNK;
+
+  /// The junk stacks the player holds, in bag order.
+  List<ObjectStack<ItemId>> junkStacks(InventoryData inventoryState) => [
+    for (final MapEntry(:key, :value) in inventoryState.itemMap.entries)
+      if (value > 0 && isJunk(key)) ObjectStack(id: key, count: value),
+  ];
+
+  /// What selling all of [junkStacks] would bring: units and coins.
+  ({int count, int coins}) junkTotal(InventoryData inventoryState) {
+    var count = 0;
+    var coins = 0;
+    for (final stack in junkStacks(inventoryState)) {
+      count += stack.count;
+      coins += sellPrice(stack.id) * stack.count;
+    }
+    return (count: count, coins: coins);
+  }
+
+  /// Sells every junk stack in the bag at its value, and returns the units
+  /// sold and the coins they brought.
+  ({int count, int coins}) sellJunk(InventoryData inventoryState) {
+    var count = 0;
+    var coins = 0;
+    for (final stack in junkStacks(inventoryState)) {
+      final sold = sellItems(stack.id, stack.count, inventoryState);
+      count += sold;
+      coins += sellPrice(stack.id) * sold;
+    }
+    return (count: count, coins: coins);
+  }
+
   /// Sells every piece in the equipment stack [instanceId], each for its
   /// value, and returns how many went.
   int sellEquipmentStack(String instanceId, InventoryData inventoryState) {

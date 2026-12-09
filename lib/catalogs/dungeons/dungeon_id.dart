@@ -483,6 +483,10 @@ enum DungeonId {
         ItemId.TURTLESHELL_CLOAK,
         ItemId.RIVERCANE_MANTLE,
         ItemId.SNAPJAW_SHELL,
+        // the Wellspring, the third floor: added after the first two, so a
+        // save's floor progress keeps its place
+        ItemId.RIVERMIST_HELM,
+        ItemId.EDDYGLASS_CUFFS,
       ],
       type: DungeonType.ZONE,
       chestRolls: [
@@ -564,6 +568,8 @@ enum DungeonId {
             ItemDropType(id: ItemId.CROAKERS_CHARM, rarity: Rarity.UNCOMMON),
             ItemDropType(id: ItemId.SNAPJAW_GREAVES, rarity: Rarity.UNCOMMON),
             ItemDropType(id: ItemId.TURTLESHELL_CLOAK, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.RIVERMIST_HELM, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.EDDYGLASS_CUFFS, rarity: Rarity.UNCOMMON),
           ],
         ),
       ],
@@ -583,6 +589,15 @@ enum DungeonId {
             DungeonEntityRef(EntityId.MUDLURC_FISHER, count: 12),
             DungeonEntityRef(EntityId.SNAPPING_TURTLE, count: 12),
             DungeonEntityRef(EntityId.OLD_SNAPJAW, count: 1),
+          ],
+        ),
+
+        DungeonEntry(
+          name: "The Wellspring",
+          entities: [
+            DungeonEntityRef(EntityId.MINOR_WATER_ELEMENTAL, count: 14),
+            DungeonEntityRef(EntityId.WATER_STRIDER, count: 10),
+            DungeonEntityRef(EntityId.WELLSPRING_ELEMENTAL, count: 1),
           ],
         ),
       ],

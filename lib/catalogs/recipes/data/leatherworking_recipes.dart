@@ -27,6 +27,11 @@ final List<CraftingRecipe> leatherworkingRecipes = [
 /// next.
 const _stretchedRungs = <int>[1, 3, 6, 8, 10, 13, 15, 18, 21];
 
+/// Rough, the first tier, pulls its bracers and jerkin in: bracers at
+/// Leatherworking 3 and the jerkin at 5 (2026-12-08), the rest as
+/// [_stretchedRungs].
+const _roughRungs = <int>[1, 2, 4, 8, 10, 13, 15, 18, 21];
+
 /// Ten levels apart from Rugged up: a little over a level a rung.
 const _tightRungs = <int>[1, 2, 3, 5, 6, 7, 8, 10, 11];
 
@@ -84,12 +89,7 @@ class _Piece {
 }
 
 const _tiers = <_Tier>[
-  _Tier(
-    tier: LeatherTier.ROUGH,
-    tanXp: 3,
-    xpPerLeather: 3,
-    rungs: _stretchedRungs,
-  ),
+  _Tier(tier: LeatherTier.ROUGH, tanXp: 3, xpPerLeather: 3, rungs: _roughRungs),
   _Tier(
     tier: LeatherTier.TANNED,
     tanXp: 5,

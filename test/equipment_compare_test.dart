@@ -251,12 +251,46 @@ void main() {
       expect(line.gain, isTrue);
     });
 
-    testWidgets('over an empty slot there is nothing to compare', (
+    testWidgets('over an empty slot every stat is a gain against zero', (
       tester,
     ) async {
-      await open(tester, piece(ItemId.COPPER_HELMET));
-      expect(rows(tester).every((line) => line.delta == null), isTrue);
+      final helmet = piece(ItemId.COPPER_HELMET);
+      await open(tester, helmet);
+      final lines = rows(tester).toList();
+      expect(lines, isNotEmpty);
+      for (final line in lines) {
+        expect(line.delta, isNotNull, reason: '${line.key} has no delta');
+        expect(line.delta, startsWith('+'));
+        expect(line.gain, isTrue);
+      }
+      // each stat's gain is the whole of it
+      for (final e in helmet.effectiveSkillBonus.entries) {
+        if (e.value == 0) continue;
+        final line = lines.firstWhere(
+          (l) => l.key == ValueKey('stat-${e.key.name}'),
+        );
+        expect(line.delta, '+${e.value}');
+      }
+      expect(find.text('vs. empty slot'), findsOneWidget);
       expect(find.text('Nothing equipped here'), findsNothing);
+    });
+
+    testWidgets('a weapon over an empty hand gains its damage and dps', (
+      tester,
+    ) async {
+      final sword = piece(ItemId.COPPER_SWORD) as WeaponItem;
+      await open(tester, sword);
+      EquipmentStatLine line(String key) =>
+          rows(tester).firstWhere((l) => l.key == ValueKey(key));
+      expect(line('stat-chip-damage').delta, '+${formatDamage(sword.damage)}');
+      expect(line('stat-chip-damage').gain, isTrue);
+      expect(
+        line('stat-chip-dps').delta,
+        '+${formatDamage(sword.damagePerSecond)}',
+      );
+      expect(line('stat-chip-item-level').gain, isTrue);
+      // an empty hand has no pace to beat
+      expect(line('stat-chip-speed').delta, isNull);
     });
 
     testWidgets('a weapon lists its swing figures above its stats', (
@@ -378,5 +412,49 @@ void main() {
     );
     expect(card.item.id, unique);
     expect(card.baseline, same(worn));
+  });
+
+  testWidgets('the picker sets each piece against zero over an empty slot', (
+    tester,
+  ) async {
+    final helmet = piece(ItemId.COPPER_HELMET);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => EquipmentPicker.show(
+                context,
+                title: 'Change head',
+                slotLabel: 'Head',
+                equipped: null,
+                available: [helmet],
+                onEquip: (_) {},
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final card = find.byType(EquipmentPickerCard);
+    expect(card, findsOneWidget);
+    for (final e in helmet.effectiveSkillBonus.entries) {
+      if (e.value == 0) continue;
+      expect(
+        find.descendant(of: card, matching: find.text('+${e.value}')),
+        findsWidgets,
+        reason: '${e.key.name} shows no gain',
+      );
+    }
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text('+${formatItemLevel(helmet.itemLevel)}'),
+      ),
+      findsWidgets,
+    );
   });
 }

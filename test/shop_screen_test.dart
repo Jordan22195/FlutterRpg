@@ -536,6 +536,92 @@ void main() {
     session.dispose();
   });
 
+  testWidgets('sell junk asks with the count and total, then sells it all', (
+    tester,
+  ) async {
+    final factory = GameSessionFactory();
+    final catalogs = factory.catalog1();
+    final save = factory.newGame(catalogs);
+    final session = factory.create(
+      save: save,
+      catalogs: catalogs,
+      vsync: const TestVSync(),
+    );
+    registerCatalogIconResolvers();
+    EnumImageProviderLookup.register<SkillId>(SkillController.imageProviderFor);
+
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    save.inventoryData.itemMap[ItemId.COINS] = 0;
+    save.inventoryData.itemMap[ItemId.COPPER_ORE] = 5;
+    save.inventoryData.itemMap[ItemId.OLD_BOOT] = 2;
+    save.inventoryData.itemMap[ItemId.EGGSHELL_SHARDS] = 3;
+    save.playerData.currentZoneId = ZoneId.DEV_FOREST;
+    save.playerData.currentEntityViewId = EntityId.TRADING_POST;
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<WorldController>.value(
+            value: session.worldController,
+          ),
+          ChangeNotifierProvider<ShopController>.value(
+            value: session.shopController,
+          ),
+          ChangeNotifierProvider<InventoryController>.value(
+            value: session.inventoryController,
+          ),
+        ],
+        child: const MaterialApp(home: Scaffold(body: ShopScreen())),
+      ),
+    );
+    await tester.pump();
+
+    final button = find.byKey(const ValueKey('shop-sell-junk'));
+    // the Buy tab has no junk button
+    expect(button, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('shop-tab-sell')));
+    await tester.pump();
+    expect(button, findsOneWidget);
+    expect(find.text('Sell junk (5)'), findsOneWidget);
+
+    final controller = session.shopController;
+    final coins =
+        controller.sellPrice(ItemId.OLD_BOOT) * 2 +
+        controller.sellPrice(ItemId.EGGSHELL_SHARDS) * 3;
+
+    // cancelling sells nothing
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('shop-sell-junk-summary')))
+          .data,
+      'Sell 5 junk items for ${coins}c?',
+    );
+    await tester.tap(find.byKey(const ValueKey('shop-sell-junk-cancel')));
+    await tester.pumpAndSettle();
+    expect(save.inventoryData.itemMap[ItemId.OLD_BOOT], 2);
+    expect(save.inventoryData.itemMap[ItemId.COINS], 0);
+
+    // confirming sells every junk stack and only junk
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('shop-sell-junk-confirm')));
+    await tester.pumpAndSettle();
+    expect(save.inventoryData.itemMap[ItemId.OLD_BOOT] ?? 0, 0);
+    expect(save.inventoryData.itemMap[ItemId.EGGSHELL_SHARDS] ?? 0, 0);
+    expect(save.inventoryData.itemMap[ItemId.COPPER_ORE], 5);
+    expect(save.inventoryData.itemMap[ItemId.COINS], coins);
+
+    // no junk left: the button is gone
+    expect(button, findsNothing);
+
+    session.dispose();
+  });
+
   testWidgets('the buy-all toggle buys a whole slot in one press', (
     tester,
   ) async {

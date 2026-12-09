@@ -115,10 +115,12 @@ const List<ItemDropType> lightLeatherMinorArmorDropTable = [
 ];
 
 /// The heavy leather extremities, for the rung 7-8 leather wearers.
+// Tanned leather: tier 2, the gear tier monsters of rungs 7–8 drop
+// (test/monster_drop_rung_test.dart). The name is older than the tiers.
 const List<ItemDropType> heavyLeatherMinorArmorDropTable = [
-  ItemDropType(id: ItemId.THICK_LEATHER_COIF, weight: 1),
-  ItemDropType(id: ItemId.THICK_LEATHER_GLOVES, weight: 1),
-  ItemDropType(id: ItemId.THICK_LEATHER_BOOTS, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_COIF, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_GLOVES, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_BOOTS, weight: 1),
 ];
 
 const List<ItemDropType> ironWeaponsDropTable = [
@@ -205,6 +207,26 @@ const List<ItemDropType> goblinSupplyDrops = [
   ItemDropType(id: ItemId.COPPER_DAGGER, rarity: Rarity.RARE, weight: 0.05),
 ];
 
+/// What a Southwood goblin carries, kept short: a lunch, a copper bar,
+/// oak and meadowsweet as the steady lines, and now and then a copper
+/// dagger, a topaz or a strength potion. Each goblin adds its purse and its
+/// leather (at its own rarity) and turns the humanoid class lines off, so
+/// these are the whole table besides its junk.
+const List<ItemDropType> goblinDrops = [
+  ItemDropType(
+    id: ItemId.COOKED_BLUEGILL,
+    lowCount: 1,
+    highCount: 2,
+    weight: 2,
+  ),
+  ItemDropType(id: ItemId.COPPER_BAR, lowCount: 1, highCount: 2, weight: 1),
+  ItemDropType(id: ItemId.OAK_LOGS, lowCount: 1, highCount: 3, weight: 1),
+  ItemDropType(id: ItemId.MEADOWSWEET, lowCount: 1, highCount: 2, weight: 1),
+  ItemDropType(id: ItemId.COPPER_DAGGER, weight: 0.5),
+  ItemDropType(id: ItemId.MINOR_STRENGTH_POTION, weight: 0.5),
+  ItemDropType(id: ItemId.TOPAZ, weight: 0.3),
+];
+
 /// [goblinSupplyDrops] for the Goblin Queen: on rung 7, so her daggers are
 /// iron where the rest of the camp carries copper.
 const List<ItemDropType> goblinQueenSupplyDrops = [
@@ -272,14 +294,16 @@ const List<ItemDropType> mithrilArmorDropTable = [
   ItemDropType(id: ItemId.MITHRIL_GLOVES, weight: 1),
 ];
 
+// Tanned leather: tier 2, the gear tier monsters of rungs 7–8 drop
+// (test/monster_drop_rung_test.dart). The name is older than the tiers.
 const List<ItemDropType> heavyLeatherDropTable = [
-  ItemDropType(id: ItemId.THICK_LEATHER_BELT, weight: 1),
-  ItemDropType(id: ItemId.THICK_LEATHER_BRACERS, weight: 1),
-  ItemDropType(id: ItemId.THICK_LEATHER_CHEST, weight: 1),
-  ItemDropType(id: ItemId.THICK_LEATHER_COIF, weight: 1),
-  ItemDropType(id: ItemId.THICK_LEATHER_GLOVES, weight: 1),
-  ItemDropType(id: ItemId.THICK_LEATHER_PANTS, weight: 1),
-  ItemDropType(id: ItemId.THICK_LEATHER_SPAULDERS, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_BELT, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_BRACERS, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_CHEST, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_COIF, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_GLOVES, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_PANTS, weight: 1),
+  ItemDropType(id: ItemId.TANNED_LEATHER_SPAULDERS, weight: 1),
 ];
 
 /// The dark forest's dead leave the same two scraps behind, a skeleton as
@@ -739,6 +763,13 @@ const List<ItemDropType> creekReagentDropTable = [
   ItemDropType(id: ItemId.DRIED_REEDS, weight: 1),
 ];
 
+// brackish water: the creek's reeds and the marsh's peat, washed together
+const List<ItemDropType> deltaReagentDropTable = [
+  ItemDropType(id: ItemId.SMALL_SHELL, weight: 1),
+  ItemDropType(id: ItemId.DRIED_REEDS, weight: 1),
+  ItemDropType(id: ItemId.PEAT_CLOD, weight: 1),
+];
+
 const List<ItemDropType> riverReagentDropTable = [
   ItemDropType(id: ItemId.SMALL_SHELL, weight: 1),
   ItemDropType(id: ItemId.FRESHWATER_MUSSEL, weight: 1),
@@ -786,6 +817,12 @@ const List<ItemDropType> creekCookedFishDropTable = [
     weight: 1,
   ),
   ItemDropType(id: ItemId.COOKED_TROUT, lowCount: 1, highCount: 3, weight: 1),
+];
+
+const List<ItemDropType> deltaCookedFishDropTable = [
+  ItemDropType(id: ItemId.COOKED_TROUT, lowCount: 1, highCount: 3, weight: 1),
+  ItemDropType(id: ItemId.COOKED_BOG_EEL, lowCount: 1, highCount: 3, weight: 1),
+  ItemDropType(id: ItemId.COOKED_PIKE, lowCount: 1, highCount: 3, weight: 1),
 ];
 
 const List<ItemDropType> riverCookedFishDropTable = [
@@ -862,6 +899,17 @@ const Map<ItemId, List<DropRoll>> sunkenCacheRolls = {
       entries: [ItemDropType(id: ItemId.SCOUTING_MAP_SOUTHWOOD_FOREST)],
     ),
     DropRoll(chance: 0.13, entries: basicFishersGearDropTable),
+  ],
+  // Mudmouth has no scouting map yet, so the delta's cache holds none
+  ItemId.DELTA_CACHE: [
+    DropRoll(entries: deltaReagentDropTable),
+    DropRoll(entries: deltaReagentDropTable),
+    DropRoll(entries: deltaCookedFishDropTable),
+    DropRoll(
+      chance: 0.25,
+      entries: [ItemDropType(id: ItemId.MINOR_FISHING_POTION)],
+    ),
+    DropRoll(chance: 0.08, entries: noviceFishersGearDropTable),
   ],
   ItemId.RIVER_CACHE: [
     DropRoll(entries: riverReagentDropTable),

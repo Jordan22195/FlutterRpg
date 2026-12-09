@@ -289,18 +289,20 @@ void main() {
       );
     });
 
+    // the dev dungeon: the Goblin Camp, the one live transient camp, is
+    // switched off
     test('a transient camp is a discovery, raised again by surveys', () {
       final world = freshWorld();
-      final forest = world.zones[ZoneId.SOUTHWOOD_FOREST]!;
-      const camp = NodeId.SOUTHWOOD_GOBLIN_CAMP;
+      final forest = world.zones[ZoneId.DEV_DUNGEON_TESTING]!;
+      const camp = NodeId.DEV_DUNGEON_ENTRANCE;
       find(forest, world, camp);
       expect(
         forest.discoveredEntities.map((e) => e.id),
-        contains(EntityId.GOBLIN_CAMP),
+        contains(EntityId.DEV_DUNGEON_ENTRANCE),
       );
       // cleared: a survey can raise a fresh one, and only while none stands
       forest.discoveredEntities.removeWhere(
-        (e) => e.id == EntityId.GOBLIN_CAMP,
+        (e) => e.id == EntityId.DEV_DUNGEON_ENTRANCE,
       );
       var raised = 0;
       final rng = Random(3);
@@ -318,7 +320,7 @@ void main() {
       }
       expect(raised, 1);
       expect(
-        forest.discoveredEntities.where((e) => e.id == EntityId.GOBLIN_CAMP),
+        forest.discoveredEntities.where((e) => e.id == EntityId.DEV_DUNGEON_ENTRANCE),
         hasLength(1),
       );
     });

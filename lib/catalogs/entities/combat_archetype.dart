@@ -2,7 +2,6 @@ import 'package:rpg/catalogs/drop_tables.dart';
 import 'package:rpg/catalogs/entities/combat_type.dart';
 import 'package:rpg/catalogs/entities/loot_class.dart';
 import 'package:rpg/catalogs/items/items.dart';
-import 'package:rpg/catalogs/rarity.dart';
 import 'package:rpg/data/item_drop_type.dart';
 import 'package:rpg/services/weighted_drop_table_service.dart';
 
@@ -80,6 +79,15 @@ class CombatArchetype {
   /// from it so a monster that writes its own table still drops them.
   final List<ItemDropType> junk;
 
+  /// Off for a kind whose own lines replace what its [lootClass] would add
+  /// to the main table — a bat drops guano, not meat. A monster may still
+  /// set its own (`CombatEntityDefinition.dropsClassItems`).
+  final bool dropsClassItems;
+
+  /// Class lines this kind never drops, though it keeps the rest: a
+  /// skeleton is undead for its coins and dust, but has no flesh to rot.
+  final List<ItemId> omitClassItems;
+
   const CombatArchetype({
     required this.iconAsset,
     required this.lootFibLevel,
@@ -91,6 +99,8 @@ class CombatArchetype {
     this.dropsHide = false,
     required this.lootClass,
     this.junk = const [],
+    this.dropsClassItems = true,
+    this.omitClassItems = const [],
   });
 }
 
@@ -117,7 +127,10 @@ const chicken = CombatArchetype(
   combatType: CombatType.LEATHER_DPS,
   reagentFamily: ReagentFamily.FEATHER,
   attackInterval: 2.0,
-  itemDrops: [ItemDropType(id: ItemId.CHICKEN_MEAT, weight: 1)],
+  // its meat on every kill, not a line on the main table
+  bonusDrops: [
+    DropRoll(entries: [ItemDropType(id: ItemId.CHICKEN_MEAT)]),
+  ],
 );
 
 // ── Tier 4 · level 5 ──
@@ -154,6 +167,39 @@ const giantRat = CombatArchetype(
 );
 
 // ── Tier 6 · level 13 ──
+// River Boar · reedwater vale. A tusked charger that wallows on the banks.
+const riverBoar = CombatArchetype(
+  iconAsset: 'assets/images/entities/river_boar.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.BRISTLE_TUFT, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.CHIPPED_TUSK, weight: 1),
+  ],
+  dropsHide: true,
+  lootFibLevel: 6,
+  combatType: CombatType.PLATE_DPS,
+  reagentFamily: ReagentFamily.HORN,
+  attackInterval: 2.0,
+);
+// Minor Water Elemental · reedwater vale. The coast's water elemental,
+// small: its art, its river stone, a mote of water, and no ichor.
+const minorWaterElemental = CombatArchetype(
+  iconAsset: 'assets/images/entities/water_elemental.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(
+      id: ItemId.SMOOTH_RIVER_STONE,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.WATERLOGGED_REED, weight: 1),
+  ],
+  lootFibLevel: 5,
+  combatType: CombatType.BALANCE,
+  attackInterval: 2.0,
+  itemDrops: [ItemDropType(id: ItemId.MOTE_OF_WATER, weight: 2)],
+);
 // Rotwood Scarecrow · roster tier 1 · farm
 const scarecrow = CombatArchetype(
   iconAsset: 'assets/images/entities/rotwood_scarecrow.png',
@@ -178,7 +224,7 @@ const scarecrow = CombatArchetype(
     // be an independent 5% layered on top, and moving it inline is what
     // takes the other three drops from a third each down to 2/7
     ItemDropType(id: ItemId.PITCHFORK, weight: .5),
-    ItemDropType(id: ItemId.WOOD_SHIELD, weight: .3),
+    ItemDropType(id: ItemId.WOOD_SHIELD, weight: .8),
   ],
 );
 // River Toad · reedwater vale. The vale's starter: tough-skinned and slow.
@@ -189,14 +235,15 @@ const riverToad = CombatArchetype(
     ItemDropType(id: ItemId.TOAD_WART, lowCount: 1, highCount: 2, weight: 2),
     ItemDropType(id: ItemId.SLIMY_PEBBLE, weight: 1),
   ],
+  // its tough skin tans: the vale's Thin Hide, and Old Croaker's Thick
+  dropsHide: true,
   lootFibLevel: 5,
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.VENOM,
   attackInterval: 2.0,
-  itemDrops: [
-    ItemDropType(id: ItemId.TOAD_LEGS, weight: 2),
-    NestedDrop(copperMinorArmorDropTable, weight: 0.3),
-  ],
+  // its meat is the class's generic meat; Toad Legs come from Old
+  // Croaker's haul
+  itemDrops: [NestedDrop(copperMinorArmorDropTable, weight: 0.3)],
   bonusDrops: [DropRoll(chance: 0.05, entries: riverReagentDropTable)],
 );
 // Water Strider · reedwater vale. Fast and fragile.
@@ -227,6 +274,8 @@ const spider = CombatArchetype(
   lootFibLevel: 6,
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.VENOM,
+  // its web and its venom, no meat
+  dropsClassItems: false,
   attackInterval: 1.5,
 );
 // Forest Wolf · roster tier 2 · forest
@@ -253,7 +302,8 @@ const giantBat = CombatArchetype(
   ],
   lootFibLevel: 7,
   combatType: CombatType.GLASS_CANNON,
-  reagentFamily: ReagentFamily.FEATHER,
+  // guano and wings only, every bat: no meat, no feather
+  dropsClassItems: false,
   attackInterval: 1.0,
   itemDrops: [],
 );
@@ -292,30 +342,42 @@ const carrionCrow = CombatArchetype(
   attackInterval: 1.0,
   itemDrops: [],
 );
-// Crab · mudmouth delta and saltwind coast. One archetype for both: the
-// delta's mud crab sits on the loot rung, the coast's shore crab one above
-// it, inheriting the table scaled and adding the sea's kelp.
+// Crab · mudmouth delta and saltwind coast. One loot table for both: the
+// delta's mud crab (on mudCrab, below, for its own art) sits on the loot
+// rung, the coast's shore crab one above it, inheriting the table scaled
+// and adding the sea's kelp.
+const _crabJunk = [
+  ItemDropType(
+    id: ItemId.CRACKED_CARAPACE,
+    lowCount: 1,
+    highCount: 2,
+    weight: 2,
+  ),
+  ItemDropType(id: ItemId.BARNACLE_CLUSTER, weight: 1),
+];
 const crab = CombatArchetype(
   iconAsset: 'assets/images/entities/crab.png',
   lootClass: LootClass.BEAST,
-  junk: [
-    ItemDropType(
-      id: ItemId.CRACKED_CARAPACE,
-      lowCount: 1,
-      highCount: 2,
-      weight: 2,
-    ),
-    ItemDropType(id: ItemId.BARNACLE_CLUSTER, weight: 1),
-  ],
+  junk: _crabJunk,
   lootFibLevel: 6,
   combatType: CombatType.ROCK_CRAB,
   reagentFamily: ReagentFamily.SHELL,
   attackInterval: 2.5,
-  itemDrops: [
-    ItemDropType(id: ItemId.CRAB_MEAT, weight: 2),
-    ItemDropType(id: ItemId.PEAT_CLOD, weight: 0.5),
-  ],
-  bonusDrops: [DropRoll(chance: 0.05, entries: marshReagentDropTable)],
+  // its meat is the class's generic meat; Crab Meat comes from Old
+  // Mudclaw's haul. No low-grade marsh reagents: its own shell part is the
+  // reagent it drops
+);
+
+// the delta's mud crab: the crab in every way but its art, a silt-grey
+// mud crab rather than the coast's red one
+const mudCrab = CombatArchetype(
+  iconAsset: 'assets/images/entities/mud_crab.png',
+  lootClass: LootClass.BEAST,
+  junk: _crabJunk,
+  lootFibLevel: 6,
+  combatType: CombatType.ROCK_CRAB,
+  reagentFamily: ReagentFamily.SHELL,
+  attackInterval: 2.5,
 );
 
 // ── Tier 8 · level 34 ──
@@ -334,12 +396,6 @@ const goblin = CombatArchetype(
     NestedDrop(cookedFishDropTable, weight: 2),
     NestedDrop(lightLeatherMinorArmorDropTable, weight: 1),
     ...goblinSupplyDrops,
-  ],
-  bonusDrops: [
-    DropRoll(
-      chance: 0.05,
-      entries: [ItemDropType(id: ItemId.GOBLIN_QUEEN_KEY)],
-    ),
   ],
 );
 // Bear · roster tier 2 · forest
@@ -458,12 +514,15 @@ const snappingTurtle = CombatArchetype(
     ItemDropType(id: ItemId.SHELL_FLAKE, lowCount: 1, highCount: 2, weight: 2),
     ItemDropType(id: ItemId.CREEK_MOSS, weight: 1),
   ],
+  // the leathery neck and legs: the vale's Coarse Hide, Old Snapjaw's Thick
+  dropsHide: true,
   lootFibLevel: 7,
   combatType: CombatType.SHELL,
   reagentFamily: ReagentFamily.SHELL,
   attackInterval: 2.5,
+  // its meat is the class's generic meat; Turtle Meat comes from Old
+  // Snapjaw's haul
   itemDrops: [
-    ItemDropType(id: ItemId.TURTLE_MEAT, weight: 2),
     NestedDrop(ironMinorArmorDropTable, weight: 0.4),
     ItemDropType(id: ItemId.IRON_SHIELD, weight: 0.1),
   ],
@@ -482,10 +541,9 @@ const mireHippo = CombatArchetype(
   combatType: CombatType.LEATHER_TANK,
   reagentFamily: ReagentFamily.HORN,
   attackInterval: 2.5,
-  itemDrops: [
-    ItemDropType(id: ItemId.HIPPO_RUMP, weight: 1),
-    NestedDrop(heavyLeatherMinorArmorDropTable, weight: 0.4),
-  ],
+  // its meat is the class's generic meat; Hippo Rump comes from the
+  // Wallow Bull's haul
+  itemDrops: [NestedDrop(heavyLeatherMinorArmorDropTable, weight: 0.4)],
 );
 
 // ── Tier 9 · level 55 ──
@@ -506,13 +564,9 @@ const skeleton = CombatArchetype(
   combatType: CombatType.BALANCE,
   reagentFamily: ReagentFamily.ICHOR,
   attackInterval: 2.0,
-  itemDrops: [
-    NestedDrop(graveScrapDropTable, weight: 3),
-    NestedDrop(ironMinorArmorDropTable, weight: 1),
-    NestedDrop(ironToolsDropTable, weight: 0.6),
-    NestedDrop(ironMajorArmorDropTable, weight: 0.4),
-    ItemDropType(id: ItemId.IRON_SHIELD, weight: 0.2, rarity: Rarity.UNCOMMON),
-  ],
+  // kept short: the undead class's coins and dust, its bones and buckle,
+  // and the class's metal-gear roll for its armour. No flesh on it.
+  omitClassItems: [ItemId.ROTTEN_FLESH],
 );
 // Zombie · roster tier 3 · dark forest
 const zombie = CombatArchetype(
@@ -526,7 +580,8 @@ const zombie = CombatArchetype(
   combatType: CombatType.ROCK_CRAB,
   reagentFamily: ReagentFamily.ICHOR,
   attackInterval: 2.5,
-  itemDrops: [NestedDrop(graveScrapDropTable)],
+  // its rotten flesh is its junk line; the class's grave scrap would be a
+  // second one
   bonusDrops: [DropRoll(entries: tatteredClothDropTable, chance: 0.04)],
 );
 // Harpy · roster tier 3 · unplaced (cut from Ironroot Hills; id kept for saves)
@@ -1325,7 +1380,10 @@ const fieldRat = CombatArchetype(
   // The weakest thing in the game, so it pays the smallest purse rather
   // than nothing: an empty table is not rollable — roll() returns
   // `ObjectStack(id: 0 as T)` for one, which throws on the cast.
-  itemDrops: [ItemDropType(id: ItemId.COINS, lowCount: 1, highCount: 5)],
+  itemDrops: [
+    ItemDropType(id: ItemId.COINS, lowCount: 1, highCount: 5),
+    ItemDropType(id: ItemId.RAT_TAIL),
+  ],
 );
 // A named chicken, level 8.
 const bigRed = CombatArchetype(

@@ -120,6 +120,54 @@ void main() {
     expect(shop.nextRestockAt, now.add(const Duration(hours: 13)));
   });
 
+  group('selling junk', () {
+    test('junk is what is defined at junk quality, never coins', () {
+      expect(shopService.isJunk(ItemId.OLD_BOOT), isTrue);
+      expect(shopService.isJunk(ItemId.EGGSHELL_SHARDS), isTrue);
+      expect(shopService.isJunk(ItemId.BURNT_FOOD), isTrue);
+      expect(shopService.isJunk(ItemId.COPPER_ORE), isFalse);
+      expect(shopService.isJunk(ItemId.COINS), isFalse);
+    });
+
+    test('sells every junk stack at value, and nothing else', () {
+      final inventory = InventoryData(
+        itemMap: {
+          ItemId.COINS: 10,
+          ItemId.OLD_BOOT: 3,
+          ItemId.EGGSHELL_SHARDS: 4,
+          ItemId.COPPER_ORE: 5,
+        },
+      );
+      final expectedCoins =
+          shopService.sellPrice(ItemId.OLD_BOOT) * 3 +
+          shopService.sellPrice(ItemId.EGGSHELL_SHARDS) * 4;
+
+      final total = shopService.junkTotal(inventory);
+      expect(total.count, 7);
+      expect(total.coins, expectedCoins);
+      // reading the total sells nothing
+      expect(inventory.itemMap[ItemId.OLD_BOOT], 3);
+
+      final sold = shopService.sellJunk(inventory);
+      expect(sold.count, 7);
+      expect(sold.coins, expectedCoins);
+      expect(inventory.itemMap[ItemId.OLD_BOOT] ?? 0, 0);
+      expect(inventory.itemMap[ItemId.EGGSHELL_SHARDS] ?? 0, 0);
+      expect(inventory.itemMap[ItemId.COPPER_ORE], 5);
+      expect(inventory.itemMap[ItemId.COINS], 10 + expectedCoins);
+      expect(shopService.junkTotal(inventory).count, 0);
+    });
+
+    test('a bag with no junk sells nothing', () {
+      final inventory = InventoryData(
+        itemMap: {ItemId.COINS: 10, ItemId.COPPER_ORE: 5},
+      );
+      expect(shopService.junkTotal(inventory), (count: 0, coins: 0));
+      expect(shopService.sellJunk(inventory), (count: 0, coins: 0));
+      expect(inventory.itemMap, {ItemId.COINS: 10, ItemId.COPPER_ORE: 5});
+    });
+  });
+
   test('buying deducts coins, grants the item, and depletes stock', () {
     final shop = shopDef(EntityId.TRADING_POST).toEntity(EntityId.TRADING_POST);
     final def = shopDef(EntityId.TRADING_POST);

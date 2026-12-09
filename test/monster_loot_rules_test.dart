@@ -27,10 +27,17 @@ void main() {
     for (final recipe in RecipeCatalog().recipes) ...recipe.inputs.keys,
   };
 
+  // monsters cut down to their junk on purpose in the loot review: every
+  // bat drops guano and wings, nothing else
+  final junkOnly = {
+    for (final MapEntry(:key, :value) in monsters.entries)
+      if (value.archetype == giantBat) key,
+  };
+
   test('every monster can drop at least 3 distinct items', () {
     final failures = [
       for (final MapEntry(:key, :value) in monsters.entries)
-        if (dropsOf(value).length < 3)
+        if (!junkOnly.contains(key) && dropsOf(value).length < 3)
           '${key.name}: ${dropsOf(value).map((i) => i.name).toList()}',
     ];
     expect(failures, isEmpty, reason: failures.join('\n'));
@@ -39,7 +46,9 @@ void main() {
   test('every monster can drop a crafting material', () {
     final failures = [
       for (final MapEntry(:key, :value) in monsters.entries)
-        if (!dropsOf(value).any(recipeInputs.contains)) key.name,
+        if (!junkOnly.contains(key) &&
+            !dropsOf(value).any(recipeInputs.contains))
+          key.name,
     ];
     expect(failures, isEmpty, reason: failures.join('\n'));
   });
@@ -67,7 +76,8 @@ void main() {
       final drops = dropsOf(value);
       bool any(Set<ItemId> kind) => drops.any(kind.contains);
       final ok = switch (value.archetype.lootClass) {
-        LootClass.BEAST => any(meats),
+        // one that turned the class lines off drops its own meat instead
+        LootClass.BEAST => any(meats) || !value.dropsClassItems,
         LootClass.ELEMENTAL => any(enchanting),
         LootClass.GOLEM => any(bars) && drops.contains(ItemId.COAL),
         LootClass.HUMANOID =>
@@ -87,10 +97,13 @@ void main() {
     for (final def in monsters.values) {
       if (def.archetype.lootClass != LootClass.BEAST) continue;
       final boss = def.isDungeonBoss;
-      expect(
-        dropsOf(def),
-        contains(MeatTier.forRung(def.fibLevel, boss: boss).meat),
-      );
+      // one that turned the class lines off drops its own meat instead
+      if (def.dropsClassItems) {
+        expect(
+          dropsOf(def),
+          contains(MeatTier.forRung(def.fibLevel, boss: boss).meat),
+        );
+      }
       if (!def.archetype.dropsHide) continue;
       expect(
         dropsOf(def),

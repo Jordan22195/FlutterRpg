@@ -64,6 +64,8 @@ void main() {
         EntityId.RIVER_TOAD,
         EntityId.WATER_STRIDER,
         EntityId.MUDLURC_FISHER,
+        EntityId.MINOR_WATER_ELEMENTAL,
+        EntityId.RIVER_BOAR,
         EntityId.SNAPPING_TURTLE,
       ]);
       expect(roster(ZoneId.MUDMOUTH_DELTA), [
@@ -96,6 +98,19 @@ void main() {
           );
         }
       }
+    });
+
+    test('Reedwater Vale has a river to fish in its band', () {
+      final waters = [
+        for (final id in ZoneId.REEDWATER_VALE.definition.permanentEntities)
+          if (id.definition is FishingEntityDefinition)
+            id.definition as FishingEntityDefinition,
+      ];
+      expect(waters, hasLength(1));
+      final river = waters.single;
+      expect(river, same(EntityId.RIVER.definition));
+      // the first catch lands inside the vale's 13–34 band
+      expect(river.requiredLevel, inInclusiveRange(13, 34));
     });
 
     test('every new monster drops something', () {

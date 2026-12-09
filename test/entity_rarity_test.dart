@@ -103,7 +103,8 @@ void main() {
         expect(id.definition.rarity, isNotNull, reason: '$id');
       }
       expect(EntityId.CHICKEN.definition.rarity, Rarity.COMMON);
-      expect(EntityId.GOBLIN_QUEEN.definition.rarity, Rarity.LEGENDARY);
+      // monsters are all common; non-combat entities may still stand out
+      expect(EntityId.GOBLIN_QUEEN.definition.rarity, Rarity.COMMON);
     });
 
     test('copyWith carries rarity, and can override it', () {
@@ -138,7 +139,9 @@ void main() {
     testWidgets('a legendary entity is framed differently from a rare one', (
       tester,
     ) async {
-      await pumpTile(tester, EntityId.GOBLIN_QUEEN);
+      const legendaryId = EntityId.DEV_SHOP;
+      expect(legendaryId.definition.rarity, Rarity.LEGENDARY);
+      await pumpTile(tester, legendaryId);
       final legendary = borderOf(tester).color;
 
       // GEM_VEIN, not a common entity: comparing legendary against the plain

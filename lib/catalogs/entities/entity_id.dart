@@ -29,7 +29,8 @@ import 'package:rpg/data/item_drop_type.dart';
 ///
 /// [Rarity] is cosmetic — it colors the border around the entity's
 /// portrait — and defaults to common, so only an entity that stands out
-/// from its neighbours spells one out. Within a section, rarity climbs
+/// from its neighbours spells one out. Monsters never do: a
+/// CombatEntityDefinition takes no rarity. Within a section, rarity climbs
 /// with the same progression the section is already ordered by.
 ///
 /// The enum *value names* are the save format, so they must never be renamed.
@@ -547,6 +548,34 @@ enum EntityId {
       ],
     ),
   ),
+  // Mudmouth's brackish channels: no fish of their own, but the creek's
+  // trout, the marsh's eels and the river's pike all come through
+  DELTA_CHANNELS(
+    FishingEntityDefinition(
+      name: "Delta Channels",
+      // shares the river's art until its own is drawn
+      iconAsset: "assets/images/entities/river.png",
+
+      entityType: SkillId.FISHING,
+      defence: 20,
+      hitpoints: 8,
+      requiredLevel: 15,
+      itemDrops: [
+        ItemDropType(id: ItemId.TROUT, weight: 1, unlockLevel: 15),
+        ItemDropType(id: ItemId.BOG_EEL, weight: 0.5, unlockLevel: 20),
+        ItemDropType(id: ItemId.PIKE, weight: 0.25, unlockLevel: 25),
+        // junk in place of a catch
+        NestedDrop(fishingJunkDropTable, weight: fishingJunkWeight),
+      ],
+      bonusDrops: [
+        DropRoll(chance: waterReagentChance, entries: deltaReagentDropTable),
+        DropRoll(
+          chance: sunkenCacheChance,
+          entries: [ItemDropType(id: ItemId.DELTA_CACHE)],
+        ),
+      ],
+    ),
+  ),
   RIVER(
     FishingEntityDefinition(
       name: "River",
@@ -945,7 +974,8 @@ enum EntityId {
   // CombatEntityDefinition. Stats are not written here: the shared
   // CombatArchetype sets the art and how it fights, and each monster
   // names its own rung of the Fibonacci ladder with fibLevel (see
-  // CombatEntityDefinition.level). Rarity only picks the portrait border.
+  // CombatEntityDefinition.level). Monsters are all common: the
+  // definition takes no rarity.
   //
   // Ordered by archetype tier, and within a tier by the zone the monster
   // belongs to. A monster that writes no drops inherits its archetype's,
@@ -958,20 +988,42 @@ enum EntityId {
   // Tier 3 - Level 3
   //
   // Chicken · roster tier 1 · farm
-  CHICKEN(CombatEntityDefinition(chicken, fibLevel: 2, name: "Chicken")),
+  // its own meat and its feather on every kill, in place of the class's
+  // generic meat
+  CHICKEN(
+    CombatEntityDefinition(
+      chicken,
+      fibLevel: 2,
+      name: "Chicken",
+      dropsClassItems: false,
+      reagentChance: 1.0,
+    ),
+  ),
 
   //
   // Tier 4 - Level 5
   //
   // Cow · roster tier 1 · farm
-  COW(CombatEntityDefinition(cow, fibLevel: 3, name: "Cow")),
+  // cow meat in place of the class's generic meat
+  COW(
+    CombatEntityDefinition(
+      cow,
+      fibLevel: 3,
+      name: "Cow",
+      dropsClassItems: false,
+    ),
+  ),
   COW_BOSS(
     CombatEntityDefinition(
       cow,
       fibLevel: 4,
       name: "Bo",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
+      // cow meat and beef in place of the class's generic meat, and a
+      // proper pile of hides
+      dropsClassItems: false,
+      hideLowCount: 5,
+      hideHighCount: 10,
       itemDrops: [
         ItemDropType(
           id: ItemId.COW_MEAT,
@@ -1026,7 +1078,14 @@ enum EntityId {
   //
   // Rotwood Scarecrow · roster tier 1 · farm
   ROTWOOD_SCARECROW(
-    CombatEntityDefinition(scarecrow, fibLevel: 4, name: "Rotwood Scarecrow"),
+    // a golem for its ore, but straw carries no gems and no ichor
+    CombatEntityDefinition(
+      scarecrow,
+      fibLevel: 4,
+      name: "Rotwood Scarecrow",
+      dropsClassBonus: false,
+      reagentChance: 0,
+    ),
   ),
   ROTWOOD_SCARECROW_BOSS(
     CombatEntityDefinition(
@@ -1034,7 +1093,6 @@ enum EntityId {
       fibLevel: 5,
       name: "Brainless",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(id: ItemId.LOGS, weight: 1, lowCount: 20, highCount: 50),
         ItemDropType(
@@ -1094,7 +1152,6 @@ enum EntityId {
       scarecrow,
       fibLevel: 6,
       name: "Rotwood Scarecrow",
-      rarity: Rarity.RARE,
       itemDrops: [
         ItemDropType(id: ItemId.LOGS, weight: 1, lowCount: 1, highCount: 4),
         ItemDropType(id: ItemId.IRON_ORE, weight: 1, lowCount: 1, highCount: 2),
@@ -1119,18 +1176,20 @@ enum EntityId {
       spider,
       fibLevel: 5,
       name: "Giant Spider",
-      // below the archetype's loot rung, so it writes its own tables: the
-      // archetype's lines as written, nothing scaled up
+      // below the archetype's loot rung, so it writes its own tables
       itemDrops: [],
+      // its venom on every kill
+      reagentChance: 1.0,
     ),
   ),
   GIANT_SPIDER_UNCOMMON(
     CombatEntityDefinition(
       spider,
       fibLevel: 6,
-      name: "Giant Spider",
-      rarity: Rarity.UNCOMMON,
+      name: "Den Spider",
       itemDrops: [],
+      // its venom on every kill
+      reagentChance: 1.0,
     ),
   ),
   // the Spider Den's Webbed Thicket boss: a rare giant spider, with the
@@ -1141,8 +1200,10 @@ enum EntityId {
       fibLevel: 7,
       name: "Thicket Weaver",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
-      itemDrops: [],
+      // a bulk haul of its silk, and a pile of venom
+      itemDrops: [ItemDropType(id: ItemId.SILK, lowCount: 20, highCount: 40)],
+      reagentLowCount: 5,
+      reagentHighCount: 10,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1175,9 +1236,8 @@ enum EntityId {
       wolf,
       fibLevel: 4,
       name: "Forest Wolf",
-      // below the archetype's loot rung, so it writes its own tables: the
-      // archetype's lines as written, nothing scaled up
-      itemDrops: [],
+      // below the archetype's loot rung, so it writes its own tables
+      itemDrops: [ItemDropType(id: ItemId.FANG, weight: 1)],
     ),
   ),
   FOREST_WOLF_UNCOMMON(
@@ -1185,7 +1245,6 @@ enum EntityId {
       wolf,
       fibLevel: 5,
       name: "Elder Forest Wolf",
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
           id: ItemId.THIN_HIDE,
@@ -1210,7 +1269,6 @@ enum EntityId {
       wolf,
       fibLevel: 6,
       name: "Alpha Forest Wolf",
-      rarity: Rarity.RARE,
       itemDrops: [
         ItemDropType(id: ItemId.WOOL_CLOAK, weight: .1),
         ItemDropType(
@@ -1230,8 +1288,15 @@ enum EntityId {
       fibLevel: 6,
       name: "Den Alpha Wolf",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
-      itemDrops: [],
+      // a bulk haul of meat, the way the Grainery's bosses pay
+      itemDrops: [
+        ItemDropType(id: ItemId.MARBLED_MEAT, lowCount: 20, highCount: 50),
+        ItemDropType(
+          id: ItemId.COOKED_MARBLED_MEAT,
+          lowCount: 20,
+          highCount: 50,
+        ),
+      ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1277,12 +1342,7 @@ enum EntityId {
     ),
   ),
   GIANT_BAT_UNCOMMON(
-    CombatEntityDefinition(
-      giantBat,
-      fibLevel: 7,
-      name: "Giant Bat",
-      rarity: Rarity.UNCOMMON,
-    ),
+    CombatEntityDefinition(giantBat, fibLevel: 7, name: "Cave Bat"),
   ),
   // Slime · roster tier 2 · mine
   SLIME(CombatEntityDefinition(slime, fibLevel: 7, name: "Slime")),
@@ -1294,12 +1354,19 @@ enum EntityId {
     CombatEntityDefinition(
       giantBat,
       fibLevel: 4,
-      name: "Giant Bat",
+      name: "Grotto Bat",
       itemDrops: [],
     ),
   ),
   GROTTO_SLIME(
-    CombatEntityDefinition(slime, fibLevel: 5, name: "Slime", itemDrops: []),
+    // its ichor on every kill
+    CombatEntityDefinition(
+      slime,
+      fibLevel: 5,
+      name: "Slime",
+      itemDrops: [],
+      reagentChance: 1.0,
+    ),
   ),
   // Carrion Crow · swamp. Quick and fragile; picks the bog's dead clean.
   CARRION_CROW(
@@ -1313,7 +1380,6 @@ enum EntityId {
       fibLevel: 8,
       name: "Murder King",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -1359,18 +1425,12 @@ enum EntityId {
       goblin,
       fibLevel: 3,
       name: "Goblin",
-      // below the archetype's loot rung, so it writes its own tables: the
-      // archetype's lines as written, nothing scaled up
+      // the short goblin table: its purse and leather, then [goblinDrops]
+      dropsClassItems: false,
       itemDrops: [
-        NestedDrop(cookedFishDropTable, weight: 2),
+        ItemDropType(id: ItemId.COINS, lowCount: 5, highCount: 15, weight: 4),
         NestedDrop(lightLeatherMinorArmorDropTable, weight: 1),
-        ...goblinSupplyDrops,
-      ],
-      bonusDrops: [
-        DropRoll(
-          chance: 0.05,
-          entries: [ItemDropType(id: ItemId.GOBLIN_QUEEN_KEY)],
-        ),
+        ...goblinDrops,
       ],
     ),
   ),
@@ -1378,19 +1438,18 @@ enum EntityId {
     CombatEntityDefinition(
       goblin,
       fibLevel: 4,
-      name: "Goblin Scout",
-      rarity: Rarity.UNCOMMON,
+      name: "Goblin Skirmisher",
+      // the short goblin table: its purse and leather, then [goblinDrops]
+      dropsClassItems: false,
       itemDrops: [
-        NestedDrop(cookedFishDropTable, weight: 2),
+        ItemDropType(id: ItemId.COINS, lowCount: 8, highCount: 24, weight: 4),
         NestedDrop(
           lightLeatherMinorArmorDropTable,
           weight: 1,
           rarity: Rarity.UNCOMMON,
         ),
-        ...goblinSupplyDrops,
+        ...goblinDrops,
       ],
-      // written in full, so the common's bonus rolls stay its own
-      bonusDrops: const [],
     ),
   ),
   GOBLIN_RARE(
@@ -1398,18 +1457,17 @@ enum EntityId {
       goblin,
       fibLevel: 5,
       name: "Goblin Warrior",
-      rarity: Rarity.RARE,
+      // the short goblin table: its purse and leather, then [goblinDrops]
+      dropsClassItems: false,
       itemDrops: [
-        NestedDrop(cookedFishDropTable, weight: 2),
+        ItemDropType(id: ItemId.COINS, lowCount: 13, highCount: 39, weight: 4),
         NestedDrop(
           lightLeatherMinorArmorDropTable,
           weight: 1,
           rarity: Rarity.RARE,
         ),
-        ...goblinSupplyDrops,
+        ...goblinDrops,
       ],
-      // written in full, so the common's bonus rolls stay its own
-      bonusDrops: const [],
     ),
   ),
   GOBLIN_EPIC(
@@ -1417,7 +1475,6 @@ enum EntityId {
       goblin,
       fibLevel: 6,
       name: "Goblin General",
-      rarity: Rarity.EPIC,
       itemDrops: [
         NestedDrop(cookedFishDropTable, weight: 2),
         NestedDrop(
@@ -1436,7 +1493,6 @@ enum EntityId {
       goblin,
       fibLevel: 7,
       name: "Goblin Queen",
-      rarity: Rarity.LEGENDARY,
       itemDrops: [
         NestedDrop(cookedFishDropTable, weight: 2),
         NestedDrop(
@@ -1465,8 +1521,7 @@ enum EntityId {
     CombatEntityDefinition(
       bear,
       fibLevel: 5,
-      name: "Bear",
-      rarity: Rarity.UNCOMMON,
+      name: "Grizzly Bear",
       itemDrops: [
         ItemDropType(
           id: ItemId.THIN_HIDE,
@@ -1500,8 +1555,16 @@ enum EntityId {
       fibLevel: 6,
       name: "Cave Bear",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
-      itemDrops: [ItemDropType(id: ItemId.BEAR_RUMP, weight: 1)],
+      // a bulk haul of meat, the way the Grainery's bosses pay
+      itemDrops: [
+        ItemDropType(id: ItemId.BEAR_RUMP, weight: 1),
+        ItemDropType(id: ItemId.MARBLED_MEAT, lowCount: 20, highCount: 50),
+        ItemDropType(
+          id: ItemId.COOKED_MARBLED_MEAT,
+          lowCount: 20,
+          highCount: 50,
+        ),
+      ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1539,7 +1602,6 @@ enum EntityId {
       mudlurc,
       fibLevel: 8,
       name: "Mudlurc",
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(id: ItemId.SALMON),
         ItemDropType(id: ItemId.PIKE),
@@ -1586,7 +1648,6 @@ enum EntityId {
       fungalMonster,
       fibLevel: 9,
       name: "Fungal Monster",
-      rarity: Rarity.UNCOMMON,
       itemDrops: [],
     ),
   ),
@@ -1598,12 +1659,12 @@ enum EntityId {
       fibLevel: 6,
       name: "Grotto Fungal Monster",
       isDungeonBoss: true,
-      // a bulk haul: one stack of the grotto's growth per kill
+      // a bulk haul: one stack of the grotto's growth per kill, kept to
+      // the forest's own tier
       itemDrops: [
-        ItemDropType(id: ItemId.MEADOWSWEET, lowCount: 50, highCount: 150),
-        ItemDropType(id: ItemId.DUSKTHORN, lowCount: 50, highCount: 150),
-        ItemDropType(id: ItemId.OAK_LOGS, lowCount: 50, highCount: 150),
-        ItemDropType(id: ItemId.MAPLE_LOGS, lowCount: 50, highCount: 150),
+        ItemDropType(id: ItemId.MEADOWSWEET, lowCount: 10, highCount: 30),
+        ItemDropType(id: ItemId.DUSKTHORN, lowCount: 10, highCount: 30),
+        ItemDropType(id: ItemId.OAK_LOGS, lowCount: 10, highCount: 30),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -1691,7 +1752,6 @@ enum EntityId {
       fibLevel: 9,
       name: "Murkjaw Matriarch",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -1733,47 +1793,9 @@ enum EntityId {
   // Tier 9 - Level 55
   //
   // Skeleton · roster tier 3 · dark forest
-  SKELETON(
-    CombatEntityDefinition(
-      skeleton,
-      fibLevel: 6,
-      name: "Skeleton",
-      // below the archetype's loot rung, so it writes its own tables: the
-      // archetype's lines as written, nothing scaled up
-      itemDrops: [
-        NestedDrop(graveScrapDropTable, weight: 3),
-        NestedDrop(copperMinorArmorDropTable, weight: 1),
-        NestedDrop(copperToolsDropTable, weight: 0.6),
-        NestedDrop(copperMajorArmorDropTable, weight: 0.4),
-        ItemDropType(
-          id: ItemId.COPPER_SHIELD,
-          weight: 0.2,
-          rarity: Rarity.UNCOMMON,
-        ),
-      ],
-    ),
-  ),
+  SKELETON(CombatEntityDefinition(skeleton, fibLevel: 6, name: "Skeleton")),
   SKELETON_UNCOMMON(
-    CombatEntityDefinition(
-      skeleton,
-      fibLevel: 7,
-      name: "Skeleton",
-      rarity: Rarity.UNCOMMON,
-      itemDrops: [
-        NestedDrop(graveScrapDropTable, weight: 3, countMultiplier: 2),
-        NestedDrop(ironMinorArmorDropTable, weight: 1, rarity: Rarity.UNCOMMON),
-        NestedDrop(
-          ironMajorArmorDropTable,
-          weight: 0.4,
-          rarity: Rarity.UNCOMMON,
-        ),
-        ItemDropType(
-          id: ItemId.IRON_SHIELD,
-          weight: 0.4,
-          rarity: Rarity.UNCOMMON,
-        ),
-      ],
-    ),
+    CombatEntityDefinition(skeleton, fibLevel: 7, name: "Skeleton Warrior"),
   ),
   // Zombie · roster tier 3 · dark forest
   ZOMBIE(
@@ -1781,19 +1803,13 @@ enum EntityId {
       zombie,
       fibLevel: 7,
       name: "Zombie",
-      // below the archetype's loot rung, so it writes its own tables: the
-      // archetype's lines as written, nothing scaled up
-      itemDrops: [NestedDrop(graveScrapDropTable)],
+      // below the archetype's loot rung, so it writes its own tables
+      itemDrops: [],
       bonusDrops: [DropRoll(entries: tatteredClothDropTable, chance: 0.04)],
     ),
   ),
   ZOMBIE_UNCOMMON(
-    CombatEntityDefinition(
-      zombie,
-      fibLevel: 8,
-      name: "Zombie",
-      rarity: Rarity.UNCOMMON,
-    ),
+    CombatEntityDefinition(zombie, fibLevel: 8, name: "Rotting Zombie"),
   ),
   // the Spider Den's Cocoon Hollow boss: an uncommon zombie, drops and all
   // (inherited from the common), kept apart from the regulars the
@@ -1804,24 +1820,13 @@ enum EntityId {
       fibLevel: 8,
       name: "Cocooned Zombie",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
-      // its ring, at its band's two rarities (design/DUNGEON_LOOT_GUIDE.md).
-      // Written in full, not added on top, so the zombie's Tattered rags
-      // stay overworld loot rather than a boss's
-      bonusDrops: [
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.VENOMFANG_RING, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.VENOMFANG_RING, rarity: Rarity.RARE),
-          ],
-        ),
+      // a bulk purse, its flesh as junk on top
+      itemDrops: [
+        ItemDropType(id: ItemId.COINS, lowCount: 200, highCount: 500),
       ],
+      // none of the zombie's Tattered rags: those stay overworld loot. Its
+      // ring is in its pieces below, once
+      bonusDrops: const [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1877,7 +1882,6 @@ enum EntityId {
       orc,
       fibLevel: 9,
       name: "Orc",
-      rarity: Rarity.UNCOMMON,
       // a rung over the orc archetype's iron, so it carries steel instead,
       // at the quality the inherited roll would have raised it to
       bonusDrops: [
@@ -1906,7 +1910,6 @@ enum EntityId {
       fibLevel: 10,
       name: "Sabertooth Alpha",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [],
       bonusDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
@@ -2059,7 +2062,6 @@ enum EntityId {
       earthElemental,
       fibLevel: 10,
       name: "Earth Elemental",
-      rarity: Rarity.UNCOMMON,
     ),
   ),
   // Ogre · roster tier 5 · mountains
@@ -2073,12 +2075,7 @@ enum EntityId {
   // Roc Fledgling · roster tier 5 · redwall bluffs: a young roc on the rim, a
   // rung below the full-grown one on its archetype
   ROC_FLEDGLING(
-    CombatEntityDefinition(
-      roc,
-      fibLevel: 11,
-      name: "Roc Fledgling",
-      rarity: Rarity.UNCOMMON,
-    ),
+    CombatEntityDefinition(roc, fibLevel: 11, name: "Roc Fledgling"),
   ),
   // Fire Elemental · roster tier 5 · volcanic
   FIRE_ELEMENTAL(
@@ -2144,7 +2141,13 @@ enum EntityId {
     CombatEntityDefinition(riverToad, fibLevel: 5, name: "River Toad"),
   ),
   WATER_STRIDER(
-    CombatEntityDefinition(waterStrider, fibLevel: 5, name: "Water Strider"),
+    // a pond insect: no meat
+    CombatEntityDefinition(
+      waterStrider,
+      fibLevel: 5,
+      name: "Water Strider",
+      dropsClassItems: false,
+    ),
   ),
   // the fen's mudlurc a rung below its archetype's loot, so it writes its
   // own table: river fish and iron tools instead of steel and leather
@@ -2153,16 +2156,37 @@ enum EntityId {
       mudlurc,
       fibLevel: 6,
       name: "Mudlurc Fisher",
+      // a short table of its own in place of the humanoid class lines: its
+      // purse, its catch, a bar, and now and then its potion or its rod
+      dropsClassItems: false,
       itemDrops: [
-        NestedDrop(riverCookedFishDropTable, weight: 2),
-        NestedDrop(copperToolsDropTable, weight: 0.3),
-      ],
-      bonusDrops: [
-        DropRoll(
-          chance: 0.03,
-          entries: [ItemDropType(id: ItemId.FISHING_POTION)],
+        ItemDropType(id: ItemId.COINS, lowCount: 21, highCount: 63, weight: 4),
+        ItemDropType(
+          id: ItemId.COOKED_PIKE,
+          lowCount: 1,
+          highCount: 3,
+          weight: 2,
         ),
+        ItemDropType(
+          id: ItemId.COPPER_BAR,
+          lowCount: 1,
+          highCount: 2,
+          weight: 1,
+        ),
+        ItemDropType(id: ItemId.FISHING_POTION, weight: 0.5),
+        ItemDropType(id: ItemId.COPPER_FISHING_ROD, weight: 0.3),
       ],
+      bonusDrops: const [],
+    ),
+  ),
+  RIVER_BOAR(
+    CombatEntityDefinition(riverBoar, fibLevel: 6, name: "River Boar"),
+  ),
+  MINOR_WATER_ELEMENTAL(
+    CombatEntityDefinition(
+      minorWaterElemental,
+      fibLevel: 5,
+      name: "Minor Water Elemental",
     ),
   ),
   SNAPPING_TURTLE(
@@ -2174,7 +2198,7 @@ enum EntityId {
   ),
 
   // Mudmouth Delta
-  MUD_CRAB(CombatEntityDefinition(crab, fibLevel: 6, name: "Mud Crab")),
+  MUD_CRAB(CombatEntityDefinition(mudCrab, fibLevel: 6, name: "Mud Crab")),
   MIRE_HIPPO(
     CombatEntityDefinition(mireHippo, fibLevel: 7, name: "Mire Hippo"),
   ),
@@ -2227,9 +2251,11 @@ enum EntityId {
       fibLevel: 7,
       name: "Old Croaker",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
+      // its legs in bulk, raw and cooked, in place of the class's meat
+      dropsClassItems: false,
       itemDrops: [
         ItemDropType(id: ItemId.TOAD_LEGS, lowCount: 20, highCount: 40),
+        ItemDropType(id: ItemId.COOKED_TOAD_LEGS, lowCount: 20, highCount: 40),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2264,15 +2290,63 @@ enum EntityId {
       ],
     ),
   ),
+  // the Reedmaze's third boss, on the Wellspring floor: the helm the
+  // dungeon lacked, and a flavor piece on the wrist
+  WELLSPRING_ELEMENTAL(
+    CombatEntityDefinition(
+      minorWaterElemental,
+      fibLevel: 7,
+      name: "Wellspring Elemental",
+      isDungeonBoss: true,
+      // its motes in bulk
+      itemDrops: [
+        ItemDropType(id: ItemId.MOTE_OF_WATER, lowCount: 20, highCount: 40),
+      ],
+      // its pieces, at the band's two rarities
+      // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      extraBonusDrops: [
+        DropRoll(
+          chance: 0.3,
+          entries: [
+            ItemDropType(id: ItemId.RIVERMIST_HELM, rarity: Rarity.COMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.1,
+          entries: [
+            ItemDropType(id: ItemId.RIVERMIST_HELM, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.3,
+          entries: [
+            ItemDropType(id: ItemId.EDDYGLASS_CUFFS, rarity: Rarity.COMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.1,
+          entries: [
+            ItemDropType(id: ItemId.EDDYGLASS_CUFFS, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+      ],
+    ),
+  ),
   OLD_SNAPJAW(
     CombatEntityDefinition(
       snappingTurtle,
       fibLevel: 7,
       name: "Old Snapjaw",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
+      // its meat in bulk, raw and cooked, in place of the class's meat
+      dropsClassItems: false,
       itemDrops: [
         ItemDropType(id: ItemId.TURTLE_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(
+          id: ItemId.COOKED_TURTLE_MEAT,
+          lowCount: 20,
+          highCount: 40,
+        ),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2312,9 +2386,11 @@ enum EntityId {
       fibLevel: 8,
       name: "Old Mudclaw",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
+      // its meat in bulk, raw and cooked, in place of the class's meat
+      dropsClassItems: false,
       itemDrops: [
         ItemDropType(id: ItemId.CRAB_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(id: ItemId.COOKED_CRAB_MEAT, lowCount: 20, highCount: 40),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2352,8 +2428,13 @@ enum EntityId {
       fibLevel: 8,
       name: "Wallow Bull",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
-      itemDrops: [],
+      // the hippo's rump in bulk, raw and cooked, in place of the class's
+      // meat: the only place it comes from
+      dropsClassItems: false,
+      itemDrops: [
+        ItemDropType(id: ItemId.HIPPO_RUMP, lowCount: 20, highCount: 40),
+        ItemDropType(id: ItemId.COOKED_HIPPO_RUMP, lowCount: 20, highCount: 40),
+      ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -2393,8 +2474,16 @@ enum EntityId {
       fibLevel: 8,
       name: "Mudmaw",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
-      itemDrops: [],
+      // no crocodile meat exists: its haul is the class's hearty meat in
+      // bulk, raw and cooked, written so it replaces the 1-2 line
+      itemDrops: [
+        ItemDropType(id: ItemId.HEARTY_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(
+          id: ItemId.COOKED_HEARTY_MEAT,
+          lowCount: 20,
+          highCount: 40,
+        ),
+      ],
       // replaces the crocodile's heavy-leather roll, which would count as
       // eight more uniques: a bundle of steel bars on a tenth of kills
       bonusDrops: [
@@ -2446,7 +2535,6 @@ enum EntityId {
       fibLevel: 9,
       name: "Brinecrusher",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [],
       bonusDrops: [
         DropRoll(
@@ -2492,7 +2580,6 @@ enum EntityId {
       fibLevel: 9,
       name: "Naga Tidecaller",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
           id: ItemId.ENCHANTING_ESSENCE,
@@ -2548,7 +2635,6 @@ enum EntityId {
       fibLevel: 9,
       name: "Leviathan",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [],
       bonusDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
@@ -2600,9 +2686,7 @@ enum EntityId {
       fibLevel: 4,
       name: "Big Red",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
-        ItemDropType(id: ItemId.CHICKEN_MEAT, weight: 1),
         ItemDropType(
           id: ItemId.CHICKEN_MEAT,
           weight: 1,
@@ -2650,8 +2734,7 @@ enum EntityId {
     CombatEntityDefinition(
       goblinScout,
       fibLevel: 2,
-      name: "Goblin",
-      rarity: Rarity.UNCOMMON,
+      name: "Goblin Scout",
       itemDrops: [
         ItemDropType(id: ItemId.COPPER_DAGGER, weight: 1),
         ItemDropType(
@@ -2661,23 +2744,14 @@ enum EntityId {
           weight: 1,
         ),
       ],
-      // 5% chance, on top of the main drop, to yield the key that opens
-      // the Goblin Queen's Lair landmark dungeon
-      bonusDrops: [
-        DropRoll(
-          chance: 0.05,
-          entries: [ItemDropType(id: ItemId.GOBLIN_QUEEN_KEY)],
-        ),
-      ],
     ),
   ),
   GOBLIN_SEARGENT(
     CombatEntityDefinition(
       goblinSeargent,
       fibLevel: 4,
-      name: "Goblin Seargent",
+      name: "Goblin Sergeant",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       itemDrops: [
         ItemDropType(id: ItemId.COPPER_DAGGER, weight: 1),
         ItemDropType(
@@ -2697,14 +2771,6 @@ enum EntityId {
           lowCount: 1,
           highCount: 3,
           weight: 1,
-        ),
-      ],
-      // 5% chance, on top of the main drop, to yield the key that opens
-      // the Goblin Queen's Lair landmark dungeon
-      bonusDrops: [
-        DropRoll(
-          chance: 0.05,
-          entries: [ItemDropType(id: ItemId.GOBLIN_QUEEN_KEY)],
         ),
       ],
       // its uniques, at its band's two rarities (design/DUNGEON_LOOT_GUIDE.md)
@@ -2742,8 +2808,8 @@ enum EntityId {
       fibLevel: 8,
       name: "Spider Broodmother",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
-      itemDrops: [],
+      // a bulk haul of silk
+      itemDrops: [ItemDropType(id: ItemId.SILK, lowCount: 20, highCount: 40)],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -2783,7 +2849,6 @@ enum EntityId {
       fibLevel: 11,
       name: "Goblin Queen",
       isDungeonBoss: true,
-      rarity: Rarity.LEGENDARY,
       // her hoard: a gem or a stack of bars on every kill
       itemDrops: [
         NestedDrop(gemDropTable, weight: 1),
@@ -2827,7 +2892,6 @@ enum EntityId {
       fibLevel: 10,
       name: "Orc Warlord",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [],
       bonusDrops: [
         DropRoll(
@@ -2876,7 +2940,6 @@ enum EntityId {
       fibLevel: 10,
       name: "Tempest",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [],
       bonusDrops: [
         DropRoll(chance: 0.1, entries: [ItemDropType(id: ItemId.STORM_SHARD)]),
@@ -2925,14 +2988,7 @@ enum EntityId {
   //
   // the Hollow Arch's first boss, retired for the Bridge Troll; kept because
   // the id is the save format
-  ELDER_ROC(
-    CombatEntityDefinition(
-      roc,
-      fibLevel: 12,
-      name: "Elder Roc",
-      rarity: Rarity.RARE,
-    ),
-  ),
+  ELDER_ROC(CombatEntityDefinition(roc, fibLevel: 12, name: "Elder Roc")),
   // the bridge's own troll, grown a rung above the hills' ones
   BRIDGE_TROLL(
     CombatEntityDefinition(
@@ -2940,7 +2996,6 @@ enum EntityId {
       fibLevel: 12,
       name: "Bridge Troll",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -2977,7 +3032,6 @@ enum EntityId {
       fibLevel: 12,
       name: "Steel Sentinel",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3014,7 +3068,6 @@ enum EntityId {
       fibLevel: 12,
       name: "Greyspine Drake",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3055,7 +3108,6 @@ enum EntityId {
       fibLevel: 12,
       name: "Ash Wyvern",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3092,7 +3144,6 @@ enum EntityId {
       fibLevel: 12,
       name: "Slag Warden",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3130,7 +3181,6 @@ enum EntityId {
       fibLevel: 12,
       name: "Heart of the Ridge",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3176,7 +3226,6 @@ enum EntityId {
       fibLevel: 11,
       name: "Thunderhorn",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3214,7 +3263,6 @@ enum EntityId {
       fibLevel: 11,
       name: "The Cairnwarden",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3255,7 +3303,6 @@ enum EntityId {
       fibLevel: 11,
       name: "The Hill King",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3296,7 +3343,6 @@ enum EntityId {
       fibLevel: 13,
       name: "Yeti Patriarch",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3333,7 +3379,6 @@ enum EntityId {
       fibLevel: 13,
       name: "Frost Giant",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3373,7 +3418,6 @@ enum EntityId {
       fibLevel: 13,
       name: "Frost Wyrm",
       isDungeonBoss: true,
-      rarity: Rarity.LEGENDARY,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3414,7 +3458,6 @@ enum EntityId {
       fibLevel: 13,
       name: "Roc Broodmother",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3451,7 +3494,6 @@ enum EntityId {
       fibLevel: 13,
       name: "Thunderbird",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3497,7 +3539,6 @@ enum EntityId {
       fibLevel: 13,
       name: "Storm Giant",
       isDungeonBoss: true,
-      rarity: Rarity.LEGENDARY,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3538,7 +3579,6 @@ enum EntityId {
       fibLevel: 13,
       name: "Lesser Demon",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3573,7 +3613,6 @@ enum EntityId {
       fibLevel: 13,
       name: "Greater Demon",
       isDungeonBoss: true,
-      rarity: Rarity.EPIC,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3610,7 +3649,6 @@ enum EntityId {
       fibLevel: 13,
       name: "Dragon",
       isDungeonBoss: true,
-      rarity: Rarity.LEGENDARY,
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -3719,7 +3757,6 @@ enum EntityId {
       fibLevel: 10,
       name: "The Gravekeeper",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
           id: ItemId.ROTTEN_FLESH,
@@ -3778,7 +3815,6 @@ enum EntityId {
       fibLevel: 10,
       name: "The Weeping Abbess",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
           id: ItemId.ENCHANTING_RUNE,
@@ -3809,7 +3845,6 @@ enum EntityId {
       fibLevel: 10,
       name: "The Shrouded Wraith",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
           id: ItemId.ENCHANTING_RUNE,
@@ -3861,7 +3896,6 @@ enum EntityId {
       fibLevel: 10,
       name: "The Undying Abbot",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
           id: ItemId.ENCHANTING_RUNE,
@@ -3981,7 +4015,6 @@ enum EntityId {
       fibLevel: 9,
       name: "The Packrat King",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(id: ItemId.GOLD_ORE, lowCount: 3, highCount: 5, weight: 1),
         ItemDropType(
@@ -4040,7 +4073,6 @@ enum EntityId {
       fibLevel: 9,
       name: "Duskwing Matriarch",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
           id: ItemId.ANCIENT_FANG,
@@ -4095,7 +4127,6 @@ enum EntityId {
       fibLevel: 9,
       name: "The Borer",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
           id: ItemId.GOLD_ORE,
@@ -4154,7 +4185,6 @@ enum EntityId {
       fibLevel: 10,
       name: "The Lode Golem",
       isDungeonBoss: true,
-      rarity: Rarity.UNCOMMON,
       itemDrops: [
         ItemDropType(
           id: ItemId.GOLD_ORE,
@@ -4214,7 +4244,6 @@ enum EntityId {
       fibLevel: 11,
       name: "Old Stonegaze",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       itemDrops: [
         ItemDropType(
           id: ItemId.PRIMAL_VENOM,
@@ -4275,7 +4304,6 @@ enum EntityId {
       fibLevel: 11,
       name: "The Ledge Warden",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       itemDrops: [
         ItemDropType(
           id: ItemId.ADAMANTITE_ORE,
@@ -4336,7 +4364,6 @@ enum EntityId {
       fibLevel: 11,
       name: "The Arch Chimera",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       itemDrops: [
         ItemDropType(
           id: ItemId.VENOM_GLAND,
@@ -4403,7 +4430,6 @@ enum EntityId {
       fibLevel: 11,
       name: "Redwing, the Matriarch",
       isDungeonBoss: true,
-      rarity: Rarity.RARE,
       itemDrops: [
         ItemDropType(
           id: ItemId.ADAMANTITE_BAR,

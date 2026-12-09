@@ -54,8 +54,17 @@ void main() {
         LeatherTier.forRung(def.fibLevel, boss: def.isDungeonBoss).hide,
         reason: id.name,
       );
-      expect(entry.lowCount, def.isDungeonBoss ? 2 : 1, reason: id.name);
-      expect(entry.highCount, def.isDungeonBoss ? 4 : 1, reason: id.name);
+      // a monster may set its own count (Bo drops a pile)
+      expect(
+        entry.lowCount,
+        def.hideLowCount ?? (def.isDungeonBoss ? 2 : 1),
+        reason: id.name,
+      );
+      expect(
+        entry.highCount,
+        def.hideHighCount ?? (def.isDungeonBoss ? 4 : 1),
+        reason: id.name,
+      );
       expect(
         def.rolledBonusDrops.any(
           (r) => r.chance == 1.0 && r.entries.any((e) => e.id == entry.id),
@@ -77,6 +86,8 @@ void main() {
       crocodile,
       sabertooth,
       seaSerpent,
+      riverToad,
+      snappingTurtle,
       basilisk,
       cliffChimera,
       drake,
@@ -104,6 +115,33 @@ void main() {
         final ids = {for (final d in roll.entries.flattened) d.id};
         expect(ids.intersection(legacy), isEmpty, reason: dungeon.name);
       }
+    }
+  });
+
+  test('Reedwater Vale has beasts to skin', () {
+    // the vale's roster: River Toad (rung 5) and Snapping Turtle (rung 7)
+    expect(
+      (EntityId.RIVER_TOAD.definition as CombatEntityDefinition)
+          .hideDrop!
+          .entries
+          .single
+          .id,
+      ItemId.THIN_HIDE,
+    );
+    expect(
+      (EntityId.SNAPPING_TURTLE.definition as CombatEntityDefinition)
+          .hideDrop!
+          .entries
+          .single
+          .id,
+      ItemId.COARSE_HIDE,
+    );
+    for (final boss in [EntityId.OLD_CROAKER, EntityId.OLD_SNAPJAW]) {
+      expect(
+        (boss.definition as CombatEntityDefinition).hideDrop!.entries.single.id,
+        ItemId.THICK_HIDE,
+        reason: boss.name,
+      );
     }
   });
 

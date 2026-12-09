@@ -817,8 +817,15 @@ void main() {
       matching: find.byKey(const ValueKey('dungeon-loot-check')),
     );
 
+    // one count per piece-and-rarity pair
+    final total = uniques.fold(
+      0,
+      (n, id) =>
+          n +
+          DungeonId.GRAINERY.definition.dropRaritiesOf(id).length.clamp(1, 99),
+    );
     expect(checkOn(got), findsNothing);
-    expect(find.text('0/${uniques.length}'), findsOneWidget);
+    expect(find.text('0/$total'), findsOneWidget);
 
     final [low, best] = DungeonId.GRAINERY.definition.dropRaritiesOf(got);
     EquipmentItem pieceAt(Rarity r) =>
@@ -833,13 +840,14 @@ void main() {
     await settle(tester);
     expect(greyOn(got), findsNothing);
     expect(checkOn(got), findsNothing);
-    expect(find.text('0/${uniques.length}'), findsOneWidget);
+    // its first rarity counts already
+    expect(find.text('1/$total'), findsOneWidget);
 
     // at its best: checked
     session.inventoryController.devSetEquipmentCount(pieceAt(best), 1);
     await settle(tester);
     expect(checkOn(got), findsOneWidget);
-    expect(find.text('1/${uniques.length}'), findsOneWidget);
+    expect(find.text('2/$total'), findsOneWidget);
 
     // gone from the bag, still collected
     session.inventoryController.devSetEquipmentCount(pieceAt(best), 0);

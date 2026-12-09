@@ -191,6 +191,7 @@ The weights column gives the lead stat first. "→ chest" marks boss pieces the 
 | | *chest* | Stormhide Legs (Str 2 · Sta 1) |
 | The Reedmaze (t2, U/R) | Old Croaker | Croaker's Charm (Spd 2 · Sta 1) → chest |
 | | Old Snapjaw | Snapjaw Shell (Def 2 · Str 1) |
+| | Wellspring Elemental | Rivermist Helm (head, Atk 1 · Def 1, Str) → chest · Eddyglass Cuffs (wrist, Def 2 · Atk 1, Rec) → chest |
 | | *chest* | Rivercane Mantle (Str 2 · Spd 1) |
 | The Silt Warrens (t2, U/R) | Old Mudclaw | Mudclaw Grips (Atk 2 · Spd 1) → chest |
 | | Wallow Bull | Wallowhide Treads (Str 2 · Rec 1) → chest |

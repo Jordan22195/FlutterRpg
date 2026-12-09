@@ -220,8 +220,15 @@ void main() {
     });
 
     test('turns inherited bonus rolls off with bonusDrops: const []', () {
-      expect(combat(EntityId.GOBLIN).bonusDrops, isNotEmpty);
-      expect(combat(EntityId.GOBLIN_UNCOMMON).bonusDrops, isEmpty);
+      // the zombie archetype carries a bonus roll (its rags); a copy that
+      // writes none turns it off
+      const rotter = CombatEntityDefinition(
+        zombie,
+        fibLevel: 8,
+        name: 'Zombie',
+      );
+      expect(rotter.bonusDrops, isNotEmpty);
+      expect(rotter.copyWith(bonusDrops: const []).bonusDrops, isEmpty);
       expect(
         croc.copyWith(fibLevel: 10).copyWith(bonusDrops: const []).bonusDrops,
         isEmpty,
@@ -255,7 +262,8 @@ void main() {
         for (final (id, def) in everyMonster()) {
           final family = def.archetype.reagentFamily;
           final roll = def.reagentDrop;
-          if (family == null) {
+          // a monster may turn its reagent off, or set its own chance
+          if (family == null || def.ownReagentChance == 0) {
             expect(roll, isNull, reason: id.name);
             continue;
           }
@@ -268,7 +276,11 @@ void main() {
             isTrue,
             reason: id.name,
           );
-          expect(roll.chance, def.isDungeonBoss ? 1.0 : 0.5, reason: id.name);
+          expect(
+            roll.chance,
+            def.ownReagentChance ?? (def.isDungeonBoss ? 1.0 : 0.5),
+            reason: id.name,
+          );
         }
       },
     );

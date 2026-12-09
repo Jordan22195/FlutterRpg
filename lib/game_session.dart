@@ -358,12 +358,21 @@ class GameSessionFactory {
 
     // migration: permanent entities added to a zone definition after the
     // save serialized that zone are synced in on load
+    // (Zone.fromJson already restored the shops, with their shelves; the
+    // rest are built here, and the whole list is kept in definition order)
     for (final zone in save.worldData.zones.values) {
       final def = zone.id.definition;
-      for (final entityId in def.permanentEntities) {
-        if (zone.permanentEntities.any((e) => e.id == entityId)) continue;
-        zone.permanentEntities.add(entityId.build());
-      }
+      final existing = [...zone.permanentEntities];
+      zone.permanentEntities
+        ..clear()
+        ..addAll([
+          for (final entityId in def.permanentEntities)
+            existing.firstWhere(
+              (e) => e.id == entityId,
+              orElse: () => entityId.build(),
+            ),
+          ...existing.where((e) => !def.permanentEntities.contains(e.id)),
+        ]);
     }
 
     // save repair: an entity must not be both permanent and discovered.

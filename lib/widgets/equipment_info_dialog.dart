@@ -73,11 +73,10 @@ void showEquipmentInfoDialog(BuildContext context, EquipmentItem item) {
             ? null
             : equipment.counterpartFor(shown);
 
-        final lines = equipmentStatLines(
-          shown,
-          baseline,
-          showDeltas: baseline != null,
-        );
+        // over an empty slot the piece is set against nothing, so every
+        // stat it has reads as a gain
+        final compared = equipment != null && !worn;
+        final lines = equipmentStatLines(shown, baseline, showDeltas: compared);
         // the swing figures first, then the stats, each in the order
         // equipmentStatLines lists them — a stat it takes away stays in
         // its place
@@ -135,7 +134,9 @@ void showEquipmentInfoDialog(BuildContext context, EquipmentItem item) {
                     'Stats',
                     hint: baseline != null
                         ? 'vs. ${baseline.displayName}'
-                        : (worn ? 'equipped' : null),
+                        : (worn
+                              ? 'equipped'
+                              : (compared ? 'vs. empty slot' : null)),
                   ),
                   const SizedBox(height: 8),
                   for (final line in weaponLines) EquipmentStatRow(line: line),

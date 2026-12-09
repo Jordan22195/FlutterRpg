@@ -206,6 +206,13 @@ enum LootClass {
     );
   }
 
+  /// Tool shapes the gear roll leaves out: the compass and the rod are
+  /// found by exploring and fishing, not off a body.
+  static const Set<WeaponTypeId> _toolShapes = {
+    WeaponTypeId.COMPASS,
+    WeaponTypeId.FISHING_ROD,
+  };
+
   static const List<EquipmentMaterialId> _metals = [
     EquipmentMaterialId.COPPER,
     EquipmentMaterialId.IRON,
@@ -226,6 +233,8 @@ enum LootClass {
 
   /// Every plain metal weapon and armour piece on the gear tier [rung]
   /// sets, evenly, at common. Empty where no metal sits on that tier.
+  /// Plain means smithed: no unique (a piece with its own secondaries, like
+  /// the Den Fang) and no exploration or fishing tool.
   static List<ItemDropType> metalGearFor(int rung) {
     final tier = gearTierFor(rung);
     return [
@@ -233,6 +242,9 @@ enum LootClass {
         if (id.definition case final EquipmentItemDefinition def
             when def is! SkillingGearDefinition &&
                 def is! JewelleryDefinition &&
+                def.catalogSecondaries == null &&
+                !(def is WeaponItemDefinition &&
+                    _toolShapes.contains(def.weaponType)) &&
                 _metals.contains(def.materialId) &&
                 def.fibTier == tier)
           ItemDropType(id: id),

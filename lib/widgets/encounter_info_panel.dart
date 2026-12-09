@@ -1,8 +1,11 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import '../catalogs/entities/entities.dart';
 import '../catalogs/items/items.dart';
 import '../data/ObjectStack.dart';
 import '../data/skill_data.dart';
+import '../theme/hearth_theme.dart';
 import 'empty_state.dart';
 import 'entity_info_dialog.dart';
 import 'inventory_grid.dart';
@@ -28,7 +31,25 @@ class EncounterInfoPanel extends StatefulWidget {
     this.skills,
     this.infoEntity,
     this.infoBody,
-  });
+  }) : pinTabs = false;
+
+  /// The panel as slivers, for a [CustomScrollView]: the tab bar is a
+  /// pinned header, so it holds at the top of the scroll once the page has
+  /// scrolled past it, and the body scrolls on underneath. Everything else
+  /// is as the box panel.
+  const EncounterInfoPanel.sliver({
+    super.key,
+    required this.drops,
+    this.equipment = const [],
+    required this.lootLabel,
+    required this.emptyLootLabel,
+    this.skills,
+    this.infoEntity,
+    this.infoBody,
+  }) : pinTabs = true;
+
+  /// Whether this is the sliver form, with its tab bar pinned.
+  final bool pinTabs;
 
   /// Skills the activity trains on its own; the action loop's three are
   /// added by [ActivitySkillRingRow]. Null drops the skills tab, for screens
@@ -68,6 +89,10 @@ class _EncounterInfoPanelState extends State<EncounterInfoPanel> {
   /// and the screen around them scrolls.
   static const double _bodyHeight = 80;
 
+  /// The tab bar's own height, and the gap between it and the body.
+  static const double _tabsHeight = 34;
+  static const double _tabsGap = 12;
+
   _PanelTab _tab = _PanelTab.loot;
 
   @override
@@ -82,20 +107,45 @@ class _EncounterInfoPanelState extends State<EncounterInfoPanel> {
     // back to the drops, which every screen has
     if (!tabs.contains(_tab)) _tab = _PanelTab.loot;
 
+    final tabBar = SegmentedTabs<_PanelTab>(
+      key: const ValueKey('encounter-info-tabs'),
+      height: _tabsHeight,
+      compact: true,
+      segments: [
+        for (final tab in tabs) TabSegment(value: tab, label: _label(tab)),
+      ],
+      selected: _tab,
+      onChanged: (tab) => setState(() => _tab = tab),
+    );
+    final body = KeyedSubtree(
+      key: const ValueKey('encounter-info-body'),
+      child: _body(context),
+    );
+
+    if (widget.pinTabs) {
+      // grouped, so the header pins only while the panel is on screen and
+      // never rides over whatever might follow it
+      return SliverMainAxisGroup(
+        slivers: [
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _PinnedTabsDelegate(
+              tabBar: tabBar,
+              tabsHeight: _tabsHeight,
+              gap: _tabsGap,
+            ),
+          ),
+          SliverToBoxAdapter(child: body),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedTabs<_PanelTab>(
-          height: 34,
-          compact: true,
-          segments: [
-            for (final tab in tabs) TabSegment(value: tab, label: _label(tab)),
-          ],
-          selected: _tab,
-          onChanged: (tab) => setState(() => _tab = tab),
-        ),
-        const SizedBox(height: 12),
-        _body(context),
+        tabBar,
+        const SizedBox(height: _tabsGap),
+        body,
       ],
     );
   }
@@ -154,4 +204,54 @@ class _EncounterInfoPanelState extends State<EncounterInfoPanel> {
   Widget _empty(BuildContext context, String text, IconData icon) {
     return EmptyState(message: text, icon: icon, height: _bodyHeight);
   }
+}
+
+/// The tab bar as a pinned header. At rest it is the bar and the gap under
+/// it, exactly as the box panel lays them out; once the page scrolls past
+/// it, it frosts the content passing beneath, the way the art header does
+/// as it closes.
+class _PinnedTabsDelegate extends SliverPersistentHeaderDelegate {
+  _PinnedTabsDelegate({
+    required this.tabBar,
+    required this.tabsHeight,
+    required this.gap,
+  });
+
+  final Widget tabBar;
+  final double tabsHeight;
+  final double gap;
+
+  @override
+  double get minExtent => tabsHeight + gap;
+
+  @override
+  double get maxExtent => tabsHeight + gap;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final header = Align(
+      alignment: Alignment.topCenter,
+      child: SizedBox(height: tabsHeight, child: tabBar),
+    );
+    if (shrinkOffset <= 0 && !overlapsContent) return header;
+    final palette = context.palette;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: ColoredBox(
+          key: const ValueKey('encounter-info-tabs-pinned'),
+          color: palette.bg.withValues(alpha: 0.6),
+          child: header,
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PinnedTabsDelegate old) =>
+      old.tabBar != tabBar || old.tabsHeight != tabsHeight || old.gap != gap;
 }

@@ -17,7 +17,8 @@ import 'item_stack_tile.dart';
 import 'place_tile.dart';
 
 /// A row of a dungeon's [uniques] as loot slots, each lit once collected and
-/// checked once had at its best rarity, then a done/total count. More than
+/// checked once had at its best rarity, then a count of every piece-and-rarity
+/// pair had out of all there are to get (see [CollectionTally]). More than
 /// [maxSlots] end in a "+N" that opens the full list. The banner's row, and
 /// the dungeon screen's collection logs.
 class DungeonLootRow extends StatelessWidget {
@@ -48,7 +49,7 @@ class DungeonLootRow extends StatelessWidget {
           had: obtainedRarities(id),
         ),
     ];
-    final complete = progress.where((p) => p.complete).length;
+    final tally = CollectionTally(progress);
     final overflow = progress.length > maxSlots;
     // any icon opens the full collection log, as the "+N" does
     void openLog() => showDungeonUniquesSheet(
@@ -81,7 +82,8 @@ class DungeonLootRow extends StatelessWidget {
         const SizedBox(width: 2),
         ExcludeSemantics(
           child: Text(
-            '$complete/${uniques.length}',
+            '${tally.had}/${tally.total}',
+            key: ValueKey('$keyPrefix-count'),
             style: HearthText.rowMeta.copyWith(
               fontSize: 11,
               height: 1.1,
@@ -162,7 +164,7 @@ class DungeonBanner extends StatelessWidget {
           had: obtainedRarities(id),
         ),
     ];
-    final complete = progress.where((p) => p.complete).length;
+    final tally = CollectionTally(progress);
     final level = locked ? null : this.level;
     final label = [
       locked ? 'unknown' : name,
@@ -170,7 +172,8 @@ class DungeonBanner extends StatelessWidget {
       if (locked) 'locked, explore every node in the zone to open it',
       if (level != null) 'combat level $level',
       if (!locked && uniques.isNotEmpty)
-        '$complete of ${uniques.length} unique items at their best rarity',
+        '${tally.had} of ${tally.total} unique drops collected, '
+            '${tally.best} of ${uniques.length} items at their best rarity',
       if (active) 'active',
     ].join(', ');
 
@@ -411,6 +414,24 @@ class _LevelChip extends StatelessWidget {
   }
 }
 
+/// A dungeon's collection progress counted per piece-and-rarity pair, so
+/// every new rarity of a piece moves the count, not only its best one.
+class CollectionTally {
+  CollectionTally(Iterable<UniqueProgress> progress)
+    : had = progress.fold(0, (n, p) => n + p.slotsHad),
+      total = progress.fold(0, (n, p) => n + p.slots),
+      best = progress.where((p) => p.complete).length;
+
+  /// Pairs had.
+  final int had;
+
+  /// Pairs there are to get.
+  final int total;
+
+  /// Pieces had at their best rarity.
+  final int best;
+}
+
 /// Where the player stands with one unique: the rarities it [drops] at in
 /// its dungeon, lowest first, and the ones they've [had] it at — null when
 /// never.
@@ -441,6 +462,21 @@ class UniqueProgress {
     final best = this.best;
     if (best == null) return true;
     return had.any((r) => r.index >= best.index);
+  }
+
+  /// How many of the collection log's piece-and-rarity pairs this piece is:
+  /// one per rarity it drops at, or one for a piece whose drop rarity can't
+  /// be read.
+  int get slots => drops.isEmpty ? 1 : drops.length;
+
+  /// How many of [slots] the player has had. A piece had only at rarities it
+  /// no longer drops at (or at none known) still counts once.
+  int get slotsHad {
+    final had = this.had;
+    if (had == null) return 0;
+    if (drops.isEmpty) return 1;
+    final n = drops.where(had.contains).length;
+    return n == 0 ? 1 : n;
   }
 
   /// Every rarity worth an icon: the ones it drops at, plus any the player
@@ -676,7 +712,7 @@ class DungeonUniquesList extends StatelessWidget {
           had: obtainedRarities(id),
         ),
     ];
-    final complete = entries.where((e) => e.complete).length;
+    final tally = CollectionTally(entries);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.7,
@@ -686,8 +722,13 @@ class DungeonUniquesList extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
           Text(
-            '$name uniques · $complete/${entries.length}',
+            '$name uniques · ${tally.had}/${tally.total}',
             style: HearthText.rowTitle.copyWith(color: palette.text),
+          ),
+          Text(
+            'Best rarity: ${tally.best}/${entries.length}',
+            key: const ValueKey('dungeon-uniques-best'),
+            style: HearthText.rowMeta.copyWith(color: palette.textMuted),
           ),
           const SizedBox(height: 8),
           for (final e in entries)

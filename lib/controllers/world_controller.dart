@@ -533,11 +533,9 @@ class WorldController extends ChangeNotifier {
   }
 
   /// The number an entity card shows beside its skill icon: a combat
-  /// entity's level, or a gathering node's defence — the difficulty the
-  /// player's skill is rolled against when working it.
-  int entityLevel(EncounterEntity e) {
-    return e is CombatEntity ? e.level : e.defence;
-  }
+  /// entity's level, a fishing spot's Fishing requirement, or a gathering
+  /// node's defence (see [EncounterEntityDefinition.displayLevel]).
+  int entityLevel(EncounterEntity e) => e.definition.displayLevel;
 
   /// The combat level a dungeon's tile shows: its toughest fight, the
   /// highest-level creature on any of its floors. Null for a dungeon with
@@ -586,7 +584,7 @@ class WorldController extends ChangeNotifier {
             entity: id,
             zone:
                 bestZone[id]?.$1 ?? permanent[id] ?? DropSources.homeZoneOf(id),
-            level: def is CombatEntityDefinition ? def.level : def.defence,
+            level: def.displayLevel,
             standing: standing[id] ?? 0,
             known:
                 _worldState.seenEntities.contains(id) ||

@@ -34,7 +34,7 @@ void showEntityInfoDialog(BuildContext context, EncounterEntity entity) {
     context,
     identity: ('entity', entity.id),
     builder: (dialogContext) {
-      final level = entity is CombatEntity ? entity.level : entity.defence;
+      final level = entity.definition.displayLevel;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -183,9 +183,9 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entity = details.entity;
-    // how hard it is, the number its zone tile reads as "Lv N": a fight's
-    // combat level, a node's defence. not the gate, which most things lack
-    final level = entity is CombatEntity ? entity.level : entity.defence;
+    // the number its zone tile reads as "Lv N": a fight's combat level, a
+    // fishing spot's Fishing requirement, any other node's defence
+    final level = entity.definition.displayLevel;
     final gate = details.requiredLevel > 0
         ? ' · Requires Lv ${details.requiredLevel}'
         : '';

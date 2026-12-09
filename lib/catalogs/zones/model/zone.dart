@@ -213,12 +213,36 @@ class Zone {
 
     final rawPicked = json['pickedTarget'];
 
+    // permanent entities are content, not save state: GameSessionFactory
+    // .create rebuilds them from the zone definition. shops are the one
+    // exception — their shelf and restock time are runtime state, so a shop
+    // the definition still places here is rebuilt now with that state laid
+    // over it. create() then fills in every other landmark around it.
+    final permanentEntities = <Entity>[];
+    final placed = zoneId.definition.permanentEntities.toSet();
+    for (final e in rawPermanent) {
+      if (e is! Map<String, dynamic>) continue;
+      final rawEntityId = e['id'];
+      if (rawEntityId is! String) continue;
+      final entityId = EntityId.values.asNameMap()[rawEntityId];
+      if (entityId == null || !placed.contains(entityId)) continue;
+      if (entityId.definition is! ShopEntityDefinition) continue;
+      if (permanentEntities.any((p) => p.id == entityId)) continue;
+      try {
+        permanentEntities.add(Entity.fromJson(e));
+      } on FormatException {
+        // a shelf that no longer parses (an item retired from the catalog)
+        // is left for create() to rebuild empty; the shop restocks on view
+        continue;
+      }
+    }
+
     // discoveredItems is explore-session state, so it isn't saved: a
     // reloaded zone starts with an empty find list
     return Zone(
       id: zoneId,
       name: rawName,
-      permanentEntities: [],
+      permanentEntities: permanentEntities,
       discoveredEntities: discoveredEntities,
       nodes: nodes,
       regenClocks: regenClocks,

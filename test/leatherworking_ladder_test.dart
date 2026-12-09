@@ -77,6 +77,15 @@ void main() {
     }
   });
 
+  test('rough leather bracers open at 3 and the jerkin at 5', () {
+    final bracers = byId(stitchId(LeatherTier.ROUGH, 'bracers'));
+    final jerkin = byId(stitchId(LeatherTier.ROUGH, 'chest'));
+    expect(bracers.levelRequirement, 3);
+    expect(bracers.output.single.id, ItemId.ROUGH_LEATHER_BRACERS);
+    expect(jerkin.levelRequirement, 5);
+    expect(jerkin.output.single.id.definition.name, 'Rough Leather Jerkin');
+  });
+
   test('a shape eats the same leather in every tier', () {
     for (final tier in LeatherTier.values) {
       for (final MapEntry(key: piece, value: leather) in pieces.entries) {

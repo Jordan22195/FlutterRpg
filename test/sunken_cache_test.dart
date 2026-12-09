@@ -54,7 +54,7 @@ void main() {
   };
 
   test('every water has its own cache, better the harder the water', () {
-    expect(spots, hasLength(7));
+    expect(spots, hasLength(8));
     final caches = [for (final s in spots) cacheOf(s)];
     expect(caches, everyElement(isNotNull));
     expect(caches.toSet(), hasLength(spots.length), reason: 'one per water');
@@ -169,6 +169,17 @@ void main() {
       ];
       if (homes.isEmpty) {
         expect(maps, isEmpty, reason: '${s.name} lies in no zone yet');
+        continue;
+      }
+      // a zone with no scouting map yet (Mudmouth) leaves its water's
+      // cache without one
+      final mapped = homes.where(
+        (z) => ItemId.values.any(
+          (id) => ScoutingMaps.isMap(id) && ScoutingMaps.zoneFor(id) == z,
+        ),
+      );
+      if (mapped.isEmpty) {
+        expect(maps, isEmpty, reason: s.name);
         continue;
       }
       expect(maps, hasLength(1), reason: s.name);

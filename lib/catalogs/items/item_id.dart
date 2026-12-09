@@ -2536,6 +2536,35 @@ enum ItemId {
       iconAsset: "assets/icons/items/strider_leg.png",
     ),
   ),
+  // river boar · reedwater vale
+  BRISTLE_TUFT(
+    ItemDefinition(
+      name: "Bristle Tuft",
+      value: 13,
+      quality: Rarity.JUNK,
+      description: "Coarse boar hair, caked with river mud.",
+      iconAsset: "assets/icons/items/bristle_tuft.png",
+    ),
+  ),
+  CHIPPED_TUSK(
+    ItemDefinition(
+      name: "Chipped Tusk",
+      value: 39,
+      quality: Rarity.JUNK,
+      description: "Yellowed ivory, broken off against a root.",
+      iconAsset: "assets/icons/items/chipped_tusk.png",
+    ),
+  ),
+  // minor water elemental · reedwater vale
+  WATERLOGGED_REED(
+    ItemDefinition(
+      name: "Waterlogged Reed",
+      value: 8,
+      quality: Rarity.JUNK,
+      description: "A bent reed stem, still dripping. It never dries.",
+      iconAsset: "assets/icons/items/waterlogged_reed.png",
+    ),
+  ),
   TURTLE_SHELL(
     ItemDefinition(
       name: "Turtle Shell",
@@ -2657,6 +2686,15 @@ enum ItemId {
       value: 6,
       description: "Broad, waxy and cool. Settles a cook's nerves.",
       iconAsset: "assets/icons/items/lily_pad.png",
+    ),
+  ),
+  // the minor water elemental's signature: what is left when one comes apart
+  MOTE_OF_WATER(
+    ItemDefinition(
+      name: "Mote of Water",
+      value: 20,
+      description: "A bead of river water that will not spill.",
+      iconAsset: "assets/icons/items/mote_of_water.png",
     ),
   ),
   CREEK_MOSS(
@@ -2978,6 +3016,17 @@ enum ItemId {
       quality: Rarity.COMMON,
       description: "A little tin box, green with moss, wedged under a stone.",
       iconAsset: "assets/icons/items/creek_cache.png",
+    ),
+  ),
+  // the Delta Channels' cache: brackish water between the creek and the river
+  DELTA_CACHE(
+    ItemDefinition(
+      name: "Tide-Wrack Cache",
+      value: 50,
+      quality: Rarity.COMMON,
+      description: "A salt-scoured crate, tangled in reeds and delta silt.",
+      // shares the river cache's art until its own is drawn
+      iconAsset: "assets/icons/items/river_cache.png",
     ),
   ),
   RIVER_CACHE(
@@ -13950,6 +13999,43 @@ enum ItemId {
       ],
       description: "The Goblin Queen's trailing cloak, lighter than it looks.",
       iconAsset: "assets/icons/items/queens_train.png",
+    ),
+  ),
+  // the Wellspring Elemental's pieces: the Reedmaze's helm, and a flavor
+  // piece on the wrist
+  RIVERMIST_HELM(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.HEAD,
+      name: "Rivermist Helm",
+      value: 150,
+      fibTier: 2,
+      statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
+      catalogSecondaries: [
+        SkillId.STRENGTH,
+        SkillId.STAMINA,
+        SkillId.STRENGTH,
+        SkillId.RECOVERY,
+      ],
+      description:
+          "Cold to the touch, and beaded with a mist that never lifts.",
+      iconAsset: "assets/icons/items/rivermist_helm.png",
+    ),
+  ),
+  EDDYGLASS_CUFFS(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.WRIST,
+      name: "Eddyglass Cuffs",
+      value: 100,
+      fibTier: 2,
+      statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
+      catalogSecondaries: [
+        SkillId.RECOVERY,
+        SkillId.STAMINA,
+        SkillId.RECOVERY,
+        SkillId.STRENGTH,
+      ],
+      description: "Two rings of river-glass with water turning slowly inside.",
+      iconAsset: "assets/icons/items/eddyglass_cuffs.png",
     ),
   ),
   RIVERCANE_MANTLE(

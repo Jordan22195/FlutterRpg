@@ -20,6 +20,12 @@ void main() {
   final grainery = DungeonId.GRAINERY.definition.uniques;
   final wolfDen = DungeonId.WOLF_DEN.definition;
 
+  /// Every piece-and-rarity pair [ids] hold in the Wolf Den's tables.
+  int pairs(Iterable<ItemId> ids) => ids.fold(
+    0,
+    (n, id) => n + wolfDen.dropRaritiesOf(id).length.clamp(1, 99),
+  );
+
   Future<List<String>> pumpBanner(
     WidgetTester tester, {
     DungeonId dungeonId = DungeonId.GRAINERY,
@@ -141,8 +147,9 @@ void main() {
         findsOneWidget,
       );
     }
-    // only the piece at its best counts toward the tally
-    expect(find.text('1/${wolfDen.uniques.length}'), findsOneWidget);
+    // every rarity had counts, not only a piece's best: one for the common
+    // piece, two for the one had at both
+    expect(find.text('3/${pairs(wolfDen.uniques)}'), findsOneWidget);
   });
 
   testWidgets('a piece had before rarities were kept is collected, not '
@@ -210,7 +217,7 @@ void main() {
     expect(find.descendant(of: more, matching: find.text('+6')), findsOne);
     expect(tester.getSize(more), const Size(26, 26));
     // a piece past the cut still counts
-    expect(find.text('1/10'), findsOneWidget);
+    expect(find.text('1/${pairs(ten)}'), findsOneWidget);
   });
 
   testWidgets('+N lists one gear card per unique with a pip per rarity', (
@@ -233,7 +240,17 @@ void main() {
 
     final sheet = find.byType(DungeonUniquesList);
     expect(sheet, findsOneWidget);
-    // titled with how many are had at their best rarity
+    // titled with every rarity had out of all there are, then how many are
+    // had at their best rarity
+    final got = ids.fold(
+      0,
+      (n, id) =>
+          n +
+          wolfDen
+              .dropRaritiesOf(id)
+              .where((r) => had[id]?.contains(r) ?? false)
+              .length,
+    );
     final done = ids.where((id) {
       final best = wolfDen.dropRaritiesOf(id).last;
       return (had[id] ?? {}).any((r) => r.index >= best.index);
@@ -241,7 +258,14 @@ void main() {
     expect(
       find.descendant(
         of: sheet,
-        matching: find.text('The Grainery uniques · $done/${ids.length}'),
+        matching: find.text('The Grainery uniques · $got/${pairs(ids)}'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: sheet,
+        matching: find.text('Best rarity: $done/${ids.length}'),
       ),
       findsOneWidget,
     );
@@ -331,7 +355,8 @@ void main() {
     expect(
       find.bySemanticsLabel(
         'The Grainery, dungeon, combat level 13, '
-        '1 of 5 unique items at their best rarity',
+        '2 of ${pairs(uniques)} unique drops collected, '
+        '1 of 5 items at their best rarity',
       ),
       findsOneWidget,
     );

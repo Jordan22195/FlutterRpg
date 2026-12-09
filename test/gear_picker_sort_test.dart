@@ -241,6 +241,25 @@ void main() {
         EquipmentItem(id: id, quality: q).itemLevel;
     expect(level(ItemId.COPPER_BOOTS, Rarity.COMMON), 1);
     expect(level(ItemId.COPPER_BOOTS, Rarity.RARE), 1.2);
+    // uncommon sits between common and rare: its step is a secondary
+    // roll, not primary budget, but it still reads above common
+    expect(level(ItemId.COPPER_BOOTS, Rarity.UNCOMMON), 1.1);
+    expect(
+      EquipmentItem(
+        id: ItemId.IRON_CHESTPLATE,
+        quality: Rarity.UNCOMMON,
+      ).itemLevel,
+      closeTo(3 * 1.1, 0.05),
+    );
+    double prev = 0;
+    for (final q in Rarity.ladder) {
+      expect(
+        level(ItemId.IRON_CHESTPLATE, q),
+        greaterThan(prev),
+        reason: q.name,
+      );
+      prev = level(ItemId.IRON_CHESTPLATE, q);
+    }
     // slot never counts: chest and boots of one material match
     expect(
       level(ItemId.COPPER_CHESTPLATE, Rarity.COMMON),

@@ -20,10 +20,17 @@ EncounterEntityDefinition combat(EntityId id) =>
     id.definition as EncounterEntityDefinition;
 
 void main() {
-  test('skeleton and zombie both leave rotten flesh and an ichor part', () {
+  test('skeleton and zombie both leave an ichor part; only the zombie '
+      'rots', () {
+    expect(
+      idsIn(combat(EntityId.ZOMBIE).itemDrops),
+      contains(ItemId.ROTTEN_FLESH),
+    );
+    expect(
+      idsIn(combat(EntityId.SKELETON).itemDrops),
+      isNot(contains(ItemId.ROTTEN_FLESH)),
+    );
     for (final id in [EntityId.SKELETON, EntityId.ZOMBIE]) {
-      final ids = idsIn(combat(id).itemDrops);
-      expect(ids, contains(ItemId.ROTTEN_FLESH));
       expect(
         (combat(id) as CombatEntityDefinition).archetype.reagentFamily,
         ReagentFamily.ICHOR,
@@ -31,19 +38,21 @@ void main() {
     }
   });
 
-  test('the skeleton drops common copper and an uncommon copper shield', () {
-    final drops = combat(EntityId.SKELETON).itemDrops;
+  test('the skeleton\'s gear comes from the class roll alone, at common', () {
+    final def = combat(EntityId.SKELETON) as CombatEntityDefinition;
     expect(
-      drops.whereType<NestedDrop>().map((d) => d.rarityOverride).toSet(),
-      {null},
-      reason: 'no rare copper',
+      idsIn(
+        def.itemDrops,
+      ).where((i) => i.definition is EquipmentItemDefinition),
+      isEmpty,
     );
-    expect(
-      drops.any(
-        (d) => d.id == ItemId.COPPER_SHIELD && d.rarity == Rarity.UNCOMMON,
-      ),
-      isTrue,
-    );
+    final gear = [
+      for (final roll in def.rolledBonusDrops)
+        for (final d in roll.entries)
+          if (d.id.definition is EquipmentItemDefinition) d,
+    ];
+    expect(gear.map((d) => d.id), contains(ItemId.COPPER_SHIELD));
+    expect(gear.map((d) => d.rarity).toSet(), {Rarity.COMMON});
   });
 
   test('the zombie alone rolls tattered cloth, as a rare bonus', () {
@@ -173,7 +182,8 @@ void main() {
   test('every giant bat and zombie variant drops what its common does', () {
     for (final (base, variants) in [
       (EntityId.GIANT_BAT, [EntityId.GIANT_BAT_UNCOMMON]),
-      (EntityId.ZOMBIE, [EntityId.ZOMBIE_UNCOMMON, EntityId.THICKET_ZOMBIE]),
+      // the Cocooned Zombie writes its own bulk purse, as a boss does
+      (EntityId.ZOMBIE, [EntityId.ZOMBIE_UNCOMMON]),
     ]) {
       // the written table; class lines follow each variant's own rung
       final ids = idsIn((combat(base) as CombatEntityDefinition).baseItemDrops);

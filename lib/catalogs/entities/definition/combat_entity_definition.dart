@@ -18,11 +18,12 @@ import 'package:rpg/catalogs/items/items.dart';
 ///
 /// One definition is one monster. What every monster of its kind shares —
 /// art, how it fights, the common loot — lives on its [CombatArchetype];
-/// what makes this one its own (name, rung, loot of its own, the rarity
-/// border it is drawn with) is written here.
+/// what makes this one its own (name, rung, loot of its own) is written
+/// here.
 ///
-/// [rarity] is cosmetic: it colors the border around the portrait and
-/// nothing else. The level is [fibLevel] alone.
+/// Every monster is common: the constructor takes no rarity, so none can be
+/// written, and [copyWith] ignores one. Rarity never fed a monster's stats,
+/// xp or loot — the level is [fibLevel] alone.
 ///
 /// Drops default to the archetype's, scaled to how far above its
 /// [CombatArchetype.lootFibLevel] this monster sits (see [itemDrops]), so a
@@ -60,17 +61,51 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
   /// Bonus rolls added to whichever [bonusDrops] resolves to.
   final List<DropRoll> extraBonusDrops;
 
+  /// Set to override [CombatArchetype.dropsClassItems] for this monster:
+  /// false for one whose own lines replace what its [LootClass] would add
+  /// to the main table (a chicken drops chicken meat, not the class's
+  /// generic meat on top of it). Null follows the archetype.
+  final bool? ownDropsClassItems;
+
+  /// Whether the [LootClass] lines go on the main table: this monster's own
+  /// setting, else its archetype's.
+  bool get dropsClassItems => ownDropsClassItems ?? archetype.dropsClassItems;
+
+  /// Off for a monster that skips its [LootClass]'s bonus rolls — a
+  /// scarecrow is a golem for its ore, but carries no gems.
+  final bool dropsClassBonus;
+
+  /// The chance a kill drops the reagent part, or null for the default
+  /// ([reagentChance], or always for a boss). 0 turns it off.
+  final double? ownReagentChance;
+
+  /// How many reagent parts a kill drops, or null for the default (one, or
+  /// [bossReagentLow]–[bossReagentHigh] for a boss).
+  final int? reagentLowCount;
+  final int? reagentHighCount;
+
+  /// How many hides a kill drops, or null for the default (one, or
+  /// [bossHideLow]–[bossHideHigh] for a boss).
+  final int? hideLowCount;
+  final int? hideHighCount;
+
   const CombatEntityDefinition(
     this.archetype, {
     required this.fibLevel,
     required super.name,
-    super.rarity,
     double? attackInterval,
     List<ItemDropType>? itemDrops,
     this.extraItemDrops = const [],
     List<DropRoll>? bonusDrops,
     this.extraBonusDrops = const [],
     this.isDungeonBoss = false,
+    bool? dropsClassItems,
+    this.dropsClassBonus = true,
+    double? reagentChance,
+    this.reagentLowCount,
+    this.reagentHighCount,
+    this.hideLowCount,
+    this.hideHighCount,
     // art comes from the archetype, and the combat stats are derived from
     // level and type by the getters below; the fields the parent stores
     // for all of them are never read. Nor are the drop lists it stores:
@@ -79,6 +114,8 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
        ownAttackInterval = attackInterval,
        ownItemDrops = itemDrops,
        ownBonusDrops = bonusDrops,
+       ownReagentChance = reagentChance,
+       ownDropsClassItems = dropsClassItems,
        super(
          iconAsset: '',
          entityType: SkillId.ATTACK,
@@ -108,13 +145,19 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
       ownItemDrops ?? archetype.itemDrops.scaledBy(lootSteps);
 
   /// The lines its [LootClass] derives from this rung, less any item
-  /// [baseItemDrops] already lists: the class fills in what the written
-  /// table lacks rather than giving one item two lines (and two rows on the
-  /// info screen) at different counts. A class table nested in one line
+  /// [baseItemDrops] or its junk already lists, and any its archetype
+  /// omits: the class fills in what the written table lacks rather than
+  /// giving one item two lines (and two rows on the info screen) at
+  /// different counts. A class table nested in one line
   /// is opened up first, so a goblin that carries its own cooked fish
   /// still gets the class's other foods.
   List<ItemDropType> get classItemDrops {
-    final written = {for (final drop in baseItemDrops.flattened) drop.id};
+    if (!dropsClassItems) return const [];
+    final written = {
+      for (final drop in baseItemDrops.flattened) drop.id,
+      for (final drop in archetype.junk.flattened) drop.id,
+      ...archetype.omitClassItems,
+    };
     return [
       for (final drop
           in archetype.lootClass
@@ -169,13 +212,15 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
   DropRoll? get reagentDrop {
     final family = archetype.reagentFamily;
     if (family == null) return null;
+    final chance = ownReagentChance ?? (isDungeonBoss ? 1.0 : reagentChance);
+    if (chance <= 0) return null;
     return DropRoll(
-      chance: isDungeonBoss ? 1.0 : reagentChance,
+      chance: chance,
       entries: [
         ItemDropType(
           id: reagentPart(family, ReagentGrade.forRung(fibLevel)),
-          lowCount: isDungeonBoss ? bossReagentLow : 1,
-          highCount: isDungeonBoss ? bossReagentHigh : 1,
+          lowCount: reagentLowCount ?? (isDungeonBoss ? bossReagentLow : 1),
+          highCount: reagentHighCount ?? (isDungeonBoss ? bossReagentHigh : 1),
         ),
       ],
     );
@@ -195,8 +240,8 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
       entries: [
         ItemDropType(
           id: LeatherTier.forRung(fibLevel, boss: isDungeonBoss).hide,
-          lowCount: isDungeonBoss ? bossHideLow : 1,
-          highCount: isDungeonBoss ? bossHideHigh : 1,
+          lowCount: hideLowCount ?? (isDungeonBoss ? bossHideLow : 1),
+          highCount: hideHighCount ?? (isDungeonBoss ? bossHideHigh : 1),
         ),
       ],
     );
@@ -205,7 +250,7 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
   @override
   List<DropRoll> get rolledBonusDrops => _rolledBonusCache[this] ??= [
     ...bonusDrops,
-    ...archetype.lootClass.bonusDrops(fibLevel),
+    if (dropsClassBonus) ...archetype.lootClass.bonusDrops(fibLevel),
     ?reagentDrop,
     ?hideDrop,
   ];
@@ -222,6 +267,10 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
   /// Recoverable from the three stats via [CombatType.levelOf] — for a
   /// regular; a boss's hitpoints are multiplied past what its level gives.
   int get level => Util.fib(fibLevel);
+
+  /// A fight reads as its combat level.
+  @override
+  int get displayLevel => level;
 
   int get attack => combatType.attackAt(level);
 
@@ -263,6 +312,13 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
     List<DropRoll>? bonusDrops,
     List<DropRoll>? extraBonusDrops,
     bool? isDungeonBoss,
+    bool? dropsClassItems,
+    bool? dropsClassBonus,
+    double? reagentChance,
+    int? reagentLowCount,
+    int? reagentHighCount,
+    int? hideLowCount,
+    int? hideHighCount,
   }) {
     assert(
       iconAsset == null && defence == null && hitpoints == null,
@@ -274,7 +330,7 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
       fibLevel: fibLevel ?? this.fibLevel,
       attackInterval: attackInterval ?? ownAttackInterval,
       name: name ?? this.name,
-      rarity: rarity ?? this.rarity,
+      // no rarity: a monster is always common
       // the written tables, not the resolved ones, so a copy on another
       // rung re-scales what it inherits rather than freezing this one's
       itemDrops: itemDrops ?? ownItemDrops,
@@ -282,6 +338,13 @@ class CombatEntityDefinition extends EncounterEntityDefinition {
       bonusDrops: bonusDrops ?? ownBonusDrops,
       extraBonusDrops: extraBonusDrops ?? this.extraBonusDrops,
       isDungeonBoss: isDungeonBoss ?? this.isDungeonBoss,
+      dropsClassItems: dropsClassItems ?? ownDropsClassItems,
+      dropsClassBonus: dropsClassBonus ?? this.dropsClassBonus,
+      reagentChance: reagentChance ?? ownReagentChance,
+      reagentLowCount: reagentLowCount ?? this.reagentLowCount,
+      reagentHighCount: reagentHighCount ?? this.reagentHighCount,
+      hideLowCount: hideLowCount ?? this.hideLowCount,
+      hideHighCount: hideHighCount ?? this.hideHighCount,
     );
   }
 }

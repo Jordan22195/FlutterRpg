@@ -195,6 +195,18 @@ class ShopController extends ChangeNotifier {
     return sold > 0;
   }
 
+  /// How much junk the player holds and what it would sell for, for the
+  /// Sell junk button and its confirmation. Zero count means no junk.
+  ({int count, int coins}) junkTotal() =>
+      _shopService.junkTotal(_inventoryState);
+
+  /// Sells every junk stack in the bag in one go. Returns what went.
+  ({int count, int coins}) sellJunk() {
+    final sold = _shopService.sellJunk(_inventoryState);
+    if (sold.count > 0) notifyListeners();
+    return sold;
+  }
+
   /// Sells every piece in the equipment stack [instanceId].
   bool sellAllEquipment(String instanceId) {
     final sold = _shopService.sellEquipmentStack(instanceId, _inventoryState);

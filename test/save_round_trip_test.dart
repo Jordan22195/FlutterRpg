@@ -285,6 +285,93 @@ void main() {
     });
   });
 
+  group('shop state', () {
+    // a shop is a landmark, rebuilt from the catalog on load, but its shelf
+    // and restock time are runtime state: an app kill used to hand back a
+    // freshly rolled shop with the player's purchases undone
+    test('a shop\'s shelf and restock time survive a relaunch', () {
+      final factory = GameSessionFactory();
+      final catalogs = factory.catalog1();
+      final save = factory.newGame(catalogs);
+      final session = factory.create(
+        save: save,
+        catalogs: catalogs,
+        vsync: const TestVSync(),
+      );
+
+      save.inventoryData.itemMap[ItemId.COINS] = 100000;
+      save.playerData.currentZoneId = ZoneId.TUTORIAL_FARM;
+      save.playerData.currentEntityViewId = EntityId.FARMER;
+
+      final shop = session.shopController;
+      final shelf = shop.stock();
+      expect(shelf, isNotEmpty, reason: 'viewing the stall stocks it');
+      final restockAt = shop.nextRestockAt();
+      expect(restockAt, isNotNull);
+
+      // buy a slot down so the saved shelf differs from any fresh roll
+      final slot = shelf.first;
+      final before = slot.count;
+      expect(shop.buy(slot), isTrue);
+      expect(slot.count, before - 1);
+      final expected = {for (final s in shop.stock()) s.itemId: s.count};
+
+      final json =
+          jsonDecode(jsonEncode(save.toJson())) as Map<String, dynamic>;
+      session.dispose();
+      final reloaded = factory.create(
+        save: SaveGameData.fromJson(json),
+        catalogs: catalogs,
+        vsync: const TestVSync(),
+      );
+
+      final farm = reloaded.saveGameData.worldData.zones[ZoneId.TUTORIAL_FARM]!;
+      // the shop is still there exactly once, among the other landmarks in
+      // definition order
+      expect(
+        farm.permanentEntities.map((e) => e.id).toList(),
+        ZoneId.TUTORIAL_FARM.definition.permanentEntities,
+      );
+      final stall = farm.permanentEntities.whereType<ShopEntity>().single;
+      expect(stall.nextRestockAt, restockAt);
+      expect({for (final s in stall.stock) s.itemId: s.count}, expected);
+
+      // and the controller reads the restored shelf rather than rerolling it
+      final back = reloaded.shopController;
+      expect(back.nextRestockAt(), restockAt);
+      expect({for (final s in back.stock()) s.itemId: s.count}, expected);
+
+      reloaded.dispose();
+    });
+
+    test('a shop the zone no longer places is not brought back', () {
+      final factory = GameSessionFactory();
+      final catalogs = factory.catalog1();
+      final save = factory.newGame(catalogs);
+      final json =
+          jsonDecode(jsonEncode(save.toJson())) as Map<String, dynamic>;
+      final zones = json['worldData']['zones'] as Map<String, dynamic>;
+      // a stall filed under a zone that never had one
+      final havenJson = zones[ZoneId.SOUTH_HAVEN.name] as Map<String, dynamic>;
+      (havenJson['permanentEntities'] as List).add({
+        'id': EntityId.FARMER.name,
+        'stock': <dynamic>[],
+      });
+
+      final session = factory.create(
+        save: SaveGameData.fromJson(json),
+        catalogs: catalogs,
+        vsync: const TestVSync(),
+      );
+      final haven = session.saveGameData.worldData.zones[ZoneId.SOUTH_HAVEN]!;
+      expect(
+        haven.permanentEntities.map((e) => e.id),
+        isNot(contains(EntityId.FARMER)),
+      );
+      session.dispose();
+    });
+  });
+
   group('action timing state', () {
     SaveGameData roundTrip(SaveGameData save) {
       return SaveGameData.fromJson(

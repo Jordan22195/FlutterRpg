@@ -393,10 +393,17 @@ void main() {
   });
 
   group('xp', () {
-    test('an on-level explorer keeps about the old xp an hour', () {
+    test('exploration xp is halved: 3 explores\' worth a landed action', () {
+      expect(NodeService.xpPerSuccess, closeTo(3 / 0.7, 1e-12));
+      // Reedwater pays 5 an explore: 21 a landed action, down from 43
+      expect(NodeService().xpOf(NodeId.REEDWATER_TOAD_POOLS), 21);
+    });
+
+    test('an on-level explorer earns about 3 explores\' xp an action', () {
       // before the rework an action paid the zone's xp, plus a node
       // defeat's lump about every other action: about 6 explores' worth.
-      // Now only landed actions pay, at parity 70% of them
+      // Now only landed actions pay, at parity 70% of them, and the
+      // 2026-12-08 nerf halved it to 3 explores' worth
       final nodes = NodeService();
       for (final zone in ZoneId.values) {
         if (PathDiscoveryService.usesSignpost(zone)) continue;
@@ -407,7 +414,7 @@ void main() {
           final d = nodes.defenceOf(n);
           final perAction =
               EncounterService().chanceToHit(d, d) * nodes.xpOf(n);
-          expect(perAction, closeTo(rate * 6, rate * 6 * 0.25), reason: n.name);
+          expect(perAction, closeTo(rate * 3, rate * 3 * 0.25), reason: n.name);
         }
       }
     });

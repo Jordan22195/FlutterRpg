@@ -158,6 +158,41 @@ class _ShopScreenState extends State<ShopScreen> {
     );
   }
 
+  /// Asks before selling every junk stack at once, naming how many items go
+  /// and for how much; the sale itself is the controller's.
+  Future<void> _confirmSellJunk(
+    BuildContext context,
+    ShopController controller,
+  ) async {
+    final junk = controller.junkTotal();
+    if (junk.count <= 0) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sell junk?'),
+        content: Text(
+          'Sell ${junk.count} junk ${junk.count == 1 ? 'item' : 'items'} '
+          'for ${junk.coins}c?',
+          key: const ValueKey('shop-sell-junk-summary'),
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('shop-sell-junk-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('shop-sell-junk-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Sell'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    controller.sellJunk();
+  }
+
   /// One control for the whole screen: the shelf and both sell lists read
   /// in whatever order is picked here. A menu rather than a cycling button,
   /// so the orderings on offer are readable without tapping through them.
@@ -220,6 +255,7 @@ class _ShopScreenState extends State<ShopScreen> {
     final nextRestockAt = controller.nextRestockAt();
     final sellAll = controller.sellAllMode();
     final buyAll = controller.buyAllMode();
+    final junk = controller.junkTotal();
 
     return SafeArea(
       child: Padding(
@@ -365,6 +401,23 @@ class _ShopScreenState extends State<ShopScreen> {
                       value: sellAll,
                       onChanged: controller.setSellAllMode,
                     ),
+                    // one press clears the bag of junk; hidden when there
+                    // is none to sell
+                    if (junk.count > 0)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FilledButton.tonalIcon(
+                            key: const ValueKey('shop-sell-junk'),
+                            icon: const Icon(Icons.delete_sweep),
+                            label: Text('Sell junk (${junk.count})'),
+                            onPressed: canTrade
+                                ? () => _confirmSellJunk(context, controller)
+                                : null,
+                          ),
+                        ),
+                      ),
                     if (sellableItems.isEmpty && sellableEquipment.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(8),

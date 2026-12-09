@@ -105,7 +105,11 @@ void main() {
           // but for Southglen, kept to six nodes for seven entities: its
           // tree rides on the Hedgerow and the Orchard
           if (zone == ZoneId.TUTORIAL_FARM) continue;
-          expect(heads, containsAll(n.definition.entities), reason: n.name);
+          expect(
+            heads,
+            containsAll(n.definition.entities.toSet()),
+            reason: n.name,
+          );
         }
       }
     });
@@ -377,19 +381,19 @@ void main() {
     test('an old save\'s explorations become discoveries, round-robin', () {
       // the old explorations walked a node's entities in authored order,
       // one each: what landed on each entity is its discoveries now
-      const pasture = NodeId.SOUTHGLEN_NORTH_PASTURE;
-      final fed = NodeService.entitiesOf(pasture);
+      const hedgerow = NodeId.SOUTHGLEN_HEDGEROW;
+      final fed = NodeService.entitiesOf(hedgerow);
       expect(fed, hasLength(3));
       final state = NodeState.tryFromJson({
         'found': true,
         'damage': 3,
         'surveys': 5,
-      }, node: pasture)!;
+      }, node: hedgerow)!;
       expect(state.discoveriesOf(fed[0]), 2);
       expect(state.discoveriesOf(fed[1]), 2);
       expect(state.discoveriesOf(fed[2]), 1);
       // found with no explorations revealed nothing
-      final bare = NodeState.tryFromJson({'found': true}, node: pasture)!;
+      final bare = NodeState.tryFromJson({'found': true}, node: hedgerow)!;
       expect(bare.total, 0);
     });
 

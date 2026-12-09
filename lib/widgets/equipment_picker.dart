@@ -9,6 +9,7 @@ import 'icon_renderer.dart';
 import 'equipment_info_dialog.dart';
 import 'item_stack_tile.dart';
 import 'stat_chip.dart';
+import '../theme/hearth_theme.dart';
 
 /// The food dialog: which food fights are fed with, and when auto-eat eats
 /// it. Food lists most healing first — the order auto-eat moves down when a
@@ -153,6 +154,9 @@ class _AutoEatSlider extends StatelessWidget {
 /// equipped, then every candidate with per-stat deltas vs. the equipped
 /// item (green = higher, red = lower). Tapping a candidate equips it. A row
 /// of chips above the list sorts the candidates by any stat they carry.
+///
+/// [isNew] marks the pieces new to the player: each wears a dot, and until
+/// a sort chip is tapped they lead the list.
 class EquipmentPicker {
   static void show(
     BuildContext context, {
@@ -163,6 +167,7 @@ class EquipmentPicker {
     required void Function(EquipmentItem item) onEquip,
     VoidCallback? onUnequip,
     String? Function(EquipmentItem item)? lockedReason,
+    bool Function(EquipmentItem item)? isNew,
   }) {
     showModalBottomSheet<void>(
       context: context,
@@ -179,6 +184,7 @@ class EquipmentPicker {
         onEquip: onEquip,
         onUnequip: onUnequip,
         lockedReason: lockedReason,
+        isNew: isNew,
       ),
     );
   }
@@ -313,6 +319,7 @@ class _EquipmentPickerSheet extends StatefulWidget {
     required this.onEquip,
     this.onUnequip,
     this.lockedReason,
+    this.isNew,
   });
 
   final String title;
@@ -322,6 +329,7 @@ class _EquipmentPickerSheet extends StatefulWidget {
   final void Function(EquipmentItem item) onEquip;
   final VoidCallback? onUnequip;
   final String? Function(EquipmentItem item)? lockedReason;
+  final bool Function(EquipmentItem item)? isNew;
 
   @override
   State<_EquipmentPickerSheet> createState() => _EquipmentPickerSheetState();
@@ -335,14 +343,22 @@ class _EquipmentPickerSheetState extends State<_EquipmentPickerSheet> {
   /// The stat the list is sorted by, or null for the bag's own order.
   EquipmentSortKey? _sortBy;
 
+  /// New pieces lead the list until the player picks an order of their own
+  /// with a sort chip.
+  bool _newFirst = true;
+
+  bool _isNew(EquipmentItem item) => widget.isNew?.call(item) ?? false;
+
   @override
   Widget build(BuildContext context) {
     final equipped = widget.equipped;
     final onUnequip = widget.onUnequip;
     final sortBy = _sortBy;
-    final available = sortBy == null
-        ? widget.available
-        : sortBy.sort(widget.available);
+    final available = sortBy != null
+        ? sortBy.sort(widget.available)
+        : _newFirst
+        ? newFirst(widget.available, _isNew)
+        : widget.available;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -412,6 +428,7 @@ class _EquipmentPickerSheetState extends State<_EquipmentPickerSheet> {
                     item: candidate,
                     baseline: equipped,
                     lockedReason: locked,
+                    isNew: _isNew(candidate),
                     onTap: locked != null
                         ? null
                         : () {
@@ -428,7 +445,7 @@ class _EquipmentPickerSheetState extends State<_EquipmentPickerSheet> {
   }
 
   /// "Sort" then one chip per stat; tapping the chosen one again goes back
-  /// to the bag's order.
+  /// to the bag's order. Any tap ends the new-first order.
   Widget _sortRow(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SingleChildScrollView(
@@ -447,7 +464,10 @@ class _EquipmentPickerSheetState extends State<_EquipmentPickerSheet> {
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               showCheckmark: false,
               selected: identical(_sortBy, key),
-              onSelected: (on) => setState(() => _sortBy = on ? key : null),
+              onSelected: (on) => setState(() {
+                _sortBy = on ? key : null;
+                _newFirst = false;
+              }),
             ),
             const SizedBox(width: 6),
           ],
@@ -456,6 +476,12 @@ class _EquipmentPickerSheetState extends State<_EquipmentPickerSheet> {
     );
   }
 }
+
+/// [items] with the ones [isNew] picks first, each part in its own order.
+List<EquipmentItem> newFirst(
+  List<EquipmentItem> items,
+  bool Function(EquipmentItem item) isNew,
+) => [...items.where(isNew), ...items.where((item) => !isNew(item))];
 
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
@@ -543,6 +569,7 @@ class EquipmentPickerCard extends StatelessWidget {
     required this.item,
     required this.baseline,
     this.isEquipped = false,
+    this.isNew = false,
     this.lockedReason,
     this.onTap,
     this.onUnequip,
@@ -552,6 +579,10 @@ class EquipmentPickerCard extends StatelessWidget {
   final EquipmentItem item;
   final EquipmentItem? baseline;
   final bool isEquipped;
+
+  /// A piece new to the player: a dot beside its name, as the gear screen's
+  /// slot wears one.
+  final bool isNew;
 
   /// Why this piece cannot be worn yet, or null when it can. A locked card
   /// still shows its stats — seeing what the tier is worth is the point of
@@ -603,15 +634,36 @@ class EquipmentPickerCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        item.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: rarityTextColor(item.quality),
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              item.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: rarityTextColor(item.quality),
+                              ),
+                            ),
+                          ),
+                          if (isNew) ...[
+                            const SizedBox(width: 6),
+                            Semantics(
+                              label: 'New',
+                              child: Container(
+                                key: const ValueKey('new-item-dot'),
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: context.gameColors.upgrade,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       // where it goes: one hand, two or the off-hand, so a
                       // greatsword's trade against sword and shield is plain
@@ -771,7 +823,9 @@ int compareStatOrder(SkillId a, SkillId b) {
 /// with its change against [baseline] — so a stat [item] lacks still shows
 /// as a loss. A weapon's swing figures lead (damage, dps, swing speed —
 /// where faster is the gain), then the stats in [statDisplayOrder].
-/// With no [baseline] every stat reads as a plain gain over an empty slot.
+/// With no [baseline] the piece is set against an empty slot, every figure
+/// zero: each stat, the item level and a weapon's damage and dps read as a
+/// gain. Swing speed is left without one: an empty hand has no pace to beat.
 ///
 /// [showDeltas] off leaves the changes out, for a piece with nothing to be
 /// measured against (the one being worn, say).
@@ -784,20 +838,19 @@ List<EquipmentStatLine> equipmentStatLines(
 
   // item level leads, ahead of the swing figures: the one number that
   // reads the same across slots and weapons
-  final levelDiff = baseline == null
-      ? null
-      : ((item.itemLevel - baseline.itemLevel) * 10).round() / 10;
+  final levelDiff =
+      ((item.itemLevel - (baseline?.itemLevel ?? 0)) * 10).round() / 10;
   lines.add(
     EquipmentStatLine(
       key: const ValueKey('stat-chip-item-level'),
       icon: (size) => Icon(Icons.military_tech, size: size, color: Colors.grey),
       value: 'iLvl ${formatItemLevel(item.itemLevel)}',
-      delta: (!showDeltas || levelDiff == null || levelDiff == 0)
+      delta: (!showDeltas || levelDiff == 0)
           ? null
           : (levelDiff > 0
                 ? '+${formatItemLevel(levelDiff)}'
                 : '−${formatItemLevel(-levelDiff)}'),
-      gain: (levelDiff ?? 0) > 0,
+      gain: levelDiff > 0,
       weapon: true,
     ),
   );
@@ -807,6 +860,8 @@ List<EquipmentStatLine> equipmentStatLines(
   if (swinging is WeaponItem) {
     final theirsDamages =
         baselineItem is WeaponItem && baselineItem.definition.usesDamage;
+    // an empty hand deals nothing: the whole swing is the gain
+    final emptyHand = baselineItem == null;
     String? signed(double? diff) =>
         (!showDeltas || diff == null || diff.abs() < 0.05)
         ? null
@@ -815,7 +870,9 @@ List<EquipmentStatLine> equipmentStatLines(
     if (swinging.definition.usesDamage) {
       // what one swing deals before the attack multiplier; more is the gain
       final damage = swinging.damage;
-      final damageDiff = theirsDamages ? damage - baselineItem.damage : null;
+      final damageDiff = theirsDamages
+          ? damage - baselineItem.damage
+          : (emptyHand ? damage : null);
       lines.add(
         EquipmentStatLine(
           key: const ValueKey('stat-chip-damage'),
@@ -831,7 +888,9 @@ List<EquipmentStatLine> equipmentStatLines(
       // speed below add up to, so a slow heavy weapon and a quick light one
       // can be read against each other. more is the gain
       final dps = swinging.damagePerSecond;
-      final dpsDiff = theirsDamages ? dps - baselineItem.damagePerSecond : null;
+      final dpsDiff = theirsDamages
+          ? dps - baselineItem.damagePerSecond
+          : (emptyHand ? dps : null);
       lines.add(
         EquipmentStatLine(
           key: const ValueKey('stat-chip-dps'),

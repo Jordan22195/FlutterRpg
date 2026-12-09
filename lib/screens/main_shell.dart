@@ -56,6 +56,10 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   ShellTab _tab = ShellTab.map;
 
+  /// The last of the Action and Map tabs to be on stage: where the Gear
+  /// screen's back swipe returns to.
+  ShellTab _backTab = ShellTab.map;
+
   final _navKeys = {
     for (final t in ShellTab.values) t: GlobalKey<NavigatorState>(),
   };
@@ -343,10 +347,20 @@ class _MainShellState extends State<MainShell> {
     if (tab == _tab) return;
     if (_tab == ShellTab.map || _tab == ShellTab.action) {
       _zoneFor[_tab] = _world.viewedZoneId;
+      _backTab = _tab;
     }
     setState(() => _tab = tab);
     final zone = _zoneFor[tab];
     if (zone != null) _world.setViewedZone(zone);
+  }
+
+  /// The Gear screen's back swipe: to the Action or Map tab, whichever was
+  /// last on stage — the Action tab rebuilding what runs or its last screen
+  /// as tapping it does, and the Map when the Action tab has nothing.
+  void _backFromGear() {
+    if (_tab != ShellTab.gear) return;
+    _selectTab(_backTab);
+    if (_tab == ShellTab.gear) _selectTab(ShellTab.map);
   }
 
   /// Empties the Action tab down to its own screen.
@@ -803,7 +817,7 @@ class _MainShellState extends State<MainShell> {
                   ),
                   ShellTab.gear => _tabNavigator(
                     tab: tab,
-                    root: const GearScreen(),
+                    root: GearScreen(onBack: _backFromGear),
                   ),
                   ShellTab.settings => _tabNavigator(
                     tab: tab,

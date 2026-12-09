@@ -71,6 +71,15 @@ enum Rarity {
   /// worth [secondaryRollShare] of its material budget. Rolled per piece.
   final int secondaryRolls;
 
+  /// What this tier multiplies a piece's item level by
+  /// (`EquipmentItem.itemLevel`): its [primaryMultiplier], except uncommon,
+  /// which sits level with common there but buys a secondary roll, so it
+  /// reads halfway between common and rare (1.1) rather than equal to
+  /// common.
+  double get itemLevelMultiplier => this == UNCOMMON
+      ? (COMMON.primaryMultiplier + RARE.primaryMultiplier) / 2
+      : primaryMultiplier;
+
   /// The share of a piece's material budget one secondary roll is worth.
   static const double secondaryRollShare = 0.2;
 

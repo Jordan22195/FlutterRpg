@@ -595,8 +595,11 @@ void main() {
     await settle(tester);
     await tester.tap(infoTab);
     await settle(tester);
+    // (the panel is slivers on this screen; its body is what has a box)
     expect(
-      tester.getBottomLeft(find.byType(EncounterInfoPanel)).dy -
+      tester
+              .getBottomLeft(find.byKey(const ValueKey('encounter-info-body')))
+              .dy -
           tester.getBottomLeft(find.byType(EntityInfoBody)).dy,
       32,
     );
@@ -608,7 +611,79 @@ void main() {
     expect(find.byType(ArtHeader), findsOneWidget);
   });
 
-  testWidgets('a rare creature stands on a stage outlined in its rarity', (
+  testWidgets('the Loot/Skills/Info tabs pin to the top as the page scrolls', (
+    tester,
+  ) async {
+    await openChickenFight(tester);
+    expect(find.byType(EncounterScreen), findsOneWidget);
+
+    final tabs = find.byKey(const ValueKey('encounter-info-tabs'));
+    final scroll = find.byKey(const ValueKey('encounter-scroll'));
+    expect(tabs, findsOneWidget);
+
+    // the info page runs well past the screen: open it so there is a page
+    // to scroll
+    final infoTab = find.descendant(of: tabs, matching: find.text('Info'));
+    await tester.ensureVisible(infoTab);
+    await settle(tester);
+    await tester.tap(infoTab);
+    await settle(tester);
+
+    // at rest the bar sits under the fight, not frosted
+    // read fresh each time: a rebuild can hand the page a new scroll
+    // position (keeping its offset)
+    ScrollPosition pageOf() => tester
+        .state<ScrollableState>(
+          find.descendant(of: scroll, matching: find.byType(Scrollable)).first,
+        )
+        .position;
+    pageOf().jumpTo(0);
+    await settle(tester);
+    final viewportTop = tester.getTopLeft(scroll).dy;
+    final restingTop = tester.getTopLeft(tabs).dy;
+    expect(restingTop, greaterThan(viewportTop + 100));
+    expect(
+      find.byKey(const ValueKey('encounter-info-tabs-pinned')),
+      findsNothing,
+    );
+    expect(
+      pageOf().maxScrollExtent,
+      greaterThan(restingTop - viewportTop + 100),
+      reason: 'the page must scroll well past the tabs for this to test them',
+    );
+
+    // scrolled all the way down, past where the bar sat
+    final page = pageOf();
+    page.jumpTo(page.maxScrollExtent);
+    await settle(tester);
+    expect(pageOf().pixels, greaterThan(restingTop - viewportTop + 100));
+
+    // the bar still stands, pinned at the top of the scroll, frosted
+    expect(tabs, findsOneWidget);
+    expect(tester.getTopLeft(tabs).dy, moreOrLessEquals(viewportTop));
+    expect(
+      find.byKey(const ValueKey('encounter-info-tabs-pinned')),
+      findsOneWidget,
+    );
+    for (final label in ['Loot', 'Skills', 'Info']) {
+      expect(
+        find.descendant(of: tabs, matching: find.text(label)).hitTestable(),
+        findsOneWidget,
+        reason: '$label is hidden',
+      );
+    }
+
+    // and it still works from up there: Loot swaps the page back
+    await tester.tap(find.descendant(of: tabs, matching: find.text('Loot')));
+    await settle(tester);
+    expect(find.byType(EntityInfoBody), findsNothing);
+    expect(
+      find.widgetWithText(EmptyState, 'No loot this session'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a monster, always common, stands on an unoutlined stage', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -625,10 +700,13 @@ void main() {
       tester.element(find.byType(MapScreen)),
       listen: false,
     );
-    // the rare variant stands in no zone's table, so it has no node to be
-    // found by: it is put in the zone and its screen opened directly
-    final rare = EntityId.ROTWOOD_SCARECROW_1.build() as EncounterEntity;
-    session.saveGameData.worldData.zones[zoneId]!.discoveredEntities.add(rare);
+    // the variant (once uncommon) stands in no zone's table, so it has no
+    // node to be found by: it is put in the zone and its screen opened
+    // directly
+    final variant = EntityId.ROTWOOD_SCARECROW_1.build() as EncounterEntity;
+    session.saveGameData.worldData.zones[zoneId]!.discoveredEntities.add(
+      variant,
+    );
 
     await tester.tap(find.byKey(ValueKey('map-node-${zoneId.name}')));
     await settle(tester);
@@ -641,14 +719,13 @@ void main() {
     await settle(tester);
     expect(find.byType(EncounterScreen), findsOneWidget);
 
-    final rarity = entityBorderColor(
-      EntityId.ROTWOOD_SCARECROW_1.definition.rarity,
+    // monsters carry no rarity, so the stage gets no rarity outline
+    expect(EntityId.ROTWOOD_SCARECROW_1.definition.rarity, Rarity.COMMON);
+    expect(
+      entityBorderColor(EntityId.ROTWOOD_SCARECROW_1.definition.rarity),
+      isNull,
     );
-    expect(rarity, isNotNull);
-    expect(tester.widget<StagePanel>(find.byType(StagePanel)).outline, rarity);
-    final side = stageBorder(tester);
-    expect(side.color, rarity);
-    expect(side.width, 2);
+    expect(tester.widget<StagePanel>(find.byType(StagePanel)).outline, isNull);
   });
 
   testWidgets('a cast flashes its catches with the fish caught', (

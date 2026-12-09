@@ -24,7 +24,9 @@ class Kit {
   final SkillId lean;
 
   /// The core pieces in slot order: helm, chest, legs, shoulder, then the
-  /// weapon or offhand. The Reedmaze has no helm.
+  /// weapon or offhand. The Reedmaze's helm comes third: its Wellspring
+  /// floor was added after the other two, and floors keep their place in a
+  /// save.
   final List<ItemId> core;
   final List<ItemId> flavor;
   const Kit(this.name, this.lead, this.lean, this.core, this.flavor);
@@ -64,10 +66,11 @@ const kits = <Kit>[
     [
       ItemId.CROAKERS_HIDE_VEST,
       ItemId.SNAPJAW_GREAVES,
+      ItemId.RIVERMIST_HELM,
       ItemId.RIVERCANE_MANTLE,
       ItemId.SNAPJAW_SHELL,
     ],
-    [ItemId.CROAKERS_CHARM, ItemId.TURTLESHELL_CLOAK],
+    [ItemId.CROAKERS_CHARM, ItemId.TURTLESHELL_CLOAK, ItemId.EDDYGLASS_CUFFS],
   ),
   Kit(
     'Spider Den',
@@ -340,12 +343,19 @@ void main() {
     final wrong = <String>[];
     for (final kit in kits) {
       final slots = kit.core.map((id) => defOf(id).armorSlot).toList();
-      final want = [
-        if (kit.name != 'The Reedmaze') ArmorSlots.HEAD,
-        ArmorSlots.CHEST,
-        ArmorSlots.LEGS,
-        ArmorSlots.SHOULDER,
-      ];
+      final want = kit.name == 'The Reedmaze'
+          ? [
+              ArmorSlots.CHEST,
+              ArmorSlots.LEGS,
+              ArmorSlots.HEAD,
+              ArmorSlots.SHOULDER,
+            ]
+          : [
+              ArmorSlots.HEAD,
+              ArmorSlots.CHEST,
+              ArmorSlots.LEGS,
+              ArmorSlots.SHOULDER,
+            ];
       if (slots.length != want.length + 1) {
         wrong.add('${kit.name}: ${slots.length} core pieces');
         continue;

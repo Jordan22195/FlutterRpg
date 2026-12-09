@@ -65,6 +65,15 @@ class EncounterEntityDefinition extends EntityDefinition {
       ? defence
       : 0;
 
+  /// The number a tile, card or info header shows as "Lv N" beside the
+  /// skill icon. A fishing spot shows the Fishing level it asks for — its
+  /// [defence] is only what a cast rolls against, and reads as a level the
+  /// player never needs. Every other node shows its [defence], which for a
+  /// tree, a vein or an herb is also its gate. A fight overrides this with
+  /// its combat level.
+  int get displayLevel =>
+      entityType == SkillId.FISHING ? requiredLevel : defence;
+
   /// [weightedDropTable] cut to the drops a [level] in [entityType] reaches.
   /// A drop's own unlock level gates it the way [requiredLevel] gates the
   /// whole entity — a fishing spot's deeper fish wait on the Fishing level.

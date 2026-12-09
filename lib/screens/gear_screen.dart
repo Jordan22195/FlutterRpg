@@ -25,8 +25,22 @@ import '../widgets/potions_panel.dart';
 /// Paper-doll gear screen: armor slots flank a character silhouette,
 /// weapons sit below it, and a detail card shows the selected slot's
 /// stats. Tapping an empty slot opens the picker directly.
+///
+/// [onBack] is what a swipe in from the left edge does — the shell takes it
+/// back to the Action or Map tab, as the edge swipe backs out of a screen
+/// pushed on those tabs. Without it there is no swipe.
 class GearScreen extends StatefulWidget {
-  const GearScreen({super.key});
+  const GearScreen({super.key, this.onBack});
+
+  final VoidCallback? onBack;
+
+  /// How far in from the left edge a back swipe has to start, as for a
+  /// pushed page's edge swipe.
+  static const double backSwipeEdge = 20;
+
+  /// How far, or how fast, the swipe must carry to count.
+  static const double backSwipeDistance = 64;
+  static const double backSwipeVelocity = 300;
 
   @override
   State<GearScreen> createState() => _GearScreenState();
@@ -156,9 +170,21 @@ class _GearScreenState extends State<GearScreen> {
     ];
   }
 
+  /// The pieces of [candidates] flagged new on [tile], taken before opening
+  /// the picker marks the tile seen: the picker still dots them and lists
+  /// them first, and the next opening shows them as seen.
+  Set<EquipmentItem> _takeNewGear(String tile, List<EquipmentItem> candidates) {
+    final inventory = context.read<InventoryController>();
+    final fresh = Set<EquipmentItem>.identity()
+      ..addAll(candidates.where((item) => inventory.isNewGear(tile, item)));
+    inventory.markGearSeen(tile);
+    return fresh;
+  }
+
   void _openSlotPicker(ArmorSlots slot) {
     final equipmentController = context.read<EquipmentController>();
-    context.read<InventoryController>().markGearSeen(slot.name);
+    final candidates = _slotCandidates(slot);
+    final fresh = _takeNewGear(slot.name, candidates);
     final equipped = _slotItem(equipmentController, slot);
     final isWeapon = slot == ArmorSlots.WEAPON_1H;
     EquipmentPicker.show(
@@ -166,7 +192,8 @@ class _GearScreenState extends State<GearScreen> {
       title: 'Change ${_slotLabels[slot]!.toLowerCase()}',
       slotLabel: _slotLabels[slot]!,
       equipped: equipped,
-      available: _slotCandidates(slot),
+      available: candidates,
+      isNew: fresh.contains,
       lockedReason: (item) => _lockedReason(equipmentController, item),
       onEquip: (item) {
         // a weapon goes to its own hand slot; the equip rules clear the
@@ -188,17 +215,19 @@ class _GearScreenState extends State<GearScreen> {
   void _openToolPicker(SkillId skill) {
     final equipmentController = context.read<EquipmentController>();
     final inventoryController = context.read<InventoryController>();
-    inventoryController.markGearSeen('TOOL_${skill.name}');
+    final candidates = inventoryController.getSlotItemListForSkill(
+      ArmorSlots.TOOL,
+      skill,
+    );
+    final fresh = _takeNewGear('TOOL_${skill.name}', candidates);
     final equipped = equipmentController.getToolForSkill(skill);
     EquipmentPicker.show(
       context,
       title: 'Change ${skill.name.toLowerCase()} tool',
       slotLabel: _skillLabel(skill),
       equipped: equipped,
-      available: inventoryController.getSlotItemListForSkill(
-        ArmorSlots.TOOL,
-        skill,
-      ),
+      available: candidates,
+      isNew: fresh.contains,
       lockedReason: (item) => _lockedReason(equipmentController, item),
       onEquip: (item) {
         equipmentController.equipToolForSkill(skill, item);
@@ -244,45 +273,82 @@ class _GearScreenState extends State<GearScreen> {
       appBar: AppBar(title: const Text('Gear')),
       // not a lazy ListView: the jump link under the weapon row needs the
       // Tools header built to scroll to it
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _combatLevelRow(context, equipmentController.getCombatLevel()),
-            _statsTable(context, equipmentController.getStatBreakdown()),
-            _paperDoll(context, equipmentController),
-            _weaponRow(context, equipmentController),
-            _detailCard(context, equipmentController),
-            _sectionHeader(context, 'Gear sets'),
-            _gearSetsPanel(context, equipmentController),
-            KeyedSubtree(
-              key: _toolsHeaderKey,
-              child: _sectionHeader(context, 'Tools'),
-            ),
-            _toolsRow(context, equipmentController),
-            _sectionHeader(context, 'Food'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: EatFoodButton(
-                  key: const ValueKey('gear-eat-food'),
-                  foodItemId: encounter.getEquipedFoodItemId(),
-                  foodItemCount: encounter.getEquipedFoodItemCount(),
-                  onEat: encounter.eatSingleEquipedFood,
-                  onPickFood: () => FoodPicker.build(
-                    context,
-                    equipmentController.setEquipedFood,
+      body: _backSwipe(
+        context,
+        SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _combatLevelRow(context, equipmentController.getCombatLevel()),
+              _statsTable(context, equipmentController.getStatBreakdown()),
+              _paperDoll(context, equipmentController),
+              _weaponRow(context, equipmentController),
+              _detailCard(context, equipmentController),
+              _sectionHeader(context, 'Gear sets'),
+              _gearSetsPanel(context, equipmentController),
+              KeyedSubtree(
+                key: _toolsHeaderKey,
+                child: _sectionHeader(context, 'Tools'),
+              ),
+              _toolsRow(context, equipmentController),
+              _sectionHeader(context, 'Food'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: EatFoodButton(
+                    key: const ValueKey('gear-eat-food'),
+                    foodItemId: encounter.getEquipedFoodItemId(),
+                    foodItemCount: encounter.getEquipedFoodItemCount(),
+                    onEat: encounter.eatSingleEquipedFood,
+                    onPickFood: () => FoodPicker.build(
+                      context,
+                      equipmentController.setEquipedFood,
+                    ),
                   ),
                 ),
               ),
-            ),
-            _sectionHeader(context, 'Potions'),
-            const PotionsPanel(),
-          ],
+              _sectionHeader(context, 'Potions'),
+              const PotionsPanel(),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// [body] with a strip down its left edge that takes a rightward swipe
+  /// as [GearScreen.onBack]. Translucent, so a tap on the slots it overlaps
+  /// still reaches them; only a horizontal drag is claimed.
+  Widget _backSwipe(BuildContext context, Widget body) {
+    final onBack = widget.onBack;
+    if (onBack == null) return body;
+    var travelled = 0.0;
+    return Stack(
+      children: [
+        body,
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: GearScreen.backSwipeEdge + MediaQuery.paddingOf(context).left,
+          child: GestureDetector(
+            key: const ValueKey('gear-back-swipe'),
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: (_) => travelled = 0,
+            onHorizontalDragUpdate: (details) =>
+                travelled += details.primaryDelta ?? 0,
+            onHorizontalDragEnd: (details) {
+              final velocity = details.primaryVelocity ?? 0;
+              if (travelled >= GearScreen.backSwipeDistance ||
+                  (travelled > 0 && velocity >= GearScreen.backSwipeVelocity)) {
+                onBack();
+              }
+            },
+          ),
+        ),
+      ],
     );
   }
 

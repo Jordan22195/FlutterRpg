@@ -118,11 +118,9 @@ enum ZoneId {
         ),
 
         WeightedDropTableEntry<EntityId>(id: EntityId.COPPER, weight: .5),
-        WeightedDropTableEntry<EntityId>(
-          id: EntityId.GOBLIN_CAMP,
-          weight: .01,
-          unlockLevel: 5,
-        ),
+        // the Goblin Camp is off for now: its node is retired and nothing
+        // raises it (EntityId.GOBLIN_CAMP and DungeonId.GOBLIN_CAMP stay, as
+        // the save format)
         // the minor potions' combat herb. Herb geography: each zone grows
         // its own, which is what makes Herbalism reachable through
         // Exploration
@@ -172,8 +170,8 @@ enum ZoneId {
   ),
   // The three west-coast zones off Southwood Forest, each a band of the
   // monster ladder: Reedwater Vale 13–34, Mudmouth Delta 21–55, Saltwind
-  // Coast 34–89. Monsters, a dungeon and a potion herb each so far; no
-  // other gathering or stations yet.
+  // Coast 34–89. Monsters, a dungeon and a potion herb each so far, and
+  // the River, iron and willows in Reedwater; no stations yet.
   REEDWATER_VALE(
     ZoneDefinition(
       name: "Reedwater Vale",
@@ -181,7 +179,9 @@ enum ZoneId {
       palette: ZonePalette.reedwater,
       explorationLevel: 10,
       xpPerExplore: 5,
-      permanentEntities: [EntityId.REEDMAZE_ENTRANCE],
+      // the vale's river: pike from Fishing 20, salmon from 35 — the band
+      // its monsters sit on, and the water its Mudlurc Fishers cook from
+      permanentEntities: [EntityId.REEDMAZE_ENTRANCE, EntityId.RIVER],
       discoverableEntities: [
         // the regular potions' core herb
         WeightedDropTableEntry<EntityId>(
@@ -206,11 +206,27 @@ enum ZoneId {
           unlockLevel: 11,
         ),
         WeightedDropTableEntry<EntityId>(
+          id: EntityId.MINOR_WATER_ELEMENTAL,
+          weight: 1,
+          unlockLevel: 10,
+        ),
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.RIVER_BOAR,
+          weight: 1,
+          unlockLevel: 11,
+        ),
+        WeightedDropTableEntry<EntityId>(
           id: EntityId.SNAPPING_TURTLE,
           weight: .6,
           unlockLevel: 12,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.IRON, weight: .5),
+        // willows along the riverbank, gated by their Woodcutting level
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.WILLOW_TREE,
+          weight: 1,
+          unlockLevel: 20,
+        ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
@@ -228,7 +244,11 @@ enum ZoneId {
       palette: ZonePalette.mudmouth,
       explorationLevel: 15,
       xpPerExplore: 7,
-      permanentEntities: [EntityId.SILT_WARRENS_ENTRANCE],
+      // the delta's own water: trout, eels and pike from Fishing 15
+      permanentEntities: [
+        EntityId.SILT_WARRENS_ENTRANCE,
+        EntityId.DELTA_CHANNELS,
+      ],
       discoverableEntities: [
         // the super potions' core herb
         WeightedDropTableEntry<EntityId>(
@@ -251,6 +271,12 @@ enum ZoneId {
           id: EntityId.CROCODILE,
           weight: .5,
           unlockLevel: 17,
+        ),
+        // drowned bog trees in the channels, gated by their Woodcutting level
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.BOG_TREE,
+          weight: 1,
+          unlockLevel: 20,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier

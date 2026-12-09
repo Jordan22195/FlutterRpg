@@ -52,9 +52,11 @@ class NodeService {
   static const double capHours = 8;
 
   /// The zone's xp per explore a successful action pays by default, as a
-  /// multiple: about what an on-level explorer earned an action before
-  /// actions could miss, over the chance to land one at parity.
-  static const double xpPerSuccess = 6 / 0.7;
+  /// multiple, over the chance to land one at parity. It was 6 explores'
+  /// worth — about what an on-level explorer earned an action before
+  /// actions could miss — until 2026-12-08, when exploration xp was halved
+  /// to 3.
+  static const double xpPerSuccess = 3 / 0.7;
 
   // ---- what a zone holds ----
 
