@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../catalogs/enchantments/enchantments.dart';
 import '../catalogs/entities/entities.dart';
 import '../catalogs/items/items.dart';
 import '../catalogs/recipes/recipes.dart';
 import '../controllers/crafting_controller.dart';
+import '../controllers/inventory_controller.dart';
+import '../controllers/player_data_controller.dart';
 import '../data/skill_data.dart';
 import '../controllers/world_controller.dart';
 import '../data/drop_source.dart';
@@ -14,6 +17,7 @@ import '../theme/hearth_theme.dart';
 import 'entity_info_dialog.dart';
 import 'explore_card.dart';
 import 'icon_renderer.dart';
+import 'info_sheet.dart';
 import 'item_stack_tile.dart';
 import 'recipe_detail_dialog.dart';
 import 'stat_chip.dart';
@@ -170,7 +174,8 @@ class DetailHeader extends StatelessWidget {
   });
 
   /// Off where the page is not a dialog of its own (the bench's info tab),
-  /// so there is no route for it to close.
+  /// so there is no route for it to close. Left out inside an [InfoSheet]
+  /// either way: the sheet has its own, in its bottom bar.
   final bool showClose;
 
   final Widget tile;
@@ -210,7 +215,9 @@ class DetailHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (showClose) ...[
+        // inside an info sheet the close is in the sheet's bottom bar,
+        // where the thumb is
+        if (showClose && !InfoSheet.isInside(context)) ...[
           const SizedBox(width: 8),
           IconButton(
             tooltip: 'Close',
@@ -586,75 +593,7 @@ class DroppedBySection extends StatelessWidget {
         const HearthSectionLabel('Dropped by'),
         const SizedBox(height: 4),
         for (final s in sources.where((s) => s.known))
-          InkWell(
-            key: ValueKey('dropped-by-${s.entity.name}'),
-            borderRadius: BorderRadius.circular(10),
-            // the row goes to the entity's own screen, where it stands;
-            // one there is nowhere to open (a dungeon's, or none standing)
-            // shows its details instead
-            onTap: () {
-              final opener = maybeReadProvider<EntityOpener>(context);
-              final zone = s.zone;
-              if (s.visitable && zone != null && opener != null) {
-                if (opener.open(s.entity, zone)) return;
-              }
-              _showEntityInfo(context, s.entity);
-            },
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
-              child: Row(
-                children: [
-                  // the icon reads the entity's details, without leaving
-                  ItemStackTile<EntityId>(
-                    key: ValueKey('dropped-by-icon-${s.entity.name}'),
-                    size: 40,
-                    id: s.entity,
-                    count: 0,
-                    onTap: () => _showEntityInfo(context, s.entity),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                s.entity.definition.name,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: palette.text,
-                                ),
-                              ),
-                            ),
-                            if (s.standing > 0) ...[
-                              const SizedBox(width: 8),
-                              _CountPill(count: s.standing),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          [
-                            if (s.zone != null) s.zone!.definition.name,
-                            'Lv ${s.level}',
-                          ].join(' · '),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: palette.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, size: 18, color: palette.chevron),
-                ],
-              ),
-            ),
-          ),
+          _droppedByRow(context, s),
         // the ones still to find, as one line: how many is all there is
         // to say about them
         if (unknown > 0)
@@ -706,6 +645,87 @@ class DroppedBySection extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _droppedByRow(BuildContext context, DropSource s) {
+    final palette = context.palette;
+    final opener = maybeReadProvider<EntityOpener>(context);
+    final zone = s.zone;
+    final goes =
+        s.visitable && zone != null && opener != null && opener.canOpen;
+    return InkWell(
+      key: ValueKey('dropped-by-${s.entity.name}'),
+      borderRadius: BorderRadius.circular(10),
+      // the row goes to the entity's own screen, where it stands;
+      // one there is nowhere to open (a dungeon's, or none standing)
+      // shows its details instead
+      onTap: () {
+        if (goes && opener.open(s.entity, zone)) return;
+        _showEntityInfo(context, s.entity);
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(
+          children: [
+            // the icon reads the entity's details, without leaving
+            ItemStackTile<EntityId>(
+              key: ValueKey('dropped-by-icon-${s.entity.name}'),
+              size: 40,
+              id: s.entity,
+              count: 0,
+              onTap: () => _showEntityInfo(context, s.entity),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          s.entity.definition.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w500,
+                            color: palette.text,
+                          ),
+                        ),
+                      ),
+                      if (s.standing > 0) ...[
+                        const SizedBox(width: 8),
+                        _CountPill(count: s.standing),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (s.zone != null) s.zone!.definition.name,
+                      'Lv ${s.level}',
+                    ].join(' · '),
+                    style: TextStyle(fontSize: 12.5, color: palette.textMuted),
+                  ),
+                ],
+              ),
+            ),
+            // an arrow where the row leaves for the entity's screen, a
+            // chevron where it only opens its details here
+            Icon(
+              goes ? infoGoToIcon : infoPageLinkIcon,
+              key: ValueKey(
+                goes
+                    ? 'dropped-by-go-${s.entity.name}'
+                    : 'dropped-by-info-${s.entity.name}',
+              ),
+              size: 18,
+              color: palette.chevron,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -765,6 +785,7 @@ class ItemSourceSections extends StatelessWidget {
     final world = maybeReadProvider<WorldController>(context);
     final making = crafting?.recipesMaking(item) ?? const <CraftingRecipe>[];
     final using = crafting?.recipesUsing(item) ?? const <CraftingRecipe>[];
+    final enchants = enchantRecipesUsing(item);
     final sources = world?.dropSources(item) ?? const <DropSource>[];
 
     final sections = <Widget>[
@@ -781,6 +802,14 @@ class ItemSourceSections extends StatelessWidget {
           title: 'Used in',
           recipes: using,
         ),
+      // the bench's tiers are a catalog of their own, so dust and the
+      // rest would otherwise read as used in nothing
+      if (enchants.isNotEmpty)
+        EnchantListSection(
+          key: const ValueKey('item-used-in-enchanting'),
+          title: using.isEmpty ? 'Used in' : 'Used in enchanting',
+          recipes: enchants,
+        ),
       if (sources.isNotEmpty)
         DroppedBySection(
           key: const ValueKey('item-dropped-by'),
@@ -793,6 +822,208 @@ class ItemSourceSections extends StatelessWidget {
         for (final s in sections)
           Padding(padding: const EdgeInsets.only(top: 18), child: s),
       ],
+    );
+  }
+}
+
+/// The enchanting bench's tiers that take [item], lowest level first: the
+/// part of an item's "Used in" the crafting recipes don't cover.
+List<EnchantRecipe> enchantRecipesUsing(ItemId item) => [
+  for (final r in EnchantmentCatalog().recipes)
+    if (r.inputs.containsKey(item)) r,
+]..sort((a, b) => a.levelRequirement.compareTo(b.levelRequirement));
+
+/// A titled list of [EnchantUseCard]s.
+class EnchantListSection extends StatelessWidget {
+  const EnchantListSection({
+    super.key,
+    required this.title,
+    required this.recipes,
+  });
+
+  final String title;
+  final List<EnchantRecipe> recipes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HearthSectionLabel(title),
+        const SizedBox(height: 8),
+        for (final r in recipes) EnchantUseCard(recipe: r),
+      ],
+    );
+  }
+}
+
+/// One enchanting tier an item goes into, read the way [RecipeUseCard]
+/// reads a recipe: what it does to a piece, what it eats with how many you
+/// hold of each, and the Enchanting level it opens at.
+class EnchantUseCard extends StatelessWidget {
+  const EnchantUseCard({super.key, required this.recipe});
+
+  final EnchantRecipe recipe;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final inventory = maybeReadProvider<InventoryController>(context);
+    final level = maybeReadProvider<PlayerDataController>(
+      context,
+    )?.getSkillLevel(SkillId.ENCHANTING);
+    final open = level == null || level >= recipe.levelRequirement;
+    const short = Color(0xFFC9594A);
+
+    return Padding(
+      key: ValueKey('enchant-card-${recipe.id}'),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: palette.border, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            Opacity(
+              opacity: open ? 1 : 0.55,
+              child: Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: palette.surfaceSunken,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: IconRenderer(size: 32, id: SkillId.ENCHANTING),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    recipe.name,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: open ? palette.text : palette.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '+${recipe.statTotal} stat points on a piece of gear',
+                    style: TextStyle(fontSize: 12.5, color: palette.textMuted),
+                  ),
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final input in recipe.inputs.entries)
+                        Builder(
+                          builder: (context) {
+                            final held =
+                                inventory?.getItemCount(input.key) ?? 0;
+                            final isShort =
+                                inventory != null && held < input.value;
+                            return Container(
+                              key: ValueKey(
+                                'enchant-input-${recipe.id}-${input.key.name}',
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: palette.surfaceSunken,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: isShort ? short : palette.border,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconRenderer(size: 18, id: input.key),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    Util.formatShortCount(held),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: isShort
+                                          ? statLossColor
+                                          : palette.text,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    ' / ${Util.formatShortCount(input.value)}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: palette.textMuted,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  skillDisplayName(SkillId.ENCHANTING),
+                  style: TextStyle(fontSize: 11.5, color: palette.textMuted),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!open) ...[
+                      Icon(Icons.lock, size: 12, color: palette.textMuted),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      'Lv ${recipe.levelRequirement}',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: open ? palette.text : palette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+                if (open)
+                  Text(
+                    '+${formatXp(recipe.xp)} xp',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: context.gameColors.xp,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

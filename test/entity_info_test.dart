@@ -691,12 +691,10 @@ void main() {
         await pumpInfo(tester, EntityId.GOBLIN);
 
         final details = detailsFor(EntityId.GOBLIN);
-        // one tile a line, a piece's several qualities sharing one card
+        // one tile a line, each quality of a piece a card of its own
         final lines = {
           for (final d in details.drops)
-            d.itemId.build() is EquipmentItem
-                ? d.itemId.name
-                : '${d.itemId.name}-${d.rarity.name}-${d.bonus}',
+            '${d.itemId.name}-${d.rarity.name}-${d.bonus}',
         };
         expect(find.byType(ItemStackTile<ItemId>), findsNWidgets(lines.length));
         // a drop is a range, and the column to the right of the icon is the
@@ -777,7 +775,7 @@ void main() {
           reason: 'the fixture needs a charm whose tiers actually differ',
         );
 
-        // the uncommon's own pill on the charm's card
+        // the uncommon's own card
         final tile = find.byKey(const ValueKey('drop-CHICKEN_CHARM-UNCOMMON'));
         await tester.ensureVisible(tile);
         await tester.pumpAndSettle();
@@ -905,8 +903,7 @@ void main() {
           ValueKey('drop-${top.itemId.name}-${top.rarity.name}'),
         );
 
-        // and inside each section the odds only fall (gear aside, where
-        // a card's pills share its line)
+        // and inside each section the odds only fall, gear's cards too
         double chanceOf(String key) {
           final parts = key.split('-');
           return drops
@@ -917,7 +914,7 @@ void main() {
               .reduce((a, b) => a > b ? a : b);
         }
 
-        for (final g in _groupNames.where((g) => g != 'gear')) {
+        for (final g in _groupNames) {
           final group = find.byKey(ValueKey('drop-group-$g'));
           if (group.evaluate().isEmpty) continue;
           final keys =
@@ -938,7 +935,9 @@ void main() {
         }
       });
 
-      testWidgets('one piece at several qualities is one card', (tester) async {
+      testWidgets('each quality of a piece is a card of its own', (
+        tester,
+      ) async {
         // Big Red drops its charm at common and uncommon
         await pumpInfo(tester, EntityId.BIG_RED);
         final gear = find.byKey(const ValueKey('drop-group-gear'));
@@ -949,14 +948,28 @@ void main() {
               (w) => w is ItemStackTile<ItemId> && w.id == ItemId.CHICKEN_CHARM,
             ),
           ),
-          findsOneWidget,
+          findsNWidgets(2),
         );
-        // with a pill per quality
         for (final q in [Rarity.COMMON, Rarity.UNCOMMON]) {
+          final card = find.byKey(ValueKey('drop-CHICKEN_CHARM-${q.name}'));
+          expect(card, findsOneWidget);
+          // naming its quality, with its own tile framed in it
           expect(
-            find.byKey(ValueKey('drop-CHICKEN_CHARM-${q.name}')),
+            find.descendant(
+              of: card,
+              matching: find.byKey(
+                ValueKey('gear-drop-quality-CHICKEN_CHARM-${q.name}'),
+              ),
+            ),
             findsOneWidget,
           );
+          final tile = tester.widget<ItemStackTile<ItemId>>(
+            find.descendant(
+              of: card,
+              matching: find.byType(ItemStackTile<ItemId>),
+            ),
+          );
+          expect(tile.quality, q);
         }
       });
     });

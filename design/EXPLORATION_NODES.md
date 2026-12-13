@@ -19,7 +19,7 @@ The zone's farm pools (`zone.discoveredEntities`) regrow at the sum of every nod
 | Table | its `rates`: each row's `scale` is both its weight on the table and its base-rate multiplier | — |
 
 - Unlock and defence are separate. Unlock only gates exploring the node.
-- A table may name an entity more than once. Each row is its own entry, but all of them raise that entity's single count on the node. `NodeService.chanceOf` sums the rows.
+- A table may name an entity more than once (Fieldstone Quarry's two copper veins). Each row is its own **entry** (`NodeEntry`: entity + ordinal): its own cell on the tile, its own roll chance (`chanceAt`), discoveries and rate (`rateAt`). Every entry for an entity feeds the zone's one farm pool for it, which grows at their sum (`rateOf`). A node is fully explored only when every entry is discovered.
 - Dungeon nodes (`NodeService.isDungeon`, only the dev entrance) are not explored. They are left out of the grid and the gates.
 
 ## 3. One action
@@ -70,7 +70,7 @@ Nothing else pays out: no item drop, no scouting map, no flat zone XP.
 
 ## 7. Saves
 
-- `NodeState` saves `{'discoveries': {ENTITY: n}}`.
+- `NodeState` saves `{'discoveries': {KEY: n}}` by entry key: the first entry for an entity is its plain name (`COPPER`), later ones `COPPER#2`, `COPPER#3`. A save from before entries were counted apart loads onto each entity's first entry.
 - An older save's `surveys` count becomes discoveries, walked round-robin over the node's distinct entities in authored order (5 surveys over 3 entities → 2/2/1). The old `found`, `damage` and `upgrades` keys are ignored.
 - Retired node ids fold their discoveries into `NodeId.retiredSuccessor`.
 - `Zone.explorersChestClaimed` is no longer read or written.

@@ -161,4 +161,188 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
   });
+
+  group('peek and full height', () {
+    /// Opens a sheet with [lines] lines of body.
+    Future<void> openLines(WidgetTester tester, int lines) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showInfoSheet<void>(
+                  context,
+                  title: 'Long',
+                  builder: (_) => Column(
+                    children: [
+                      for (var i = 0; i < lines; i++)
+                        SizedBox(height: 40, child: Text('line $i')),
+                    ],
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    double sheetHeight(WidgetTester tester) =>
+        tester.getSize(find.byType(InfoSheet)).height;
+
+    double screenHeight(WidgetTester tester) =>
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+
+    testWidgets('a long page opens at a peek and swipes up to full', (
+      tester,
+    ) async {
+      await openLines(tester, 60);
+      final screen = screenHeight(tester);
+      expect(sheetHeight(tester), closeTo(screen * 0.5, 1));
+
+      await tester.drag(find.text('line 0'), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(sheetHeight(tester), closeTo(screen * 0.9, 1));
+
+      // a swipe down from full goes back to the peek, not shut
+      await tester.fling(find.text('Long'), const Offset(0, 150), 1500);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(sheetHeight(tester), closeTo(screen * 0.5, 1));
+
+      // and one from the peek puts it away
+      await tester.fling(find.text('Long'), const Offset(0, 150), 1500);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('a short page opens at its own height', (tester) async {
+      await openLines(tester, 2);
+      final height = sheetHeight(tester);
+      expect(height, lessThan(screenHeight(tester) * 0.5));
+      // nothing below the page: the bar sits right under the last line
+      final lastLine = tester.getBottomLeft(find.text('line 1')).dy;
+      final bar = tester.getTopLeft(find.byTooltip('Close')).dy;
+      expect(bar - lastLine, lessThan(60));
+    });
+
+    testWidgets('a sheet pulled all the way up follows its page growing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showInfoSheet<void>(
+                  context,
+                  builder: (_) => const _Growing(),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final screen = screenHeight(tester);
+      await tester.drag(find.text('row 0'), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      // all of the page, which is less than the most a sheet pulls to
+      final whole = sheetHeight(tester);
+      expect(whole, greaterThan(screen * 0.5 + 1));
+      expect(whole, lessThan(screen * 0.9 - 1));
+
+      await tester.tap(find.text('more'));
+      await tester.pumpAndSettle();
+      expect(sheetHeight(tester), closeTo(screen * 0.9, 1));
+    });
+
+    testWidgets('the close button sits at the bottom, at either height', (
+      tester,
+    ) async {
+      await openLines(tester, 60);
+      final screen = screenHeight(tester);
+      expect(
+        tester.getCenter(find.byTooltip('Close')).dy,
+        greaterThan(screen - 80),
+      );
+      await tester.drag(find.text('line 0'), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.byTooltip('Close')).dy,
+        greaterThan(screen - 80),
+      );
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('the close button puts the whole stack away', (tester) async {
+      await pumpApp(tester);
+      await tapAndSettle(tester, 'to B');
+      expect(find.byTooltip('Close'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('a page header inside the sheet carries no close of its own', (
+      tester,
+    ) async {
+      late bool inside;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showInfoSheet<void>(
+                  context,
+                  builder: (_) => Builder(
+                    builder: (context) {
+                      inside = InfoSheet.isInside(context);
+                      return const Text('body');
+                    },
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(inside, isTrue);
+    });
+  });
+}
+
+/// A page a little past the peek at first, and long once "more" is
+/// tapped.
+class _Growing extends StatefulWidget {
+  const _Growing();
+
+  @override
+  State<_Growing> createState() => _GrowingState();
+}
+
+class _GrowingState extends State<_Growing> {
+  var _rows = 9;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      TextButton(
+        onPressed: () => setState(() => _rows = 40),
+        child: const Text('more'),
+      ),
+      for (var i = 0; i < _rows; i++)
+        SizedBox(height: 40, child: Text('row $i')),
+    ],
+  );
 }

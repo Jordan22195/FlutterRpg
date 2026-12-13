@@ -118,6 +118,7 @@ Fishing spots, crafting stations and dungeon entrances are no longer permanent. 
 | 4 | Orchard | `SOUTHGLEN_ORCHARD` | 2 | Chicken 2.0, Tree 0.5, Rat 1.0 | — | Hens scratching under the apple trees |
 | 5 | North Pasture | `SOUTHGLEN_NORTH_PASTURE` | 3 | Cow 1.5, Chicken 1.0, Meadowsweet 1.0 | **Tannery** | A bell on the hill |
 | 6 | Scarecrow Field | `SOUTHGLEN_SCARECROW_FIELD` | 4 | Scarecrow 0.75, Chicken 1.0, Meadowsweet 1.0, Rat 1.0 | — | Something stands very still in the wheat |
+| 7 | Chicken Coop | `SOUTHGLEN_CHICKEN_COOP` (*new*, 2026-12-12) | 2 | Chicken ×4, Rat ×1 (equal-weight entries) | — | Clucking behind the barn |
 
 **Tally when mapped:**
 

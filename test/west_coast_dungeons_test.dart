@@ -126,7 +126,7 @@ void main() {
 
   test('the Silt Warrens\' trims match the Drowned Fen\'s', () {
     const pairs = {
-      ItemId.CROWQUILL_BRACERS: ItemId.MUDCLAW_GRIPS,
+      ItemId.SNARETENDRIL_BRACERS: ItemId.MUDCLAW_GRIPS,
       ItemId.OOZE_SLICK_BELT: ItemId.WALLOWHIDE_TREADS,
     };
     for (final MapEntry(key: fen, value: delta) in pairs.entries) {

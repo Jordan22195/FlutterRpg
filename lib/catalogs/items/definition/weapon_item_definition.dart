@@ -31,18 +31,22 @@ class WeaponItemDefinition extends EquipmentItemDefinition {
   /// A weapon splits by what it is, not what it is made of: copper is a
   /// defensive metal, and a copper sword is still an attacking weapon.
   ///
-  /// A smithed fighting weapon — a metal dagger, sword or greatsword —
-  /// carries its rung's budget as Attack on top of its damage. Tools, the
-  /// material-less uniques and shapes with a split of their own keep their
-  /// type's.
+  /// Every fighting weapon — a smithed dagger, sword or greatsword, or a
+  /// material-less boss unique of one of those shapes — carries its budget
+  /// as Attack on top of its damage, so no weapon is all swing and no stat.
+  /// Tools and shapes with a split of their own keep their type's.
   @override
   Map<SkillId, int> get defaultStatWeights {
     final type = weaponType.parameters;
-    if (type.statWeight.isEmpty && isSmithedCombatWeapon) {
+    if (type.statWeight.isEmpty && isCombatWeapon) {
       return const {SkillId.ATTACK: 1};
     }
     return type.statWeight;
   }
+
+  /// Whether this is a fighting weapon: it deals damage and is wielded with
+  /// Attack. Everything but the gathering tools and the compass.
+  bool get isCombatWeapon => usesDamage && skillRequirement == SkillId.ATTACK;
 
   /// A smithed weapon's Attack is priced off its metal, not its shape: the
   /// shape already buys a slower, harder swing, and every shape of a metal

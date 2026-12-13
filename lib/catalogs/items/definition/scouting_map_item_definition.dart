@@ -11,10 +11,11 @@ import 'package:rpg/catalogs/zones/zone_id.dart';
 /// shop shelves that hold these maps, so a zone reference here would be a
 /// const cycle; [ScoutingMaps] is where an id is matched to its zone.
 class ScoutingMapItemDefinition extends ItemDefinition {
-  /// How much of the zone's growth a map of [quality] is worth: 5 minutes
-  /// common, 30 uncommon, an hour rare, 4 hours epic, 12 hours legendary.
+  /// How much of the zone's growth a map of [quality] is worth: an hour
+  /// common (raised from 5 minutes, 2026-12-12), 30 minutes uncommon, an
+  /// hour rare, 4 hours epic, 12 hours legendary.
   static Duration durationFor(Rarity quality) => switch (quality) {
-    Rarity.JUNK || Rarity.COMMON => const Duration(minutes: 5),
+    Rarity.JUNK || Rarity.COMMON => const Duration(hours: 1),
     Rarity.UNCOMMON => const Duration(minutes: 30),
     Rarity.RARE => const Duration(hours: 1),
     Rarity.EPIC => const Duration(hours: 4),
@@ -24,7 +25,7 @@ class ScoutingMapItemDefinition extends ItemDefinition {
   /// The use line each rarity's maps carry in their description;
   /// [durationFor] is the source of truth, and a test holds them together.
   static const String commonUseText =
-      "Using it grows 5 minutes' worth of every farm found there, at once.";
+      "Using it grows an hour's worth of every farm found there, at once.";
   static const String uncommonUseText =
       "Using it grows 30 minutes' worth of every farm found there, at once.";
   static const String rareUseText =

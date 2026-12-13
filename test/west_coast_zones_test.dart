@@ -78,6 +78,7 @@ void main() {
         EntityId.NAGA,
         EntityId.TIDAL_ELEMENTAL,
         EntityId.SEA_SERPENT,
+        EntityId.ALBATROSS,
       ]);
     });
 

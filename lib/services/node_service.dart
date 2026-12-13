@@ -81,14 +81,19 @@ class NodeService {
   static List<EntityId> entitiesOf(NodeId node) =>
       isDungeon(node) ? const [] : node.definition.entities.toSet().toList();
 
-  /// Whether [node] in [zone] is fully explored: every entity on its table
+  /// Every entry on [node]'s table, in authored order: one per row, so an
+  /// entity written twice is two entries; none for a dungeon entrance.
+  static List<NodeEntry> entriesOf(NodeId node) =>
+      isDungeon(node) ? const [] : node.definition.entries;
+
+  /// Whether [node] in [zone] is fully explored: every entry on its table
   /// discovered at least once. What the Places found count, the dungeon
   /// gate and the road gate read.
   static bool isCompleted(Zone zone, NodeId node) {
     if (isDungeon(node)) return false;
     final state = zone.nodes[node];
     if (state == null) return false;
-    return entitiesOf(node).every(state.isDiscovered);
+    return entriesOf(node).every(state.isFound);
   }
 
   /// Whether every explorable node in [zone] is fully explored: what opens
@@ -154,39 +159,51 @@ class NodeService {
 
   // ---- the table ----
 
-  /// The chance one roll off [node]'s table lands on [entity]: its entries'
-  /// weight over the table's. A duplicate entry adds its weight.
-  double chanceOf(NodeId node, EntityId entity) {
-    if (isDungeon(node)) return 0;
-    var total = 0.0;
-    var mine = 0.0;
-    for (final r in node.definition.rates) {
-      total += r.scale;
-      if (r.entity == entity) mine += r.scale;
+  /// The row [entry] stands for on [node]'s table; null when the table
+  /// has no such entry.
+  static NodeRate? rowOf(NodeId node, NodeEntry entry) {
+    for (final e in node.definition.entryRates) {
+      if (e.entry == entry) return e.rate;
     }
+    return null;
+  }
+
+  /// The chance one roll off [node]'s table lands on [entry]: its weight
+  /// over the table's.
+  double chanceAt(NodeId node, NodeEntry entry) {
+    if (isDungeon(node)) return 0;
+    final total = node.definition.rates.fold<double>(0, (s, r) => s + r.scale);
+    final mine = rowOf(node, entry)?.scale ?? 0;
     return total <= 0 ? 0 : mine / total;
   }
 
+  /// The chance one roll off [node]'s table lands on any entry for
+  /// [entity].
+  double chanceOf(NodeId node, EntityId entity) => [
+    for (final e in entriesOf(node))
+      if (e.entity == entity) chanceAt(node, e),
+  ].fold(0.0, (s, c) => s + c);
+
   /// One roll off [node]'s table.
-  EntityId rollEntry(NodeId node, Random rng) {
-    final rates = node.definition.rates;
-    final total = rates.fold<double>(0, (s, r) => s + r.scale);
+  NodeEntry rollEntry(NodeId node, Random rng) {
+    final rows = node.definition.entryRates;
+    final total = rows.fold<double>(0, (s, r) => s + r.rate.scale);
     var roll = rng.nextDouble() * total;
-    for (final r in rates) {
-      roll -= r.scale;
-      if (roll < 0) return r.entity;
+    for (final r in rows) {
+      roll -= r.rate.scale;
+      if (roll < 0) return r.entry;
     }
-    return rates.last.entity;
+    return rows.last.entry;
   }
 
-  /// [count] rolls off [node]'s table settled in one pass: each entity's
+  /// [count] rolls off [node]'s table settled in one pass: each entry's
   /// share, the remainder handed out by weighted random picks.
-  Map<EntityId, int> rollEntries(NodeId node, int count, Random rng) {
-    final out = <EntityId, int>{};
+  Map<NodeEntry, int> rollEntries(NodeId node, int count, Random rng) {
+    final out = <NodeEntry, int>{};
     if (count <= 0 || isDungeon(node)) return out;
     var left = count;
-    for (final e in entitiesOf(node)) {
-      final n = (count * chanceOf(node, e)).floor();
+    for (final e in entriesOf(node)) {
+      final n = (count * chanceAt(node, e)).floor();
       if (n > 0) out[e] = n;
       left -= n;
     }
@@ -260,22 +277,35 @@ class NodeService {
     return 60 / seconds;
   }
 
-  /// Per minute, what each discovery of [entity] on [node] adds to the
-  /// zone's rate: the entity's full rate over all its entries there, over
-  /// [discoveriesToFullRate].
-  double baseRateOf(NodeId node, EntityId entity) {
+  /// Per minute, what each discovery of [entry] on [node] adds to the
+  /// zone's rate for its entity: the entity's full rate, times the row's
+  /// scale, over [discoveriesToFullRate].
+  double baseRateAt(NodeId node, NodeEntry entry) {
     if (isDungeon(node)) return 0;
-    var sum = 0.0;
-    for (final r in node.definition.rates) {
-      if (r.entity == entity) sum += _baseRate(entity) * r.scale;
-    }
-    return sum / discoveriesToFullRate;
+    final row = rowOf(node, entry);
+    if (row == null) return 0;
+    return _baseRate(entry.entity) * row.scale / discoveriesToFullRate;
   }
 
+  /// Per minute, what [entry] on [node] adds to its zone's rate at the
+  /// node's [state]: its base times its own discoveries, 0 while
+  /// undiscovered.
+  double rateAt(NodeId node, NodeEntry entry, {NodeState? state}) =>
+      baseRateAt(node, entry) * (state?.discoveriesAt(entry) ?? 0);
+
+  /// Per minute, what one discovery on each of [node]'s entries for
+  /// [entity] adds between them.
+  double baseRateOf(NodeId node, EntityId entity) => [
+    for (final e in entriesOf(node))
+      if (e.entity == entity) baseRateAt(node, e),
+  ].fold(0.0, (s, r) => s + r);
+
   /// Per minute, what [node] adds to its zone's rate for [entity] at its
-  /// [state]: its base times its discoveries, 0 while undiscovered.
-  double rateOf(NodeId node, EntityId entity, {NodeState? state}) =>
-      baseRateOf(node, entity) * (state?.discoveriesOf(entity) ?? 0);
+  /// [state]: the sum of its entries' rates for it.
+  double rateOf(NodeId node, EntityId entity, {NodeState? state}) => [
+    for (final e in entriesOf(node))
+      if (e.entity == entity) rateAt(node, e, state: state),
+  ].fold(0.0, (s, r) => s + r);
 
   /// The entities [node] at [state] has discovered, in authored order.
   List<EntityId> discoveredOn(NodeId node, {NodeState? state}) => [
@@ -496,20 +526,22 @@ class NodeService {
 
   // ---- discovering ----
 
-  /// One discovery of [entity] on [node] in [zone]: its count up one, so
-  /// the node's rate for it rises by its base, and [discoveryGrant] of the
-  /// new rate stood at once, rounded up. Settle the zone first: the time
-  /// before grew at the old rate. Returns what it stood.
+  /// One discovery of [entry] on [node] in [zone]: its count up one, so
+  /// the entry's rate rises by its base, and [discoveryGrant] of the
+  /// entry's new rate stood at once in its entity's pool, rounded up.
+  /// Settle the zone first: the time before grew at the old rate. Returns
+  /// what it stood.
   int discover(
     Zone zone,
     WorldData world,
     NodeId node,
-    EntityId entity,
+    NodeEntry entry,
     DateTime now,
   ) {
+    final entity = entry.entity;
     final wasFed = typeRegenPerMinute(zone, entity) > 0;
     final state = zone.nodes.putIfAbsent(node, NodeState.new);
-    state.discoveries[entity] = state.discoveriesOf(entity) + 1;
+    state.discoveries[entry] = state.discoveriesAt(entry) + 1;
     world.seenEntities.add(entity);
     final pool = poolFor(zone, entity, create: true);
     // a clock left from before anything fed it (an older save's) would pay
@@ -519,7 +551,7 @@ class NodeService {
     } else {
       zone.regenClocks.putIfAbsent(entity, () => now);
     }
-    final grant = grantFor(rateOf(node, entity, state: state));
+    final grant = grantFor(rateAt(node, entry, state: state));
     if (pool != null) pool.count += grant;
     return grant;
   }

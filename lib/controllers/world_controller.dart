@@ -189,11 +189,12 @@ class WorldController extends ChangeNotifier {
           selected: n == selected,
           fullyExplored: NodeService.isCompleted(z, n),
           entities: [
-            for (final e in NodeService.entitiesOf(n))
+            for (final e in NodeService.entriesOf(n))
               (
-                entity: e,
-                discovered: z.nodes[n]?.isDiscovered(e) ?? false,
-                perMinute: _nodes.rateOf(n, e, state: z.nodes[n]),
+                entry: e,
+                entity: e.entity,
+                discovered: z.nodes[n]?.isFound(e) ?? false,
+                perMinute: _nodes.rateAt(n, e, state: z.nodes[n]),
               ),
           ],
         ),
@@ -217,16 +218,17 @@ class WorldController extends ChangeNotifier {
       maxHit: swing.maxHit,
       hitsPerLanded: swing.hitsPerLanded,
       entities: [
-        for (final e in NodeService.entitiesOf(node))
+        for (final e in NodeService.entriesOf(node))
           NodeEntityDetail(
-            entity: e,
-            discovered: state?.isDiscovered(e) ?? false,
-            chance: _nodes.chanceOf(node, e),
-            discoveries: state?.discoveriesOf(e) ?? 0,
-            baseRate: _nodes.baseRateOf(node, e),
-            rate: _nodes.rateOf(node, e, state: state),
-            standing: z == null ? 0 : _nodes.poolFor(z, e)?.count ?? 0,
-            cap: z == null ? 0 : _nodes.capOfType(z, e),
+            entry: e,
+            entity: e.entity,
+            discovered: state?.isFound(e) ?? false,
+            chance: _nodes.chanceAt(node, e),
+            discoveries: state?.discoveriesAt(e) ?? 0,
+            baseRate: _nodes.baseRateAt(node, e),
+            rate: _nodes.rateAt(node, e, state: state),
+            standing: z == null ? 0 : _nodes.poolFor(z, e.entity)?.count ?? 0,
+            cap: z == null ? 0 : _nodes.capOfType(z, e.entity),
           ),
       ],
     );

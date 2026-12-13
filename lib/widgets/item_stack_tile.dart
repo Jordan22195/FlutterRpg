@@ -237,7 +237,11 @@ class ItemStackTile<T extends Enum> extends StatelessWidget {
     final quality = _effectiveQuality;
     final junk = quality == Rarity.JUNK || itemDef.quality == Rarity.JUNK;
     final crafting = maybeReadProvider<CraftingController>(screenContext);
-    final usedIn = crafting?.recipesUsing(currentId).length;
+    // the bench's enchanting tiers included: dust is used in those alone
+    final usedIn = crafting == null
+        ? null
+        : crafting.recipesUsing(currentId).length +
+              enchantRecipesUsing(currentId).length;
     final mapZone = ScoutingMaps.zoneFor(currentId);
     final mapPreview = mapZone == null
         ? null

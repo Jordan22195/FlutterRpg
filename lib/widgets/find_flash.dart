@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../catalogs/items/items.dart';
+import '../data/ObjectStack.dart';
 import '../theme/hearth_theme.dart';
 
 /// Flashes [child] in the accent when an explore turns up what it shows.
@@ -92,4 +94,68 @@ class _FindFlashState extends State<FindFlash>
       ],
     );
   }
+}
+
+/// Keeps a session's haul between builds of a loot window, so the tile of
+/// whatever just came in flashes as an explore's find does.
+///
+/// Prime it with the haul the window opens on — nothing already there
+/// flashes — then [update] it with each build's haul: every stack that is
+/// new or grew since the last change becomes a hit and the [sequence]
+/// moves. A build whose haul is unchanged leaves both alone, so the window
+/// can rebuild every tick without flashing again.
+class LootFlashTracker {
+  Map<Object, int> _counts = const {};
+  Set<Object> _hits = const {};
+  int _sequence = 0;
+  DateTime? _foundAt;
+
+  /// A loot window's haul, keyed as `InventoryGrid.wrapTile` keys its
+  /// tiles: a stack by its id, a piece of equipment by its instance.
+  static Map<Object, int> haulOf(
+    List<ObjectStack> items,
+    List<EquipmentItem> equipment,
+  ) => {
+    for (final s in items) s.id as Object: s.count,
+    for (final e in equipment) 'equipment:${e.instanceId}': e.count,
+  };
+
+  /// Moves each time a distinct item (an id, or a piece of equipment) comes
+  /// into the haul that was not in it before; a stack that only grew leaves
+  /// it alone. What the panels' tabs read to dot a new item that came in
+  /// out of sight.
+  int get newSequence => _newSequence;
+  int _newSequence = 0;
+
+  /// Takes [haul] as already seen: nothing in it flashes.
+  void prime(Map<Object, int> haul) => _counts = Map.of(haul);
+
+  /// Takes [haul] as the window's haul now, marking what came in since.
+  void update(Map<Object, int> haul) {
+    final hits = <Object>{
+      for (final MapEntry(:key, :value) in haul.entries)
+        if (value > (_counts[key] ?? 0)) key,
+    };
+    final changed =
+        hits.isNotEmpty ||
+        haul.length != _counts.length ||
+        haul.keys.any((k) => _counts[k] != haul[k]);
+    if (!changed) return;
+    if (haul.keys.any((k) => !_counts.containsKey(k))) _newSequence++;
+    _counts = Map.of(haul);
+    // a haul that only shrank (a chest opened from it) flashes nothing
+    if (hits.isEmpty) return;
+    _hits = hits;
+    _sequence++;
+    _foundAt = DateTime.now();
+  }
+
+  /// [tile], flashing when the stack under [key] has just come in.
+  Widget wrap(Object key, Widget tile) => FindFlash(
+    key: ValueKey(('loot-flash', key)),
+    sequence: _sequence,
+    hit: _hits.contains(key),
+    foundAt: _foundAt,
+    child: tile,
+  );
 }

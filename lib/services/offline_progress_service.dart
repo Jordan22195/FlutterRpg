@@ -22,6 +22,11 @@ class OfflineProgressService {
 
   OfflineProgressService(this._inventoryService);
 
+  /// Told of every result handed in, live or settling - unlike the report,
+  /// which only takes them while a settle is under way. Every action
+  /// already reports here, so this is where the activity log listens.
+  ActionResultObserver? observer;
+
   /// How long the player has to have been away before a settle is worth a
   /// popup. Progress still settles below this - [ActionTimingService
   /// .offlineThreshold] is only a few seconds, and backgrounding the app for
@@ -45,6 +50,7 @@ class OfflineProgressService {
   }
 
   void record(OfflineProgressData data, EncounterActionResult result) {
+    observer?.onEncounterResult(result);
     if (!data.processing) return;
     _recordActions(data, result.actionsPerformed);
     _recordXp(data, result.xp);
@@ -79,6 +85,7 @@ class OfflineProgressService {
   }
 
   void recordExplore(OfflineProgressData data, ExploreResult result) {
+    observer?.onExploreResult(result);
     if (!data.processing) return;
     _recordActions(data, result.actionsPerformed);
     // explore trains one skill, so its result carries a bare number rather
@@ -116,6 +123,7 @@ class OfflineProgressService {
   /// The fight that killed the player, and when. A death always earns a
   /// report, however short the gap that held it.
   void recordDeath(OfflineProgressData data, {EntityId? killedBy}) {
+    observer?.onDeath(killedBy);
     if (!data.processing) return;
     data.report.died = true;
     data.report.killedBy = killedBy;
@@ -217,4 +225,12 @@ class OfflineProgressService {
       );
     }
   }
+}
+
+/// Something that wants every action result as it lands, live or offline.
+/// Called before the report's own processing check.
+abstract interface class ActionResultObserver {
+  void onEncounterResult(EncounterActionResult result);
+  void onExploreResult(ExploreResult result);
+  void onDeath(EntityId? killedBy);
 }

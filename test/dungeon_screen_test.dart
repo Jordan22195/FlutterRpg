@@ -878,24 +878,31 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('the floor being fought is marked active, and only while it '
-      'runs', (tester) async {
+  testWidgets('the creature being fought carries the progress bar, and only '
+      'while it runs', (tester) async {
     await openDungeonFromSave(tester, DungeonId.SPIDER_DEN);
     final session = sessionOf(tester, at: find.byType(DungeonScreen));
     makeStrong(session);
 
-    final bar = find.byKey(const ValueKey('queue-card-progress'));
+    final bar = find.byKey(const ValueKey('place-tile-progress'));
     expect(bar, findsNothing);
 
     session.dungeonController.startSlot(DungeonId.SPIDER_DEN, 0);
     await settle(tester);
 
-    // the running floor's card alone carries the bar, ringed in the accent
+    // the running floor's card is ringed in the accent, but the bar rides
+    // the tile of the member being fought — not the card's foot
     final floor = session.dungeonController.slotsFor(DungeonId.SPIDER_DEN)[0];
     final card = floorCard(floor.name);
-    expect(bar, findsOneWidget);
-    expect(find.descendant(of: card, matching: bar), findsOneWidget);
     expect(tester.widget<DungeonFloorCard>(card).active, isTrue);
+    expect(find.byKey(const ValueKey('queue-card-progress')), findsNothing);
+    expect(bar, findsOneWidget);
+    final fighting = find.ancestor(
+      of: bar,
+      matching: find.byType(DiscoveryTile),
+    );
+    expect(find.descendant(of: card, matching: fighting), findsOneWidget);
+    expect(tester.widget<DiscoveryTile>(fighting).entity, same(floor.current));
     expect(
       find.descendant(of: card, matching: find.textContaining('Fighting · ')),
       findsOneWidget,
@@ -916,6 +923,72 @@ void main() {
     await settle(tester);
     expect(bar, findsNothing);
     expect(tester.widget<DungeonFloorCard>(card).active, isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+  testWidgets('a boss being fought carries the bar on its row, its level '
+      'large', (tester) async {
+    await openDungeonFromSave(tester, DungeonId.WOLF_DEN);
+    final session = sessionOf(tester, at: find.byType(DungeonScreen));
+    makeStrong(session);
+    final encounter = session.encounterController;
+    encounter.floorIntermission = const Duration(minutes: 5);
+
+    final rowBar = find.byKey(const ValueKey('boss-row-progress'));
+    session.dungeonController.startSlot(DungeonId.WOLF_DEN, 0);
+    await settle(tester);
+    expect(rowBar, findsNothing);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('boss-row-level')))
+          .style!
+          .fontSize,
+      greaterThanOrEqualTo(20),
+    );
+
+    final floor = session.saveGameData.dungeonRun.slots[0];
+    var ticks = 0;
+    while (!DungeonFloorTrack.isBoss(floor.current!) && ticks < 40000) {
+      encounter.doEncounterAction(1);
+      ticks++;
+    }
+    await settle(tester);
+
+    expect(rowBar, findsOneWidget);
+    expect(find.byKey(const ValueKey('place-tile-progress')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+  testWidgets('the header shows the dungeon\'s combat level range', (
+    tester,
+  ) async {
+    const id = DungeonId.WOLF_DEN;
+    await openDungeonFromSave(tester, id);
+    final range = DungeonScreen.combatLevelRange(id.definition)!;
+    expect(range.min, lessThan(range.max));
+    final chip = find.byKey(const ValueKey('dungeon-level-range'));
+    expect(chip, findsOneWidget);
+    expect(
+      find.descendant(
+        of: chip,
+        matching: find.text('${range.min}–${range.max}'),
+      ),
+      findsOneWidget,
+    );
+
+    // the range is every fight on every floor, the boss included
+    final levels = [
+      for (final entry in id.definition.entries)
+        for (final ref in entry.entities)
+          if (ref.entityId.definition case final CombatEntityDefinition c)
+            c.level,
+    ];
+    expect(range.min, levels.reduce((a, b) => a < b ? a : b));
+    expect(range.max, levels.reduce((a, b) => a > b ? a : b));
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
@@ -1063,6 +1136,14 @@ void main() {
     expect(find.byType(BossArena), findsOneWidget);
     expect(find.text('BOSS · FLOOR 1'), findsOneWidget);
     expect(find.text('Cave Bear'), findsOneWidget);
+    // the boss's level reads large in its corner
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('boss-arena-level')))
+          .style!
+          .fontSize,
+      greaterThanOrEqualTo(20),
+    );
     // the hit you deal floats beside the boss, not on its bar
     expect(
       find.descendant(
@@ -1106,6 +1187,24 @@ void main() {
     await settle(tester);
     expect(session.dungeonController.loopsDungeon(DungeonId.WOLF_DEN), isTrue);
     expect(find.textContaining('Floor 2 starts in'), findsOneWidget);
+
+    // Cancel stops the loop but keeps the summary up, with no countdown
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(encounter.intermission, isNotNull);
+    expect(find.byType(FloorClearPanel), findsOneWidget);
+    expect(find.text('FLOOR 1 CLEARED'), findsOneWidget);
+    expect(session.actionTimingController.isRunning, isFalse);
+    expect(
+      find.byKey(const ValueKey('floor-countdown-stopped')),
+      findsOneWidget,
+    );
+    expect(find.text('Stopped · Floor 2 next'), findsOneWidget);
+    expect(session.saveGameData.dungeonRun.runningSlot, 0);
+    // pressed again, it stays put
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(find.byType(FloorClearPanel), findsOneWidget);
 
     await tester.tap(find.text('Go now'));
     await settle(tester);

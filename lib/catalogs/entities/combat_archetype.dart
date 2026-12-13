@@ -342,6 +342,41 @@ const carrionCrow = CombatArchetype(
   attackInterval: 1.0,
   itemDrops: [],
 );
+// Albatross · saltwind coast. A great seabird off the sea cliffs: its
+// tier's meat and feathers, and the line and litter it swallows at sea
+const albatross = CombatArchetype(
+  iconAsset: 'assets/images/entities/albatross.png',
+  lootClass: LootClass.BEAST,
+  junk: [
+    ItemDropType(id: ItemId.TANGLED_LINE, lowCount: 1, highCount: 2, weight: 2),
+    ItemDropType(id: ItemId.TIN_CAN, weight: 1),
+  ],
+  lootFibLevel: 7,
+  combatType: CombatType.GLASS_CANNON,
+  reagentFamily: ReagentFamily.FEATHER,
+  attackInterval: 1.5,
+  itemDrops: [],
+);
+// Mire Flytrap · blackmire swamp. A carnivorous bog plant: elemental for
+// its enchanting dust and the swamp's herbs, its digestive juice the venom
+// part
+const mireFlytrap = CombatArchetype(
+  iconAsset: 'assets/images/entities/mire_flytrap.png',
+  lootClass: LootClass.ELEMENTAL,
+  junk: [
+    ItemDropType(
+      id: ItemId.STICKY_NECTAR,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
+    ItemDropType(id: ItemId.SNAPTRAP_LEAF, weight: 1),
+  ],
+  lootFibLevel: 8,
+  combatType: CombatType.PLATE_DPS,
+  reagentFamily: ReagentFamily.VENOM,
+  attackInterval: 2.0,
+);
 // Crab · mudmouth delta and saltwind coast. One loot table for both: the
 // delta's mud crab (on mudCrab, below, for its own art) sits on the loot
 // rung, the coast's shore crab one above it, inheriting the table scaled
@@ -428,18 +463,28 @@ const mudlurc = CombatArchetype(
   ],
   lootFibLevel: 7,
   combatType: CombatType.CLOTH_DPS,
-  reagentFamily: ReagentFamily.SHELL,
   attackInterval: 1.0,
+  // kept short, like the naga: coins, its catch, a bar, one potion, its
+  // dagger and tanned leather (tier 2, its rung's), its junk, and the
+  // class's 5% gear roll. No shell part on any mudlurc
+  dropsClassItems: false,
   itemDrops: [
-    ItemDropType(id: ItemId.SALMON, weight: 1),
+    ItemDropType(id: ItemId.COINS, lowCount: 34, highCount: 102, weight: 4),
+    ItemDropType(
+      id: ItemId.COOKED_SALMON,
+      lowCount: 1,
+      highCount: 2,
+      weight: 2,
+    ),
     ItemDropType(id: ItemId.STEEL_BAR, weight: 1),
-    // the uncommon mudlurc's dagger, now that only the Drowned Fen
-    // fields that variant
+    ItemDropType(id: ItemId.SUPER_FISHING_POTION, weight: 0.5),
     ItemDropType(id: ItemId.FISHBONE_DAGGER, weight: 0.1),
-    ItemDropType(id: ItemId.THICK_LEATHER_BELT, weight: 1),
-    ItemDropType(id: ItemId.THICK_LEATHER_BOOTS, weight: 1),
-    ItemDropType(id: ItemId.THICK_LEATHER_BRACERS, weight: 1),
-    ItemDropType(id: ItemId.THICK_LEATHER_GLOVES, weight: 1),
+    NestedDrop([
+      ItemDropType(id: ItemId.TANNED_LEATHER_BELT),
+      ItemDropType(id: ItemId.TANNED_LEATHER_BOOTS),
+      ItemDropType(id: ItemId.TANNED_LEATHER_BRACERS),
+      ItemDropType(id: ItemId.TANNED_LEATHER_GLOVES),
+    ], weight: 1),
   ],
 );
 // Fungal Monster · roster tier 2 · swamp
@@ -458,8 +503,6 @@ const fungalMonster = CombatArchetype(
     ItemDropType(id: ItemId.MIRECAP, weight: 1),
     ItemDropType(id: ItemId.BOG_LOGS, weight: 1),
     ItemDropType(id: ItemId.COAL, weight: 1),
-    ItemDropType(id: ItemId.MINOR_STRENGTH_POTION, weight: 1),
-    ItemDropType(id: ItemId.MINOR_STAMINA_POTION, weight: 1),
   ],
 );
 // Ooze · swamp. The slime a rung further on: slower still, and harder.
@@ -802,7 +845,7 @@ const seaSerpent = CombatArchetype(
   lootClass: LootClass.BEAST,
   junk: [
     ItemDropType(id: ItemId.SEA_KELP, lowCount: 1, highCount: 2, weight: 2),
-    ItemDropType(id: ItemId.SEA_WORN_SCALE, weight: 1),
+    ItemDropType(id: ItemId.BARNACLE_CLUSTER, weight: 1),
   ],
   dropsHide: true,
   lootFibLevel: 9,
@@ -810,7 +853,6 @@ const seaSerpent = CombatArchetype(
   reagentFamily: ReagentFamily.FANG,
   attackInterval: 1.5,
   itemDrops: [NestedDrop(oceanCookedFishDropTable, weight: 1)],
-  bonusDrops: [DropRoll(chance: 0.03, entries: steelArmorDropTable)],
 );
 
 // ── Tier 11 · level 144 ──
@@ -835,6 +877,8 @@ const wraith = CombatArchetype(
     ItemDropType(id: ItemId.ENCHANTING_RUNE, weight: 1),
     ItemDropType(id: ItemId.BLACK_GREATSWORD, weight: 0.2),
   ],
+  // a ghost leaves no flesh behind
+  omitClassItems: [ItemId.ROTTEN_FLESH],
 );
 // Banshee · roster tier 4 · dark forest
 const banshee = CombatArchetype(
@@ -854,6 +898,8 @@ const banshee = CombatArchetype(
   reagentFamily: ReagentFamily.ICHOR,
   attackInterval: 1.5,
   itemDrops: [ItemDropType(id: ItemId.ENCHANTING_RUNE, weight: 1)],
+  // a ghost leaves no flesh behind
+  omitClassItems: [ItemId.ROTTEN_FLESH],
 );
 // Troll · roster tier 4 · ironroot hills
 const troll = CombatArchetype(

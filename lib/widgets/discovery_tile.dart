@@ -111,10 +111,7 @@ class DiscoveryTile extends StatelessWidget {
       dimmed: e.count <= 0,
       semanticsLabel: [
         e.name,
-        if (underLevel)
-          'requires $requires'
-        else
-          'level $level',
+        if (underLevel) 'requires $requires' else 'level $level',
         '${Util.formatShortCount(e.count)} left',
         if (xp != null) '${Util.formatShortCount((xp * e.count).round())} xp',
         if (boss) 'boss',
@@ -139,9 +136,18 @@ class DiscoveryTile extends StatelessWidget {
 /// level it is fought at, on a faint boss-red wash — so the one fight a
 /// floor builds to stands apart from the queue in front of it.
 class BossRow extends StatelessWidget {
-  const BossRow({super.key, required this.entity, this.onTap});
+  const BossRow({
+    super.key,
+    required this.entity,
+    this.onTap,
+    this.active = false,
+  });
 
   final EncounterEntity entity;
+
+  /// The boss is being fought right now: a thin bar along the row's foot
+  /// fills with each action, as a [PlaceTile]'s does.
+  final bool active;
 
   /// E.g. the boss's details popup.
   final VoidCallback? onTap;
@@ -181,64 +187,79 @@ class BossRow extends StatelessWidget {
           borderRadius: radius,
           child: SizedBox(
             height: height,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 14, 0),
-              child: Row(
-                children: [
-                  SpriteFrame(
-                    id: e.id,
-                    kind: SpriteKind.combat,
-                    size: 56,
-                    spriteSize: 46,
-                    radius: 10,
-                    depleted: e.count <= 0,
-                    isBoss: true,
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 14, 0),
+                  child: Row(
+                    children: [
+                      SpriteFrame(
+                        id: e.id,
+                        kind: SpriteKind.combat,
+                        size: 56,
+                        spriteSize: 46,
+                        radius: 10,
+                        depleted: e.count <= 0,
+                        isBoss: true,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'BOSS',
+                              style: HearthText.rowMeta.copyWith(
+                                fontSize: 11,
+                                height: 1.0,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
+                                color: GameColors.bossLabel,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              e.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: HearthText.rowTitle.copyWith(
+                                fontSize: 16,
+                                color: palette.text,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconRenderer(id: SkillId.ATTACK, size: 20),
+                      const SizedBox(width: 6),
+                      Text(
+                        '$level',
+                        key: const ValueKey('boss-row-level'),
+                        style: HearthText.statusStat.copyWith(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: switch (standing) {
+                            LevelStanding.hard => colors.levelHard,
+                            LevelStanding.even => colors.levelEven,
+                            LevelStanding.easy => colors.levelEasy,
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'BOSS',
-                          style: HearthText.rowMeta.copyWith(
-                            fontSize: 11,
-                            height: 1.0,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.1,
-                            color: GameColors.bossLabel,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          e.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: HearthText.rowTitle.copyWith(
-                            fontSize: 16,
-                            color: palette.text,
-                          ),
-                        ),
-                      ],
+                ),
+                if (active)
+                  const Positioned(
+                    left: 18,
+                    right: 18,
+                    bottom: 5,
+                    child: ActiveProgressBar(
+                      key: ValueKey('boss-row-progress'),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  IconRenderer(id: SkillId.ATTACK, size: 14),
-                  const SizedBox(width: 5),
-                  Text(
-                    '$level',
-                    style: HearthText.statusStat.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: switch (standing) {
-                        LevelStanding.hard => colors.levelHard,
-                        LevelStanding.even => colors.levelEven,
-                        LevelStanding.easy => colors.levelEasy,
-                      },
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
         ),

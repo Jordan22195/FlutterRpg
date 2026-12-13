@@ -1253,7 +1253,7 @@ enum EntityId {
           weight: 1,
         ),
       ],
-      // a Wolf Den piece no den boss owns
+      // the den's cloak, a rare stray from the Cave Bear's floor
       extraBonusDrops: [
         DropRoll(
           chance: 0.02,
@@ -1281,7 +1281,7 @@ enum EntityId {
     ),
   ),
   // the Wolf Den's Deep Lair boss: a forest wolf's drops, and its own two
-  // den pieces, the bracers and the boots
+  // den pieces, the chestguard and the boots
   DEN_ALPHA_WOLF(
     CombatEntityDefinition(
       wolf,
@@ -1345,7 +1345,7 @@ enum EntityId {
     CombatEntityDefinition(giantBat, fibLevel: 7, name: "Cave Bat"),
   ),
   // Slime · roster tier 2 · mine
-  SLIME(CombatEntityDefinition(slime, fibLevel: 7, name: "Slime")),
+  SLIME(CombatEntityDefinition(slime, fibLevel: 7, name: "Bog Slime")),
   // the Wolf Den's Sunken Grotto trash, two rungs under the bat and slime
   // the open world fields, so the floor sits with the den's other two.
   // Below their archetypes' loot rung, so they write their own tables: the
@@ -1374,6 +1374,56 @@ enum EntityId {
   ),
   // the Drowned Fen's Reedbank boss: an uncommon crow at level 55, the
   // flock's quills in bulk, and its bracers
+  // the Drowned Fen's first boss: a flytrap grown fat on the Reedbank's
+  // crows. Replaced the Murder King, whose id stays for saves
+  FENMAW_BLOOM(
+    CombatEntityDefinition(
+      mireFlytrap,
+      fibLevel: 8,
+      name: "Fenmaw Bloom",
+      isDungeonBoss: true,
+      // its haul: the swamp's combat herb, in bulk
+      itemDrops: [
+        ItemDropType(id: ItemId.MIRECAP, lowCount: 20, highCount: 40),
+      ],
+      // its pieces, floor by floor: a core piece and a flavor piece, at
+      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      extraBonusDrops: [
+        DropRoll(
+          chance: 0.3,
+          entries: [
+            ItemDropType(
+              id: ItemId.THORNPETAL_CIRCLET,
+              rarity: Rarity.UNCOMMON,
+            ),
+          ],
+        ),
+        DropRoll(
+          chance: 0.1,
+          entries: [
+            ItemDropType(id: ItemId.THORNPETAL_CIRCLET, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.3,
+          entries: [
+            ItemDropType(
+              id: ItemId.SNARETENDRIL_BRACERS,
+              rarity: Rarity.UNCOMMON,
+            ),
+          ],
+        ),
+        DropRoll(
+          chance: 0.1,
+          entries: [
+            ItemDropType(id: ItemId.SNARETENDRIL_BRACERS, rarity: Rarity.RARE),
+          ],
+        ),
+      ],
+    ),
+  ),
+  // retired: the Drowned Fen's first boss before the Fenmaw Bloom. Kept
+  // because the id is the save format
   MURDER_KING(
     CombatEntityDefinition(
       carrionCrow,
@@ -1547,8 +1597,12 @@ enum EntityId {
       ],
     ),
   ),
-  // the Wolf Den's Cave Entrance boss: a bear's drops, and its own two den
-  // pieces, the bear hide bracers and the helm
+  // the Wolf Den's Cave Entrance boss: a bear's drops, its own two den
+  // pieces, the helm and the bear hide bracers, and the den's cloak as a
+  // third (2026-12-12). The cloak was trash-only (the Elder Forest Wolf's
+  // 2%); no other den boss could take it without giving up a piece of its
+  // own, so this one boss carries three, an exception the loot-structure
+  // test names
   CAVE_BEAR(
     CombatEntityDefinition(
       bear,
@@ -1592,6 +1646,19 @@ enum EntityId {
             ItemDropType(id: ItemId.BEAR_HIDE_BRACERS, rarity: Rarity.UNCOMMON),
           ],
         ),
+        // the den's cloak, its third piece (see above)
+        DropRoll(
+          chance: 0.33,
+          entries: [
+            ItemDropType(id: ItemId.WOLF_DEN_CLOAK, rarity: Rarity.COMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.11,
+          entries: [
+            ItemDropType(id: ItemId.WOLF_DEN_CLOAK, rarity: Rarity.UNCOMMON),
+          ],
+        ),
       ],
     ),
   ),
@@ -1601,40 +1668,32 @@ enum EntityId {
     CombatEntityDefinition(
       mudlurc,
       fibLevel: 8,
-      name: "Mudlurc",
+      name: "Mudlurc Warrior",
+      // the mudlurc's table a rung up, its gear at uncommon
       itemDrops: [
-        ItemDropType(id: ItemId.SALMON),
-        ItemDropType(id: ItemId.PIKE),
-        ItemDropType(id: ItemId.TROUT),
+        ItemDropType(id: ItemId.COINS, lowCount: 55, highCount: 165, weight: 4),
+        ItemDropType(
+          id: ItemId.COOKED_CATFISH,
+          lowCount: 1,
+          highCount: 2,
+          weight: 2,
+        ),
+        ItemDropType(id: ItemId.STEEL_BAR, lowCount: 1, highCount: 2),
+        ItemDropType(id: ItemId.GREATER_FISHING_POTION, weight: 0.5),
         ItemDropType(
           id: ItemId.FISHBONE_DAGGER,
-          rarity: Rarity.COMMON,
+          rarity: Rarity.UNCOMMON,
           weight: 0.1,
         ),
-        ItemDropType(
-          id: ItemId.FISHBONE_DAGGER,
-          rarity: Rarity.UNCOMMON,
-          weight: 0.05,
-        ),
-        ItemDropType(
-          id: ItemId.THICK_LEATHER_BELT,
-          rarity: Rarity.UNCOMMON,
+        NestedDrop(
+          [
+            ItemDropType(id: ItemId.TANNED_LEATHER_BELT),
+            ItemDropType(id: ItemId.TANNED_LEATHER_BOOTS),
+            ItemDropType(id: ItemId.TANNED_LEATHER_BRACERS),
+            ItemDropType(id: ItemId.TANNED_LEATHER_GLOVES),
+          ],
           weight: 1,
-        ),
-        ItemDropType(
-          id: ItemId.THICK_LEATHER_BOOTS,
           rarity: Rarity.UNCOMMON,
-          weight: 1,
-        ),
-        ItemDropType(
-          id: ItemId.THICK_LEATHER_BRACERS,
-          rarity: Rarity.UNCOMMON,
-          weight: 1,
-        ),
-        ItemDropType(
-          id: ItemId.THICK_LEATHER_GLOVES,
-          rarity: Rarity.UNCOMMON,
-          weight: 1,
         ),
       ],
     ),
@@ -1710,7 +1769,10 @@ enum EntityId {
       fibLevel: 8,
       name: "Primordial Ooze",
       isDungeonBoss: true,
-      itemDrops: [],
+      // its haul: a stack of runes, the class's top enchanting line
+      itemDrops: [
+        ItemDropType(id: ItemId.ENCHANTING_RUNE, lowCount: 5, highCount: 10),
+      ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1744,15 +1806,87 @@ enum EntityId {
   // Murkjaw · swamp. The bog's rare ambusher, and the only thing that
   // drops its fang - the super attack potion's reagent.
   MURKJAW(CombatEntityDefinition(murkjaw, fibLevel: 8, name: "Murkjaw")),
+  // Mire Flytrap · blackmire swamp, L55
+  MIRE_FLYTRAP(
+    CombatEntityDefinition(mireFlytrap, fibLevel: 8, name: "Mire Flytrap"),
+  ),
   // the Drowned Fen's last boss: an uncommon murkjaw at level 89, the hide and
   // fang in bulk, and its pauldrons
+  // the Drowned Fen's last boss: a moss golem grown huge in the nest's
+  // standing water. Replaced the Murkjaw Matriarch, whose id stays for
+  // saves. Below its archetype's loot rung (11), so it writes its own
+  // tables
+  MOSSHEART_COLOSSUS(
+    CombatEntityDefinition(
+      mossGolem,
+      fibLevel: 9,
+      name: "Mossheart Colossus",
+      isDungeonBoss: true,
+      dropsClassItems: false,
+      dropsClassBonus: false,
+      // its haul: coal in bulk, with the golem's steel and its tier's herbs
+      itemDrops: [
+        ItemDropType(id: ItemId.COAL, lowCount: 20, highCount: 40),
+        ItemDropType(
+          id: ItemId.STEEL_BAR,
+          lowCount: 2,
+          highCount: 4,
+          weight: 2,
+        ),
+        NestedDrop([
+          ItemDropType(id: ItemId.GLIMMERCAP, lowCount: 2, highCount: 4),
+          ItemDropType(id: ItemId.BLOODROOT, lowCount: 2, highCount: 4),
+        ], weight: 2),
+      ],
+      // the stone at its heart: a gem every kill
+      bonusDrops: [DropRoll(entries: gemDropTable)],
+      // its pieces, floor by floor: a core piece and a flavor piece, at
+      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      extraBonusDrops: [
+        DropRoll(
+          chance: 0.3,
+          entries: [
+            ItemDropType(
+              id: ItemId.MOSSBOUND_LEGGUARDS,
+              rarity: Rarity.UNCOMMON,
+            ),
+          ],
+        ),
+        DropRoll(
+          chance: 0.1,
+          entries: [
+            ItemDropType(id: ItemId.MOSSBOUND_LEGGUARDS, rarity: Rarity.RARE),
+          ],
+        ),
+        DropRoll(
+          chance: 0.3,
+          entries: [
+            ItemDropType(id: ItemId.MOSSHEART_CHARM, rarity: Rarity.UNCOMMON),
+          ],
+        ),
+        DropRoll(
+          chance: 0.1,
+          entries: [
+            ItemDropType(id: ItemId.MOSSHEART_CHARM, rarity: Rarity.RARE),
+          ],
+        ),
+      ],
+    ),
+  ),
+  // retired: the Drowned Fen's last boss before the Mossheart Colossus.
+  // Kept because the id is the save format
   MURKJAW_MATRIARCH(
     CombatEntityDefinition(
       murkjaw,
       fibLevel: 9,
       name: "Murkjaw Matriarch",
       isDungeonBoss: true,
-      itemDrops: [],
+      // its meat in bulk, raw and cooked, in place of the class's meat
+      dropsClassItems: false,
+      itemDrops: [
+        ItemDropType(id: ItemId.PRIME_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(id: ItemId.COOKED_PRIME_MEAT, lowCount: 20, highCount: 40),
+      ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [
@@ -1860,7 +1994,31 @@ enum EntityId {
   // Rock Ram · roster tier 3 · ironroot hills
   ROCK_RAM(CombatEntityDefinition(rockRam, fibLevel: 8, name: "Rock Ram")),
   // Naga · roster tier 3 · coast
-  NAGA(CombatEntityDefinition(naga, fibLevel: 8, name: "Naga")),
+  // kept short: coins, a catch, a bar, its dust and the ocean's bonfire
+  // reagent, one potion, its junk, and the class's 5% iron gear roll. No
+  // shell part
+  NAGA(
+    CombatEntityDefinition(
+      naga,
+      fibLevel: 8,
+      name: "Naga",
+      dropsClassItems: false,
+      reagentChance: 0,
+      itemDrops: [
+        ItemDropType(id: ItemId.COINS, lowCount: 55, highCount: 165, weight: 4),
+        ItemDropType(
+          id: ItemId.COOKED_CATFISH,
+          lowCount: 1,
+          highCount: 2,
+          weight: 2,
+        ),
+        ItemDropType(id: ItemId.STEEL_BAR, lowCount: 1, highCount: 2),
+        ItemDropType(id: ItemId.ENCHANTING_ESSENCE, lowCount: 1, highCount: 2),
+        ItemDropType(id: ItemId.AMBERGRIS, weight: 0.5),
+        ItemDropType(id: ItemId.GREATER_FISHING_POTION, weight: 0.5),
+      ],
+    ),
+  ),
 
   //
   // Tier 10 - Level 89
@@ -2003,46 +2161,36 @@ enum EntityId {
       mossGolem,
       fibLevel: 9,
       name: "Moss Golem",
-      // below the archetype's loot rung (11), so it writes its own tables:
-      // the archetype's lines at their smallest
+      // below the archetype's loot rung (11), so it writes its own tables.
+      // Kept short: steel and coal (its rung's metal, no mithril), one
+      // log, its tier's two herbs, its junk, and the one gem roll the
+      // archetype carries
+      dropsClassItems: false,
+      dropsClassBonus: false,
       itemDrops: [
-        ItemDropType(id: ItemId.ATTACK_POTION, weight: 1),
-        ItemDropType(id: ItemId.STRENGTH_POTION, weight: 1),
-        ItemDropType(id: ItemId.DEFENCE_POTION, weight: 1),
-        ItemDropType(id: ItemId.STAMINA_POTION, weight: 1),
-        ItemDropType(id: ItemId.SPEED_POTION, weight: 1),
-        NestedDrop(herbDropTable, weight: 3),
-        ItemDropType(id: ItemId.OAK_LOGS, lowCount: 2, highCount: 5, weight: 1),
         ItemDropType(
-          id: ItemId.WILLOW_LOGS,
-          lowCount: 2,
-          highCount: 5,
-          weight: 1,
+          id: ItemId.STEEL_BAR,
+          lowCount: 1,
+          highCount: 3,
+          weight: 2,
         ),
+        ItemDropType(id: ItemId.COAL, lowCount: 2, highCount: 5, weight: 2),
         ItemDropType(
           id: ItemId.MAPLE_LOGS,
           lowCount: 2,
           highCount: 4,
           weight: 1,
         ),
-        ItemDropType(
-          id: ItemId.STEEL_BAR,
-          lowCount: 1,
-          highCount: 3,
-          weight: 1,
-        ),
-        ItemDropType(
-          id: ItemId.MITHRIL_BAR,
-          lowCount: 1,
-          highCount: 2,
-          weight: 1,
-        ),
-        NestedDrop(steelArmorDropTable, weight: 1),
-        NestedDrop(steelWeaponsDropTable, weight: 1),
+        NestedDrop([
+          ItemDropType(id: ItemId.GLIMMERCAP, lowCount: 1, highCount: 3),
+          ItemDropType(id: ItemId.BLOODROOT, lowCount: 1, highCount: 3),
+        ], weight: 2),
       ],
+      // the stone it is grown over carries gems: the archetype's roll
       bonusDrops: [DropRoll(entries: gemDropTable, chance: 0.3)],
     ),
   ),
+
   // Hill Giant · roster tier 5 · ironroot hills
   HILL_GIANT(
     CombatEntityDefinition(hillGiant, fibLevel: 11, name: "Hill Giant"),
@@ -2205,38 +2353,31 @@ enum EntityId {
   CROCODILE(CombatEntityDefinition(crocodile, fibLevel: 8, name: "Crocodile")),
 
   // Saltwind Coast (the coast's naga is the roster's NAGA)
-  // the mud crab a rung up: its table scaled, plus the sea's kelp, and the
-  // ocean's reagents in place of the marsh's
+  // the mud crab a rung up: its meat and junk scaled, a broken shell of
+  // its own, and no reagent: no shell part, no ambergris
   SHORE_CRAB(
     CombatEntityDefinition(
       crab,
       fibLevel: 7,
       name: "Shore Crab",
-      bonusDrops: [DropRoll(chance: 0.05, entries: oceanReagentDropTable)],
+      itemDrops: [ItemDropType(id: ItemId.BROKEN_CARAPACE, weight: 1)],
+      reagentChance: 0,
     ),
   ),
-  // the water elemental at 55, far below its archetype's 233 loot rung, so
-  // it writes its own table
+  // the Reedmaze's minor water elemental three rungs up: its motes, junk
+  // and class lines scaled, no reagent part
   TIDAL_ELEMENTAL(
     CombatEntityDefinition(
-      waterElemental,
+      minorWaterElemental,
       fibLevel: 8,
       name: "Tidal Elemental",
-      itemDrops: [
-        ItemDropType(
-          id: ItemId.ENCHANTING_ESSENCE,
-          lowCount: 1,
-          highCount: 3,
-          weight: 2,
-        ),
-        NestedDrop(oceanReagentDropTable, weight: 1),
-        ItemDropType(id: ItemId.ENCHANTING_RUNE, weight: 0.2),
-      ],
     ),
   ),
   SEA_SERPENT(
     CombatEntityDefinition(seaSerpent, fibLevel: 9, name: "Sea Serpent"),
   ),
+  // nests on the sea cliffs: its tier's meat and feathers, nothing more
+  ALBATROSS(CombatEntityDefinition(albatross, fibLevel: 7, name: "Albatross")),
 
   // ── COMBAT · WEST-COAST DUNGEON BOSSES ─────────────────────────
   // One at the end of each card of the coast's three dungeons, each on its
@@ -2535,12 +2676,18 @@ enum EntityId {
       fibLevel: 9,
       name: "Brinecrusher",
       isDungeonBoss: true,
-      itemDrops: [],
+      // its meat in bulk, raw and cooked, in place of the class's meat
+      dropsClassItems: false,
+      itemDrops: [
+        ItemDropType(id: ItemId.CRAB_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(id: ItemId.COOKED_CRAB_MEAT, lowCount: 20, highCount: 40),
+      ],
       bonusDrops: [
         DropRoll(
           chance: 0.1,
           entries: [
-            ItemDropType(id: ItemId.MITHRIL_BAR, lowCount: 5, highCount: 13),
+            // steel: gear tier 3, its rung's tier
+            ItemDropType(id: ItemId.STEEL_BAR, lowCount: 5, highCount: 13),
           ],
         ),
       ],
@@ -2580,19 +2727,29 @@ enum EntityId {
       fibLevel: 9,
       name: "Naga Tidecaller",
       isDungeonBoss: true,
+      // the class's lines written out, so its bar is steel (its rung's
+      // tier), not the boss-raised adamantite. No class gear roll: a boss
+      // drops its own pieces only
+      dropsClassItems: false,
+      dropsClassBonus: false,
       itemDrops: [
+        ItemDropType(id: ItemId.COINS, lowCount: 89, highCount: 267, weight: 4),
+        ItemDropType(id: ItemId.COOKED_WHITEFISH, lowCount: 1, highCount: 2),
+        ItemDropType(id: ItemId.COOKED_STURGEON, lowCount: 1, highCount: 2),
+        ItemDropType(id: ItemId.STEEL_BAR, lowCount: 1, highCount: 2),
         ItemDropType(
           id: ItemId.ENCHANTING_ESSENCE,
           lowCount: 3,
           highCount: 5,
           weight: 0.5,
         ),
+        NestedDrop(grandPotionDropTable, weight: 1),
       ],
+      // its haul: the ocean's bonfire reagent, every kill
       bonusDrops: [
         DropRoll(
-          chance: 0.1,
           entries: [
-            ItemDropType(id: ItemId.AMBERGRIS, lowCount: 3, highCount: 8),
+            ItemDropType(id: ItemId.AMBERGRIS, lowCount: 5, highCount: 10),
           ],
         ),
       ],
@@ -2635,7 +2792,12 @@ enum EntityId {
       fibLevel: 9,
       name: "Leviathan",
       isDungeonBoss: true,
-      itemDrops: [],
+      // its meat in bulk, raw and cooked, in place of the class's meat
+      dropsClassItems: false,
+      itemDrops: [
+        ItemDropType(id: ItemId.PRIME_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(id: ItemId.COOKED_PRIME_MEAT, lowCount: 20, highCount: 40),
+      ],
       bonusDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -3713,15 +3875,7 @@ enum EntityId {
       banshee,
       fibLevel: 9,
       name: "Wailing Banshee",
-      itemDrops: [
-        ItemDropType(id: ItemId.ENCHANTING_RUNE, weight: 1),
-        ItemDropType(
-          id: ItemId.ENCHANTING_ESSENCE,
-          lowCount: 1,
-          highCount: 2,
-          weight: .5,
-        ),
-      ],
+      itemDrops: [ItemDropType(id: ItemId.ENCHANTING_RUNE, weight: 1)],
     ),
   ),
   // level 89, the darkwood's wraith a rung down and thinner
@@ -3739,7 +3893,18 @@ enum EntityId {
       darkWizard,
       fibLevel: 9,
       name: "Fallen Monk",
+      // kept short: coins, its scrolls and wand, a meal, steel, its
+      // enchanting dust and a herbalism draught from the monastery garden
+      dropsClassItems: false,
       itemDrops: [
+        ItemDropType(id: ItemId.COINS, lowCount: 55, highCount: 165, weight: 4),
+        ItemDropType(
+          id: ItemId.COOKED_WHITEFISH,
+          lowCount: 1,
+          highCount: 2,
+          weight: 2,
+        ),
+        ItemDropType(id: ItemId.STEEL_BAR, lowCount: 1, highCount: 2),
         ItemDropType(
           id: ItemId.ENCHANTING_ESSENCE,
           lowCount: 1,
@@ -3747,6 +3912,7 @@ enum EntityId {
           weight: 1,
         ),
         ItemDropType(id: ItemId.ENCHANTING_RUNE, weight: .5),
+        ItemDropType(id: ItemId.GRAND_HERBALISM_POTION, weight: .5),
       ],
     ),
   ),
@@ -3757,15 +3923,11 @@ enum EntityId {
       fibLevel: 10,
       name: "The Gravekeeper",
       isDungeonBoss: true,
+      // gear only from its own pieces
+      dropsClassBonus: false,
+      // its haul: the burial fees it kept
       itemDrops: [
-        ItemDropType(
-          id: ItemId.ROTTEN_FLESH,
-          lowCount: 3,
-          highCount: 5,
-          weight: 1,
-        ),
-        NestedDrop(mithrilMinorArmorDropTable, rarity: Rarity.RARE, weight: .5),
-        NestedDrop(mithrilMajorArmorDropTable, rarity: Rarity.RARE, weight: .3),
+        ItemDropType(id: ItemId.COINS, lowCount: 1000, highCount: 2500),
       ],
       bonusDrops: [
         DropRoll(
@@ -3845,19 +4007,11 @@ enum EntityId {
       fibLevel: 10,
       name: "The Shrouded Wraith",
       isDungeonBoss: true,
+      // gear only from its own pieces
+      dropsClassBonus: false,
+      // its haul: a stack of runes
       itemDrops: [
-        ItemDropType(
-          id: ItemId.ENCHANTING_RUNE,
-          lowCount: 3,
-          highCount: 5,
-          weight: 1,
-        ),
-      ],
-      bonusDrops: [
-        DropRoll(
-          chance: 0.1,
-          entries: [ItemDropType(id: ItemId.ENCHANTING_PRISM)],
-        ),
+        ItemDropType(id: ItemId.ENCHANTING_RUNE, lowCount: 10, highCount: 20),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -3896,17 +4050,13 @@ enum EntityId {
       fibLevel: 10,
       name: "The Undying Abbot",
       isDungeonBoss: true,
+      // gear only from its own pieces
+      dropsClassBonus: false,
+      // its haul: a stack of prisms
       itemDrops: [
-        ItemDropType(
-          id: ItemId.ENCHANTING_RUNE,
-          lowCount: 3,
-          highCount: 5,
-          weight: 1,
-        ),
+        ItemDropType(id: ItemId.ENCHANTING_PRISM, lowCount: 3, highCount: 5),
       ],
-      bonusDrops: [
-        DropRoll(chance: 0.05, entries: [ItemDropType(id: ItemId.SOUL_SHARD)]),
-      ],
+      bonusDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       extraBonusDrops: [

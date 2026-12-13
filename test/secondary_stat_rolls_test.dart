@@ -127,13 +127,18 @@ void main() {
       );
     });
 
-    test('a weapon unique carries secondaries on top of its damage', () {
+    test('a weapon unique carries Attack and secondaries on top of its '
+        'damage', () {
       final piece = (ItemId.PITCHFORK.build() as EquipmentItem)
         ..quality = Rarity.UNCOMMON;
       final def = ItemId.PITCHFORK.definition as EquipmentItemDefinition;
-      expect(piece.effectiveSkillBonus, {
-        def.catalogSecondaries!.first: def.secondaryRollValue,
-      });
+      // every fighting weapon's primary is Attack (catalog_integrity_test)
+      expect(def.statWeights, {SkillId.ATTACK: 1});
+      final expected = def.statsAt(Rarity.UNCOMMON);
+      final first = def.catalogSecondaries!.first;
+      expected[first] = (expected[first] ?? 0) + def.secondaryRollValue;
+      expect(piece.effectiveSkillBonus, expected);
+      expect(expected[SkillId.ATTACK], greaterThan(0));
     });
 
     test('are not stored on the piece, so retuning moves every copy', () {

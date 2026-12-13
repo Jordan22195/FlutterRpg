@@ -27,9 +27,9 @@ final List<CraftingRecipe> leatherworkingRecipes = [
 /// next.
 const _stretchedRungs = <int>[1, 3, 6, 8, 10, 13, 15, 18, 21];
 
-/// Rough, the first tier, pulls its bracers and jerkin in: bracers at
-/// Leatherworking 3 and the jerkin at 5 (2026-12-08), the rest as
-/// [_stretchedRungs].
+/// Rough, the first tier, pulls its second and third shapes in — the
+/// spaulders at Leatherworking 3 and the pants at 5 (2026-12-08, when the
+/// bracers and jerkin sat there) — the rest as [_stretchedRungs].
 const _roughRungs = <int>[1, 2, 4, 8, 10, 13, 15, 18, 21];
 
 /// Ten levels apart from Rugged up: a little over a level a rung.
@@ -140,18 +140,26 @@ const _tiers = <_Tier>[
   ),
 ];
 
-/// Every shape a tier is stitched into, in the order it opens: the
-/// Blacksmithing order for the shapes the two share, the cloak last.
+/// Every shape a tier is stitched into, in the order it opens.
+///
+/// Deliberately *not* Blacksmithing's order (2026-12-12). A smith opens a
+/// metal head-first — helmet, bracers, chestplate, gloves — and its legs,
+/// boots and pauldrons last; leather opens from the other end — boots,
+/// spaulders, pants, belt, then the cloak — and its gloves, jerkin, bracers
+/// and coif last. With both skills at the same level the two fill
+/// *different* slots, so the second skill rounds out a set rather than
+/// re-making the pieces the first one already did.
+/// `leatherworking_ladder_test` holds the two orders apart.
 const _pieces = <_Piece>[
-  _Piece(suffix: 'COIF', rung: 1, leather: 1),
-  _Piece(suffix: 'BRACERS', rung: 2, leather: 1),
-  _Piece(suffix: 'CHEST', rung: 3, leather: 3),
-  _Piece(suffix: 'GLOVES', rung: 4, leather: 1),
-  _Piece(suffix: 'BELT', rung: 5, leather: 1),
-  _Piece(suffix: 'PANTS', rung: 6, leather: 3),
-  _Piece(suffix: 'BOOTS', rung: 7, leather: 1),
-  _Piece(suffix: 'SPAULDERS', rung: 8, leather: 2),
-  _Piece(suffix: 'CLOAK', rung: 9, leather: 1),
+  _Piece(suffix: 'BOOTS', rung: 1, leather: 1),
+  _Piece(suffix: 'SPAULDERS', rung: 2, leather: 2),
+  _Piece(suffix: 'PANTS', rung: 3, leather: 3),
+  _Piece(suffix: 'BELT', rung: 4, leather: 1),
+  _Piece(suffix: 'CLOAK', rung: 5, leather: 1),
+  _Piece(suffix: 'GLOVES', rung: 6, leather: 1),
+  _Piece(suffix: 'CHEST', rung: 7, leather: 3),
+  _Piece(suffix: 'BRACERS', rung: 8, leather: 1),
+  _Piece(suffix: 'COIF', rung: 9, leather: 1),
 ];
 
 /// How much more a leather pays stitched into the top rung than the bottom.

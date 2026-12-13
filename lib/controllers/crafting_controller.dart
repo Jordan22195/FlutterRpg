@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:rpg/catalogs/enchantments/enchantments.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/recipes/recipes.dart';
 import 'package:rpg/controllers/action_timing_controller.dart';
@@ -131,12 +132,20 @@ class CraftingController extends ChangeNotifier {
   }
 
   /// Every ingredient, against the skills with a recipe that takes it, in
-  /// skill order. Built once: the catalog is fixed for the session.
+  /// skill order. Built once: the catalog is fixed for the session. The
+  /// enchanting bench's tiers count too: they are recipes of their own
+  /// catalog, and what they eat (dust, essence, ...) is a material all the
+  /// same.
   late final Map<ItemId, List<SkillId>> _skillsByInput = () {
     final sets = <ItemId, Set<SkillId>>{};
     for (final recipe in _recipeCatalog.recipes) {
       for (final input in recipe.inputs.keys) {
         (sets[input] ??= <SkillId>{}).add(recipe.skill);
+      }
+    }
+    for (final recipe in EnchantmentCatalog().recipes) {
+      for (final input in recipe.inputs.keys) {
+        (sets[input] ??= <SkillId>{}).add(SkillId.ENCHANTING);
       }
     }
     return {

@@ -428,8 +428,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
       progress: worldController.exploreProgress,
       ticker: context.read<ActionTimingController>(),
       flashSequence: worldController.exploreSequence,
-      flashEntities: last != null && last.node == v.node
-          ? last.discoveries.toSet()
+      flashEntries: last != null && last.node == v.node
+          ? last.entries.toSet()
           : const {},
       onTap: () => v.selected
           ? showNodeDetailSheet(context, zone: zoneId, node: v.node)

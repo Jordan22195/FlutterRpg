@@ -152,10 +152,12 @@ class ExplorationSystem {
     _nodeService.settle(zone, now);
 
     final grants = <EntityId, int>{};
-    void discover(EntityId e) {
-      final first = !(zone.nodes[node]?.isDiscovered(e) ?? false);
-      final grant = _nodeService.discover(zone, worldState, node, e, now);
+    void discover(NodeEntry entry) {
+      final e = entry.entity;
+      final first = !(zone.nodes[node]?.isFound(entry) ?? false);
+      final grant = _nodeService.discover(zone, worldState, node, entry, now);
       result.discoveries.add(e);
+      result.entries.add(entry);
       if (first) result.firstDiscoveries.add(e);
       if (grant > 0) grants[e] = (grants[e] ?? 0) + grant;
     }

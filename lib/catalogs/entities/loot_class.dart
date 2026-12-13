@@ -48,18 +48,29 @@ enum LootClass {
         ),
       ],
       ELEMENTAL => [
-        ItemDropType(
-          id: enchantingFor(tier),
-          lowCount: 1,
-          highCount: 2,
-          weight: 3,
-        ),
-        ItemDropType(
-          id: enchantingFor(tier - 1),
-          lowCount: 2,
-          highCount: 4,
-          weight: 2,
-        ),
+        // its tier's enchanting material, and more of the one below. Where
+        // the two are the same item (the bottom tiers), one line
+        if (enchantingFor(tier) == enchantingFor(tier - 1))
+          ItemDropType(
+            id: enchantingFor(tier),
+            lowCount: 1,
+            highCount: 4,
+            weight: 5,
+          )
+        else ...[
+          ItemDropType(
+            id: enchantingFor(tier),
+            lowCount: 1,
+            highCount: 2,
+            weight: 3,
+          ),
+          ItemDropType(
+            id: enchantingFor(tier - 1),
+            lowCount: 2,
+            highCount: 4,
+            weight: 2,
+          ),
+        ],
         NestedDrop(_herbsFor(rung), weight: 2),
       ],
       GOLEM => [

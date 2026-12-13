@@ -90,7 +90,7 @@ class NodeDetailBody extends StatelessWidget {
     final name = e.discovered ? e.entity.definition.name : '???';
     final rate = ExploreNodeTile.rate;
     return Padding(
-      key: ValueKey('node-detail-${e.entity.name}'),
+      key: ValueKey('node-detail-${e.entry.key}'),
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

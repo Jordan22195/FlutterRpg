@@ -208,7 +208,7 @@ void main() {
 
     final shopService = ShopService(inventoryService: InventoryService());
     for (final id in pieces) {
-      expect(shopService.buyPrice(id, def), 1000, reason: id.name);
+      expect(shopService.buyPrice(id, def), 5000, reason: id.name);
     }
 
     // over enough restocks, each one turns up on the shelf

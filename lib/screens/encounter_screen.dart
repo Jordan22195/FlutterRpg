@@ -1148,8 +1148,10 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
   ) {
     final encounter = context.read<EncounterController>();
     final dungeons = context.read<DungeonController>();
+    final stopped = encounter.intermissionStopped;
     return ActionDock(
       topRow: FloorCountdownRow(
+        stopped: stopped,
         endsAt: cleared.endsAt,
         total: encounter.floorIntermission,
         nextFloorNumber: dungeon.nextIndex + 1,
@@ -1159,7 +1161,8 @@ abstract class CombatScreenState<T extends StatefulWidget> extends State<T> {
         onLoopDungeonChanged: (on) => dungeons.setLoopDungeon(dungeon.id, on),
       ),
       buttons: FloorClearButtons(
-        onCancel: encounter.cancelIntermission,
+        // cancelled, the summary stays up until Go now (or leaving)
+        onCancel: stopped ? null : encounter.cancelIntermission,
         onGoNow: encounter.finishIntermission,
       ),
     );

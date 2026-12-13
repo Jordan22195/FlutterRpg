@@ -38,11 +38,12 @@ void main() {
     selected: selected,
     fullyExplored: false,
     entities: [
-      for (final e in n.definition.entities.toSet())
+      for (final e in n.definition.entries)
         (
-          entity: e,
-          discovered: discovered.contains(e),
-          perMinute: discovered.contains(e) ? 2.5 : 0,
+          entry: e,
+          entity: e.entity,
+          discovered: discovered.contains(e.entity),
+          perMinute: discovered.contains(e.entity) ? 2.5 : 0,
         ),
     ],
   );
@@ -62,11 +63,19 @@ void main() {
     expect(find.text(node.definition.name), findsOneWidget);
     expect(find.byKey(ValueKey('node-find-${first.name}')), findsOneWidget);
     expect(find.byKey(ValueKey('node-rate-${first.name}')), findsOneWidget);
-    expect(find.text('+2.5/m'), findsOneWidget);
+    // every entry for the discovered entity shows the rate
+    expect(
+      find.text('+2.5/m'),
+      findsNWidgets(node.definition.entities.where((e) => e == first).length),
+    );
     // an undiscovered one is a ??? with no label
     expect(find.byKey(ValueKey('node-find-${second.name}')), findsNothing);
     expect(find.byKey(ValueKey('node-rate-${second.name}')), findsNothing);
-    expect(find.text('???'), findsOneWidget);
+    // every other entity on the table is one
+    expect(
+      find.text('???'),
+      findsNWidgets(node.definition.entities.where((e) => e != first).length),
+    );
   });
 
   testWidgets('a locked node wears a lock and its level, and is not tapped', (
@@ -120,7 +129,7 @@ void main() {
       child: ExploreNodeTile(
         view: viewOf(node, discovered: entities.toSet()),
         flashSequence: seq,
-        flashEntities: flash,
+        flashEntries: {for (final e in flash) NodeEntry(e)},
       ),
     );
     await pump(tester, tile(0, const {}));

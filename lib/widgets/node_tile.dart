@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../catalogs/entities/entities.dart';
+import '../catalogs/zones/nodes/node_definition.dart';
 import '../data/node_view.dart';
 import '../theme/hearth_text.dart';
 import '../utilities/image_resolver.dart';
@@ -19,7 +20,7 @@ import 'icon_renderer.dart';
 /// - The selected node — what the action button explores — wears the
 ///   zone's active border.
 /// - When an action discovers entities here, each one's cell flashes once
-///   ([flashSequence] moves on, [flashEntities] names them).
+///   ([flashSequence] moves on, [flashEntries] names them).
 /// - Locked: fainter, every entity a "???", a lock and the Exploration
 ///   level it wants. It can't be tapped.
 ///
@@ -33,7 +34,7 @@ class ExploreNodeTile extends StatelessWidget {
     this.progress,
     this.ticker,
     this.flashSequence = 0,
-    this.flashEntities = const {},
+    this.flashEntries = const {},
     this.onTap,
   });
 
@@ -50,11 +51,11 @@ class ExploreNodeTile extends StatelessWidget {
   /// frame: the action timing loop on the screen.
   final Listenable? ticker;
 
-  /// Bumped for each live action; with [flashEntities], what flashes.
+  /// Bumped for each live action; with [flashEntries], what flashes.
   final int flashSequence;
 
   /// The entities the latest action discovered here.
-  final Set<EntityId> flashEntities;
+  final Set<NodeEntry> flashEntries;
   final VoidCallback? onTap;
 
   /// A rate a minute, to a tenth below 10.
@@ -113,10 +114,10 @@ class ExploreNodeTile extends StatelessWidget {
       children: [
         for (final e in v.entities)
           _EntityCell(
-            key: ValueKey('node-cell-${v.node.name}-${e.entity.name}'),
+            key: ValueKey('node-cell-${v.node.name}-${e.entry.key}'),
             cell: e,
             locked: locked,
-            flashSequence: flashEntities.contains(e.entity)
+            flashSequence: flashEntries.contains(e.entry)
                 ? flashSequence
                 : null,
           ),
@@ -241,7 +242,7 @@ class _EntityCellState extends State<_EntityCell>
           dimension: _EntityCell.art,
           child: known
               ? FindSprite(
-                  key: ValueKey('node-find-${cell.entity.name}'),
+                  key: ValueKey('node-find-${cell.entry.key}'),
                   entity: cell.entity,
                   size: _EntityCell.art,
                 )
@@ -253,7 +254,7 @@ class _EntityCellState extends State<_EntityCell>
           child: known
               ? Text(
                   '+${ExploreNodeTile.rate(cell.perMinute)}/m',
-                  key: ValueKey('node-rate-${cell.entity.name}'),
+                  key: ValueKey('node-rate-${cell.entry.key}'),
                   maxLines: 1,
                   style: c
                       .pixel(12, height: 1.1, color: c.textMuted)
@@ -274,7 +275,7 @@ class _EntityCellState extends State<_EntityCell>
               Positioned.fill(
                 child: IgnorePointer(
                   child: Container(
-                    key: ValueKey('discovery-flash-${cell.entity.name}'),
+                    key: ValueKey('discovery-flash-${cell.entry.key}'),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(4),
                       color: c.progress.withValues(

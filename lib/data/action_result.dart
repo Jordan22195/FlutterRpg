@@ -2,6 +2,7 @@ import '../catalogs/items/items.dart';
 import 'ObjectStack.dart';
 import 'skill_data.dart';
 import '../catalogs/entities/entities.dart';
+import '../catalogs/zones/nodes/node_definition.dart';
 import '../catalogs/zones/nodes/node_id.dart';
 
 class EncounterActionResult {
@@ -78,7 +79,12 @@ class ExploreResult {
   /// Every entry rolled, in order; an entity rolled twice shows twice.
   final List<EntityId> discoveries = [];
 
-  /// The entities the actions discovered for the first time on the node.
+  /// The same rolls as the node's entries: which of two copper veins it
+  /// was. What a node tile flashes.
+  final List<NodeEntry> entries = [];
+
+  /// The entries the actions discovered for the first time on the node, by
+  /// entity: a second copper vein found shows its entity again.
   final List<EntityId> firstDiscoveries = [];
 
   /// What the discoveries stood in the zone at once, by entity, and hidden

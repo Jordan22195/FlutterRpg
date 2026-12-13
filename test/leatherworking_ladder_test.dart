@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/recipes/recipes.dart';
+import 'package:rpg/data/equipment_data.dart';
 import 'package:rpg/data/skill_data.dart';
 
 /// The leatherworking ladder: nine leather tiers, each tanned from its
@@ -30,17 +33,17 @@ void main() {
     LeatherTier.MYTHIC: 99,
   };
 
-  // shape -> leather it eats
+  // shape -> leather it eats, in the order the shapes open
   const pieces = <String, int>{
-    'coif': 1,
-    'bracers': 1,
-    'chest': 3,
-    'gloves': 1,
-    'belt': 1,
-    'pants': 3,
     'boots': 1,
     'spaulders': 2,
+    'pants': 3,
+    'belt': 1,
     'cloak': 1,
+    'gloves': 1,
+    'chest': 3,
+    'bracers': 1,
+    'coif': 1,
   };
 
   String stitchId(LeatherTier t, String piece) =>
@@ -77,13 +80,13 @@ void main() {
     }
   });
 
-  test('rough leather bracers open at 3 and the jerkin at 5', () {
-    final bracers = byId(stitchId(LeatherTier.ROUGH, 'bracers'));
-    final jerkin = byId(stitchId(LeatherTier.ROUGH, 'chest'));
-    expect(bracers.levelRequirement, 3);
-    expect(bracers.output.single.id, ItemId.ROUGH_LEATHER_BRACERS);
-    expect(jerkin.levelRequirement, 5);
-    expect(jerkin.output.single.id.definition.name, 'Rough Leather Jerkin');
+  test('rough leather spaulders open at 3 and the pants at 5', () {
+    final spaulders = byId(stitchId(LeatherTier.ROUGH, 'spaulders'));
+    final pants = byId(stitchId(LeatherTier.ROUGH, 'pants'));
+    expect(spaulders.levelRequirement, 3);
+    expect(spaulders.output.single.id, ItemId.ROUGH_LEATHER_SPAULDERS);
+    expect(pants.levelRequirement, 5);
+    expect(pants.output.single.id, ItemId.ROUGH_LEATHER_PANTS);
   });
 
   test('a shape eats the same leather in every tier', () {
@@ -103,7 +106,7 @@ void main() {
   test('a tier\'s last shape reaches the next tier\'s first level', () {
     final tiers = LeatherTier.values;
     for (var i = 0; i < tiers.length - 1; i++) {
-      final tail = byId(stitchId(tiers[i], 'cloak')).levelRequirement;
+      final tail = byId(stitchId(tiers[i], pieces.keys.last)).levelRequirement;
       expect(tail, greaterThanOrEqualTo(bases[tiers[i + 1]]!), reason: '$i');
     }
   });
@@ -122,14 +125,82 @@ void main() {
     double perLeather(LeatherTier t, String piece) =>
         byId(stitchId(t, piece)).xp / pieces[piece]!;
     for (final tier in LeatherTier.values) {
-      expect(perLeather(tier, 'cloak'), greaterThan(perLeather(tier, 'coif')));
+      expect(perLeather(tier, 'coif'), greaterThan(perLeather(tier, 'boots')));
     }
     final tiers = LeatherTier.values;
     for (var i = 1; i < tiers.length; i++) {
       expect(
-        perLeather(tiers[i], 'coif'),
-        greaterThan(perLeather(tiers[i - 1], 'coif')),
+        perLeather(tiers[i], 'boots'),
+        greaterThan(perLeather(tiers[i - 1], 'boots')),
       );
+    }
+  });
+
+  test('at the same level, leather and metal open different slots', () {
+    // each leather tier against the metal that opens at the same level
+    const pairs = <LeatherTier, String>{
+      LeatherTier.ROUGH: 'copper',
+      LeatherTier.TANNED: 'iron',
+      LeatherTier.THICK: 'steel',
+      LeatherTier.RUGGED: 'mithril',
+      LeatherTier.HARDENED: 'adamant',
+      LeatherTier.WILD: 'rune',
+      LeatherTier.ANCIENT: 'dragon',
+    };
+    final smithing = RecipeCatalog().recipesForSkill(SkillId.BLACKSMITHING);
+    ArmorSlots? slotOf(CraftingRecipe r) =>
+        switch (r.output.single.id.definition) {
+          final EquipmentItemDefinition d => d.armorSlot,
+          _ => null,
+        };
+    // slot -> the level it opens at, for the slots both skills make
+    Map<ArmorSlots, int> opens(Iterable<CraftingRecipe> rs) => {
+      for (final r in rs)
+        if (slotOf(r) case final slot?) slot: r.levelRequirement,
+    };
+
+    for (final MapEntry(key: tier, value: metal) in pairs.entries) {
+      final leather = opens(
+        recipes.where(
+          (r) => r.id.startsWith('stitch_${tier.material.name.toLowerCase()}_'),
+        ),
+      );
+      final metalOpens = opens(
+        smithing.where((r) => r.id.startsWith('forge_${metal}_')),
+      );
+      final shared = leather.keys.toSet().intersection(metalOpens.keys.toSet());
+      expect(shared.length, 8, reason: '${tier.name}: $shared');
+      leather.removeWhere((slot, _) => !shared.contains(slot));
+      metalOpens.removeWhere((slot, _) => !shared.contains(slot));
+
+      List<ArmorSlots> order(Map<ArmorSlots, int> m) =>
+          (m.entries.toList()..sort((a, b) => a.value.compareTo(b.value)))
+              .map((e) => e.key)
+              .toList();
+      // the first three slots each skill opens are three different slots
+      expect(
+        order(
+          leather,
+        ).take(3).toSet().intersection(order(metalOpens).take(3).toSet()),
+        isEmpty,
+        reason: '${tier.name} vs $metal open the same slots first',
+      );
+
+      // and at every level in the band, until both have every slot, the
+      // two have opened different sets
+      final last = [...leather.values, ...metalOpens.values].reduce(max);
+      final first = [...leather.values, ...metalOpens.values].reduce(min);
+      for (var level = first; level < last; level++) {
+        Set<ArmorSlots> at(Map<ArmorSlots, int> m) => {
+          for (final e in m.entries)
+            if (e.value <= level) e.key,
+        };
+        expect(
+          at(leather),
+          isNot(equals(at(metalOpens))),
+          reason: '${tier.name} and $metal match at level $level',
+        );
+      }
     }
   });
 

@@ -94,9 +94,15 @@ class EncounterController extends ChangeNotifier {
   bool get summaryShowing => _intermission != null && _summaryShowing;
   Timer? _summaryTimer;
 
+  /// The summary's Cancel was pressed: the loop has stopped, and the
+  /// summary stays up — with no countdown — until the player moves on.
+  bool _intermissionStopped = false;
+  bool get intermissionStopped => _intermission != null && _intermissionStopped;
+
   void _clearIntermission() {
     _intermission = null;
     _summaryShowing = false;
+    _intermissionStopped = false;
     _summaryTimer?.cancel();
     _summaryTimer = null;
   }
@@ -604,36 +610,53 @@ class EncounterController extends ChangeNotifier {
 
   /// Ends the pause on a cleared floor now and runs on into the next — the
   /// summary's Go now, and what the pause running out does on its own.
-  void finishIntermission() {
+  /// After a Cancel the loop is stopped, so this starts it again on the
+  /// floor the loop mode picks. Returns whether the loop is running.
+  bool finishIntermission() {
     final summary = _intermission;
-    if (summary == null) return;
+    if (summary == null) return _actionTimingController.isRunning;
+    final stopped = _intermissionStopped;
     _clearIntermission();
     _actionTimingController.releaseHold();
     if (_dungeonRun.runningSlot == summary.floorIndex) {
-      _runOnAfterClear(summary.floorIndex, watched: true);
+      if (stopped && !_actionTimingController.isRunning) {
+        _settleStoppedClear(summary.floorIndex, watched: true);
+        final member = _dungeonService.runningEntity(_dungeonRun);
+        if (member != null) startEncounterActionFor(member);
+      } else {
+        _runOnAfterClear(summary.floorIndex, watched: true);
+      }
     }
+    notifyListeners();
+    return _actionTimingController.isRunning;
+  }
+
+  /// The summary's Cancel: stops the loop on the cleared floor, but keeps
+  /// the summary up — without its countdown — so the player can read it.
+  /// Go now (or playing the floor) then moves on to the floor the loop mode
+  /// picks; walking off to anything else ends the pause there.
+  void cancelIntermission() {
+    if (_intermission == null || _intermissionStopped) return;
+    _intermissionStopped = true;
+    _summaryTimer?.cancel();
+    _summaryTimer = null;
+    _summaryShowing = true;
+    _actionTimingController.stop();
+    _actionTimingController.releaseHold();
     notifyListeners();
   }
 
-  /// Ends the pause on a cleared floor and stops the loop there — the
-  /// summary's Cancel. The run still moves on to the floor the loop mode
-  /// picks, refilled, so the play button starts that one.
-  void cancelIntermission() {
-    final summary = _intermission;
-    if (summary == null) return;
-    _clearIntermission();
-    _actionTimingController.stop();
-    if (_dungeonRun.runningSlot == summary.floorIndex) {
-      _openNextFloor(summary.floorIndex);
-      _dungeonRun.beginLap(watched: false);
-      final member = _dungeonService.runningEntity(_dungeonRun);
-      if (member != null) {
-        _encounterService.setEncounterEntity(_encounterState, member);
-        if (!_viewingZoneEntity) _playerState.currentEntityViewId = member.id;
-      }
-      onDungeonFloorChanged?.call();
+  /// Moves a stopped run off cleared floor [index] onto the floor the loop
+  /// mode picks, refilled, without starting it.
+  void _settleStoppedClear(int index, {required bool watched}) {
+    _openNextFloor(index);
+    _dungeonRun.beginLap(watched: watched);
+    final member = _dungeonService.runningEntity(_dungeonRun);
+    if (member != null) {
+      _encounterService.setEncounterEntity(_encounterState, member);
+      if (!_viewingZoneEntity) _playerState.currentEntityViewId = member.id;
     }
-    notifyListeners();
+    onDungeonFloorChanged?.call();
   }
 
   /// Hands the loop from floor [from] on to floor [to] — a dungeon loop
@@ -945,6 +968,13 @@ class EncounterController extends ChangeNotifier {
     //
     // when the player dies the encounter ends and their hp is reset to 1.
     if (_playerState.hitpoints <= 0) {
+      // reported the same way an offline death is - a no-op for the offline
+      // report while live, but the activity log hears of it. before the
+      // stop, so the death is charged to the action that was running
+      _offlineProgressService.recordDeath(
+        _offlineProgressData,
+        killedBy: entity.id,
+      );
       _actionTimingController.stop();
       _playerDataService.heal(1, _playerState);
       deathSequence++;

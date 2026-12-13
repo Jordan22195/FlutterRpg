@@ -279,6 +279,11 @@ class DungeonController extends ChangeNotifier {
   /// back to the top — and starts it fresh otherwise. The button fires on
   /// every press, so a running floor must survive being pressed again.
   bool playFloor(DungeonId id, int index) {
+    // a floor whose summary was cancelled is spent until it moves on: play
+    // is the summary's Go now
+    if (isRunningFloor(id, index) && _encounterController.intermissionStopped) {
+      return _encounterController.finishIntermission();
+    }
     if (isRunningFloor(id, index)) {
       final member = _dungeonService.runningEntity(_run);
       if (member != null) {

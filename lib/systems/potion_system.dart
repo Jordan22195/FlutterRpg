@@ -21,6 +21,10 @@ class PotionSystem {
   }) : _buffService = buffService,
        _inventoryService = inventoryService;
 
+  /// Told of every potion drunk, by hand or by auto-drink, live or in an
+  /// offline settle - what the activity log counts as used.
+  void Function(ItemId id)? onDrink;
+
   /// Whether [id] is something the player can drink.
   ///
   /// FireItemDefinition is a ZoneBuffItemDefinition is a BuffItemDefinition,
@@ -61,6 +65,7 @@ class PotionSystem {
 
     _inventoryService.removeItems(inventoryState, id, 1);
     _buffService.addBuff(potion, buffState, at: at);
+    onDrink?.call(id);
     return true;
   }
 

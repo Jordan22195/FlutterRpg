@@ -1,9 +1,10 @@
 import '../catalogs/entities/entities.dart';
 import '../catalogs/zones/zones.dart';
 
-/// One entity cell on a node's tile: its icon and rate once discovered, a
-/// "???" while not.
+/// One entry's cell on a node's tile: its icon and rate once discovered, a
+/// "???" while not. Two entries for one entity are two cells.
 typedef NodeEntityCell = ({
+  NodeEntry entry,
   EntityId entity,
   bool discovered,
 
@@ -28,7 +29,7 @@ class NodeView {
   /// Every entity discovered at least once.
   final bool fullyExplored;
 
-  /// One cell per distinct entity on its table, in authored order.
+  /// One cell per entry on its table, in authored order.
   final List<NodeEntityCell> entities;
 
   const NodeView({
@@ -43,8 +44,9 @@ class NodeView {
   NodeDefinition get definition => node.definition;
 }
 
-/// One entity row on a node's detail sheet.
+/// One entry's row on a node's detail sheet.
 class NodeEntityDetail {
+  final NodeEntry entry;
   final EntityId entity;
   final bool discovered;
 
@@ -56,11 +58,13 @@ class NodeEntityDetail {
   final double baseRate;
   final double rate;
 
-  /// How many stand in the zone, and the zone's cap.
+  /// How many stand in the zone, and the zone's cap: the entity's one
+  /// pool, shared by all its entries.
   final int standing;
   final int cap;
 
   const NodeEntityDetail({
+    required this.entry,
     required this.entity,
     required this.discovered,
     required this.chance,

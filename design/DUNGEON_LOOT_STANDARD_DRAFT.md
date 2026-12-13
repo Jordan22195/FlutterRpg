@@ -89,9 +89,9 @@ Displaced: Spider Silk Necklace.
 
 | Source | Core piece | Flavor piece |
 |---|---|---|
-| Murder King | Crowquill Crown* (head) | Crowquill Bracers (wrist) |
+| Fenmaw Bloom | Thornpetal Circlet* (head) | Snaretendril Bracers (wrist) |
 | Primordial Ooze | Murkhide Cuirass (chest) | Ooze-Slick Gloves* (hands) |
-| Murkjaw Matriarch | Murkjaw Legguards* (legs) | Murkjaw Fang Charm* (neck) |
+| Mossheart Colossus | Mossbound Legguards* (legs) | Mossheart Charm* (neck) |
 | Chest | Murkjaw Pauldrons (shoulder), Fenreaver* (sword) | |
 
 Displaced: Ooze-Slick Belt.

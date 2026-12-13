@@ -30,9 +30,14 @@ class ZoneHeader extends StatefulWidget {
     this.expandedHeight = ArtHeader.expandedHeight,
     this.backLabel = 'Back',
     this.transparent = false,
+    this.trailing,
   });
 
   final String name;
+
+  /// A chip of the caller's own on the title row, in place of the level
+  /// badges — e.g. a dungeon's combat level range.
+  final Widget? trailing;
 
   /// See [ArtHeader.transparent].
   final bool transparent;
@@ -131,6 +136,7 @@ class _ZoneHeaderState extends State<ZoneHeader> {
         zoneLevel: widget.zoneLevel,
         explorationLevel: widget.explorationLevel,
         subtitle: widget.subtitle,
+        trailing: widget.trailing,
         backLabel: widget.backLabel,
         transparent: widget.transparent,
         minHeight: ArtHeader.collapsedHeight(topPadding),
@@ -152,6 +158,7 @@ class _ZoneHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.zoneLevel,
     required this.explorationLevel,
     required this.subtitle,
+    this.trailing,
     required this.backLabel,
     required this.transparent,
     required this.minHeight,
@@ -163,6 +170,7 @@ class _ZoneHeaderDelegate extends SliverPersistentHeaderDelegate {
   final int zoneLevel;
   final int explorationLevel;
   final String? subtitle;
+  final Widget? trailing;
   final String backLabel;
   final bool transparent;
   final double minHeight;
@@ -190,29 +198,35 @@ class _ZoneHeaderDelegate extends SliverPersistentHeaderDelegate {
       subtitle: subtitle,
       backLabel: backLabel,
       transparent: transparent,
-      trailing: explorationLevel > 0
-          ? ArtHeaderChip(
-              key: const ValueKey('exploration-level-chip'),
-              icon: Icon(
-                Icons.explore_outlined,
-                size: 16,
-                color: ExplorationColors.of(context).active,
-              ),
-              label: 'Lv $explorationLevel',
-              semanticsLabel: 'Exploration level $explorationLevel',
-            )
-          : zoneLevel > 0
-          ? ArtHeaderChip(
-              icon: Icon(
-                Icons.explore_outlined,
-                size: 16,
-                color: context.gameColors.exploration,
-              ),
-              label: '$zoneLevel',
-              semanticsLabel: 'Zone exploration level $zoneLevel',
-            )
-          : null,
+      trailing: trailing ?? _levelChip(context),
     );
+  }
+
+  /// The zone's own level badge: the player's Exploration level, else the
+  /// zone's difficulty, else none.
+  Widget? _levelChip(BuildContext context) {
+    return explorationLevel > 0
+        ? ArtHeaderChip(
+            key: const ValueKey('exploration-level-chip'),
+            icon: Icon(
+              Icons.explore_outlined,
+              size: 16,
+              color: ExplorationColors.of(context).active,
+            ),
+            label: 'Lv $explorationLevel',
+            semanticsLabel: 'Exploration level $explorationLevel',
+          )
+        : zoneLevel > 0
+        ? ArtHeaderChip(
+            icon: Icon(
+              Icons.explore_outlined,
+              size: 16,
+              color: context.gameColors.exploration,
+            ),
+            label: '$zoneLevel',
+            semanticsLabel: 'Zone exploration level $zoneLevel',
+          )
+        : null;
   }
 
   @override
@@ -222,6 +236,7 @@ class _ZoneHeaderDelegate extends SliverPersistentHeaderDelegate {
       old.zoneLevel != zoneLevel ||
       old.explorationLevel != explorationLevel ||
       old.subtitle != subtitle ||
+      old.trailing != trailing ||
       old.backLabel != backLabel ||
       old.transparent != transparent ||
       old.minHeight != minHeight ||

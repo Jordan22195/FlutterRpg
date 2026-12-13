@@ -452,9 +452,14 @@ class FloorCountdownRow extends StatefulWidget {
     required this.repeats,
     required this.loopsDungeon,
     required this.onLoopDungeonChanged,
+    this.stopped = false,
   });
 
   final DateTime endsAt;
+
+  /// The summary's Cancel was pressed: nothing counts down, and the row
+  /// only says which floor Go now runs.
+  final bool stopped;
 
   /// The whole pause, which the ring drains over.
   final Duration total;
@@ -482,11 +487,21 @@ class _FloorCountdownRowState extends State<FloorCountdownRow> {
     super.initState();
     // the ring is the only thing moving, so it keeps its own clock rather
     // than redrawing the screen
+    if (widget.stopped) return;
     _timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (!mounted) return;
       setState(() {});
       if (!DateTime.now().isBefore(widget.endsAt)) _timer?.cancel();
     });
+  }
+
+  @override
+  void didUpdateWidget(FloorCountdownRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.stopped) {
+      _timer?.cancel();
+      _timer = null;
+    }
   }
 
   @override
@@ -498,6 +513,7 @@ class _FloorCountdownRowState extends State<FloorCountdownRow> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    if (widget.stopped) return _stoppedRow(context);
     final remaining = widget.endsAt.difference(DateTime.now());
     final remainingMs = remaining.isNegative ? 0 : remaining.inMilliseconds;
     final totalMs = widget.total.inMilliseconds;
@@ -543,6 +559,68 @@ class _FloorCountdownRowState extends State<FloorCountdownRow> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: ExcludeSemantics(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: HearthText.rowTitle.copyWith(
+                      fontSize: 14,
+                      height: 1.1,
+                      color: palette.text,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    widget.nextFloorName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: HearthText.rowMeta.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1.1,
+                      color: palette.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _loopSwitch(context),
+        ],
+      ),
+    );
+  }
+
+  /// Cancelled: a still ring with a pause mark, and the floor Go now runs.
+  Widget _stoppedRow(BuildContext context) {
+    final palette = context.palette;
+    final title = widget.repeats
+        ? 'Stopped · Floor ${widget.nextFloorNumber} again next'
+        : 'Stopped · Floor ${widget.nextFloorNumber} next';
+    return Semantics(
+      container: true,
+      label: title,
+      child: Row(
+        children: [
+          Container(
+            key: const ValueKey('floor-countdown-stopped'),
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: palette.track, width: 4),
+            ),
+            child: Icon(Icons.pause_rounded, size: 22, color: palette.text),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -642,7 +720,8 @@ class _FloorCountdownRowState extends State<FloorCountdownRow> {
 }
 
 /// The dock's buttons while the loop pauses on a cleared floor: Cancel
-/// stops it there, Go now starts the next floor without waiting.
+/// stops it there — the summary stays up — and Go now starts the next floor
+/// without waiting. A null [onCancel] (already cancelled) greys Cancel out.
 class FloorClearButtons extends StatelessWidget {
   const FloorClearButtons({
     super.key,
@@ -650,7 +729,7 @@ class FloorClearButtons extends StatelessWidget {
     required this.onGoNow,
   });
 
-  final VoidCallback onCancel;
+  final VoidCallback? onCancel;
   final VoidCallback onGoNow;
 
   @override
@@ -661,15 +740,18 @@ class FloorClearButtons extends StatelessWidget {
       children: [
         Expanded(
           flex: 10,
-          child: _PressButton(
-            onTap: onCancel,
-            color: palette.surface,
-            lipColor: palette.border,
-            child: Text(
-              'Cancel',
-              style: HearthText.rowTitle.copyWith(
-                fontSize: 16,
-                color: palette.text,
+          child: Opacity(
+            opacity: onCancel == null ? 0.45 : 1,
+            child: _PressButton(
+              onTap: onCancel,
+              color: palette.surface,
+              lipColor: palette.border,
+              child: Text(
+                'Cancel',
+                style: HearthText.rowTitle.copyWith(
+                  fontSize: 16,
+                  color: palette.text,
+                ),
               ),
             ),
           ),
@@ -716,7 +798,7 @@ class _PressButton extends StatefulWidget {
     required this.child,
   });
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Color color;
   final Color lipColor;
   final Widget child;
@@ -730,6 +812,20 @@ class _PressButtonState extends State<_PressButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.onTap == null) {
+      return Semantics(
+        button: true,
+        enabled: false,
+        child: RaisedSurface(
+          pressed: false,
+          height: kActionBarButtonHeight,
+          color: widget.color,
+          lipColor: widget.lipColor,
+          padding: EdgeInsets.zero,
+          child: Center(child: widget.child),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       child: GestureDetector(

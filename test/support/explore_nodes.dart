@@ -18,8 +18,8 @@ void exploreNodeFully(
   final service = nodes ?? NodeService();
   final at = now ?? DateTime.now();
   service.settle(zone, at);
-  for (final e in NodeService.entitiesOf(node)) {
-    while ((zone.nodes[node]?.discoveriesOf(e) ?? 0) < times) {
+  for (final e in NodeService.entriesOf(node)) {
+    while ((zone.nodes[node]?.discoveriesAt(e) ?? 0) < times) {
       service.discover(zone, world, node, e, at);
     }
   }
@@ -41,7 +41,7 @@ NodeId exploreNodeOf(
   return node;
 }
 
-/// A state with every entity on [node] discovered [times] times.
+/// A state with every entry on [node] discovered [times] times.
 NodeState fullyExploredState(NodeId node, {int times = 1}) => NodeState(
-  discoveries: {for (final e in NodeService.entitiesOf(node)) e: times},
+  discoveries: {for (final e in NodeService.entriesOf(node)) e: times},
 );

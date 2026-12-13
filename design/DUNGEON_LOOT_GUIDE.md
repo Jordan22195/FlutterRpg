@@ -50,7 +50,7 @@ So a rung-5 legs piece is tier 4.
 ## 3. The shape of a dungeon's loot
 
 **Each boss:**
-- owns **1–2 uniques**. No other boss drops them; trash monsters may.
+- owns **1–2 uniques**. No other boss drops them; trash monsters may. One exception: the Wolf Den's Cave Bear carries three (helm, bracers and the den's cloak, 2026-12-12), named in the loot-structure test.
 - drops each unique at the **band's two rarities**, as two `DropRoll`s: the lower one more often, the higher one rarely.
 - carries its uniques in its bonus rolls (`bonusDrops` / `extraBonusDrops`). Its main table (`itemDrops`) is the material haul: logs, ore, hides, food. Material gear such as an iron dagger can sit there; it doesn't count as a unique.
 - has every boss in the same dungeon drop at the same pair.
@@ -172,18 +172,18 @@ The weights column gives the lead stat first. "→ chest" marks boss pieces the 
 | | *chest* | Farmhand's Gloves (Str 2 · Sta 1) |
 | Goblin Camp (t1, C/U) | Goblin Sergeant | Sergeant's Shiv (dagger) → chest · Warband Belt (Atk 2 · Str 1) |
 | | *chest* | Camp Banner Cloak (Def 2 · Atk 1) |
-| Wolf Den (t0, U/R) | Cave Bear | Bear Hide Bracers (Str 2 · Rec 1) · Wolf Den Helm (Atk 2 · Spd 1) → chest |
-| | Den Alpha Wolf | Wolf Hide Bracers (Atk 2 · Spd 1) · Wolf Den Boots (Atk 2 · Spd 1) → chest |
-| | Grotto Fungal Monster | Redcap Ring (Str 2 · Rec 1) · Wolf Den Gloves (Atk 2 · Spd 1) → chest |
-| | *chest* | Wolf Den Chestguard (Def 2 · Spd 1) · Wolf Den Legguards (Atk 2 · Spd 1) |
-| | *den trash, 2%* | Wolf Den Cloak (Elder Forest Wolf) · Wolf Hide Belt (Bear) |
+| Wolf Den (t0, C/U) | Cave Bear | Wolf Den Helm · Bear Hide Bracers · Wolf Den Cloak (Def 2 · Atk 1, Spd) → chest (the cloak added as a third piece 2026-12-12: the one boss allowed three) |
+| | Den Alpha Wolf | Wolf Den Chestguard · Wolf Den Boots → chest |
+| | Grotto Fungal Monster | Wolf Den Legguards · Redcap Ring → chest |
+| | *chest* | Wolf Den Mantle · Den Fang |
+| | *den trash, 2%* | Wolf Den Cloak (Elder Forest Wolf) · Wolf Hide Belt (Grizzly Bear) |
 | Spider Den (t2, U/R) | Thicket Weaver | Webbed Cloak (Def 2 · Atk 1) → chest · Webbed Bracers (Def 2 · Spd 1) |
 | | Cocooned Zombie | Venomfang Ring (Atk 2 · Str 1) |
 | | Broodmother | Spider Silk Necklace (Atk 8 · Def 4) → chest · Broodmother's Mantle (Def 2 · Spd 1) |
 | | *chest* | Broodsilk Leggings (Spd 2 · Sta 1) |
-| Drowned Fen (t2–3, U/R) | Murder King | Crowquill Bracers (Atk 2 · Spd 1) → chest |
+| Drowned Fen (t2–3, U/R) | Fenmaw Bloom | Snaretendril Bracers (Atk 2 · Spd 1) → chest |
 | | Primordial Ooze | Ooze-Slick Belt (Str 2 · Sta 1) |
-| | Murkjaw Matriarch | Murkjaw Pauldrons (Def 8 · Str 4) → chest |
+| | Mossheart Colossus | Murkjaw Pauldrons (Def 8 · Str 4) → chest |
 | | *chest* | Murkhide Cuirass (Def 2 · Str 1) |
 | Tempest Reach (t4, R/E) | Orc Warlord | Warlord's Cleaver (sword) · Warlord's Warhelm (Def 2 · Str 1) → chest |
 | | Sabertooth Alpha | Alpha's Fang (dagger) · Alpha's Mantle (Atk 2 · Spd 1) → chest |

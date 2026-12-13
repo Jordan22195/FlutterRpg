@@ -484,10 +484,12 @@ class UniqueProgress {
   List<Rarity> get rarities =>
       {...drops, ...?had}.toList()..sort((a, b) => a.index.compareTo(b.index));
 
-  /// The rarity its details open at: the best one had, or the lowest one
-  /// it drops at when nothing is known.
-  Rarity get shownAt =>
-      bestHad ?? (drops.isEmpty ? Rarity.COMMON : drops.first);
+  /// The rarity its details open at: the highest one there is to show,
+  /// so the log leads with what the piece is farmed for.
+  Rarity get shownAt {
+    final all = rarities;
+    return all.isEmpty ? Rarity.COMMON : all.last;
+  }
 }
 
 /// [id] built at [rarity], the way it would come out of a drop.

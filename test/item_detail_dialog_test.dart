@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rpg/catalogs/catalog_icons.dart';
+import 'package:rpg/catalogs/enchantments/enchantments.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
@@ -229,6 +230,57 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('enchanting dust lists the enchants it goes into', (
+      tester,
+    ) async {
+      // the bench's tiers are their own catalog, not crafting recipes: the
+      // dust used to read as an "Item" used in nothing
+      save.inventoryData.itemMap[ItemId.ENCHANTING_DUST] = 12;
+      await openItem(tester, ItemId.ENCHANTING_DUST);
+
+      final enchants = EnchantmentCatalog().recipes
+          .where((r) => r.inputs.containsKey(ItemId.ENCHANTING_DUST))
+          .toList();
+      expect(enchants, isNotEmpty, reason: 'fixture: dust feeds an enchant');
+
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('detail-subtitle'))).data,
+        'Material · Enchanting',
+      );
+      expect(
+        inDialog(
+          find.text(
+            enchants.length == 1 ? '1 recipe' : '${enchants.length} recipes',
+          ),
+        ),
+        findsWidgets,
+      );
+      final usedIn = find.byKey(const ValueKey('item-used-in-enchanting'));
+      expect(
+        find.descendant(of: usedIn, matching: find.text('USED IN')),
+        findsOneWidget,
+      );
+      for (final r in enchants) {
+        final card = find.descendant(
+          of: usedIn,
+          matching: find.byKey(ValueKey('enchant-card-${r.id}')),
+        );
+        expect(card, findsOneWidget);
+        // the dust it takes, against the 12 held
+        final chip = find.byKey(
+          ValueKey('enchant-input-${r.id}-ENCHANTING_DUST'),
+        );
+        expect(find.descendant(of: chip, matching: find.text('12')), findsOne);
+        expect(
+          find.descendant(
+            of: chip,
+            matching: find.text(' / ${r.inputs[ItemId.ENCHANTING_DUST]}'),
+          ),
+          findsOne,
+        );
+      }
     });
 
     testWidgets('a crafted item says what it is made from', (tester) async {

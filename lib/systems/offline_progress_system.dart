@@ -12,6 +12,7 @@ import '../services/skill_service.dart';
 import '../services/time_stats_service.dart';
 import '../data/time_stats_data.dart';
 import '../data/inventory_data.dart';
+import 'activity_history_system.dart';
 import 'potion_system.dart';
 
 /// Settles the time the app spent backgrounded while an action was running.
@@ -54,6 +55,10 @@ class OfflineProgressSystem {
   final TimeStatsService? _timeStatsService;
   final TimeStatsData? _timeStatsData;
 
+  // the save's activity log, charged with each segment's time the same
+  // way. optional for the same reason
+  final ActivityHistorySystem? _activityHistory;
+
   OfflineProgressSystem({
     required ActionTimingService actionTimingService,
     required ActionTimingSystem actionTimingSystem,
@@ -66,7 +71,9 @@ class OfflineProgressSystem {
     required InventoryData inventoryData,
     TimeStatsService? timeStatsService,
     TimeStatsData? timeStatsData,
-  }) : _timeStatsService = timeStatsService,
+    ActivityHistorySystem? activityHistory,
+  }) : _activityHistory = activityHistory,
+       _timeStatsService = timeStatsService,
        _timeStatsData = timeStatsData,
        _actionTimingService = actionTimingService,
        _actionTimingSystem = actionTimingSystem,
@@ -212,6 +219,7 @@ class OfflineProgressSystem {
       // what this segment is spent on, read before the batch can hand the
       // loop to another member or stop it
       final slice = _timeStatsService?.sliceFor(playerState, timingState);
+      final activity = _activityHistory?.currentKey();
       _actionTimingService.fireOffline(
         timingState,
         actions,
@@ -262,6 +270,13 @@ class OfflineProgressSystem {
       playerState.lastActionTime = playerState.lastActionTime.add(
         Duration(microseconds: (spanUsed * 1e6).round()),
       );
+      if (activity != null) {
+        _activityHistory!.recordActiveTime(
+          (spanUsed * 1e6).round(),
+          key: activity,
+          at: playerState.lastActionTime,
+        );
+      }
       remaining -= spanUsed;
 
       // ---- expire what this segment outlived, at the moment it did

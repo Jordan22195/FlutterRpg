@@ -15,12 +15,11 @@ import 'node_definition.dart';
 /// spread over the nodes it rides on. Dungeon entrances keep a node each.
 enum NodeId {
   // ── SOUTHGLEN MEADOW (TUTORIAL_FARM) ────────────────────────────
-  // six nodes of 3–6 rows, each stocked with what would be there: rats in
-  // the cellar, copper in the quarry, trees in the orchard. A repeated row
-  // is a heavier share of the table (and of the entity's rate), shown as
-  // its own cell. Zone totals: rat 7, tree 5, meadowsweet 5, copper 4,
-  // chicken 4, cow 3, scarecrow 2.25. Retired nodes hand their finds
-  // on through NodeId.retiredSuccessor.
+  // Every entry weighs the same; an entity common here is written more than
+  // once, each copy its own cell, found and respawning on its own, all
+  // feeding the zone's one pool for it.
+  // Zone entries: chicken 11, rat 8, meadowsweet 5, tree 4, copper 3,
+  // scarecrow 3, cow 2. Retired nodes hand their finds on through NodeId.retiredSuccessor.
   SOUTHGLEN_ROOT_CELLAR(
     NodeDefinition(
       ZoneId.TUTORIAL_FARM,
@@ -42,8 +41,6 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.COPPER),
         NodeRate(EntityId.COPPER),
-        NodeRate(EntityId.COPPER),
-        NodeRate(EntityId.FIELD_RAT),
         NodeRate(EntityId.FIELD_RAT),
       ],
       hint: 'Green streaks in the stone wall',
@@ -57,8 +54,10 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.MEADOWSWEET),
         NodeRate(EntityId.MEADOWSWEET),
-        NodeRate(EntityId.TREE),
+        NodeRate(EntityId.MEADOWSWEET),
         NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.FIELD_RAT),
+        NodeRate(EntityId.TREE),
       ],
       hint: 'A sweet smell along the lane',
       unlockLevel: 2,
@@ -72,8 +71,9 @@ enum NodeId {
         NodeRate(EntityId.TREE),
         NodeRate(EntityId.TREE),
         NodeRate(EntityId.TREE),
-        NodeRate(EntityId.TREE),
         NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.FIELD_RAT),
       ],
       hint: 'Hens scratching under the apple trees',
       unlockLevel: 2,
@@ -86,10 +86,10 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.COW),
         NodeRate(EntityId.COW),
-        NodeRate(EntityId.COW),
+        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.CHICKEN),
         NodeRate(EntityId.MEADOWSWEET),
-        NodeRate(EntityId.MEADOWSWEET),
-        NodeRate(EntityId.ROTWOOD_SCARECROW, scale: 0.75),
+        NodeRate(EntityId.ROTWOOD_SCARECROW),
       ],
       hint: 'A bell on the hill',
       unlockLevel: 3,
@@ -100,23 +100,43 @@ enum NodeId {
       ZoneId.TUTORIAL_FARM,
       'Scarecrow Field',
       rates: [
-        NodeRate(EntityId.ROTWOOD_SCARECROW, scale: 0.75),
-        NodeRate(EntityId.ROTWOOD_SCARECROW, scale: 0.75),
+        NodeRate(EntityId.ROTWOOD_SCARECROW),
+        NodeRate(EntityId.ROTWOOD_SCARECROW),
+        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.FIELD_RAT),
         NodeRate(EntityId.MEADOWSWEET),
-        NodeRate(EntityId.FIELD_RAT),
-        NodeRate(EntityId.FIELD_RAT),
-        NodeRate(EntityId.CHICKEN),
-        NodeRate(EntityId.CHICKEN),
       ],
       hint: 'Something stands very still in the wheat',
       unlockLevel: 4,
     ),
   ),
+  // the farm's hen house (2026-12-12): chickens, and the rat after their
+  // feed
+  SOUTHGLEN_CHICKEN_COOP(
+    NodeDefinition(
+      ZoneId.TUTORIAL_FARM,
+      'Chicken Coop',
+      rates: [
+        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.CHICKEN),
+        NodeRate(EntityId.FIELD_RAT),
+      ],
+      hint: 'Clucking behind the barn',
+      unlockLevel: 2,
+    ),
+  ),
 
   // ── SOUTHWOOD FOREST ────────────────────────────────────────────
-  // 3–6 rows a node, stocked by what lives there; a repeated row is a
-  // heavier share. Zone totals: oak 6, bramblewort 5, wolf 5, copper 4,
-  // goblin 4, bear 4.
+  // Every entry weighs the same; an entity common here is written more than
+  // once, each copy its own cell, found and respawning on its own, all
+  // feeding the zone's one pool for it.
+  // Zone entries: bramblewort 6, oak, goblin and wolf 5, copper and bear
+  // 4.
+  // The outcrop's wolf and the oak stand's bear come well before their
+  // own gates.
   SOUTHWOOD_OLD_OAK_STAND(
     NodeDefinition(
       ZoneId.SOUTHWOOD_FOREST,
@@ -125,9 +145,8 @@ enum NodeId {
         NodeRate(EntityId.OAK_TREE),
         NodeRate(EntityId.OAK_TREE),
         NodeRate(EntityId.OAK_TREE),
-        NodeRate(EntityId.OAK_TREE),
-        NodeRate(EntityId.BRAMBLEWORT),
         NodeRate(EntityId.BEAR),
+        NodeRate(EntityId.BRAMBLEWORT),
       ],
       unlockLevel: 7,
     ),
@@ -140,6 +159,8 @@ enum NodeId {
         NodeRate(EntityId.GOBLIN),
         NodeRate(EntityId.GOBLIN),
         NodeRate(EntityId.GOBLIN),
+        NodeRate(EntityId.BRAMBLEWORT),
+        NodeRate(EntityId.COPPER),
         NodeRate(EntityId.OAK_TREE),
       ],
       unlockLevel: 10,
@@ -154,6 +175,7 @@ enum NodeId {
         NodeRate(EntityId.FOREST_WOLF),
         NodeRate(EntityId.FOREST_WOLF),
         NodeRate(EntityId.GOBLIN),
+        NodeRate(EntityId.BRAMBLEWORT),
       ],
       unlockLevel: 12,
     ),
@@ -166,8 +188,9 @@ enum NodeId {
         NodeRate(EntityId.BEAR),
         NodeRate(EntityId.BEAR),
         NodeRate(EntityId.BEAR),
-        NodeRate(EntityId.OAK_TREE),
         NodeRate(EntityId.FOREST_WOLF),
+        NodeRate(EntityId.GOBLIN),
+        NodeRate(EntityId.OAK_TREE),
       ],
       unlockLevel: 13,
     ),
@@ -177,7 +200,6 @@ enum NodeId {
       ZoneId.SOUTHWOOD_FOREST,
       'Mossy Outcrop',
       rates: [
-        NodeRate(EntityId.COPPER),
         NodeRate(EntityId.COPPER),
         NodeRate(EntityId.COPPER),
         NodeRate(EntityId.BRAMBLEWORT),
@@ -193,7 +215,6 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.BRAMBLEWORT),
         NodeRate(EntityId.BRAMBLEWORT),
-        NodeRate(EntityId.BRAMBLEWORT),
         NodeRate(EntityId.COPPER),
       ],
       unlockLevel: 6,
@@ -201,9 +222,11 @@ enum NodeId {
   ),
 
   // ── REEDWATER VALE ──────────────────────────────────────────────
-  // 3–6 rows a node, stocked by what lives there; a repeated row is a
-  // heavier share. Zone totals: toad 6, strider 7, reedmint 5, elemental 4,
-  // fisher 4, willow 4, boar 4, iron 3, turtle 2.
+  // Every entry weighs the same; an entity common here is written more than
+  // once, each copy its own cell, found and respawning on its own, all
+  // feeding the zone's one pool for it.
+  // Zone entries: toad 8, strider 8, fisher 5, reedmint 5, elemental 3,
+  // boar 3, willow 3, turtle 2, iron 2.
   REEDWATER_MINT_SHALLOWS(
     NodeDefinition(
       ZoneId.REEDWATER_VALE,
@@ -211,8 +234,8 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.REEDMINT),
         NodeRate(EntityId.REEDMINT),
-        NodeRate(EntityId.REEDMINT),
         NodeRate(EntityId.WATER_STRIDER),
+        NodeRate(EntityId.RIVER_TOAD),
       ],
       unlockLevel: 10,
     ),
@@ -225,6 +248,7 @@ enum NodeId {
         NodeRate(EntityId.RIVER_TOAD),
         NodeRate(EntityId.RIVER_TOAD),
         NodeRate(EntityId.RIVER_TOAD),
+        NodeRate(EntityId.WATER_STRIDER),
         NodeRate(EntityId.REEDMINT),
       ],
       unlockLevel: 10,
@@ -252,6 +276,7 @@ enum NodeId {
         NodeRate(EntityId.MUDLURC_FISHER),
         NodeRate(EntityId.MUDLURC_FISHER),
         NodeRate(EntityId.MUDLURC_FISHER),
+        NodeRate(EntityId.RIVER_TOAD),
         NodeRate(EntityId.WATER_STRIDER),
       ],
       unlockLevel: 11,
@@ -265,6 +290,7 @@ enum NodeId {
         NodeRate(EntityId.SNAPPING_TURTLE),
         NodeRate(EntityId.SNAPPING_TURTLE),
         NodeRate(EntityId.RIVER_TOAD),
+        NodeRate(EntityId.WATER_STRIDER),
       ],
       hidden: true,
       unlockLevel: 12,
@@ -275,7 +301,6 @@ enum NodeId {
       ZoneId.REEDWATER_VALE,
       'Spring Eddy',
       rates: [
-        NodeRate(EntityId.MINOR_WATER_ELEMENTAL),
         NodeRate(EntityId.MINOR_WATER_ELEMENTAL),
         NodeRate(EntityId.MINOR_WATER_ELEMENTAL),
         NodeRate(EntityId.WATER_STRIDER),
@@ -292,8 +317,8 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.RIVER_BOAR),
         NodeRate(EntityId.RIVER_BOAR),
-        NodeRate(EntityId.RIVER_BOAR),
         NodeRate(EntityId.RIVER_TOAD),
+        NodeRate(EntityId.REEDMINT),
       ],
       hint: 'Churned mud and tusk-scored roots',
       unlockLevel: 11,
@@ -304,7 +329,6 @@ enum NodeId {
       ZoneId.REEDWATER_VALE,
       'Rusted Bank',
       rates: [
-        NodeRate(EntityId.IRON),
         NodeRate(EntityId.IRON),
         NodeRate(EntityId.IRON),
         NodeRate(EntityId.MUDLURC_FISHER),
@@ -320,9 +344,8 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.WILLOW_TREE),
         NodeRate(EntityId.WILLOW_TREE),
-        NodeRate(EntityId.WILLOW_TREE),
-        NodeRate(EntityId.WATER_STRIDER),
         NodeRate(EntityId.RIVER_BOAR),
+        NodeRate(EntityId.MUDLURC_FISHER),
       ],
       hint: 'Long branches trailing in the current',
       unlockLevel: 20,
@@ -330,15 +353,15 @@ enum NodeId {
   ),
 
   // ── MUDMOUTH DELTA ──────────────────────────────────────────────
-  // 3–6 rows a node, stocked by what lives there; a repeated row is a
-  // heavier share. Zone totals: crab 7, silt lily 5, hippo 5, bog tree 3,
-  // crocodile 2.
+  // Every entry weighs the same; an entity common here is written more than
+  // once, each copy its own cell, found and respawning on its own, all
+  // feeding the zone's one pool for it.
+  // Zone entries: crab 6, hippo 4, silt lily 4, crocodile 3, bog tree 2.
   MUDMOUTH_SILT_FLATS(
     NodeDefinition(
       ZoneId.MUDMOUTH_DELTA,
       'Silt Flats',
       rates: [
-        NodeRate(EntityId.SILT_LILY),
         NodeRate(EntityId.SILT_LILY),
         NodeRate(EntityId.SILT_LILY),
         NodeRate(EntityId.MUD_CRAB),
@@ -366,7 +389,6 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.MIRE_HIPPO),
         NodeRate(EntityId.MIRE_HIPPO),
-        NodeRate(EntityId.MIRE_HIPPO),
         NodeRate(EntityId.MUD_CRAB),
         NodeRate(EntityId.SILT_LILY),
       ],
@@ -380,8 +402,8 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.CROCODILE),
         NodeRate(EntityId.CROCODILE),
-        NodeRate(EntityId.MUD_CRAB),
         NodeRate(EntityId.MIRE_HIPPO),
+        NodeRate(EntityId.MUD_CRAB),
       ],
       unlockLevel: 17,
     ),
@@ -393,9 +415,8 @@ enum NodeId {
       rates: [
         NodeRate(EntityId.BOG_TREE),
         NodeRate(EntityId.BOG_TREE),
-        NodeRate(EntityId.BOG_TREE),
-        NodeRate(EntityId.MUD_CRAB),
         NodeRate(EntityId.MIRE_HIPPO),
+        NodeRate(EntityId.CROCODILE),
       ],
       hint: 'Grey trunks standing in the tide',
       unlockLevel: 20,
@@ -403,13 +424,19 @@ enum NodeId {
   ),
 
   // ── SALTWIND COAST ──────────────────────────────────────────────
+  // Every entry weighs the same; an entity common here is written more than
+  // once, each copy its own cell, found and respawning on its own, all
+  // feeding the zone's one pool for it.
+  // Zone entries: shore crab 6, naga 5, albatross 4, saltwort 4, coal 3,
+  // tidal elemental 3, sea serpent 2.
   SALTWIND_SALT_MARSH(
     NodeDefinition(
       ZoneId.SALTWIND_COAST,
       'Salt Marsh',
       rates: [
-        NodeRate(EntityId.SALTWORT, scale: 0.6),
-        NodeRate(EntityId.SHORE_CRAB, scale: 0.3),
+        NodeRate(EntityId.SALTWORT),
+        NodeRate(EntityId.SALTWORT),
+        NodeRate(EntityId.SHORE_CRAB),
       ],
       unlockLevel: 20,
     ),
@@ -419,8 +446,10 @@ enum NodeId {
       ZoneId.SALTWIND_COAST,
       'Tidepools',
       rates: [
-        NodeRate(EntityId.SHORE_CRAB, scale: 1.8),
-        NodeRate(EntityId.SALTWORT, scale: 0.2),
+        NodeRate(EntityId.SHORE_CRAB),
+        NodeRate(EntityId.SHORE_CRAB),
+        NodeRate(EntityId.SHORE_CRAB),
+        NodeRate(EntityId.SALTWORT),
       ],
       unlockLevel: 20,
     ),
@@ -430,9 +459,10 @@ enum NodeId {
       ZoneId.SALTWIND_COAST,
       'Naga Grotto',
       rates: [
-        NodeRate(EntityId.NAGA, scale: 1.2),
-        NodeRate(EntityId.SHORE_CRAB, scale: 0.3),
-        NodeRate(EntityId.SALTWORT, scale: 0.2),
+        NodeRate(EntityId.NAGA),
+        NodeRate(EntityId.NAGA),
+        NodeRate(EntityId.NAGA),
+        NodeRate(EntityId.SHORE_CRAB),
       ],
       unlockLevel: 21,
     ),
@@ -442,9 +472,10 @@ enum NodeId {
       ZoneId.SALTWIND_COAST,
       'Surge Rocks',
       rates: [
-        NodeRate(EntityId.TIDAL_ELEMENTAL, scale: 1.2),
-        NodeRate(EntityId.SHORE_CRAB, scale: 0.3),
-        NodeRate(EntityId.NAGA, scale: 0.4),
+        NodeRate(EntityId.TIDAL_ELEMENTAL),
+        NodeRate(EntityId.TIDAL_ELEMENTAL),
+        NodeRate(EntityId.NAGA),
+        NodeRate(EntityId.SHORE_CRAB),
       ],
       unlockLevel: 22,
     ),
@@ -455,24 +486,58 @@ enum NodeId {
       "Serpent's Reach",
       rates: [
         NodeRate(EntityId.SEA_SERPENT),
-        NodeRate(EntityId.SHORE_CRAB, scale: 0.3),
-        NodeRate(EntityId.NAGA, scale: 0.4),
-        NodeRate(EntityId.TIDAL_ELEMENTAL, scale: 0.8),
+        NodeRate(EntityId.SEA_SERPENT),
+        NodeRate(EntityId.TIDAL_ELEMENTAL),
+        NodeRate(EntityId.NAGA),
       ],
       hidden: true,
       unlockLevel: 23,
     ),
   ),
+  SALTWIND_ALBATROSS_ROOKERY(
+    NodeDefinition(
+      ZoneId.SALTWIND_COAST,
+      'Albatross Rookery',
+      rates: [
+        NodeRate(EntityId.ALBATROSS),
+        NodeRate(EntityId.ALBATROSS),
+        NodeRate(EntityId.ALBATROSS),
+        NodeRate(EntityId.SALTWORT),
+      ],
+      hint: 'Great white wings wheeling over the headland',
+      unlockLevel: 21,
+    ),
+  ),
+  SALTWIND_SEA_CLIFFS(
+    NodeDefinition(
+      ZoneId.SALTWIND_COAST,
+      'Sea Cliffs',
+      rates: [
+        NodeRate(EntityId.COAL_VEIN),
+        NodeRate(EntityId.COAL_VEIN),
+        NodeRate(EntityId.COAL_VEIN),
+        NodeRate(EntityId.ALBATROSS),
+      ],
+      hint: 'Black seams in the spray-slick rock',
+      unlockLevel: 21,
+    ),
+  ),
 
   // ── DARKWOOD FOREST ─────────────────────────────────────────────
+  // Every entry weighs the same; an entity common here is written more than
+  // once, each copy its own cell, found and respawning on its own, all
+  // feeding the zone's one pool for it.
+  // Zone entries: willow 5, bat 5, spider 5, skeleton 4, duskthorn 3,
+  // zombie 3, coal 3.
   DARKWOOD_WEEPING_WILLOWS(
     NodeDefinition(
       ZoneId.DARKWOOD_FOREST,
       'Weeping Willows',
       rates: [
-        NodeRate(EntityId.WILLOW_TREE, scale: 1.8),
-        NodeRate(EntityId.GIANT_BAT, scale: 0.2),
-        NodeRate(EntityId.GIANT_SPIDER, scale: 0.27),
+        NodeRate(EntityId.WILLOW_TREE),
+        NodeRate(EntityId.WILLOW_TREE),
+        NodeRate(EntityId.WILLOW_TREE),
+        NodeRate(EntityId.GIANT_SPIDER),
       ],
       unlockLevel: 20,
     ),
@@ -482,10 +547,10 @@ enum NodeId {
       ZoneId.DARKWOOD_FOREST,
       'Charred Seam',
       rates: [
-        NodeRate(EntityId.COAL_VEIN, scale: 2),
-        NodeRate(EntityId.WILLOW_TREE, scale: 0.2),
-        NodeRate(EntityId.GIANT_BAT, scale: 0.2),
-        NodeRate(EntityId.GIANT_SPIDER, scale: 0.27),
+        NodeRate(EntityId.COAL_VEIN),
+        NodeRate(EntityId.COAL_VEIN),
+        NodeRate(EntityId.COAL_VEIN),
+        NodeRate(EntityId.GIANT_BAT),
       ],
       unlockLevel: 40,
     ),
@@ -495,9 +560,10 @@ enum NodeId {
       ZoneId.DARKWOOD_FOREST,
       'Bat Roost',
       rates: [
-        NodeRate(EntityId.GIANT_BAT, scale: 1.8),
-        NodeRate(EntityId.WILLOW_TREE, scale: 0.2),
-        NodeRate(EntityId.GIANT_SPIDER, scale: 0.27),
+        NodeRate(EntityId.GIANT_BAT),
+        NodeRate(EntityId.GIANT_BAT),
+        NodeRate(EntityId.GIANT_BAT),
+        NodeRate(EntityId.WILLOW_TREE),
       ],
       unlockLevel: 20,
     ),
@@ -507,9 +573,10 @@ enum NodeId {
       ZoneId.DARKWOOD_FOREST,
       'Webbed Glade',
       rates: [
-        NodeRate(EntityId.GIANT_SPIDER, scale: 1.2),
-        NodeRate(EntityId.WILLOW_TREE, scale: 0.2),
-        NodeRate(EntityId.GIANT_BAT, scale: 0.2),
+        NodeRate(EntityId.GIANT_SPIDER),
+        NodeRate(EntityId.GIANT_SPIDER),
+        NodeRate(EntityId.GIANT_SPIDER),
+        NodeRate(EntityId.WILLOW_TREE),
       ],
       unlockLevel: 20,
     ),
@@ -520,8 +587,9 @@ enum NodeId {
       'Duskthorn Briar',
       rates: [
         NodeRate(EntityId.DUSKTHORN),
-        NodeRate(EntityId.WILLOW_TREE, scale: 0.2),
-        NodeRate(EntityId.GIANT_BAT, scale: 0.2),
+        NodeRate(EntityId.DUSKTHORN),
+        NodeRate(EntityId.DUSKTHORN),
+        NodeRate(EntityId.GIANT_SPIDER),
       ],
       unlockLevel: 21,
     ),
@@ -531,9 +599,10 @@ enum NodeId {
       ZoneId.DARKWOOD_FOREST,
       'Barrow Mounds',
       rates: [
-        NodeRate(EntityId.SKELETON, scale: 2),
-        NodeRate(EntityId.WILLOW_TREE, scale: 0.2),
-        NodeRate(EntityId.GIANT_BAT, scale: 0.2),
+        NodeRate(EntityId.SKELETON),
+        NodeRate(EntityId.SKELETON),
+        NodeRate(EntityId.SKELETON),
+        NodeRate(EntityId.GIANT_BAT),
       ],
       unlockLevel: 23,
     ),
@@ -543,23 +612,30 @@ enum NodeId {
       ZoneId.DARKWOOD_FOREST,
       'Rotting Glade',
       rates: [
-        NodeRate(EntityId.ZOMBIE, scale: 2),
-        NodeRate(EntityId.WILLOW_TREE, scale: 0.2),
-        NodeRate(EntityId.GIANT_BAT, scale: 0.2),
+        NodeRate(EntityId.ZOMBIE),
+        NodeRate(EntityId.ZOMBIE),
+        NodeRate(EntityId.ZOMBIE),
+        NodeRate(EntityId.SKELETON),
       ],
       unlockLevel: 24,
     ),
   ),
 
   // ── BLACKMIRE SWAMP (SWAMP) ─────────────────────────────────────
+  // Every entry weighs the same; an entity common here is written more than
+  // once, each copy its own cell, found and respawning on its own, all
+  // feeding the zone's one pool for it.
+  // Zone entries: slime 6, carrion crow 5, mudlurc 4, ooze 4, bog tree 4,
+  // mirecap 4, fungal monster 4, mire flytrap 3, murkjaw 2, moss golem 2.
   BLACKMIRE_BOG_WOODS(
     NodeDefinition(
       ZoneId.SWAMP,
       'Bog Woods',
       rates: [
-        NodeRate(EntityId.BOG_TREE, scale: 1.8),
-        NodeRate(EntityId.MUDLURC, scale: 0.15),
-        NodeRate(EntityId.SLIME, scale: 0.4),
+        NodeRate(EntityId.BOG_TREE),
+        NodeRate(EntityId.BOG_TREE),
+        NodeRate(EntityId.BOG_TREE),
+        NodeRate(EntityId.CARRION_CROW),
       ],
       unlockLevel: 25,
     ),
@@ -569,9 +645,10 @@ enum NodeId {
       ZoneId.SWAMP,
       'Mudlurc Burrows',
       rates: [
-        NodeRate(EntityId.MUDLURC, scale: 1.8),
-        NodeRate(EntityId.BOG_TREE, scale: 0.15),
-        NodeRate(EntityId.SLIME, scale: 0.4),
+        NodeRate(EntityId.MUDLURC),
+        NodeRate(EntityId.MUDLURC),
+        NodeRate(EntityId.MUDLURC),
+        NodeRate(EntityId.SLIME),
       ],
       unlockLevel: 25,
     ),
@@ -581,9 +658,10 @@ enum NodeId {
       ZoneId.SWAMP,
       'Slime Pits',
       rates: [
-        NodeRate(EntityId.SLIME, scale: 1.8),
-        NodeRate(EntityId.BOG_TREE, scale: 0.15),
-        NodeRate(EntityId.MUDLURC, scale: 0.15),
+        NodeRate(EntityId.SLIME),
+        NodeRate(EntityId.SLIME),
+        NodeRate(EntityId.SLIME),
+        NodeRate(EntityId.MUDLURC),
       ],
       unlockLevel: 25,
     ),
@@ -593,9 +671,10 @@ enum NodeId {
       ZoneId.SWAMP,
       'Crow Gibbet',
       rates: [
-        NodeRate(EntityId.CARRION_CROW, scale: 3),
-        NodeRate(EntityId.BOG_TREE, scale: 0.15),
-        NodeRate(EntityId.MUDLURC, scale: 0.15),
+        NodeRate(EntityId.CARRION_CROW),
+        NodeRate(EntityId.CARRION_CROW),
+        NodeRate(EntityId.CARRION_CROW),
+        NodeRate(EntityId.BOG_TREE),
       ],
       unlockLevel: 25,
     ),
@@ -606,8 +685,9 @@ enum NodeId {
       'Mirecap Rings',
       rates: [
         NodeRate(EntityId.MIRECAP),
-        NodeRate(EntityId.BOG_TREE, scale: 0.15),
-        NodeRate(EntityId.MUDLURC, scale: 0.15),
+        NodeRate(EntityId.MIRECAP),
+        NodeRate(EntityId.MIRECAP),
+        NodeRate(EntityId.SLIME),
       ],
       unlockLevel: 25,
     ),
@@ -617,9 +697,10 @@ enum NodeId {
       ZoneId.SWAMP,
       'Spore Hollow',
       rates: [
-        NodeRate(EntityId.FUNGAL_MONSTER, scale: 3),
-        NodeRate(EntityId.BOG_TREE, scale: 0.15),
-        NodeRate(EntityId.MUDLURC, scale: 0.15),
+        NodeRate(EntityId.FUNGAL_MONSTER),
+        NodeRate(EntityId.FUNGAL_MONSTER),
+        NodeRate(EntityId.FUNGAL_MONSTER),
+        NodeRate(EntityId.MIRECAP),
       ],
       unlockLevel: 26,
     ),
@@ -629,10 +710,25 @@ enum NodeId {
       ZoneId.SWAMP,
       'Ooze Sink',
       rates: [
-        NodeRate(EntityId.OOZE, scale: 2),
-        NodeRate(EntityId.BOG_TREE, scale: 0.15),
-        NodeRate(EntityId.MUDLURC, scale: 0.15),
+        NodeRate(EntityId.OOZE),
+        NodeRate(EntityId.OOZE),
+        NodeRate(EntityId.OOZE),
+        NodeRate(EntityId.SLIME),
       ],
+      unlockLevel: 27,
+    ),
+  ),
+  BLACKMIRE_FLYTRAP_BOG(
+    NodeDefinition(
+      ZoneId.SWAMP,
+      'Flytrap Bog',
+      rates: [
+        NodeRate(EntityId.MIRE_FLYTRAP),
+        NodeRate(EntityId.MIRE_FLYTRAP),
+        NodeRate(EntityId.MIRE_FLYTRAP),
+        NodeRate(EntityId.CARRION_CROW),
+      ],
+      hint: 'Sweet rot on the air, and crow feathers in the reeds',
       unlockLevel: 27,
     ),
   ),
@@ -642,8 +738,9 @@ enum NodeId {
       'Murkjaw Pool',
       rates: [
         NodeRate(EntityId.MURKJAW),
-        NodeRate(EntityId.BOG_TREE, scale: 0.15),
-        NodeRate(EntityId.MUDLURC, scale: 0.15),
+        NodeRate(EntityId.MURKJAW),
+        NodeRate(EntityId.MUDLURC),
+        NodeRate(EntityId.OOZE),
       ],
       unlockLevel: 28,
     ),
@@ -654,9 +751,9 @@ enum NodeId {
       'Moss-grown Ruin',
       rates: [
         NodeRate(EntityId.MOSS_GOLEM),
-        NodeRate(EntityId.BOG_TREE, scale: 0.15),
-        NodeRate(EntityId.MUDLURC, scale: 0.15),
-        NodeRate(EntityId.SLIME, scale: 0.4),
+        NodeRate(EntityId.MOSS_GOLEM),
+        NodeRate(EntityId.FUNGAL_MONSTER),
+        NodeRate(EntityId.SLIME),
       ],
       hidden: true,
       unlockLevel: 29,

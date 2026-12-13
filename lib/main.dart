@@ -22,6 +22,7 @@ import 'controllers/player_data_controller.dart';
 import 'controllers/save_slot_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'controllers/time_stats_controller.dart';
+import 'controllers/activity_history_controller.dart';
 import 'data/save_slot_index.dart';
 import 'controllers/shop_controller.dart';
 import 'data/skill_data.dart';
@@ -293,6 +294,9 @@ class _GameBootstrapState extends State<GameBootstrap>
         ),
         ChangeNotifierProvider<TimeStatsController>.value(
           value: session.timeStatsController,
+        ),
+        ChangeNotifierProvider<ActivityHistoryController>.value(
+          value: session.activityHistoryController,
         ),
       ],
       // the whole app wears the palette of the zone being shown, so the

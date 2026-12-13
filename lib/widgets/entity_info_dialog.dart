@@ -669,16 +669,19 @@ class _DropSections extends StatelessWidget {
         return b.chance.compareTo(a.chance);
       });
 
-    // each section's lines with the odds they sort by; one piece of gear
-    // at several qualities is one card, at the odds of all of them
+    // each section's lines with the odds they sort by. gear is a card per
+    // quality: a piece that drops at common and rare is two cards, each
+    // with its own odds and its own stats
     final lines = <_DropGroup, List<(double, Widget)>>{};
-    final gearByItem = <ItemId, List<(EntityDropChance, Key)>>{};
     for (final drop in drops) {
       final usedBy = crafting?.skillsUsing(drop.itemId) ?? const <SkillId>[];
       final group = _groupOf(drop, usedBy);
       final key = ValueKey(keyFor(drop));
       if (group == _DropGroup.gear && drop.itemId.build() is EquipmentItem) {
-        (gearByItem[drop.itemId] ??= []).add((drop, key));
+        (lines[group] ??= []).add((
+          drop.chance,
+          _GearDropCard(key: key, quality: _gearQuality(drop, equipment)),
+        ));
         continue;
       }
       (lines[group] ??= []).add((
@@ -688,19 +691,6 @@ class _DropSections extends StatelessWidget {
           drop: drop,
           tags: _tagsFor(context, drop, group, usedBy),
           owned: inventory.getItemCount(drop.itemId),
-        ),
-      ));
-    }
-    for (final qualities in gearByItem.values) {
-      final total = qualities.fold<double>(0, (sum, q) => sum + q.$1.chance);
-      (lines[_DropGroup.gear] ??= []).add((
-        total,
-        _GearDropCard(
-          key: qualities.length == 1 ? qualities.single.$2 : null,
-          qualities: [
-            for (final (drop, key) in qualities)
-              _gearQuality(drop, key, equipment),
-          ],
         ),
       ));
     }
@@ -741,7 +731,6 @@ class _DropSections extends StatelessWidget {
   /// against what wearing it would take off.
   _GearQuality _gearQuality(
     EntityDropChance drop,
-    Key key,
     EquipmentController? equipment,
   ) {
     final piece = drop.itemId.build() as EquipmentItem;
@@ -751,7 +740,6 @@ class _DropSections extends StatelessWidget {
         ? null
         : equipment.counterpartFor(piece);
     return _GearQuality(
-      key: key,
       drop: drop,
       piece: piece,
       chips: equipmentComparisonChips(
@@ -980,48 +968,45 @@ class _DropRow extends StatelessWidget {
 /// One quality of a wearable drop, as [_GearDropCard] shows it.
 class _GearQuality {
   const _GearQuality({
-    required this.key,
     required this.drop,
     required this.piece,
     required this.chips,
   });
 
-  final Key key;
   final EntityDropChance drop;
   final EquipmentItem piece;
   final List<Widget> chips;
 }
 
-/// A wearable drop: the piece at its commonest quality, named in that
-/// quality's colour, with its slot and its stat chips against what is worn.
-/// A piece that drops at several qualities lists each under it as a pill
-/// with its own odds, which opens that quality's details.
+/// A wearable drop at one quality: the piece named in that quality's
+/// colour, with its odds, its slot and its stat chips against what is worn.
+/// A piece that drops at several qualities has a card for each.
 class _GearDropCard extends StatelessWidget {
-  const _GearDropCard({super.key, required this.qualities});
+  const _GearDropCard({super.key, required this.quality});
 
-  /// Commonest first.
-  final List<_GearQuality> qualities;
+  final _GearQuality quality;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final radius = BorderRadius.circular(16);
-    final lead = qualities.first;
-    final several = qualities.length > 1;
-    final total = qualities.fold<double>(0, (sum, q) => sum + q.drop.chance);
+    final drop = quality.drop;
     return Opacity(
-      opacity: lead.drop.locked ? 0.5 : 1,
+      opacity: drop.locked ? 0.5 : 1,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
           color: palette.surface,
           shape: RoundedRectangleBorder(
             borderRadius: radius,
-            side: BorderSide(color: palette.border, width: 1.5),
+            side: BorderSide(
+              color: rarityBorderColor(drop.rarity) ?? palette.border,
+              width: 1.5,
+            ),
           ),
           child: InkWell(
             borderRadius: radius,
-            onTap: () => showEquipmentInfoDialog(context, lead.piece),
+            onTap: () => showEquipmentInfoDialog(context, quality.piece),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(
@@ -1029,9 +1014,9 @@ class _GearDropCard extends StatelessWidget {
                 children: [
                   ItemStackTile<ItemId>(
                     size: 60,
-                    id: lead.drop.itemId,
+                    id: drop.itemId,
                     count: 0,
-                    quality: lead.drop.rarity,
+                    quality: drop.rarity,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -1044,54 +1029,55 @@ class _GearDropCard extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                lead.drop.name,
+                                drop.name,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w600,
                                   color:
-                                      rarityTextColor(lead.drop.rarity) ??
+                                      rarityTextColor(drop.rarity) ??
                                       palette.text,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            if (several)
-                              Text(
-                                formatPercent(total),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: palette.text,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              )
-                            else
-                              _DropOdds(drop: lead.drop, fontSize: 13),
+                            _DropOdds(drop: drop, fontSize: 13),
                           ],
                         ),
                         const SizedBox(height: 3),
-                        Text(
-                          equipmentSlotLabel(lead.piece),
+                        // the quality by name too: the same piece at
+                        // another quality is the card beside this one
+                        DefaultTextStyle.merge(
                           style: TextStyle(
                             fontSize: 13,
                             color: palette.textMuted,
                           ),
+                          child: Wrap(
+                            children: [
+                              Text(
+                                drop.rarity.label.isEmpty
+                                    ? 'Common'
+                                    : drop.rarity.label,
+                                key: ValueKey(
+                                  'gear-drop-quality-${drop.itemId.name}'
+                                  '-${drop.rarity.name}',
+                                ),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: rarityTextColor(drop.rarity),
+                                ),
+                              ),
+                              const Text(' · '),
+                              Text(equipmentSlotLabel(quality.piece)),
+                            ],
+                          ),
                         ),
-                        if (lead.chips.isNotEmpty) ...[
+                        if (quality.chips.isNotEmpty) ...[
                           const SizedBox(height: 8),
-                          Wrap(spacing: 6, runSpacing: 6, children: lead.chips),
-                        ],
-                        if (several) ...[
-                          const SizedBox(height: 10),
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
-                            children: [
-                              for (final q in qualities)
-                                _QualityPill(quality: q),
-                            ],
+                            children: quality.chips,
                           ),
                         ],
                       ],
@@ -1099,57 +1085,6 @@ class _GearDropCard extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One quality a piece drops at: its name in its colour and its odds.
-/// Tapping it opens the piece at that quality.
-class _QualityPill extends StatelessWidget {
-  const _QualityPill({required this.quality});
-
-  final _GearQuality quality;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final rarity = quality.drop.rarity;
-    final color = rarityBorderColor(rarity) ?? palette.textMuted;
-    return Material(
-      key: quality.key,
-      color: palette.surfaceSunken,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(999),
-        side: BorderSide(color: color.withValues(alpha: 0.7)),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () => showEquipmentInfoDialog(context, quality.piece),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: rarity.label.isEmpty ? 'Common' : rarity.label,
-                  style: TextStyle(
-                    color: rarityTextColor(rarity) ?? palette.text,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                TextSpan(
-                  text: '  ${formatPercent(quality.drop.chance)}',
-                  style: TextStyle(color: palette.text),
-                ),
-              ],
-            ),
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
         ),

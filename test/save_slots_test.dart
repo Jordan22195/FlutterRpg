@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rpg/controllers/save_slot_controller.dart';
+import 'package:rpg/data/save_slot_index.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/main.dart';
@@ -249,5 +250,173 @@ void main() {
       (await FileManagerService(store: store).loadIndex()).slot('slot_1')!.tag,
       isEmpty,
     );
+  });
+
+  testWidgets('a save is renamed from its 3-dot menu, and the name sticks', (
+    tester,
+  ) async {
+    final store = MemorySaveStore();
+    final files = FileManagerService(store: store);
+    await bootApp(tester, files);
+
+    await openSettings(tester);
+    await tester.tap(find.byKey(const ValueKey('settings-save-menu-slot_1')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('settings-save-rename')));
+    await settle(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('settings-name-field')),
+      '  Main run  ',
+    );
+    await tester.tap(find.byKey(const ValueKey('settings-name-save')));
+    await settle(tester);
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('settings-save-slot_1')),
+        matching: find.text('Main run'),
+      ),
+      findsOneWidget,
+    );
+    final reloaded = await FileManagerService(store: store).loadIndex();
+    expect(reloaded.slot('slot_1')!.name, 'Main run');
+
+    // a blank name is ignored rather than leaving the save nameless, and a
+    // long one is cut to the limit
+    await slotController(tester).rename('slot_1', '   ');
+    expect(slotController(tester).slots.single.name, 'Main run');
+    await slotController(tester).rename('slot_1', 'x' * 40);
+    expect(
+      slotController(tester).slots.single.name,
+      'x' * SaveSlotInfo.maxNameLength,
+    );
+  });
+
+  testWidgets('duplicating the running save copies it as it stands, '
+      'and leaves it running', (tester) async {
+    final store = MemorySaveStore();
+    final files = FileManagerService(store: store);
+    await bootApp(tester, files);
+
+    // progress made since the last write: the copy has to carry it
+    final attack = liveSession(
+      tester,
+    ).saveGameData.playerData.skillData[SkillId.ATTACK]!;
+    attack.xp = attack.xpTable[15];
+    await slotController(tester).setTag('slot_1', 'Main');
+
+    await openSettings(tester);
+    await tester.tap(find.byKey(const ValueKey('settings-save-menu-slot_1')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('settings-save-duplicate')));
+    await settle(tester);
+
+    final slots = slotController(tester).slots;
+    expect(slots.map((s) => s.id), ['slot_1', 'slot_2']);
+    expect(slots[1].name, 'Save 1 copy');
+    expect(slots[1].tag, 'Main');
+    expect(slots[1].totalLevel, slots[0].totalLevel);
+    expect(find.byKey(const ValueKey('settings-save-slot_2')), findsOneWidget);
+
+    // still playing the original
+    expect(slotController(tester).activeSlotId, 'slot_1');
+    expect(liveSession(tester).saveGameData.slotId, 'slot_1');
+
+    final copy = SaveGameData.fromJson(await files.loadSlot('slot_2'));
+    expect(copy.slotId, 'slot_2');
+    expect(copy.playerData.skillData[SkillId.ATTACK]!.xp, attack.xp);
+
+    // and the copy is a save of its own: switching to it boots it
+    await slotController(tester).switchTo('slot_2');
+    await settle(tester);
+    expect(liveSession(tester).saveGameData.slotId, 'slot_2');
+    expect(
+      liveSession(tester).saveGameData.playerData.skillData[SkillId.ATTACK]!.xp,
+      attack.xp,
+    );
+  });
+
+  group('SaveSlotController.duplicate', () {
+    test(
+      'copies a saved slot from disk, listed after it, with a free name',
+      () async {
+        final store = MemorySaveStore();
+        final files = FileManagerService(store: store);
+        final index = SaveSlotIndex(
+          activeSlotId: 'slot_2',
+          slots: [
+            SaveSlotInfo(id: 'slot_1', name: 'Alpha', totalLevel: 40),
+            SaveSlotInfo(id: 'slot_2', name: 'Beta'),
+          ],
+        );
+        final alpha = newSave(slotId: 'slot_1');
+        final mining = alpha.playerData.skillData[SkillId.MINING]!;
+        mining.xp = mining.xpTable[9];
+        await files.saveSlot('slot_1', alpha.toJson());
+        final controller = SaveSlotController(
+          fileManagerService: files,
+          index: index,
+          boot: (_) => fail('duplicating never boots a save'),
+        );
+
+        final first = await controller.duplicate('slot_1');
+        final second = await controller.duplicate('slot_1');
+
+        expect(first, 'slot_3');
+        expect(second, 'slot_4');
+        expect(controller.slots.map((s) => s.name), [
+          'Alpha',
+          'Alpha copy 2',
+          'Alpha copy',
+          'Beta',
+        ]);
+        expect(controller.activeSlotId, 'slot_2');
+        expect(controller.slots[2].totalLevel, 40);
+
+        final copy = SaveGameData.fromJson(await files.loadSlot('slot_3'));
+        expect(copy.slotId, 'slot_3');
+        expect(copy.playerData.skillData[SkillId.MINING]!.xp, mining.xp);
+        // the source is untouched
+        expect(
+          SaveGameData.fromJson(await files.loadSlot('slot_1')).slotId,
+          'slot_1',
+        );
+        // and the index on disk lists the copies
+        final reloaded = await files.loadIndex();
+        expect(reloaded.slots.map((s) => s.id), [
+          'slot_1',
+          'slot_4',
+          'slot_3',
+          'slot_2',
+        ]);
+      },
+    );
+
+    test('a long name is cut to fit its copy suffix', () async {
+      final files = FileManagerService(store: MemorySaveStore());
+      final long = 'n' * SaveSlotInfo.maxNameLength;
+      final controller = SaveSlotController(
+        fileManagerService: files,
+        index: SaveSlotIndex(
+          activeSlotId: 'slot_1',
+          slots: [SaveSlotInfo(id: 'slot_1', name: long)],
+        ),
+        boot: (_) {},
+      );
+      await controller.duplicate('slot_1');
+      final name = controller.slots[1].name;
+      expect(name.length, lessThanOrEqualTo(SaveSlotInfo.maxNameLength));
+      expect(name, endsWith(' copy'));
+    });
+
+    test('an unknown slot copies nothing', () async {
+      final controller = SaveSlotController(
+        fileManagerService: FileManagerService(store: MemorySaveStore()),
+        index: SaveSlotIndex.single('slot_1'),
+        boot: (_) {},
+      );
+      expect(await controller.duplicate('nope'), isNull);
+      expect(controller.slots, hasLength(1));
+    });
   });
 }

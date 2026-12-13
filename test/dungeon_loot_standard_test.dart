@@ -103,16 +103,16 @@ const kits = <Kit>[
     Lead.balanced,
     SkillId.STRENGTH,
     [
-      ItemId.CROWQUILL_CROWN,
+      ItemId.THORNPETAL_CIRCLET,
       ItemId.MURKHIDE_CUIRASS,
-      ItemId.MURKJAW_LEGGUARDS,
+      ItemId.MOSSBOUND_LEGGUARDS,
       ItemId.MURKJAW_PAULDRONS,
       ItemId.FENREAVER,
     ],
     [
-      ItemId.CROWQUILL_BRACERS,
+      ItemId.SNARETENDRIL_BRACERS,
       ItemId.OOZE_SLICK_GLOVES,
-      ItemId.MURKJAW_FANG_CHARM,
+      ItemId.MOSSHEART_CHARM,
     ],
   ),
   Kit(
@@ -390,8 +390,12 @@ void main() {
             secondaries.contains(SkillId.SPEED)) {
           wrong.add('${id.name} carries both strength and speed');
         }
-        // a damage weapon's stats are its damage; only armour has weights
-        if (def is WeaponItemDefinition && def.statWeights.isEmpty) continue;
+        // a fighting weapon carries plain Attack beside its damage, whatever
+        // its dungeon's lead; only armour (and a hybrid shape) leans
+        if (def is WeaponItemDefinition &&
+            def.statWeights.keys.every((k) => k == SkillId.ATTACK)) {
+          continue;
+        }
         final a = def.statWeights[SkillId.ATTACK] ?? 0;
         final d = def.statWeights[SkillId.DEFENCE] ?? 0;
         final ok = switch (kit.lead) {
@@ -463,8 +467,10 @@ void main() {
         final boss =
             def.entries[i].entities.last.entityId.definition
                 as CombatEntityDefinition;
-        // the dungeon's own extras (a fourth boss) are not in the kit
-        final gear = gearIn(boss.extraBonusDrops);
+        // the dungeon's own extras (a fourth boss, the Cave Bear's Wolf
+        // Den Cloak) are not in the kit
+        final gear = gearIn(boss.extraBonusDrops)
+          ..remove(ItemId.WOLF_DEN_CLOAK);
         final want = {kit.core[i], kit.flavor[i]};
         if (gear.keys.toSet().length != want.length ||
             !gear.keys.toSet().containsAll(want)) {
@@ -506,9 +512,7 @@ void main() {
           wrong.add('${kit.name} omits ${id.name}');
       }
       for (final id in def.uniques) {
-        if (!dropped.contains(id) &&
-            !'$id'.contains('WOLF_DEN_CLOAK') &&
-            !'$id'.contains('WOLF_HIDE_BELT')) {
+        if (!dropped.contains(id) && !'$id'.contains('WOLF_HIDE_BELT')) {
           wrong.add('${kit.name} lists ${id.name} but never drops it');
         }
       }

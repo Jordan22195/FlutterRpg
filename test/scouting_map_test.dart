@@ -10,6 +10,7 @@ import 'package:rpg/controllers/inventory_controller.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/services/node_service.dart';
+import 'package:rpg/widgets/chest_loot_dialog.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
 import 'support/explore_nodes.dart';
 
@@ -161,7 +162,7 @@ void main() {
 
   test('a map is worth a duration of growth set by its rarity', () {
     const expected = {
-      Rarity.COMMON: Duration(minutes: 5),
+      Rarity.COMMON: Duration(hours: 1),
       Rarity.UNCOMMON: Duration(minutes: 30),
       Rarity.RARE: Duration(hours: 1),
       Rarity.EPIC: Duration(hours: 4),
@@ -333,11 +334,25 @@ void main() {
     await tester.tap(find.byType(ItemStackTile<ItemId>));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('item-use-button')), findsOneWidget);
-    expect(find.textContaining('Grows 5 minutes of the zone'), findsOneWidget);
+    expect(find.textContaining('Grows 1 hour of the zone'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('item-use-button')));
+    // the finds are revealed the way a chest's haul is: the chest dialog's
+    // opening plays first, then the tiles pop in
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(ChestLootDialog), findsOneWidget);
+    expect(find.byKey(const ValueKey('scouting-total')), findsNothing);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('scouting-total')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key as ValueKey<String>).value.startsWith('scouted-'),
+      ),
+      findsWidgets,
+    );
     session.dispose();
   });
 

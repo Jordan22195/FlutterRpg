@@ -30,6 +30,7 @@ class InventoryGrid extends StatelessWidget {
     this.descriptionForItem,
     this.shrinkWrap = false,
     this.showActiveBuffTimers = false,
+    this.wrapTile,
   });
 
   final List<ObjectStack> items;
@@ -67,6 +68,11 @@ class InventoryGrid extends StatelessWidget {
   /// nobody asked of a pile of rewards.
   final bool showActiveBuffTimers;
 
+  /// Wraps each tile, given the stack's id (a plain stack) or its
+  /// `'equipment:<instanceId>'` (a piece of equipment) — how a loot window
+  /// flashes what just came in.
+  final Widget Function(Object key, Widget tile)? wrapTile;
+
   @override
   Widget build(BuildContext context) {
     // watched, not read: BuffController notifies on its own tick, which is
@@ -87,12 +93,14 @@ class InventoryGrid extends StatelessWidget {
       itemCount: items.length + equipment.length,
       itemBuilder: (context, i) {
         if (i >= items.length) {
-          return _equipmentTile(context, equipment[i - items.length]);
+          final item = equipment[i - items.length];
+          final tile = _equipmentTile(context, item);
+          return wrapTile?.call('equipment:${item.instanceId}', tile) ?? tile;
         }
 
         final stack = items[i];
 
-        return ItemStackTile(
+        final tile = ItemStackTile(
           size: tileSize,
           id: stack.id,
           count: stack.count,
@@ -106,6 +114,7 @@ class InventoryGrid extends StatelessWidget {
               stack.id.definition?.description,
           onTap: onItemTap != null ? () => onItemTap!(stack) : null,
         );
+        return wrapTile?.call(stack.id, tile) ?? tile;
       },
     );
   }

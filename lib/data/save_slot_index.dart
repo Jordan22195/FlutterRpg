@@ -12,6 +12,9 @@ class SaveSlotInfo {
   /// Longest tag the player can set, so it stays a label and not a title.
   static const int maxTagLength = 16;
 
+  /// Longest name the player can give a save.
+  static const int maxNameLength = 24;
+
   /// When this slot's save was last written, or null if it never has been.
   DateTime? lastPlayed;
 

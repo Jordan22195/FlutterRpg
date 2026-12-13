@@ -422,6 +422,7 @@ enum DungeonId {
           entries: [
             ItemDropType(id: ItemId.WOLF_DEN_HELM, rarity: Rarity.UNCOMMON),
             ItemDropType(id: ItemId.BEAR_HIDE_BRACERS, rarity: Rarity.UNCOMMON),
+            ItemDropType(id: ItemId.WOLF_DEN_CLOAK, rarity: Rarity.UNCOMMON),
             ItemDropType(
               id: ItemId.WOLF_DEN_CHESTGUARD,
               rarity: Rarity.UNCOMMON,
@@ -615,12 +616,12 @@ enum DungeonId {
       // what this dungeon is farmed for: each boss's core and flavor piece,
       // floor by floor, then the chest's own shoulders and weapon or offhand
       uniques: [
-        ItemId.CROWQUILL_CROWN,
-        ItemId.CROWQUILL_BRACERS,
+        ItemId.THORNPETAL_CIRCLET,
+        ItemId.SNARETENDRIL_BRACERS,
         ItemId.MURKHIDE_CUIRASS,
         ItemId.OOZE_SLICK_GLOVES,
-        ItemId.MURKJAW_LEGGUARDS,
-        ItemId.MURKJAW_FANG_CHARM,
+        ItemId.MOSSBOUND_LEGGUARDS,
+        ItemId.MOSSHEART_CHARM,
         ItemId.MURKJAW_PAULDRONS,
         ItemId.FENREAVER,
       ],
@@ -690,12 +691,12 @@ enum DungeonId {
         DropRoll(
           chance: 0.3,
           entries: [
-            ItemDropType(id: ItemId.CROWQUILL_CROWN, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.CROWQUILL_BRACERS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.THORNPETAL_CIRCLET, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.SNARETENDRIL_BRACERS, rarity: Rarity.RARE),
             ItemDropType(id: ItemId.MURKHIDE_CUIRASS, rarity: Rarity.RARE),
             ItemDropType(id: ItemId.OOZE_SLICK_GLOVES, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.MURKJAW_LEGGUARDS, rarity: Rarity.RARE),
-            ItemDropType(id: ItemId.MURKJAW_FANG_CHARM, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.MOSSBOUND_LEGGUARDS, rarity: Rarity.RARE),
+            ItemDropType(id: ItemId.MOSSHEART_CHARM, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -705,7 +706,7 @@ enum DungeonId {
           entities: [
             DungeonEntityRef(EntityId.CARRION_CROW, count: 16),
             DungeonEntityRef(EntityId.MUDLURC, count: 8),
-            DungeonEntityRef(EntityId.MURDER_KING, count: 1),
+            DungeonEntityRef(EntityId.FENMAW_BLOOM, count: 1),
           ],
         ),
 
@@ -719,14 +720,14 @@ enum DungeonId {
         ),
 
         DungeonEntry(
-          name: "Murkjaw Nest",
+          name: "Mossheart Mire",
           entities: [
             DungeonEntityRef(EntityId.MURKJAW, count: 12),
             DungeonEntityRef(EntityId.FUNGAL_MONSTER, count: 6),
             // the uncommon mudlurc, out of the swamp's discoveries since it
             // shares the common's art
             DungeonEntityRef(EntityId.MUDLURC_WARRIOR, count: 6),
-            DungeonEntityRef(EntityId.MURKJAW_MATRIARCH, count: 1),
+            DungeonEntityRef(EntityId.MOSSHEART_COLOSSUS, count: 1),
           ],
         ),
       ],

@@ -196,6 +196,35 @@ void main() {
     expect(entry.count, startCount - 1);
   });
 
+  test('a gathering or skilling tool costs five times value plus markup', () {
+    final def = shopDef(EntityId.FARMER);
+    for (final tool in const [
+      ItemId.STONE_AXE,
+      ItemId.STONE_PICKAXE,
+      ItemId.SIMPLE_FISHING_ROD,
+      ItemId.IRON_SICKLE,
+      ItemId.COPPER_COMPASS,
+      ItemId.BASIC_MINERS_GLOVES,
+    ]) {
+      expect(isShopPricedTool(tool), isTrue, reason: tool.name);
+      expect(
+        shopService.buyPrice(tool, def),
+        (tool.build().value * def.priceMarkup).ceil() * 5,
+        reason: tool.name,
+      );
+      // selling one back still pays its value
+      expect(shopService.sellPrice(tool), tool.build().value);
+    }
+    // a fighting weapon keeps the usual price
+    for (final id in const [ItemId.PITCHFORK]) {
+      expect(isShopPricedTool(id), isFalse, reason: id.name);
+      expect(
+        shopService.buyPrice(id, def),
+        (id.build().value * def.priceMarkup).ceil(),
+      );
+    }
+  });
+
   test('a price override replaces value plus markup, and 0 is free', () {
     final def = shopDef(EntityId.FARMER);
     final shop = def.toEntity(EntityId.FARMER);

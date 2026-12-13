@@ -25,6 +25,7 @@ import '../game_session.dart';
 import '../services/entity_screen_router_service.dart';
 import '../utilities/shell_page_route.dart';
 import '../utilities/top_route_observer.dart';
+import '../widgets/edge_back_swipe.dart';
 import '../widgets/hearth_nav_bar.dart';
 import '../widgets/icon_renderer.dart';
 import '../widgets/offline_progress_dialog.dart';
@@ -56,8 +57,8 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   ShellTab _tab = ShellTab.map;
 
-  /// The last of the Action and Map tabs to be on stage: where the Gear
-  /// screen's back swipe returns to.
+  /// The last of the Action and Map tabs to be on stage: where the other
+  /// tabs' back swipe returns to.
   ShellTab _backTab = ShellTab.map;
 
   final _navKeys = {
@@ -354,13 +355,14 @@ class _MainShellState extends State<MainShell> {
     if (zone != null) _world.setViewedZone(zone);
   }
 
-  /// The Gear screen's back swipe: to the Action or Map tab, whichever was
-  /// last on stage — the Action tab rebuilding what runs or its last screen
-  /// as tapping it does, and the Map when the Action tab has nothing.
-  void _backFromGear() {
-    if (_tab != ShellTab.gear) return;
+  /// The back swipe on the root of a tab other than Action and Map: to
+  /// whichever of those was last on stage — the Action tab rebuilding what
+  /// runs or its last screen as tapping it does, and the Map when the
+  /// Action tab has nothing.
+  void _backFromTab(ShellTab from) {
+    if (_tab != from) return;
     _selectTab(_backTab);
-    if (_tab == ShellTab.gear) _selectTab(ShellTab.map);
+    if (_tab == from) _selectTab(ShellTab.map);
   }
 
   /// Empties the Action tab down to its own screen.
@@ -729,10 +731,21 @@ class _MainShellState extends State<MainShell> {
     required Widget root,
     List<NavigatorObserver> observers = const [],
   }) {
+    // the tabs that aren't Action or Map swipe back to them from their
+    // root; the strip sits in the root's route, so a screen pushed over it
+    // covers it and keeps its own edge swipe
+    final swipesBack = tab != ShellTab.action && tab != ShellTab.map;
+    final page = swipesBack
+        ? EdgeBackSwipe(
+            stripKey: ValueKey('back-swipe-${tab.name}'),
+            onBack: () => _backFromTab(tab),
+            child: root,
+          )
+        : root;
     return Navigator(
       key: _navKeys[tab],
       observers: observers,
-      onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => root),
+      onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => page),
     );
   }
 
@@ -817,7 +830,7 @@ class _MainShellState extends State<MainShell> {
                   ),
                   ShellTab.gear => _tabNavigator(
                     tab: tab,
-                    root: GearScreen(onBack: _backFromGear),
+                    root: const GearScreen(),
                   ),
                   ShellTab.settings => _tabNavigator(
                     tab: tab,

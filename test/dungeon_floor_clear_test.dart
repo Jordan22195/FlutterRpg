@@ -123,7 +123,7 @@ void main() {
     session.dispose();
   });
 
-  test('cancel stops the loop on the floor it would have run on to', () {
+  test('cancel stops the loop but keeps the summary up until Go now', () {
     final session = buildSession();
     makePlayerStrong(session);
     final dungeons = session.dungeonController;
@@ -133,17 +133,51 @@ void main() {
     dungeons.startSlot(den, 0);
     fightToPause(session);
 
-    session.encounterController.cancelIntermission();
+    final encounter = session.encounterController;
+    final cleared = encounter.intermission;
+    encounter.cancelIntermission();
 
-    expect(session.encounterController.intermission, isNull);
+    // the loop stops, but the summary stays up — no countdown — until the
+    // player moves on
+    expect(encounter.intermission, same(cleared));
+    expect(encounter.summaryShowing, isTrue);
+    expect(encounter.intermissionStopped, isTrue);
     expect(session.actionTimingController.isRunning, isFalse);
+    expect(session.actionTimingController.isHeld, isFalse);
+    expect(run.runningSlot, 0);
+
+    // a second Cancel changes nothing
+    encounter.cancelIntermission();
+    expect(encounter.intermission, same(cleared));
+
+    // Go now moves on to the floor the loop mode picks and starts it
+    expect(encounter.finishIntermission(), isTrue);
+    expect(encounter.intermission, isNull);
     expect(run.runningSlot, 1);
     expect(run.slots[1].current!.count, greaterThan(0));
+    expect(session.actionTimingController.isRunning, isTrue);
+    expect(session.saveGameData.dungeonProgress.runsFor(den, 0), 1);
+    session.dispose();
+  });
 
-    // play carries on with that floor rather than starting another
-    expect(dungeons.playFloor(den, 1), isTrue);
+  test('after a cancel, playing the cleared floor is Go now', () {
+    final session = buildSession();
+    makePlayerStrong(session);
+    final dungeons = session.dungeonController;
+    final run = session.saveGameData.dungeonRun;
+
+    dungeons.setLoopDungeon(den, true);
+    dungeons.startSlot(den, 0);
+    fightToPause(session);
+    session.encounterController.cancelIntermission();
+
+    // play carries the run on to the next floor rather than restarting
+    // the spent one, and books no second clear
+    expect(dungeons.playFloor(den, 0), isTrue);
+    expect(session.encounterController.intermission, isNull);
     expect(run.runningSlot, 1);
     expect(session.actionTimingController.isRunning, isTrue);
+    expect(session.saveGameData.dungeonProgress.runsFor(den, 0), 1);
     session.dispose();
   });
 

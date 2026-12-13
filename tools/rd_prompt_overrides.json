@@ -974,6 +974,7 @@
   "assets/images/entities/water_strider.png": "a giant water strider insect with a slim dark brown body and four long thin splayed legs, standing on rippling water",
   "assets/images/entities/snapping_turtle.png": "a snapping turtle with a rough dark mossy ridged shell, a hooked beak open to snap and a long spiked tail",
   "assets/images/entities/crab.png": "a sideways-walking red-orange crab with two big raised pincers and eyes on stalks",
+  "assets/images/entities/albatross.png": "a great white albatross with long narrow grey-tipped wings spread wide, a hooked pale pink-yellow beak, gliding",
   "assets/images/entities/mud_crab.png": "a squat flat-shelled mud crab, its dark olive-brown shell caked in cracked grey silt, stubby black-tipped pincers held low, small eyes on short stalks",
   "assets/images/entities/mire_hippo.png": "a huge mud-caked grey-brown hippopotamus with its jaws gaping wide showing long tusks, dripping swamp weed",
   "assets/images/entities/crocodile.png": "a long dark green crocodile with ridged armored scales, its toothy jaws open, low on its short legs",
@@ -1282,5 +1283,13 @@
   "assets/icons/items/waterlogged_reed.png": "a bent green-brown reed stem dripping with water droplets",
   "assets/icons/items/mote_of_water.png": "a single floating glowing sphere of clear blue water with a tiny swirl inside",
   "assets/icons/items/rivermist_helm.png": "a pale blue-grey steel helm wreathed in faint white mist with water droplets on its brim",
-  "assets/icons/items/eddyglass_cuffs.png": "a pair of wrist cuffs made of clear blue river glass with swirling water visible inside"
+  "assets/icons/items/eddyglass_cuffs.png": "a pair of wrist cuffs made of clear blue river glass with swirling water visible inside",
+  "assets/icons/items/broken_carapace.png": "three jagged shards of broken red shell lying in a small pile, no crab, no legs",
+  "assets/images/entities/mire_flytrap.png": "a giant carnivorous swamp flytrap plant rooted in dark bog mud, two huge green and blood-red toothed trap jaws gaping open, thick twisting stems and tendrils",
+  "assets/icons/items/sticky_nectar.png": "a glob of glistening sticky amber nectar dripping from a broken green stem",
+  "assets/icons/items/snaptrap_leaf.png": "a single severed carnivorous flytrap leaf, green and red with spiky teeth along its edges",
+  "assets/icons/items/thornpetal_circlet.png": "a circlet of hooked blood-red petals and green thorns woven around a dark vine band",
+  "assets/icons/items/snaretendril_bracers.png": "a pair of bracers made of coiled living green vine tendrils with small red thorns",
+  "assets/icons/items/mossbound_legguards.png": "a pair of grey stone plate leg guards overgrown with bright green moss and small ferns",
+  "assets/icons/items/mossheart_charm.png": "a small round grey stone with glowing green veins hanging on a vine cord, an amulet"
 }

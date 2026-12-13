@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../catalogs/items/items.dart';
 import '../data/ObjectStack.dart';
 import 'empty_state.dart';
+import 'find_flash.dart';
 import 'inventory_grid.dart';
 import 'recipe_info_body.dart';
 import 'segmented_tabs.dart';
@@ -86,6 +87,29 @@ class _CraftingInfoPanelState extends State<CraftingInfoPanel> {
 
   _CraftingTab _tab = _CraftingTab.crafted;
 
+  /// Flashes the tile of whatever was just made, as an explore's find does.
+  final LootFlashTracker _craftFlash = LootFlashTracker();
+
+  /// A new item was made while another tab was open: the output tab wears a
+  /// dot until it is opened.
+  bool _craftedUnseen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _craftFlash.prime(LootFlashTracker.haulOf(widget.items, widget.equipment));
+  }
+
+  @override
+  void didUpdateWidget(CraftingInfoPanel old) {
+    super.didUpdateWidget(old);
+    final before = _craftFlash.newSequence;
+    _craftFlash.update(LootFlashTracker.haulOf(widget.items, widget.equipment));
+    if (_craftFlash.newSequence != before && _tab != _CraftingTab.crafted) {
+      _craftedUnseen = true;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final craftedCount = widget.items.length + widget.equipment.length;
@@ -113,6 +137,7 @@ class _CraftingInfoPanelState extends State<CraftingInfoPanel> {
     // a tab that went away - the fire changed kind under it - hands over to
     // the first one left
     if (!tabs.contains(_tab)) _tab = tabs.first;
+    if (_tab == _CraftingTab.crafted) _craftedUnseen = false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,10 +150,14 @@ class _CraftingInfoPanelState extends State<CraftingInfoPanel> {
                 label: counts[tab] == null
                     ? '${labels[tab]}'
                     : '${labels[tab]} · ${counts[tab]}',
+                badge: tab == _CraftingTab.crafted && _craftedUnseen,
               ),
           ],
           selected: _tab,
-          onChanged: (tab) => setState(() => _tab = tab),
+          onChanged: (tab) => setState(() {
+            _tab = tab;
+            if (tab == _CraftingTab.crafted) _craftedUnseen = false;
+          }),
         ),
         const SizedBox(height: 12),
         _body(context, craftedCount),
@@ -164,6 +193,7 @@ class _CraftingInfoPanelState extends State<CraftingInfoPanel> {
           items: widget.items,
           equipment: widget.equipment,
           shrinkWrap: true,
+          wrapTile: _craftFlash.wrap,
         );
         if (burnt == 0) return grid;
         // a cook that burns gives burnt food instead of the dish, so say

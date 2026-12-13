@@ -91,7 +91,8 @@ class DungeonFloorCard extends StatelessWidget {
   final VoidCallback? onToggle;
 
   /// The action running right now is this floor's: the card is ringed in
-  /// the accent and a thin bar along its foot fills with each action.
+  /// the accent. The action's progress bar rides the tile of the creature
+  /// being fought, not the card.
   final bool active;
 
   static const double collapsedHeight = 64;
@@ -234,50 +235,37 @@ class DungeonFloorCard extends StatelessWidget {
             ? Border.all(color: palette.accent, width: 2)
             : Border.all(color: border),
       ),
-      child: Stack(
-        children: [
-          Padding(
-            padding: EdgeInsets.all(active ? 11 : 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  expanded: true,
-                  button: onToggle != null,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onToggle,
-                    child: header,
-                  ),
+      child: Padding(
+        padding: EdgeInsets.all(active ? 11 : 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              expanded: true,
+              button: onToggle != null,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onToggle,
+                child: header,
+              ),
+            ),
+            if (stats != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                stats!,
+                overflow: TextOverflow.ellipsis,
+                style: HearthText.rowMeta.copyWith(
+                  fontSize: 12,
+                  color: palette.textMuted,
                 ),
-                if (stats != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    stats!,
-                    overflow: TextOverflow.ellipsis,
-                    style: HearthText.rowMeta.copyWith(
-                      fontSize: 12,
-                      color: palette.textMuted,
-                    ),
-                  ),
-                ],
-                if (note != null) ...[const SizedBox(height: 6), note!],
-                const SizedBox(height: 10),
-                contents,
-                if (action != null) ...[const SizedBox(height: 12), action!],
-              ],
-            ),
-          ),
-          // in the card's own padding, so starting a floor doesn't grow the
-          // card and shift the list under the player's thumb
-          if (active)
-            const Positioned(
-              left: 18,
-              right: 18,
-              bottom: 3,
-              child: ActiveProgressBar(key: ValueKey('queue-card-progress')),
-            ),
-        ],
+              ),
+            ],
+            if (note != null) ...[const SizedBox(height: 6), note!],
+            const SizedBox(height: 10),
+            contents,
+            if (action != null) ...[const SizedBox(height: 12), action!],
+          ],
+        ),
       ),
     );
   }

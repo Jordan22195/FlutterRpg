@@ -88,6 +88,15 @@ const Map<String, List<int>> _pinned = {
   'GROTTO_SLIME': [13, 4, 4, 94, 2500],
   'CARRION_CROW': [34, 82, 10, 31, 1000],
   'MURDER_KING': [55, 132, 17, 500, 1000],
+  // added after the change: Reedwater's boar and water elementals
+  'RIVER_BOAR': [21, 25, 25, 38, 2000],
+  'MINOR_WATER_ELEMENTAL': [13, 12, 12, 47, 2000],
+  'WELLSPRING_ELEMENTAL': [34, 31, 31, 1220, 2000],
+  // added after the change: the swamp's carnivorous plant and its boss
+  'MIRE_FLYTRAP': [55, 66, 66, 99, 2000],
+  'FENMAW_BLOOM': [55, 66, 66, 990, 2000],
+  // and the moss golem that replaced the Murkjaw Matriarch
+  'MOSSHEART_COLOSSUS': [89, 27, 134, 3200, 3000],
   'GOBLIN': [5, 9, 3, 9, 2000],
   'GOBLIN_UNCOMMON': [8, 14, 5, 14, 2000],
   'GOBLIN_RARE': [13, 23, 8, 23, 2000],
@@ -163,6 +172,7 @@ const Map<String, List<int>> _pinned = {
   'SHORE_CRAB': [34, 10, 10, 245, 2500],
   'TIDAL_ELEMENTAL': [55, 50, 50, 198, 2000],
   'SEA_SERPENT': [89, 134, 80, 160, 1500],
+  'ALBATROSS': [34, 82, 10, 31, 1500],
   'OLD_CROAKER': [34, 20, 41, 1220, 2000],
   'OLD_SNAPJAW': [34, 10, 82, 310, 2500],
   'OLD_MUDCLAW': [55, 17, 17, 3960, 2500],

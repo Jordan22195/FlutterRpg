@@ -32,7 +32,8 @@ class ShopService {
     : _inventoryService = inventoryService;
 
   /// Buy price for one unit: the stock entry's price override when it has
-  /// one, else the item's value plus the shop's markup.
+  /// one, else the item's value plus the shop's markup — times
+  /// [toolShopPriceMultiplier] for a gathering or skilling tool.
   int buyPrice(ItemId itemId, ShopEntityDefinition def) {
     for (final entry in def.shopStockPool) {
       if (entry.itemId == itemId && entry.priceOverride != null) {
@@ -40,7 +41,8 @@ class ShopService {
       }
     }
     final value = itemId.build().value;
-    return (value * def.priceMarkup).ceil();
+    final price = (value * def.priceMarkup).ceil();
+    return isShopPricedTool(itemId) ? price * toolShopPriceMultiplier : price;
   }
 
   /// Sell price for one unit: the item's value.

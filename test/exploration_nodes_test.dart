@@ -89,6 +89,18 @@ void main() {
 
     test('a zone has one node per entity, each feeding 2 to 5', () {
       const devZones = {ZoneId.DEV_FOREST, ZoneId.DEV_DUNGEON_TESTING};
+      // zones restocked to 3–6 entries a node, an entity written more than
+      // once counting each time; the rest still hold 2–5 distinct entities
+      // until their pass
+      const restocked = {
+        ZoneId.TUTORIAL_FARM,
+        ZoneId.SOUTHWOOD_FOREST,
+        ZoneId.REEDWATER_VALE,
+        ZoneId.MUDMOUTH_DELTA,
+        ZoneId.SALTWIND_COAST,
+        ZoneId.DARKWOOD_FOREST,
+        ZoneId.SWAMP,
+      };
       for (final zone in ZoneId.values) {
         if (devZones.contains(zone)) continue;
         final farm = NodeService.explorable(zone);
@@ -97,13 +109,17 @@ void main() {
         expect(heads.toSet().length, heads.length, reason: zone.name);
         for (final n in farm) {
           expect(
-            n.definition.entities.toSet().length,
-            inInclusiveRange(2, 5),
+            restocked.contains(zone)
+                ? n.definition.rates.length
+                : n.definition.entities.toSet().length,
+            restocked.contains(zone)
+                ? inInclusiveRange(3, 6)
+                : inInclusiveRange(2, 5),
             reason: n.name,
           );
           // everything a node feeds is some node's headline in the zone,
-          // but for Southglen, kept to six nodes for seven entities: its
-          // tree rides on the Hedgerow and the Orchard
+          // but for Southglen, whose tree rides on the Hedgerow and the
+          // Orchard rather than heading a node of its own
           if (zone == ZoneId.TUTORIAL_FARM) continue;
           expect(
             heads,
@@ -179,7 +195,8 @@ void main() {
       final world = freshWorld();
       final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
       find(zone, world, NodeId.SOUTHGLEN_ROOT_CELLAR);
-      final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!;
+      // the discoveries' own grants put aside: regen alone from here
+      final pool = nodes.poolFor(zone, EntityId.FIELD_RAT)!..count = 0;
       final rate = nodes.typeRegenPerMinute(zone, EntityId.FIELD_RAT);
       final cap = nodes.capOfType(zone, EntityId.FIELD_RAT);
       expect(cap, (rate * 60 * 8).floor());
@@ -354,6 +371,84 @@ void main() {
     );
   });
 
+  group('two entries for one entity', () {
+    // Fieldstone Quarry holds two copper veins
+    const quarry = NodeId.SOUTHGLEN_FIELDSTONE_QUARRY;
+    const first = NodeEntry(EntityId.COPPER);
+    const second = NodeEntry(EntityId.COPPER, 2);
+
+    test('are two cells, keyed apart', () {
+      final copper = NodeService.entriesOf(
+        quarry,
+      ).where((e) => e.entity == EntityId.COPPER);
+      expect(copper, [first, second]);
+      expect(first.key, 'COPPER');
+      expect(second.key, 'COPPER#2');
+      expect(NodeEntry.parse('COPPER#2'), second);
+      expect(NodeEntry.parse('COPPER'), first);
+    });
+
+    test('each is found, and grows, on its own', () {
+      final world = freshWorld();
+      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+      nodes.discover(zone, world, quarry, first, t0);
+      nodes.discover(zone, world, quarry, first, t0);
+      final state = zone.nodes[quarry]!;
+      expect(state.discoveriesAt(first), 2);
+      expect(state.isFound(second), isFalse);
+      // one vein found leaves the node unexplored
+      expect(NodeService.isCompleted(zone, quarry), isFalse);
+      expect(nodes.rateAt(quarry, second, state: state), 0);
+      expect(nodes.rateAt(quarry, first, state: state), greaterThan(0));
+
+      nodes.discover(zone, world, quarry, second, t0);
+      expect(state.discoveriesAt(second), 1);
+      expect(
+        nodes.rateAt(quarry, second, state: state),
+        closeTo(nodes.rateAt(quarry, first, state: state) / 2, 1e-12),
+      );
+    });
+
+    test('both feed the zone\'s one copper pool', () {
+      final world = freshWorld();
+      final zone = world.zones[ZoneId.TUTORIAL_FARM]!;
+      nodes.discover(zone, world, quarry, first, t0);
+      nodes.discover(zone, world, quarry, second, t0);
+      final state = zone.nodes[quarry]!;
+      expect(
+        nodes.rateOf(quarry, EntityId.COPPER, state: state),
+        closeTo(
+          nodes.rateAt(quarry, first, state: state) +
+              nodes.rateAt(quarry, second, state: state),
+          1e-12,
+        ),
+      );
+      expect(
+        nodes.typeRegenPerMinute(zone, EntityId.COPPER),
+        closeTo(nodes.rateOf(quarry, EntityId.COPPER, state: state), 1e-12),
+      );
+      expect(
+        zone.discoveredEntities.where((e) => e.id == EntityId.COPPER),
+        hasLength(1),
+      );
+    });
+
+    test('save apart, and an old save loads onto the first', () {
+      final state = NodeState(discoveries: {first: 3, second: 1});
+      final json = state.toJson();
+      expect(json['discoveries'], {'COPPER': 3, 'COPPER#2': 1});
+      final back = NodeState.tryFromJson(json)!;
+      expect(back.discoveriesAt(first), 3);
+      expect(back.discoveriesAt(second), 1);
+      // a save from before entries were counted apart names the entity
+      final old = NodeState.tryFromJson({
+        'discoveries': {'COPPER': 4},
+      })!;
+      expect(old.discoveriesAt(first), 4);
+      expect(old.isFound(second), isFalse);
+    });
+  });
+
   group('saves', () {
     test('discoveries, clocks and the pick survive a round trip', () {
       final world = freshWorld();
@@ -363,7 +458,7 @@ void main() {
         zone,
         world,
         NodeId.SOUTHGLEN_ROOT_CELLAR,
-        EntityId.FIELD_RAT,
+        const NodeEntry(EntityId.FIELD_RAT),
         t0,
       );
       nodes.poolFor(zone, EntityId.FIELD_RAT)!.count = 6;
@@ -371,7 +466,9 @@ void main() {
 
       final back = Zone.fromJson(zone.toJson());
       final cellar = back.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!;
-      expect(cellar.discoveriesOf(EntityId.FIELD_RAT), 2);
+      // the first rat entry twice, the cellar's other two rats once each
+      expect(cellar.discoveriesAt(const NodeEntry(EntityId.FIELD_RAT)), 2);
+      expect(cellar.discoveriesAt(const NodeEntry(EntityId.FIELD_RAT, 3)), 1);
       expect(cellar.discoveriesOf(EntityId.COPPER), 1);
       expect(back.regenClocks[EntityId.FIELD_RAT], t0);
       expect(nodes.poolFor(back, EntityId.FIELD_RAT)!.count, 6);
@@ -381,19 +478,19 @@ void main() {
     test('an old save\'s explorations become discoveries, round-robin', () {
       // the old explorations walked a node's entities in authored order,
       // one each: what landed on each entity is its discoveries now
-      const hedgerow = NodeId.SOUTHGLEN_HEDGEROW;
-      final fed = NodeService.entitiesOf(hedgerow);
+      const orchard = NodeId.SOUTHGLEN_ORCHARD;
+      final fed = NodeService.entitiesOf(orchard);
       expect(fed, hasLength(3));
       final state = NodeState.tryFromJson({
         'found': true,
         'damage': 3,
         'surveys': 5,
-      }, node: hedgerow)!;
+      }, node: orchard)!;
       expect(state.discoveriesOf(fed[0]), 2);
       expect(state.discoveriesOf(fed[1]), 2);
       expect(state.discoveriesOf(fed[2]), 1);
       // found with no explorations revealed nothing
-      final bare = NodeState.tryFromJson({'found': true}, node: hedgerow)!;
+      final bare = NodeState.tryFromJson({'found': true}, node: orchard)!;
       expect(bare.total, 0);
     });
 
@@ -414,13 +511,14 @@ void main() {
       expect(successor, NodeId.SOUTHGLEN_ROOT_CELLAR);
       final cellar = zone.nodes[NodeId.SOUTHGLEN_ROOT_CELLAR]!;
       // the cellar's own exploration, and the loft's two, walked over the
-      // cellar's table: rat, copper, rat
+      // cellar's table, each walked from its start: rat, then rat and
+      // copper
       expect(cellar.discoveriesOf(EntityId.FIELD_RAT), 2);
       expect(cellar.discoveriesOf(EntityId.COPPER), 1);
       // an unexplored retired node passes on nothing
       expect(zone.nodes[NodeId.SOUTHGLEN_HEDGEROW]?.total ?? 0, 0);
       expect(zone.pickedTarget, 'node:SOUTHGLEN_ROOT_CELLAR');
-      expect(NodeId.inZone(ZoneId.TUTORIAL_FARM), hasLength(6));
+      expect(NodeId.inZone(ZoneId.TUTORIAL_FARM), hasLength(7));
     });
 
     test('a save from before nodes keeps what it had explored', () {

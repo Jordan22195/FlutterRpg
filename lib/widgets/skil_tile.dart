@@ -95,7 +95,9 @@ class SkillTile extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: palette.bg,
+                        // see-through, so the ring's progress shows behind
+                        // the number where the badge straddles it
+                        color: palette.bg.withValues(alpha: badgeOpacity),
                         border: Border.all(color: color, width: 1.5),
                         borderRadius: BorderRadius.circular(_badgeHeight),
                       ),
@@ -117,6 +119,10 @@ class SkillTile extends StatelessWidget {
       ),
     );
   }
+
+  /// How opaque the level badge's fill is: enough to keep the number
+  /// readable, little enough that the ring's progress shows through it.
+  static const double badgeOpacity = 0.55;
 
   /// 10 on the standard 40px ring, scaling with it, never under 9.
   double get _badgeFontSize => max(9, size * 0.25);

@@ -58,6 +58,11 @@ class EncounterSystem {
        _encounterService = encounterService,
        _autoEatService = autoEatService;
 
+  /// Told of every food eaten - auto-eat and the eat button live, and the
+  /// auto-eater in an offline settle - with how many. What the activity
+  /// log counts as eaten.
+  void Function(ItemId food, int count)? onEat;
+
   /// Auto-eats one equipped food when hp is low (shared rule). Used during
   /// automated combat (manual encounters and queued encounters both run
   /// through the timing loop). Returns true when it ate.
@@ -66,11 +71,17 @@ class EncounterSystem {
     required InventoryData playerInventory,
     AutoEatRule? rule,
   }) {
-    return _autoEatService.autoEat(
+    // read before eating: finishing a stack switches to the next food.
+    // autoEat fills an empty slot itself; doing it first names what it eats
+    _autoEatService.ensureFoodEquipped(playerState, playerInventory);
+    final food = playerState.equipmentData.equipedFood;
+    final ate = _autoEatService.autoEat(
       playerState: playerState,
       playerInventory: playerInventory,
       rule: rule,
     );
+    if (ate) onEat?.call(food, 1);
+    return ate;
   }
 
   // ---- farming a zone's nodes (design/EXPLORATION_NODES.md §3) ----
@@ -639,6 +650,7 @@ class EncounterSystem {
         playerState.equipmentData.equipedFood,
         outcome.foodEaten,
       );
+      onEat?.call(playerState.equipmentData.equipedFood, outcome.foodEaten);
       // a stretch that finished the stack hands the next one to the next
       _autoEatService.switchFoodIfOut(playerState, playerInventory);
     }
@@ -706,6 +718,7 @@ class EncounterSystem {
     if (playerState.hitpoints >= maxHp) return false; // don't waste food
 
     _inventoryService.removeItems(playerInventory, foodId, 1);
+    onEat?.call(foodId, 1);
     _playerDataService.heal(def.restoreAmount, playerState);
     _autoEatService.switchFoodIfOut(playerState, playerInventory);
     return true;

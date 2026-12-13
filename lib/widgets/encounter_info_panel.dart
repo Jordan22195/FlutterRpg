@@ -8,6 +8,7 @@ import '../data/skill_data.dart';
 import '../theme/hearth_theme.dart';
 import 'empty_state.dart';
 import 'entity_info_dialog.dart';
+import 'find_flash.dart';
 import 'inventory_grid.dart';
 import 'segmented_tabs.dart';
 import 'skill_ring_row.dart';
@@ -95,6 +96,29 @@ class _EncounterInfoPanelState extends State<EncounterInfoPanel> {
 
   _PanelTab _tab = _PanelTab.loot;
 
+  /// Flashes the tile of whatever just dropped, as an explore's find does.
+  final LootFlashTracker _lootFlash = LootFlashTracker();
+
+  /// A new item dropped while another tab was open: the loot tab wears a
+  /// dot until it is opened.
+  bool _lootUnseen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lootFlash.prime(LootFlashTracker.haulOf(widget.drops, widget.equipment));
+  }
+
+  @override
+  void didUpdateWidget(EncounterInfoPanel old) {
+    super.didUpdateWidget(old);
+    final before = _lootFlash.newSequence;
+    _lootFlash.update(LootFlashTracker.haulOf(widget.drops, widget.equipment));
+    if (_lootFlash.newSequence != before && _tab != _PanelTab.loot) {
+      _lootUnseen = true;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tabs = <_PanelTab>[
@@ -106,16 +130,25 @@ class _EncounterInfoPanelState extends State<EncounterInfoPanel> {
     // a tab that this screen doesn't offer (or that just went away) falls
     // back to the drops, which every screen has
     if (!tabs.contains(_tab)) _tab = _PanelTab.loot;
+    if (_tab == _PanelTab.loot) _lootUnseen = false;
 
     final tabBar = SegmentedTabs<_PanelTab>(
       key: const ValueKey('encounter-info-tabs'),
       height: _tabsHeight,
       compact: true,
       segments: [
-        for (final tab in tabs) TabSegment(value: tab, label: _label(tab)),
+        for (final tab in tabs)
+          TabSegment(
+            value: tab,
+            label: _label(tab),
+            badge: tab == _PanelTab.loot && _lootUnseen,
+          ),
       ],
       selected: _tab,
-      onChanged: (tab) => setState(() => _tab = tab),
+      onChanged: (tab) => setState(() {
+        _tab = tab;
+        if (tab == _PanelTab.loot) _lootUnseen = false;
+      }),
     );
     final body = KeyedSubtree(
       key: const ValueKey('encounter-info-body'),
@@ -197,6 +230,7 @@ class _EncounterInfoPanelState extends State<EncounterInfoPanel> {
           items: widget.drops,
           equipment: widget.equipment,
           shrinkWrap: true,
+          wrapTile: _lootFlash.wrap,
         );
     }
   }

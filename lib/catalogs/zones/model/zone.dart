@@ -168,7 +168,7 @@ class Zone {
       for (final MapEntry(key: node, value: states) in retired.entries) {
         final into = nodes[node] ??= NodeState();
         for (final s in states) {
-          into.absorb(s, node.definition.entities);
+          into.absorb(s, node.definition.entries);
         }
       }
     } else {
@@ -278,7 +278,7 @@ class Zone {
           ? named
           : zoneNodes.where((n) => n.definition.feeds(e.id));
       if (first.isEmpty) continue;
-      nodes[first.first] = NodeState(discoveries: {e.id: 1});
+      nodes[first.first] = NodeState.ofEntities({e.id: 1});
     }
   }
 }

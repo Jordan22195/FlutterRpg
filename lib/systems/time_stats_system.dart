@@ -2,6 +2,7 @@ import '../controllers/action_timing_controller.dart';
 import '../data/player_data.dart';
 import '../data/time_stats_data.dart';
 import '../services/time_stats_service.dart';
+import 'activity_history_system.dart';
 
 /// The save's stats clock. Called about once a second while the app is in
 /// the foreground; each call charges the time since the last one to
@@ -17,6 +18,10 @@ class TimeStatsSystem {
   final PlayerData _player;
   final ActionTimingData _timing;
 
+  // charged with the same active time, so each log entry knows how long
+  // its action ran. optional so the clock can be driven on its own in a test
+  final ActivityHistorySystem? _activityHistory;
+
   bool _away = false;
 
   TimeStatsSystem({
@@ -24,7 +29,9 @@ class TimeStatsSystem {
     required TimeStatsData data,
     required PlayerData player,
     required ActionTimingData timing,
-  }) : _service = service,
+    ActivityHistorySystem? activityHistory,
+  }) : _activityHistory = activityHistory,
+       _service = service,
        _data = data,
        _player = player,
        _timing = timing;
@@ -59,12 +66,9 @@ class TimeStatsSystem {
       open(now: at);
       return;
     }
-    _service.recordOnline(
-      _data,
-      micros,
-      _service.sliceFor(_player, _timing),
-      zone: _player.currentZoneId,
-    );
+    final slice = _service.sliceFor(_player, _timing);
+    _service.recordOnline(_data, micros, slice, zone: _player.currentZoneId);
+    if (slice != null) _activityHistory?.recordActiveTime(micros, at: at);
     _data.lastAccountedAt = at;
   }
 

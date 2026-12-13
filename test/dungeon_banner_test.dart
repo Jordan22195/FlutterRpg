@@ -64,12 +64,12 @@ void main() {
   test('every listed unique drops at a rarity its dungeon names', () {
     // the Wolf Den's set pieces and its trash monsters' two are all there
     expect(wolfDen.uniques, hasLength(10));
-    // its bosses' and chest's pieces at uncommon and rare; the cloak and
-    // belt its trash carry at uncommon alone
+    // its bosses' and chest's pieces at common and uncommon; the belt its
+    // trash carries at uncommon alone
     for (final id in wolfDen.uniques) {
       expect(
         wolfDen.dropRaritiesOf(id),
-        id == ItemId.WOLF_DEN_CLOAK || id == ItemId.WOLF_HIDE_BELT
+        id == ItemId.WOLF_HIDE_BELT
             ? [Rarity.UNCOMMON]
             : [Rarity.COMMON, Rarity.UNCOMMON],
         reason: id.name,
@@ -282,13 +282,11 @@ void main() {
       EquipmentPickerCard picker() => tester.widget<EquipmentPickerCard>(
         find.descendant(of: card, matching: find.byType(EquipmentPickerCard)),
       );
-      // starts on the best rarity had, else the lowest it drops at
+      // starts on the highest rarity there is to show
       expect(picker().item.id, id);
       expect(
         picker().item.quality,
-        got.isEmpty
-            ? drops.first
-            : got.reduce((a, b) => a.index > b.index ? a : b),
+        {...drops, ...got}.reduce((a, b) => a.index > b.index ? a : b),
       );
       expect(inCard(find.text(id.definition.name)), findsOneWidget);
       expect(

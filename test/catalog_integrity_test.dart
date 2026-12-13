@@ -301,6 +301,29 @@ void main() {
         }
       }
     });
+
+    test('every fighting weapon carries Attack in its stat weights', () {
+      // tools (pickaxe, axe, rod, sickle, compass) are wielded with their
+      // gathering skill and pour their rung into that instead
+      for (final id in ItemId.values) {
+        final def = id.definition;
+        if (def is! WeaponItemDefinition) continue;
+        if (def.armorSlot != ArmorSlots.WEAPON_1H &&
+            def.armorSlot != ArmorSlots.WEAPON_2H) {
+          continue;
+        }
+        expect(
+          def.statWeights,
+          contains(SkillId.ATTACK),
+          reason: '${id.name} weights ${def.statWeights} have no Attack',
+        );
+        expect(
+          def.statsAt(Rarity.COMMON)[SkillId.ATTACK] ?? 0,
+          greaterThan(0),
+          reason: '${id.name} carries no Attack at common',
+        );
+      }
+    });
   });
 
   group('drop tables', () {
@@ -607,6 +630,11 @@ void main() {
     // Rarity variants are excluded: they are placed explicitly the way the
     // common one is, and most of the catalog's are spares.
     const knownUnplaced = <EntityId>{
+      // the Drowned Fen's first boss, retired for the Fenmaw Bloom; kept
+      // because the id is the save format
+      EntityId.MURDER_KING,
+      // the Drowned Fen's last boss, retired for the Mossheart Colossus
+      EntityId.MURKJAW_MATRIARCH,
       // the Silent Nave's first boss, retired for the Shrouded Wraith; kept
       // because the id is the save format
       EntityId.THE_WEEPING_ABBESS,
@@ -1175,7 +1203,11 @@ void main() {
         final pairs = <String?>{};
         for (final boss in bossesOf(id)) {
           final uniques = uniquesOf(boss);
-          if (uniques.isEmpty || uniques.length > 2) {
+          // the one exception: the Wolf Den's Cave Bear carries the den's
+          // cloak beside its helm and bracers (2026-12-12), since no other
+          // den boss could take it without giving up a piece of its own
+          final cap = boss == EntityId.CAVE_BEAR ? 3 : 2;
+          if (uniques.isEmpty || uniques.length > cap) {
             wrong.add('${boss.name} has ${uniques.length} uniques');
           }
           for (final MapEntry(key: item, value: rarities) in uniques.entries) {

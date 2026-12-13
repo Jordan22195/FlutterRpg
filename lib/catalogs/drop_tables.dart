@@ -987,3 +987,18 @@ const Map<ItemId, List<DropRoll>> openableRolls = {
   ...geodeRolls,
   ...sunkenCacheRolls,
 };
+
+/// Every grand potion, evenly: the humanoid class's potion line on a
+/// rung-9 monster, written for a boss whose class lines are off.
+const List<ItemDropType> grandPotionDropTable = [
+  ItemDropType(id: ItemId.GRAND_SPEED_POTION),
+  ItemDropType(id: ItemId.GRAND_STAMINA_POTION),
+  ItemDropType(id: ItemId.GRAND_STRENGTH_POTION),
+  ItemDropType(id: ItemId.GRAND_RECOVERY_POTION),
+  ItemDropType(id: ItemId.GRAND_EXPLORATION_POTION),
+  ItemDropType(id: ItemId.GRAND_DEFENCE_POTION),
+  ItemDropType(id: ItemId.GRAND_WOODCUTTING_POTION),
+  ItemDropType(id: ItemId.GRAND_FISHING_POTION),
+  ItemDropType(id: ItemId.GRAND_MINING_POTION),
+  ItemDropType(id: ItemId.GRAND_HERBALISM_POTION),
+];

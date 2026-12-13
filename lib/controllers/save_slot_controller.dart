@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/save_slot_index.dart';
@@ -103,6 +105,76 @@ class SaveSlotController extends ChangeNotifier {
         : cleaned;
     notifyListeners();
     await _files.saveIndex(_index);
+  }
+
+  /// Renames [slotId]. Blank leaves the name as it was: a save always has
+  /// one. Only the index changes, so it is safe on any slot.
+  Future<void> rename(String slotId, String name) async {
+    final info = _index.slot(slotId);
+    if (info == null) return;
+    final cleaned = name.trim();
+    if (cleaned.isEmpty) return;
+    info.name = cleaned.length > SaveSlotInfo.maxNameLength
+        ? cleaned.substring(0, SaveSlotInfo.maxNameLength)
+        : cleaned;
+    notifyListeners();
+    await _files.saveIndex(_index);
+  }
+
+  /// Copies [slotId] into a new slot listed right after it, and returns the
+  /// new slot's id (null when nothing was copied). The running save is
+  /// copied as it stands now, not as it was last written; whichever save is
+  /// running stays running.
+  ///
+  /// The copy is a snapshot: an action it was running is still running in
+  /// it, so opening it later settles the time since as offline progress,
+  /// the way switching back to any save does.
+  Future<String?> duplicate(String slotId) async {
+    if (_busy) return null;
+    final source = _index.slot(slotId);
+    if (source == null) return null;
+    String? copied;
+    await _run(() async {
+      final session = _session;
+      final live = slotId == _index.activeSlotId && session != null
+          ? session.save()
+          : null;
+      final raw = live != null ? live.toJson() : await _files.loadSlot(slotId);
+      // a deep copy, so nothing is shared with the source's own document
+      final copy = jsonDecode(jsonEncode(raw)) as Map<String, dynamic>;
+      final id = _index.nextSlotId();
+      // an empty document is a slot that never saved; it stays one
+      if (copy.isNotEmpty) copy['slotId'] = id;
+
+      final info = SaveSlotInfo(
+        id: id,
+        name: _copyName(source.name),
+        tag: source.tag,
+        lastPlayed: live != null ? DateTime.now() : source.lastPlayed,
+        totalLevel: live != null ? _totalLevel(live) : source.totalLevel,
+      );
+      _index.slots.insert(_index.slots.indexOf(source) + 1, info);
+      await _files.saveSlot(id, copy);
+      await _files.saveIndex(_index);
+      copied = id;
+    });
+    return copied;
+  }
+
+  // "Main copy", then "Main copy 2" and on while that one is taken
+  String _copyName(String name) {
+    String fit(String suffix) {
+      final room = SaveSlotInfo.maxNameLength - suffix.length;
+      final base = name.length > room ? name.substring(0, room).trim() : name;
+      return '$base$suffix';
+    }
+
+    final taken = {for (final s in _index.slots) s.name};
+    var candidate = fit(' copy');
+    for (var n = 2; taken.contains(candidate); n++) {
+      candidate = fit(' copy $n');
+    }
+    return candidate;
   }
 
   /// Leaves the running save and boots [slotId]'s.

@@ -2,12 +2,14 @@ import 'package:rpg/catalogs/catalog_icons.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rpg/widgets/equipment_picker.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
+import 'package:rpg/controllers/equipment_controller.dart';
 import 'package:rpg/controllers/inventory_controller.dart';
 import 'package:rpg/controllers/world_controller.dart';
 import 'package:rpg/controllers/shop_controller.dart';
@@ -61,9 +63,30 @@ void main() {
     );
     await tester.pump();
 
-    // header + for-sale section render
+    // header renders
     expect(find.text('Trading Post'), findsOneWidget);
-    expect(find.text('For Sale'), findsOneWidget);
+
+    // the buy-all toggle sits in the Buy / Sell banner beside the tabs,
+    // not in the scrolling list
+    final buyAllToggle = find.byKey(const ValueKey('shop-buy-all-toggle'));
+    expect(buyAllToggle, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('shop-list')),
+        matching: buyAllToggle,
+      ),
+      findsNothing,
+    );
+    expect(
+      find.ancestor(
+        of: buyAllToggle,
+        matching: find.ancestor(
+          of: find.byKey(const ValueKey('shop-tabs')),
+          matching: find.byType(Row),
+        ),
+      ),
+      findsWidgets,
+    );
 
     // the balance reads in its own chip
     expect(
@@ -779,6 +802,104 @@ void main() {
     await tester.pump();
     expect(rows, findsWidgets);
     expect(find.text('No matches.'), findsNothing);
+
+    session.dispose();
+  });
+
+  testWidgets('gear on either list wears the gear card, set against what is '
+      'worn', (tester) async {
+    final factory = GameSessionFactory();
+    final catalogs = factory.catalog1();
+    final save = factory.newGame(catalogs);
+    final session = factory.create(
+      save: save,
+      catalogs: catalogs,
+      vsync: const TestVSync(),
+    );
+    registerCatalogIconResolvers();
+    EnumImageProviderLookup.register<SkillId>(SkillController.imageProviderFor);
+
+    save.inventoryData.itemMap[ItemId.COINS] = 1000000;
+    save.playerData.currentZoneId = ZoneId.DEV_FOREST;
+    save.playerData.currentEntityViewId = EntityId.TRADING_POST;
+
+    // wear a helmet, so a helmet on the shelf has something to compare to
+    final worn = ItemId.COPPER_HELMET.build() as EquipmentItem;
+    save.inventoryData.equipment.add(worn);
+    expect(session.equipmentController.equipItem(worn), isTrue);
+
+    Future<void> pumpShop() async {
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<WorldController>.value(
+              value: session.worldController,
+            ),
+            ChangeNotifierProvider<ShopController>.value(
+              value: session.shopController,
+            ),
+            ChangeNotifierProvider<InventoryController>.value(
+              value: session.inventoryController,
+            ),
+            ChangeNotifierProvider<EquipmentController>.value(
+              value: session.equipmentController,
+            ),
+          ],
+          child: const MaterialApp(home: Scaffold(body: ShopScreen())),
+        ),
+      );
+      await tester.pump();
+    }
+
+    // stock the shelf with one helmet and one plain item, not due a restock
+    final shop = save.worldData.zones[ZoneId.DEV_FOREST]!.permanentEntities
+        .whereType<ShopEntity>()
+        .firstWhere((s) => s.id == EntityId.TRADING_POST);
+    shop.nextRestockAt = DateTime.now().add(const Duration(days: 1));
+    shop.stock
+      ..clear()
+      ..add(ShopStockSlot(itemId: ItemId.IRON_HELMET, count: 2))
+      ..add(ShopStockSlot(itemId: ItemId.LOGS, count: 5));
+    await pumpShop();
+
+    final cards = find.byType(EquipmentPickerCard);
+    expect(cards, findsOneWidget);
+    final card = tester.widget<EquipmentPickerCard>(cards);
+    expect(card.item.id, ItemId.IRON_HELMET);
+    expect(card.item.count, 2);
+    // compared against the helmet being worn
+    expect(card.baseline?.id, ItemId.COPPER_HELMET);
+    // the buy button rides at the card's right edge, and still buys
+    final buy = find.descendant(
+      of: cards,
+      matching: find.textContaining(RegExp(r'^Buy \d')),
+    );
+    expect(buy, findsOneWidget);
+    final coins = session.shopController.playerCoins();
+    await tester.tap(buy);
+    await tester.pump();
+    expect(session.shopController.playerCoins(), lessThan(coins));
+
+    // the bought helmet sells from the gear card too
+    await tester.tap(find.byKey(const ValueKey('shop-tab-sell')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('shop-sell-all-toggle')), findsOneWidget);
+    expect(find.byKey(const ValueKey('shop-buy-all-toggle')), findsNothing);
+    final sellCard = find.byWidgetPredicate(
+      (w) => w is EquipmentPickerCard && w.item.id == ItemId.IRON_HELMET,
+    );
+    await tester.scrollUntilVisible(
+      sellCard,
+      300,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('shop-list')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(
+      find.descendant(of: sellCard, matching: find.textContaining('Sell ')),
+      findsOneWidget,
+    );
 
     session.dispose();
   });

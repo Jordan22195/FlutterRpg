@@ -88,10 +88,10 @@ void main() {
     skill.xp = skill.xpTable[5];
     save.inventoryData.itemMap[ItemId.ROUGH_LEATHER] = 1;
 
-    craft(system, save, 'stitch_rough_leather_coif');
+    craft(system, save, 'stitch_rough_leather_boots');
 
     expect(save.inventoryData.itemMap[ItemId.ROUGH_LEATHER], isNull);
-    expect(save.inventoryData.equipment.single.id, ItemId.ROUGH_LEATHER_COIF);
+    expect(save.inventoryData.equipment.single.id, ItemId.ROUGH_LEATHER_BOOTS);
     for (final tier in LeatherTier.values) {
       final chest =
           ItemId.byName('${tier.material.name}_CHEST')!.definition

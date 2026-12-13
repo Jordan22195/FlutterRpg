@@ -16,6 +16,44 @@ class NodeRate {
   const NodeRate(this.entity, {this.scale = 1});
 }
 
+/// One entry on a node's table, as exploring counts it: [entity], and
+/// which of the node's entries for it this is ([ordinal], from 1). Each
+/// entry keeps its own discoveries and rate, so a node can hold two copper
+/// veins side by side; every entry for an entity still feeds the zone's one
+/// farm pool for it.
+///
+/// [key] is the save format: the first entry for an entity is the entity's
+/// own name, so saves from before entries were counted apart load onto it,
+/// and later ones add `#2`, `#3`.
+class NodeEntry {
+  final EntityId entity;
+  final int ordinal;
+
+  const NodeEntry(this.entity, [this.ordinal = 1]);
+
+  String get key => ordinal == 1 ? entity.name : '${entity.name}#$ordinal';
+
+  /// The entry a saved [key] names, or null when its entity is gone.
+  static NodeEntry? parse(String key) {
+    final hash = key.indexOf('#');
+    final name = hash < 0 ? key : key.substring(0, hash);
+    final ordinal = hash < 0 ? 1 : int.tryParse(key.substring(hash + 1));
+    final entity = EntityId.values.asNameMap()[name];
+    if (entity == null || ordinal == null || ordinal < 1) return null;
+    return NodeEntry(entity, ordinal);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is NodeEntry && other.entity == entity && other.ordinal == ordinal;
+
+  @override
+  int get hashCode => Object.hash(entity, ordinal);
+
+  @override
+  String toString() => key;
+}
+
 /// One named area of a zone — North Pasture, Grain Loft, Fieldstone
 /// Quarry. See design/EXPLORATION_NODES.md.
 ///
@@ -76,6 +114,25 @@ class NodeDefinition {
   /// Every entity on its table, in authored order; a duplicate entry
   /// shows twice.
   Iterable<EntityId> get entities => rates.map((r) => r.entity);
+
+  /// Every entry on its table in authored order, each with its row: a
+  /// second row for an entity is that entity's entry #2.
+  List<({NodeEntry entry, NodeRate rate})> get entryRates {
+    final seen = <EntityId, int>{};
+    return [
+      for (final r in rates)
+        (
+          entry: NodeEntry(
+            r.entity,
+            seen[r.entity] = (seen[r.entity] ?? 0) + 1,
+          ),
+          rate: r,
+        ),
+    ];
+  }
+
+  /// Every entry on its table, in authored order.
+  List<NodeEntry> get entries => [for (final e in entryRates) e.entry];
 
   /// Its first entity: the one its art and rumour are drawn from.
   EntityId get entity => rates.first.entity;

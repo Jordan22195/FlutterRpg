@@ -133,24 +133,16 @@ void main() {
       final world = s.saveGameData.worldData;
       final zone = zoneOf(s);
       final nodes = s.explorationSystem.nodeService;
-      final base = nodes.baseRateOf(cellar, EntityId.FIELD_RAT);
-      expect(nodes.rateOf(cellar, EntityId.FIELD_RAT), 0);
+      // the cellar's first rat entry: each of its discoveries adds its base
+      const rat = NodeEntry(EntityId.FIELD_RAT);
+      final base = nodes.baseRateAt(cellar, rat);
+      expect(nodes.rateAt(cellar, rat), 0);
 
       for (var i = 1; i <= 4; i++) {
         final pool = nodes.poolFor(zone, EntityId.FIELD_RAT, create: true)!;
         final before = pool.count;
-        final grant = nodes.discover(
-          zone,
-          world,
-          cellar,
-          EntityId.FIELD_RAT,
-          t0,
-        );
-        final rate = nodes.rateOf(
-          cellar,
-          EntityId.FIELD_RAT,
-          state: zone.nodes[cellar],
-        );
+        final grant = nodes.discover(zone, world, cellar, rat, t0);
+        final rate = nodes.rateAt(cellar, rat, state: zone.nodes[cellar]);
         expect(rate, closeTo(base * i, 1e-9));
         // a minute of the new rate, rounded up
         expect(grant, (base * i).ceil());
@@ -181,11 +173,11 @@ void main() {
       }
       // and rolling it many times splits by weight
       final rolls = nodes.rollEntries(cellar, 1000, Random(1));
-      for (final e in NodeService.entitiesOf(cellar)) {
+      for (final e in NodeService.entriesOf(cellar)) {
         expect(
           rolls[e]! / 1000,
-          closeTo(nodes.chanceOf(cellar, e), 0.01),
-          reason: e.name,
+          closeTo(nodes.chanceAt(cellar, e), 0.01),
+          reason: e.key,
         );
       }
     });
@@ -247,7 +239,7 @@ void main() {
       final world = s.saveGameData.worldData;
       final zone = zoneOf(s);
       final nodes = s.explorationSystem.nodeService;
-      final fed = NodeService.entitiesOf(cellar);
+      final fed = NodeService.entriesOf(cellar);
       for (final e in fed) {
         expect(NodeService.isCompleted(zone, cellar), isFalse);
         nodes.discover(zone, world, cellar, e, t0);
@@ -280,7 +272,7 @@ void main() {
         zone,
         world,
         cellar,
-        NodeService.entitiesOf(cellar).first,
+        NodeService.entriesOf(cellar).first,
         t0,
       );
       expect(PathDiscoveryService.nodesFound(zoneId, world), 0);
@@ -293,9 +285,10 @@ void main() {
   group('rate growth', () {
     test('a node reaches its full rate over many discoveries, not one', () {
       final nodes = NodeService();
-      final state = NodeState(discoveries: {EntityId.FIELD_RAT: 1});
+      final state = NodeState.ofEntities({EntityId.FIELD_RAT: 1});
       final one = nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state);
-      state.discoveries[EntityId.FIELD_RAT] = NodeService.discoveriesToFullRate
+      state.discoveries[const NodeEntry(EntityId.FIELD_RAT)] = NodeService
+          .discoveriesToFullRate
           .round();
       final full = nodes.rateOf(cellar, EntityId.FIELD_RAT, state: state);
       expect(one * NodeService.discoveriesToFullRate, closeTo(full, 1e-9));

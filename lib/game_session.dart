@@ -10,6 +10,10 @@ import 'package:rpg/controllers/enchanting_controller.dart';
 import 'package:rpg/services/enchanting_service.dart';
 import 'package:rpg/systems/enchanting_system.dart';
 import 'package:rpg/systems/offline_progress_system.dart';
+import 'package:rpg/systems/activity_history_system.dart';
+import 'package:rpg/services/activity_history_service.dart';
+import 'package:rpg/controllers/activity_history_controller.dart';
+import 'package:rpg/data/activity_history_data.dart';
 import 'package:rpg/controllers/encounter_controller.dart';
 import 'package:rpg/controllers/equipment_controller.dart';
 import 'package:rpg/controllers/inventory_controller.dart';
@@ -86,6 +90,10 @@ class SaveGameData {
   /// Where the save's time went - see [TimeStatsData].
   final TimeStatsData timeStats;
 
+  /// What the save has done, one entry per run of an action - see
+  /// [ActivityHistoryData].
+  final ActivityHistoryData activityHistory;
+
   SaveGameData({
     required this.slotId,
     required this.contentPackId,
@@ -102,7 +110,9 @@ class SaveGameData {
     ActionTimingData? actionTimingData,
     DebugSettings? debugSettings,
     TimeStatsData? timeStats,
+    ActivityHistoryData? activityHistory,
   }) : timeStats = timeStats ?? TimeStatsData.fresh(),
+       activityHistory = activityHistory ?? ActivityHistoryData(),
        dungeonRun = dungeonRun ?? DungeonRun(),
        dungeonProgress = dungeonProgress ?? DungeonProgressData(),
        uiState = uiState ?? UiState(),
@@ -126,6 +136,7 @@ class SaveGameData {
       'actionTimingData': actionTimingData.toJson(),
       'debugSettings': debugSettings.toJson(),
       'timeStats': timeStats.toJson(),
+      'activityHistory': activityHistory.toJson(),
     };
   }
 
@@ -221,6 +232,8 @@ class SaveGameData {
       // optional: a save from before time stats, or with an unreadable
       // block, starts its clock now as a new save would
       timeStats: TimeStatsData.tryFromJson(json['timeStats']),
+      // optional: a save from before the activity log starts an empty one
+      activityHistory: ActivityHistoryData.fromJson(json['activityHistory']),
     );
   }
 }
@@ -591,6 +604,22 @@ class GameSessionFactory {
     dungeonSystem.reconcileRun(save.dungeonRun);
     final dungeonService = DungeonService();
     final timeStatsService = TimeStatsService();
+    // the save's activity log: told of every action result through the
+    // offline progress service every action already reports to, of every
+    // potion drunk, and of the active time the stats clock and the offline
+    // settle charge
+    final activityHistoryService = ActivityHistoryService();
+    final activityHistorySystem = ActivityHistorySystem(
+      service: activityHistoryService,
+      data: save.activityHistory,
+      player: save.playerData,
+      timing: save.actionTimingData,
+      dungeonRun: save.dungeonRun,
+      offlineProgressData: offlineProgressData,
+    );
+    offlineProgressService.observer = activityHistorySystem;
+    potionSystem.onDrink = activityHistorySystem.onPotionDrunk;
+    encounterSystem.onEat = activityHistorySystem.onFoodEaten;
     ActionTimingSystem actionSpeedSystem = ActionTimingSystem(
       actionTimingService: actionTimingService,
       playerDataService: playerDataService,
@@ -608,6 +637,7 @@ class GameSessionFactory {
       inventoryData: save.inventoryData,
       timeStatsService: timeStatsService,
       timeStatsData: save.timeStats,
+      activityHistory: activityHistorySystem,
     );
 
     //controllers
@@ -841,7 +871,14 @@ class GameSessionFactory {
         data: save.timeStats,
         player: save.playerData,
         timing: save.actionTimingData,
+        activityHistory: activityHistorySystem,
       ),
+    );
+    final activityHistoryController = ActivityHistoryController(
+      system: activityHistorySystem,
+      service: activityHistoryService,
+      recipeCatalog: catalogs.recipeCatalog,
+      enchantmentCatalog: enchantmentCatalog,
     );
 
     return GameSession(
@@ -863,6 +900,7 @@ class GameSessionFactory {
       dungeonController: dungeonController,
       settingsController: settingsController,
       timeStatsController: timeStatsController,
+      activityHistoryController: activityHistoryController,
       buffService: buffService,
       craftingService: craftingService,
       encounterService: encounterService,
@@ -914,6 +952,7 @@ class GameSession {
   DungeonController dungeonController;
   SettingsController settingsController;
   TimeStatsController timeStatsController;
+  ActivityHistoryController activityHistoryController;
 
   // services
   BuffService buffService;
@@ -963,6 +1002,7 @@ class GameSession {
     required this.dungeonController,
     required this.settingsController,
     required this.timeStatsController,
+    required this.activityHistoryController,
 
     // services
     required this.buffService,
@@ -1078,5 +1118,6 @@ class GameSession {
     dungeonController.dispose();
     settingsController.dispose();
     timeStatsController.dispose();
+    activityHistoryController.dispose();
   }
 }

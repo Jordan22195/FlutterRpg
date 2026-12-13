@@ -4,19 +4,20 @@ import 'package:provider/provider.dart';
 import 'package:rpg/controllers/save_slot_controller.dart';
 import 'package:rpg/controllers/settings_controller.dart';
 import 'package:rpg/data/save_slot_index.dart';
+import 'package:rpg/screens/activity_history_screen.dart';
 import 'package:rpg/widgets/time_stats_section.dart';
 
 /*
 settings screen contents:
 -header with title
 -saves section: every save slot (tap to switch, tag chip beside the name,
- 3-dot menu to change the tag), new save, reset the current save
- (confirms first)
+ 3-dot menu to rename, change the tag or duplicate), new save, reset the
+ current save (confirms first), and this save's activity history
 -time played section: where this save's time went (TimeStatsSection)
 -debug section, debug builds only: max skill level cap
 */
 
-enum _SlotAction { changeTag }
+enum _SlotAction { rename, changeTag, duplicate }
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -102,15 +103,30 @@ class SettingsScreen extends StatelessWidget {
         enabled: !saves.busy,
         tooltip: 'Save options',
         onSelected: (action) {
-          if (action == _SlotAction.changeTag) {
-            _editTag(context, saves, slot);
+          switch (action) {
+            case _SlotAction.rename:
+              _rename(context, saves, slot);
+            case _SlotAction.changeTag:
+              _editTag(context, saves, slot);
+            case _SlotAction.duplicate:
+              saves.duplicate(slot.id);
           }
         },
         itemBuilder: (_) => const [
           PopupMenuItem(
+            key: ValueKey('settings-save-rename'),
+            value: _SlotAction.rename,
+            child: Text('Rename'),
+          ),
+          PopupMenuItem(
             key: ValueKey('settings-save-change-tag'),
             value: _SlotAction.changeTag,
             child: Text('Change tag'),
+          ),
+          PopupMenuItem(
+            key: ValueKey('settings-save-duplicate'),
+            value: _SlotAction.duplicate,
+            child: Text('Duplicate'),
           ),
         ],
       ),
@@ -145,10 +161,37 @@ class SettingsScreen extends StatelessWidget {
   ) async {
     final result = await showDialog<String>(
       context: context,
-      builder: (_) => _TagDialog(slot: slot),
+      builder: (_) => _TextDialog(
+        title: 'Tag for ${slot.name}',
+        initial: slot.tag,
+        maxLength: SaveSlotInfo.maxTagLength,
+        hint: 'e.g. Ironman',
+        fieldKey: 'settings-tag-field',
+        saveKey: 'settings-tag-save',
+      ),
     );
     // null is a cancel; an empty string is a deliberate clear
     if (result != null) saves.setTag(slot.id, result);
+  }
+
+  Future<void> _rename(
+    BuildContext context,
+    SaveSlotController saves,
+    SaveSlotInfo slot,
+  ) async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => _TextDialog(
+        title: 'Rename ${slot.name}',
+        initial: slot.name,
+        maxLength: SaveSlotInfo.maxNameLength,
+        hint: 'Save name',
+        fieldKey: 'settings-name-field',
+        saveKey: 'settings-name-save',
+      ),
+    );
+    // null is a cancel; a blank name is ignored by the controller
+    if (result != null) saves.rename(slot.id, result);
   }
 
   Widget _sectionHeader(BuildContext context, String title) {
@@ -213,6 +256,18 @@ class SettingsScreen extends StatelessWidget {
               enabled: !saves.busy,
               onTap: () => _confirmReset(context, saves, activeName),
             ),
+            ListTile(
+              key: const ValueKey('settings-activity-history'),
+              leading: const Icon(Icons.history),
+              title: const Text("Activity history"),
+              subtitle: Text("What $activeName has been doing"),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ActivityHistoryScreen(),
+                ),
+              ),
+            ),
 
             _sectionHeader(context, "Time played"),
             const TimeStatsSection(),
@@ -264,20 +319,32 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// Asks for a save's tag. Owns its text controller so it outlives the
-/// dialog's closing animation.
-class _TagDialog extends StatefulWidget {
-  const _TagDialog({required this.slot});
+/// Asks for one line of text about a save - its name or its tag. Owns its
+/// text controller so it outlives the dialog's closing animation.
+class _TextDialog extends StatefulWidget {
+  const _TextDialog({
+    required this.title,
+    required this.initial,
+    required this.maxLength,
+    required this.hint,
+    required this.fieldKey,
+    required this.saveKey,
+  });
 
-  final SaveSlotInfo slot;
+  final String title;
+  final String initial;
+  final int maxLength;
+  final String hint;
+  final String fieldKey;
+  final String saveKey;
 
   @override
-  State<_TagDialog> createState() => _TagDialogState();
+  State<_TextDialog> createState() => _TextDialogState();
 }
 
-class _TagDialogState extends State<_TagDialog> {
+class _TextDialogState extends State<_TextDialog> {
   late final TextEditingController _field = TextEditingController(
-    text: widget.slot.tag,
+    text: widget.initial,
   );
 
   @override
@@ -289,13 +356,13 @@ class _TagDialogState extends State<_TagDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Tag for ${widget.slot.name}'),
+      title: Text(widget.title),
       content: TextField(
-        key: const ValueKey('settings-tag-field'),
+        key: ValueKey(widget.fieldKey),
         controller: _field,
         autofocus: true,
-        maxLength: SaveSlotInfo.maxTagLength,
-        decoration: const InputDecoration(hintText: 'e.g. Ironman'),
+        maxLength: widget.maxLength,
+        decoration: InputDecoration(hintText: widget.hint),
         onSubmitted: (v) => Navigator.of(context).pop(v),
       ),
       actions: [
@@ -304,7 +371,7 @@ class _TagDialogState extends State<_TagDialog> {
           child: const Text('Cancel'),
         ),
         TextButton(
-          key: const ValueKey('settings-tag-save'),
+          key: ValueKey(widget.saveKey),
           onPressed: () => Navigator.of(context).pop(_field.text),
           child: const Text('Save'),
         ),

@@ -82,7 +82,7 @@ void main() {
     final node = firstNode(entity);
     if (zone.nodes[node]?.isDiscovered(entity) ?? false) return;
     nodes.settle(zone, DateTime.now());
-    nodes.discover(zone, world, node, entity, DateTime.now());
+    nodes.discover(zone, world, node, NodeEntry(entity), DateTime.now());
   }
 
   Future<void> settle(WidgetTester tester) async {

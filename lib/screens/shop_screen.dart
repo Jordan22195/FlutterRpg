@@ -6,13 +6,16 @@ import 'package:rpg/widgets/action_dock.dart';
 import 'package:rpg/widgets/primary_button.dart';
 import 'package:rpg/widgets/travel_row.dart';
 import 'package:provider/provider.dart';
+import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
+import 'package:rpg/controllers/equipment_controller.dart';
 import 'package:rpg/controllers/shop_controller.dart';
 import 'package:rpg/controllers/world_controller.dart';
 import 'package:rpg/services/shop_service.dart';
 import 'package:rpg/widgets/countdown_timer.dart';
-import 'package:rpg/widgets/equipment_info_dialog.dart';
+import 'package:rpg/widgets/equipment_picker.dart';
 import 'package:rpg/widgets/icon_renderer.dart';
+import 'package:rpg/widgets/item_detail_parts.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
 import 'package:rpg/widgets/repeat_press_button.dart';
 
@@ -22,11 +25,14 @@ shop screen contents:
 -coin balance and restock countdown
 -search field: as you type, every list keeps only the rows whose name
  contains the text (any case)
--Buy / Sell tabs under the search field; each shows only its own list
--"for sale" list: shop stock with buy buttons (price = value + markup), and
- a "buy all" toggle that makes each button buy the whole slot
--"sell" list: the player's items with sell buttons (price = value), and a
- "sell all" toggle that makes each button sell its whole stack
+-Buy / Sell tabs under the search field, with the tab's "buy all" / "sell
+ all" toggle beside them; each tab shows only its own list
+-"for sale" list: shop stock with buy buttons (price = value + markup); the
+ "buy all" toggle makes each button buy the whole slot
+-"sell" list: the player's items with sell buttons (price = value); the
+ "sell all" toggle makes each button sell its whole stack
+-equipment, on either list, wears the gear screen's card: its stats, with
+ each one's change against what is worn in that slot
 */
 
 class ShopScreen extends StatefulWidget {
@@ -80,9 +86,12 @@ class _ShopScreenState extends State<ShopScreen> {
   ///
   /// [soldOut] keeps a bought-out shelf slot in its place, greyed, with the
   /// price swapped for a disabled "Sold out" until the restock.
+  ///
+  /// [equipment] draws the row as the gear screen's card instead of
+  /// [tile] and the name, with the trade button at its right edge.
   Widget _tradeRow({
     required BuildContext context,
-    required Widget tile,
+    Widget? tile,
     required String name,
     required String buttonLabel,
     required VoidCallback? onPressed,
@@ -92,20 +101,39 @@ class _ShopScreenState extends State<ShopScreen> {
     String soldOutLabel = 'Sold out',
     Key? key,
     ValueChanged<bool>? onHoldChanged,
+    EquipmentItem? equipment,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final button = RepeatPressButton(
+      label: soldOut ? soldOutLabel : buttonLabel,
+      onPressed: soldOut ? null : onPressed,
+      onHoldChanged: onHoldChanged,
+      // a price you can't pay reads red; a bought-out slot just
+      // dims, so the two never look alike
+      disabledColor: unaffordable ? scheme.error : null,
+    );
     final row = _FlashCard(
       key: key,
       pulse: _pulses[flashId] ?? 0,
       // the whole card is the button: a tap anywhere on it trades, the
-      // same as the label does
-      child: InkWell(
+      // same as the label does. gear wears the gear screen's card, its
+      // stats set against what wearing it would take off
+      child: equipment != null
+          ? EquipmentPickerCard(
+              item: equipment,
+              baseline: maybeReadProvider<EquipmentController>(
+                context,
+              )?.counterpartFor(equipment),
+              onTap: soldOut ? null : onPressed,
+              trailing: button,
+            )
+          : InkWell(
         onTap: soldOut ? null : onPressed,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              tile,
+              ?tile,
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -116,14 +144,7 @@ class _ShopScreenState extends State<ShopScreen> {
                       : null,
                 ),
               ),
-              RepeatPressButton(
-                label: soldOut ? soldOutLabel : buttonLabel,
-                onPressed: soldOut ? null : onPressed,
-                onHoldChanged: onHoldChanged,
-                // a price you can't pay reads red; a bought-out slot just
-                // dims, so the two never look alike
-                disabledColor: unaffordable ? scheme.error : null,
-              ),
+              button,
             ],
           ),
         ),
@@ -134,28 +155,30 @@ class _ShopScreenState extends State<ShopScreen> {
     return Opacity(key: key, opacity: soldOut ? 0.5 : 1, child: row);
   }
 
-  /// A list's header with the toggle that turns every button under it from
-  /// one unit a press into the whole stack or slot at once.
-  Widget _toggleHeader({
-    required BuildContext context,
-    required String title,
-    required String toggleLabel,
+  /// The tab's toggle, beside the Buy / Sell tabs: it turns every button
+  /// on the list below from one unit a press into the whole stack or slot.
+  Widget _allToggle({
+    required String label,
     required Key toggleKey,
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 0, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-          ),
-          Text(toggleLabel),
-          Switch(key: toggleKey, value: value, onChanged: onChanged),
-        ],
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label),
+        Switch(key: toggleKey, value: value, onChanged: onChanged),
+      ],
     );
+  }
+
+  /// The piece a shelf slot sells, when it sells gear, so the row can show
+  /// its stats; its count is the slot's. Null for anything else.
+  EquipmentItem? _shelfPiece(ShopStockSlot entry) {
+    final item = entry.itemId.build();
+    if (item is! EquipmentItem) return null;
+    item.count = entry.count;
+    return item;
   }
 
   /// Asks before selling every junk stack at once, naming how many items go
@@ -314,21 +337,44 @@ class _ShopScreenState extends State<ShopScreen> {
 
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: SegmentedButton<bool>(
-                key: const ValueKey('shop-tabs'),
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: false,
-                    label: Text('Buy', key: ValueKey('shop-tab-buy')),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SegmentedButton<bool>(
+                      key: const ValueKey('shop-tabs'),
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: false,
+                          label: Text('Buy', key: ValueKey('shop-tab-buy')),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          label: Text('Sell', key: ValueKey('shop-tab-sell')),
+                        ),
+                      ],
+                      selected: {_sellTab},
+                      onSelectionChanged: (v) =>
+                          setState(() => _sellTab = v.first),
+                    ),
                   ),
-                  ButtonSegment(
-                    value: true,
-                    label: Text('Sell', key: ValueKey('shop-tab-sell')),
-                  ),
+                  const SizedBox(width: 8),
+                  // the showing tab's all-at-once toggle
+                  if (_sellTab)
+                    _allToggle(
+                      label: "Sell all",
+                      toggleKey: const ValueKey('shop-sell-all-toggle'),
+                      value: sellAll,
+                      onChanged: controller.setSellAllMode,
+                    )
+                  else
+                    _allToggle(
+                      label: "Buy all",
+                      toggleKey: const ValueKey('shop-buy-all-toggle'),
+                      value: buyAll,
+                      onChanged: controller.setBuyAllMode,
+                    ),
                 ],
-                selected: {_sellTab},
-                onSelectionChanged: (v) => setState(() => _sellTab = v.first),
               ),
             ),
 
@@ -337,14 +383,6 @@ class _ShopScreenState extends State<ShopScreen> {
                 key: const ValueKey('shop-list'),
                 children: [
                   if (!_sellTab) ...[
-                    _toggleHeader(
-                      context: context,
-                      title: "For Sale",
-                      toggleLabel: "Buy all",
-                      toggleKey: const ValueKey('shop-buy-all-toggle'),
-                      value: buyAll,
-                      onChanged: controller.setBuyAllMode,
-                    ),
                     if (stock.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(8),
@@ -356,6 +394,7 @@ class _ShopScreenState extends State<ShopScreen> {
                       _tradeRow(
                         context: context,
                         flashId: ('buy', entry.itemId),
+                        equipment: _shelfPiece(entry),
                         soldOut: entry.count <= 0,
                         unaffordable:
                             canTrade &&
@@ -393,14 +432,6 @@ class _ShopScreenState extends State<ShopScreen> {
                   ],
 
                   if (_sellTab) ...[
-                    _toggleHeader(
-                      context: context,
-                      title: "Sell",
-                      toggleLabel: "Sell all",
-                      toggleKey: const ValueKey('shop-sell-all-toggle'),
-                      value: sellAll,
-                      onChanged: controller.setSellAllMode,
-                    ),
                     // one press clears the bag of junk; hidden when there
                     // is none to sell
                     if (junk.count > 0)
@@ -470,13 +501,7 @@ class _ShopScreenState extends State<ShopScreen> {
                           (e) => e.instanceId != item.instanceId,
                         ),
                         soldOutLabel: 'None left',
-                        tile: ItemStackTile(
-                          size: 48,
-                          count: item.count,
-                          id: item.id,
-                          quality: item.quality,
-                          onTap: () => showEquipmentInfoDialog(context, item),
-                        ),
+                        equipment: item,
                         name: item.name,
                         buttonLabel: sellAll
                             ? "Sell all ${item.value * item.count}c"

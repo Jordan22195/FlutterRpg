@@ -56,6 +56,16 @@ void main() {
 
     await tester.ensureVisible(row());
     await settle(tester);
+    // it ends on an arrow, not a chevron: it goes somewhere, rather than
+    // opening another page of the sheet
+    expect(
+      find.descendant(
+        of: row(),
+        matching: find.byKey(const ValueKey('dropped-by-go-CHICKEN')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(infoGoToIcon), findsWidgets);
     // the name, not the icon, so it's the row's own tap
     await tester.tap(
       find.descendant(

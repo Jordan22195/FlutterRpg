@@ -27,7 +27,7 @@ void main() {
       expect(fen.entries.map((c) => c.name), [
         'Reedbank',
         'Ooze Pits',
-        'Murkjaw Nest',
+        'Mossheart Mire',
       ]);
       for (final card in fen.entries) {
         final fights = card.entities.fold(0, (sum, e) => sum + e.count);
@@ -38,9 +38,9 @@ void main() {
     test('its mobs run L34-55 and its bosses 55, 55, 89', () {
       final bosses = [for (final card in fen.entries) card.entities.last];
       expect(bosses.map((b) => b.entityId), [
-        EntityId.MURDER_KING,
+        EntityId.FENMAW_BLOOM,
         EntityId.PRIMORDIAL_OOZE,
-        EntityId.MURKJAW_MATRIARCH,
+        EntityId.MOSSHEART_COLOSSUS,
       ]);
       expect(bosses.map((b) => levelOf(b.entityId)), [55, 55, 89]);
       for (final b in bosses) {

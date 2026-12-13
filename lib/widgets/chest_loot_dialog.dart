@@ -16,6 +16,38 @@ import 'segmented_tabs.dart';
 /// Opens up to [max] waiting chests (all when null), returning what came out.
 typedef OpenChests = List<ChestLoot> Function({int? max});
 
+/// One tile of a reveal: an item a chest paid, or an entity a scouting map
+/// turned up. [quality] frames an item tile; an entity tile leaves it null
+/// and is framed by its own rarity, which [rarity] names in the label.
+class RevealedLoot {
+  const RevealedLoot({
+    required this.id,
+    required this.name,
+    required this.rarity,
+    required this.count,
+    this.quality,
+    this.key,
+  });
+
+  /// What a chest paid of one item at one rarity.
+  factory RevealedLoot.fromChest(ChestLoot loot) => RevealedLoot(
+    id: loot.id,
+    name: loot.id.definition.name,
+    rarity: loot.rarity,
+    quality: loot.rarity,
+    count: loot.count,
+  );
+
+  final Enum id;
+  final String name;
+  final Rarity rarity;
+  final Rarity? quality;
+  final int count;
+
+  /// Set on the tile in the results, so a test can find it.
+  final Key? key;
+}
+
 /// The chest dialog: pick one or all, watch the pixel chest shake and burst,
 /// then see the haul laid out as tiles. Waiting chests are opened through
 /// [open], and [remaining] reads how many are left afterwards.
@@ -26,7 +58,43 @@ class ChestLootDialog extends StatefulWidget {
     required this.remaining,
     required this.open,
     this.startWithAll = false,
-  });
+  }) : revealed = null,
+       revealHeadline = null,
+       revealSubtitle = null,
+       revealSubtitleKey = null,
+       openingLabel = null;
+
+  /// Plays the opening straight away and lays out [loot], already won,
+  /// instead of offering waiting chests: a scouting map's finds come in the
+  /// way a chest's haul does. [headline] tops the results, over [subtitle]
+  /// (keyed [subtitleKey]); [opening] is the line under the animation.
+  const ChestLootDialog.reveal({
+    super.key,
+    required this.title,
+    required List<RevealedLoot> loot,
+    required String headline,
+    String? subtitle,
+    Key? subtitleKey,
+    String? opening,
+  }) : revealed = loot,
+       revealHeadline = headline,
+       revealSubtitle = subtitle,
+       revealSubtitleKey = subtitleKey,
+       openingLabel = opening,
+       remaining = _noneWaiting,
+       open = _openNothing,
+       startWithAll = false;
+
+  static int _noneWaiting() => 0;
+  static List<ChestLoot> _openNothing({int? max}) => const [];
+
+  /// Set by [ChestLootDialog.reveal]: the haul to reveal, with no chests to
+  /// pick from.
+  final List<RevealedLoot>? revealed;
+  final String? revealHeadline;
+  final String? revealSubtitle;
+  final Key? revealSubtitleKey;
+  final String? openingLabel;
 
   /// Opens on "Open all" rather than "Open one" — hidden caches, which are
   /// meant to be emptied in one go.
@@ -68,9 +136,26 @@ class _ChestLootDialogState extends State<ChestLootDialog>
   int _openedNow = 0;
 
   /// The latest open's haul, merged by item, in the order it first came out.
-  List<ChestLoot> _loot = const [];
+  List<RevealedLoot> _loot = const [];
 
   int get _waiting => widget.remaining();
+
+  @override
+  void initState() {
+    super.initState();
+    final revealed = widget.revealed;
+    if (revealed == null) return;
+    _loot = revealed;
+    _view = _View.opening;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _show();
+      } else {
+        _opening.forward(from: 0);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -84,7 +169,7 @@ class _ChestLootDialogState extends State<ChestLootDialog>
     final loot = widget.open(max: _all ? null : 1);
     setState(() {
       _openedNow = before - _waiting;
-      _loot = loot;
+      _loot = [for (final l in loot) RevealedLoot.fromChest(l)];
       _view = _View.opening;
     });
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -291,7 +376,7 @@ class _ChestLootDialogState extends State<ChestLootDialog>
         ),
         const SizedBox(height: 14),
         Text(
-          'Opening $n ${n == 1 ? 'chest' : 'chests'}',
+          widget.openingLabel ?? 'Opening $n ${n == 1 ? 'chest' : 'chests'}',
           textAlign: TextAlign.center,
           style: _pixel(18, palette.text),
         ),
@@ -328,13 +413,16 @@ class _ChestLootDialogState extends State<ChestLootDialog>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '$n ${n == 1 ? 'CHEST' : 'CHESTS'} OPENED',
+          widget.revealHeadline ?? '$n ${n == 1 ? 'CHEST' : 'CHESTS'} OPENED',
           textAlign: TextAlign.center,
           style: _pixel(20, _gold),
         ),
         const SizedBox(height: 8),
         Text(
-          '${widget.title} · $left left',
+          widget.revealed != null
+              ? widget.revealSubtitle ?? widget.title
+              : '${widget.title} · $left left',
+          key: widget.revealSubtitleKey,
           textAlign: TextAlign.center,
           style: HearthText.rowMeta.copyWith(
             fontSize: 12,
@@ -360,6 +448,7 @@ class _ChestLootDialogState extends State<ChestLootDialog>
                     children: [
                       for (var i = 0; i < _loot.length; i++)
                         LootPop(
+                          key: _loot[i].key,
                           order: i,
                           child: SizedBox(
                             width: 84,
@@ -409,17 +498,17 @@ class _ChestLootDialogState extends State<ChestLootDialog>
 
   /// One item of the haul: its tile, name, rarity, and a count that races up
   /// from zero as the tile pops in.
-  Widget _lootTile(ChestLoot stack, int order, ZonePalette palette) {
+  Widget _lootTile(RevealedLoot stack, int order, ZonePalette palette) {
     final rarity = stack.rarity;
     final tone = rarityTextColor(rarity) ?? palette.textMuted;
     final delay = LootPop.delayFor(order);
     final style = HearthText.rowMeta.copyWith(fontSize: 12, height: 1.15);
     return Column(
       children: [
-        ItemStackTile(size: 64, id: stack.id, count: 1, quality: stack.rarity),
+        ItemStackTile(size: 64, id: stack.id, count: 1, quality: stack.quality),
         const SizedBox(height: 6),
         Text(
-          stack.id.definition.name,
+          stack.name,
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,

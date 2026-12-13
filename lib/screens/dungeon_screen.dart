@@ -69,6 +69,24 @@ class DungeonScreen extends StatefulWidget {
   static bool isDungeonBoss(EncounterEntity entity) =>
       entity is CombatEntity && entity.definition.isDungeonBoss;
 
+  /// The lowest and highest combat level fought on any of [def]'s floors,
+  /// or null for a dungeon with nothing to fight.
+  @visibleForTesting
+  static ({int min, int max})? combatLevelRange(DungeonDefinition def) {
+    int? lo;
+    int? hi;
+    for (final entry in def.entries) {
+      for (final ref in entry.entities) {
+        final entity = ref.entityId.definition;
+        if (entity is! CombatEntityDefinition) continue;
+        final level = entity.displayLevel;
+        if (lo == null || level < lo) lo = level;
+        if (hi == null || level > hi) hi = level;
+      }
+    }
+    return lo == null ? null : (min: lo, max: hi!);
+  }
+
   @override
   State<DungeonScreen> createState() => _DungeonScreenState();
 }
@@ -226,6 +244,7 @@ class _DungeonScreenState extends State<DungeonScreen> {
           // nothing is left behind by walking out, so this is an ordinary
           // pop: the floor keeps running while the player looks around
           backLabel: zoneName == null ? 'Back' : 'Back to $zoneName',
+          trailing: _levelRangeChip(def),
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
@@ -287,6 +306,22 @@ class _DungeonScreenState extends State<DungeonScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// The dungeon's level range on the art's title row: the attack sprite
+  /// over "3–13".
+  Widget? _levelRangeChip(DungeonDefinition def) {
+    final range = DungeonScreen.combatLevelRange(def);
+    if (range == null) return null;
+    final single = range.min == range.max;
+    return ArtHeaderChip(
+      key: const ValueKey('dungeon-level-range'),
+      icon: const IconRenderer(id: SkillId.ATTACK, size: 16),
+      label: single ? '${range.min}' : '${range.min}–${range.max}',
+      semanticsLabel: single
+          ? 'Combat level ${range.min}'
+          : 'Combat levels ${range.min} to ${range.max}',
     );
   }
 
@@ -638,6 +673,11 @@ class _DungeonScreenState extends State<DungeonScreen> {
         : members.sublist(0, members.length - 1);
     final fights = members.every((m) => m is CombatEntity);
     final left = _left(floor);
+    // the member being fought carries the action's progress bar, so the
+    // bar sits on the creature it is filling for rather than the whole floor
+    final fighting = active && floor.index < members.length
+        ? members[floor.index]
+        : null;
 
     final card = DungeonFloorCard(
       label: 'Floor ${i + 1} · ${queue.length}${boss == null ? '' : ' + boss'}',
@@ -677,6 +717,7 @@ class _DungeonScreenState extends State<DungeonScreen> {
         for (final entity in queue)
           DiscoveryTile(
             entity: entity,
+            active: identical(entity, fighting),
             onTap: () => showEntityInfoDialog(context, entity),
           ),
       ],
@@ -684,6 +725,7 @@ class _DungeonScreenState extends State<DungeonScreen> {
           ? null
           : BossRow(
               entity: boss,
+              active: identical(boss, fighting),
               onTap: () => showEntityInfoDialog(context, boss),
             ),
       action: controller.startable(dungeonId, i)

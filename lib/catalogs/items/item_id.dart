@@ -272,6 +272,30 @@ enum ItemId {
       iconAsset: "assets/icons/items/cracked_carapace.png",
     ),
   ),
+  STICKY_NECTAR(
+    ItemDefinition(
+      name: "Sticky Nectar",
+      value: 55,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/sticky_nectar.png",
+    ),
+  ),
+  SNAPTRAP_LEAF(
+    ItemDefinition(
+      name: "Snaptrap Leaf",
+      value: 165,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/snaptrap_leaf.png",
+    ),
+  ),
+  BROKEN_CARAPACE(
+    ItemDefinition(
+      name: "Broken Carapace",
+      value: 34,
+      quality: Rarity.JUNK,
+      iconAsset: "assets/icons/items/broken_carapace.png",
+    ),
+  ),
   BARNACLE_CLUSTER(
     ItemDefinition(
       name: "Barnacle Cluster",
@@ -11127,6 +11151,62 @@ enum ItemId {
       iconAsset: "assets/icons/items/crowquill_crown.png",
     ),
   ),
+  // the Fenmaw Bloom's core piece: the Crowquill Crown's stats, which it
+  // replaced on the Drowned Fen's first floor
+  THORNPETAL_CIRCLET(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.HEAD,
+      name: "Thornpetal Circlet",
+      value: 120,
+      fibTier: 2,
+      statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
+      catalogSecondaries: [
+        SkillId.STRENGTH,
+        SkillId.STRENGTH,
+        SkillId.STAMINA,
+        SkillId.STRENGTH,
+      ],
+      description: "Hooked red petals ringed tight, never quite closed.",
+      iconAsset: "assets/icons/items/thornpetal_circlet.png",
+    ),
+  ),
+  // the Mossheart Colossus's core piece: the Murkjaw Legguards' stats,
+  // which it replaced on the Drowned Fen's last floor
+  MOSSBOUND_LEGGUARDS(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.LEGS,
+      name: "Mossbound Legguards",
+      value: 150,
+      fibTier: 3,
+      statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
+      catalogSecondaries: [
+        SkillId.STRENGTH,
+        SkillId.RECOVERY,
+        SkillId.STRENGTH,
+        SkillId.STAMINA,
+      ],
+      description: "Stone plates grown over with living moss.",
+      iconAsset: "assets/icons/items/mossbound_legguards.png",
+    ),
+  ),
+  // the Mossheart Colossus's flavor piece: the Murkjaw Fang Charm's stats
+  MOSSHEART_CHARM(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.NECK,
+      name: "Mossheart Charm",
+      value: 120,
+      fibTier: 3,
+      statWeights: {SkillId.ATTACK: 2, SkillId.DEFENCE: 1},
+      catalogSecondaries: [
+        SkillId.STRENGTH,
+        SkillId.STAMINA,
+        SkillId.STRENGTH,
+        SkillId.RECOVERY,
+      ],
+      description: "A green-veined stone from a colossus's chest, still warm.",
+      iconAsset: "assets/icons/items/mossheart_charm.png",
+    ),
+  ),
   MURKJAW_LEGGUARDS(
     EquipmentItemDefinition(
       armorSlot: ArmorSlots.LEGS,
@@ -13309,6 +13389,24 @@ enum ItemId {
       ],
       description: "Black quills bound edge-on along the forearm.",
       iconAsset: "assets/icons/items/crowquill_bracers.png",
+    ),
+  ),
+  // the Fenmaw Bloom's flavor piece: the Crowquill Bracers' stats
+  SNARETENDRIL_BRACERS(
+    EquipmentItemDefinition(
+      armorSlot: ArmorSlots.WRIST,
+      name: "Snaretendril Bracers",
+      value: 100,
+      fibTier: 2,
+      statWeights: {SkillId.ATTACK: 1},
+      catalogSecondaries: [
+        SkillId.SPEED,
+        SkillId.SPEED,
+        SkillId.STAMINA,
+        SkillId.SPEED,
+      ],
+      description: "Living tendrils that cinch tighter with every strike.",
+      iconAsset: "assets/icons/items/snaretendril_bracers.png",
     ),
   ),
   OOZE_SLICK_BELT(

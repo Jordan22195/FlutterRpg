@@ -5,13 +5,22 @@ import '../theme/hearth_theme.dart';
 
 /// One segment of a [SegmentedTabs].
 class TabSegment<T> {
-  const TabSegment({required this.value, required this.label, this.icon});
+  const TabSegment({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.badge = false,
+  });
 
   final T value;
   final String label;
 
   /// Drawn before the label, e.g. the combat style switch's swords.
   final Widget? icon;
+
+  /// A dot after the label, as the gear screen dots new gear: something
+  /// new has landed on that tab since it was last open.
+  final bool badge;
 }
 
 /// A row of equal-width segments in a sunken container, the selected one on
@@ -125,6 +134,20 @@ class _Segment<T> extends StatelessWidget {
                   style: style,
                 ),
               ),
+              if (segment.badge) ...[
+                const SizedBox(width: 5),
+                Container(
+                  key: const ValueKey('tab-new-dot'),
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: context.gameColors.upgrade,
+                    shape: BoxShape.circle,
+                    // a ring in the background colour, as on the gear tiles
+                    border: Border.all(color: palette.bg, width: 1.5),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

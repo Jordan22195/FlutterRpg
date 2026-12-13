@@ -233,8 +233,8 @@ class BossArena extends StatelessWidget {
           label: 'Level ${boss.level}',
           excludeSemantics: true,
           child: Container(
-            height: 30,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: palette.bg.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(99),
@@ -243,12 +243,13 @@ class BossArena extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const IconRenderer(id: SkillId.ATTACK, size: 13),
-                const SizedBox(width: 5),
+                const IconRenderer(id: SkillId.ATTACK, size: 18),
+                const SizedBox(width: 6),
                 Text(
                   '${boss.level}',
+                  key: const ValueKey('boss-arena-level'),
                   style: HearthText.statusStat.copyWith(
-                    fontSize: 14,
+                    fontSize: 22,
                     fontWeight: FontWeight.w800,
                     color: GameColors.bossLabel,
                   ),

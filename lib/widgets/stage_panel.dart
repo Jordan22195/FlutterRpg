@@ -84,9 +84,13 @@ class StagePanel extends StatelessWidget {
   final Widget? leading;
 
   /// Pinned to the top-left corner, e.g. a dungeon member's name and
-  /// level. With one, the sprite stands a little right of centre so the
-  /// two don't meet.
+  /// level. The sprite stays centred, as on every stage, so the heading is
+  /// held to the room left of it and wraps rather than run under it.
   final Widget? heading;
+
+  /// Half the widest sprite a stage draws (a boss's, 96) and a gap: what
+  /// a [heading] keeps clear of the centre.
+  static const double _headingClearance = 56;
 
   /// A dungeon boss: the panel wears the boss's gold frame — 2px of
   /// [GameColors.bossFrame] with a 2px dark line inside it — over any
@@ -145,69 +149,75 @@ class StagePanel extends StatelessWidget {
                 ),
               )
             : null,
-        child: Stack(
-          children: [
-            // with a banner the sprite is centred in the room left under it
-            Positioned.fill(
-              top: banner == null ? 0 : 10 + bannerHeight,
-              bottom: footer == null || footerHeight <= 0
-                  ? 0
-                  : 10 + footerHeight,
-              child: Align(
-                alignment: heading == null
-                    ? Alignment.center
-                    : const Alignment(0.3, 0.4),
-                child: sprite,
-              ),
-            ),
-            if (banner != null)
-              Positioned(left: 12, right: 12, top: 10, child: banner!),
-            if (heading != null) Positioned(left: 14, top: 12, child: heading!),
-            if (leading != null)
-              Positioned(
-                left: 10,
-                top: banner == null ? 10 : 16 + bannerHeight,
-                bottom: footer == null || footerHeight <= 0
-                    ? 10
-                    : 16 + footerHeight,
-                child: leading!,
-              ),
-            if (footer != null)
-              Positioned(
-                left: 10,
-                right: 12 + footerRightInset,
-                bottom: 10,
-                child: footer!,
-              ),
-            if (side != null)
-              Positioned(
-                right: 12,
-                top: 10,
-                bottom: footer == null || footerHeight <= 0
-                    ? 10
-                    : 16 + footerHeight,
-                child: side!,
-              ),
-            if (corner != null)
-              Positioned(right: 12, bottom: 12, child: corner!),
-            if (buffs != null)
-              Positioned(
-                right: StageBuffIcons.insetRight,
-                top: StageBuffIcons.insetTop,
-                child: buffs!,
-              ),
-            if (hit != null)
-              Align(
-                // up and to the right of the sprite, wherever it stands
-                // and dropped below the buff icons when they're up
-                alignment: heading == null
-                    ? Alignment(0.55, buffs == null ? -0.35 : 0.05)
-                    : Alignment(0.85, buffs == null ? -0.3 : 0.15),
-                child: IgnorePointer(child: hit!),
-              ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) => _stack(constraints.maxWidth),
         ),
       ),
+    );
+  }
+
+  Widget _stack(double width) {
+    return Stack(
+      children: [
+        // the sprite is centred, as on every stage; with a banner it is
+        // centred in the room left under it
+        Positioned.fill(
+          top: banner == null ? 0 : 10 + bannerHeight,
+          bottom: footer == null || footerHeight <= 0 ? 0 : 10 + footerHeight,
+          child: Align(child: sprite),
+        ),
+        if (banner != null)
+          Positioned(left: 12, right: 12, top: 10, child: banner!),
+        if (heading != null)
+          Positioned(
+            left: 14,
+            top: 12,
+            width: (width / 2 - 14 - _headingClearance).clamp(
+              0.0,
+              double.infinity,
+            ),
+            child: heading!,
+          ),
+        if (leading != null)
+          Positioned(
+            left: 10,
+            top: banner == null ? 10 : 16 + bannerHeight,
+            bottom: footer == null || footerHeight <= 0
+                ? 10
+                : 16 + footerHeight,
+            child: leading!,
+          ),
+        if (footer != null)
+          Positioned(
+            left: 10,
+            right: 12 + footerRightInset,
+            bottom: 10,
+            child: footer!,
+          ),
+        if (side != null)
+          Positioned(
+            right: 12,
+            top: 10,
+            bottom: footer == null || footerHeight <= 0
+                ? 10
+                : 16 + footerHeight,
+            child: side!,
+          ),
+        if (corner != null) Positioned(right: 12, bottom: 12, child: corner!),
+        if (buffs != null)
+          Positioned(
+            right: StageBuffIcons.insetRight,
+            top: StageBuffIcons.insetTop,
+            child: buffs!,
+          ),
+        if (hit != null)
+          Align(
+            // up and to the right of the sprite, wherever it stands
+            // and dropped below the buff icons when they're up
+            alignment: Alignment(0.55, buffs == null ? -0.35 : 0.05),
+            child: IgnorePointer(child: hit!),
+          ),
+      ],
     );
   }
 }

@@ -16,6 +16,7 @@ import '../theme/hearth_text.dart';
 import '../widgets/equipment_info_dialog.dart';
 import '../theme/hearth_theme.dart';
 import '../widgets/eat_food_button.dart';
+import '../widgets/edge_back_swipe.dart';
 import '../widgets/equipment_picker.dart';
 import '../widgets/icon_renderer.dart';
 import '../widgets/item_stack_tile.dart';
@@ -26,9 +27,9 @@ import '../widgets/potions_panel.dart';
 /// weapons sit below it, and a detail card shows the selected slot's
 /// stats. Tapping an empty slot opens the picker directly.
 ///
-/// [onBack] is what a swipe in from the left edge does — the shell takes it
-/// back to the Action or Map tab, as the edge swipe backs out of a screen
-/// pushed on those tabs. Without it there is no swipe.
+/// [onBack] is what a swipe in from the left edge does. The shell leaves it
+/// unset: it puts the same swipe ([EdgeBackSwipe]) on every tab's root
+/// itself. Without it there is no swipe of the screen's own.
 class GearScreen extends StatefulWidget {
   const GearScreen({super.key, this.onBack});
 
@@ -36,11 +37,7 @@ class GearScreen extends StatefulWidget {
 
   /// How far in from the left edge a back swipe has to start, as for a
   /// pushed page's edge swipe.
-  static const double backSwipeEdge = 20;
-
-  /// How far, or how fast, the swipe must carry to count.
-  static const double backSwipeDistance = 64;
-  static const double backSwipeVelocity = 300;
+  static const double backSwipeEdge = EdgeBackSwipe.edge;
 
   @override
   State<GearScreen> createState() => _GearScreenState();
@@ -319,38 +316,12 @@ class _GearScreenState extends State<GearScreen> {
   }
 
   /// [body] with a strip down its left edge that takes a rightward swipe
-  /// as [GearScreen.onBack]. Translucent, so a tap on the slots it overlaps
-  /// still reaches them; only a horizontal drag is claimed.
-  Widget _backSwipe(BuildContext context, Widget body) {
-    final onBack = widget.onBack;
-    if (onBack == null) return body;
-    var travelled = 0.0;
-    return Stack(
-      children: [
-        body,
-        Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: GearScreen.backSwipeEdge + MediaQuery.paddingOf(context).left,
-          child: GestureDetector(
-            key: const ValueKey('gear-back-swipe'),
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragStart: (_) => travelled = 0,
-            onHorizontalDragUpdate: (details) =>
-                travelled += details.primaryDelta ?? 0,
-            onHorizontalDragEnd: (details) {
-              final velocity = details.primaryVelocity ?? 0;
-              if (travelled >= GearScreen.backSwipeDistance ||
-                  (travelled > 0 && velocity >= GearScreen.backSwipeVelocity)) {
-                onBack();
-              }
-            },
-          ),
-        ),
-      ],
-    );
-  }
+  /// as [GearScreen.onBack] (see [EdgeBackSwipe]).
+  Widget _backSwipe(BuildContext context, Widget body) => EdgeBackSwipe(
+    onBack: widget.onBack,
+    stripKey: const ValueKey('gear-back-swipe'),
+    child: body,
+  );
 
   /// The player's combat level, read off what they are wearing — the number
   /// a creature's level on the zone screen is coloured against.

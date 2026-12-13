@@ -171,7 +171,8 @@ enum ZoneId {
   // The three west-coast zones off Southwood Forest, each a band of the
   // monster ladder: Reedwater Vale 13–34, Mudmouth Delta 21–55, Saltwind
   // Coast 34–89. Monsters, a dungeon and a potion herb each so far, and
-  // the River, iron and willows in Reedwater; no stations yet.
+  // the River, iron and willows in Reedwater, bog trees and the Delta
+  // Channels in Mudmouth, coal and the Ocean on the coast; no stations yet.
   REEDWATER_VALE(
     ZoneDefinition(
       name: "Reedwater Vale",
@@ -295,7 +296,9 @@ enum ZoneId {
       palette: ZonePalette.saltwind,
       explorationLevel: 20,
       xpPerExplore: 9,
-      permanentEntities: [EntityId.BRINEDEEP_CAVES_ENTRANCE],
+      // the open sea off the coast: the ocean's tuna, swordfish and shark,
+      // from Fishing 80
+      permanentEntities: [EntityId.BRINEDEEP_CAVES_ENTRANCE, EntityId.OCEAN],
       discoverableEntities: [
         // the greater potions' core herb
         WeightedDropTableEntry<EntityId>(
@@ -323,6 +326,17 @@ enum ZoneId {
           id: EntityId.SEA_SERPENT,
           weight: .3,
           unlockLevel: 23,
+        ),
+        // the sea cliffs: coal seams, and the albatross nesting on them
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.ALBATROSS,
+          weight: 1,
+          unlockLevel: 21,
+        ),
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.COAL_VEIN,
+          weight: 1,
+          unlockLevel: 21,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
@@ -462,6 +476,12 @@ enum ZoneId {
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.OOZE,
+          weight: 1,
+          unlockLevel: 27,
+        ),
+        // a carnivorous bog plant, among the ooze and the spores
+        WeightedDropTableEntry<EntityId>(
+          id: EntityId.MIRE_FLYTRAP,
           weight: 1,
           unlockLevel: 27,
         ),
