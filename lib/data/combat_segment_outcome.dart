@@ -17,6 +17,10 @@ class CombatSegmentOutcome {
   /// Food the auto-eater got through.
   final int foodEaten;
 
+  /// [foodEaten] split by stack, in the order they were passed in: the
+  /// equipped stack first, then each one the slot moved on to.
+  final List<int> foodEatenByStack;
+
   /// Swings that missed. Nothing is paid for them - defence trains from
   /// damage dealt in the defensive stance - but the walk counts them for
   /// free and they are the clearest read on how a fight actually went.
@@ -29,6 +33,7 @@ class CombatSegmentOutcome {
     required this.elapsed,
     required this.hitpoints,
     required this.foodEaten,
+    this.foodEatenByStack = const [],
     required this.blocks,
     required this.died,
   });

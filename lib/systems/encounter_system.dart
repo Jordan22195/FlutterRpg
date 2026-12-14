@@ -628,6 +628,35 @@ class EncounterSystem {
     final defence = stats[SkillId.DEFENCE] ?? 1;
     _autoEatService.ensureFoodEquipped(playerState, playerInventory);
     final food = _autoEatService.equippedFood(playerState);
+    final equipped = playerState.equipmentData.equipedFood;
+
+    // the rest of the bag, in the order the slot moves through it once the
+    // equipped stack is spent: on down the healing order from it, then
+    // round from the top. without it the stretch eats only the stack that
+    // happened to be equipped when it began, and starves the player with
+    // the bag still full.
+    final next = <ItemId>[];
+    if (food != null) {
+      final carried = _inventoryService
+          .getFoodItemsSortedByHealing(playerInventory)
+          .where(
+            (id) =>
+                id != equipped &&
+                _inventoryService.getItemCount(playerInventory, id) > 0,
+          )
+          .toList();
+      next
+        ..addAll(
+          carried.where(
+            (id) => InventoryService.compareFoodByHealing(id, equipped) > 0,
+          ),
+        )
+        ..addAll(
+          carried.where(
+            (id) => InventoryService.compareFoodByHealing(id, equipped) < 0,
+          ),
+        );
+    }
 
     final outcome = _encounterService.resolveIncomingDamage(
       hitpoints: playerState.hitpoints,
@@ -637,6 +666,13 @@ class EncounterSystem {
           ? 0
           : _autoEatService.availableFood(playerState, playerInventory),
       restoreAmount: food?.restoreAmount ?? 0,
+      nextFood: [
+        for (final id in next)
+          (
+            count: _inventoryService.getItemCount(playerInventory, id),
+            restoreAmount: (id.definition as FoodItemDefinition).restoreAmount,
+          ),
+      ],
       enemyAttack: entity.attack,
       playerDefence: defence,
       attackInterval: entity.attackInterval,
@@ -645,12 +681,15 @@ class EncounterSystem {
     );
 
     if (outcome.foodEaten > 0) {
-      _inventoryService.removeItems(
-        playerInventory,
-        playerState.equipmentData.equipedFood,
-        outcome.foodEaten,
-      );
-      onEat?.call(playerState.equipmentData.equipedFood, outcome.foodEaten);
+      final order = [equipped, ...next];
+      for (var i = 0; i < outcome.foodEatenByStack.length; i++) {
+        final count = outcome.foodEatenByStack[i];
+        if (count <= 0) continue;
+        _inventoryService.removeItems(playerInventory, order[i], count);
+        onEat?.call(order[i], count);
+        // the slot holds the last stack the stretch ate from
+        playerState.equipmentData.equipedFood = order[i];
+      }
       // a stretch that finished the stack hands the next one to the next
       _autoEatService.switchFoodIfOut(playerState, playerInventory);
     }

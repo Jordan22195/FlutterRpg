@@ -232,6 +232,35 @@ void main() {
     session.dispose();
   });
 
+  test('a stretch that finishes the stack keeps eating from the next', () {
+    final session = buildSession();
+    final save = session.saveGameData;
+    // the fed scenario above, but with only two of the equipped food and
+    // the rest of the bag in another one. live, the slot moves on the
+    // moment the stack empties and the player eats on; the batch has to
+    // as well, or it starves them with the bag full.
+    equipFood(session, count: 2);
+    session.inventoryService.setItemCount(
+      save.inventoryData,
+      ItemId.COOKED_BASS,
+      500,
+    );
+    setLevel(session, SkillId.DEFENCE, 12);
+    fightWith(session, EntityId.ROTWOOD_SCARECROW);
+
+    final result = settleFight(
+      session,
+      count: 1200,
+      span: const Duration(hours: 1),
+    );
+
+    expect(result.playerDied, isFalse);
+    expect(result.actionsPerformed, 1200);
+    expect(foodLeft(session), 0);
+
+    session.dispose();
+  });
+
   test('a node that cannot fight back never swings', () {
     final session = buildSession();
     final save = session.saveGameData;

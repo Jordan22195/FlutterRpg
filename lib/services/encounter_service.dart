@@ -288,12 +288,20 @@ class EncounterService {
   /// swing, with nothing allocated: ten million swings - about seven months
   /// away at a two second attack interval - resolve in well under a second.
   /// [rng] seeds it; tests pass a seeded one to pin a sequence.
+  ///
+  /// [foodCount] of [restoreAmount] is the equipped stack. [nextFood] is the
+  /// rest of the bag in the order the eat slot moves through it once that
+  /// stack is spent - live, [CombatAutoEatService.switchFoodIfOut] equips
+  /// the next stack straight after the eat that emptied one, so a fight
+  /// never goes hungry with food still carried, and a replayed one must not
+  /// either.
   CombatSegmentOutcome resolveIncomingDamage({
     required int hitpoints,
     required int maxHp,
     required double eatThreshold,
     required int foodCount,
     required int restoreAmount,
+    List<({int count, int restoreAmount})> nextFood = const [],
     required int enemyAttack,
     required int playerDefence,
     required double attackInterval,
@@ -306,6 +314,7 @@ class EncounterService {
       elapsed: elapsed,
       hitpoints: hitpoints,
       foodEaten: 0,
+      foodEatenByStack: const [],
       blocks: 0,
       died: false,
     );
@@ -338,8 +347,16 @@ class EncounterService {
     final eatAt = maxHp * eatThreshold;
 
     var state = ((rng ?? Random()).nextInt(0x7FFFFFFF) | 1) & 0xFFFFFFFF;
+    // the stacks in the order they are eaten; the equipped one first
+    final stacks = [
+      (count: foodCount, restoreAmount: restoreAmount),
+      ...nextFood,
+    ];
+    final eatenByStack = List<int>.filled(stacks.length, 0);
+    var stack = 0;
     var hp = hitpoints;
     var food = foodCount;
+    var heal = restoreAmount;
     var eaten = 0;
     var blocks = 0;
     var resolved = 0;
@@ -374,11 +391,20 @@ class EncounterService {
         break;
       }
 
-      if (food > 0 && hp <= eatAt && restoreAmount > 0) {
-        food--;
-        eaten++;
-        hp += restoreAmount;
-        if (hp > maxHp) hp = maxHp;
+      if (hp <= eatAt) {
+        // a spent stack hands the slot to the next, as switchFoodIfOut does
+        while ((food <= 0 || heal <= 0) && stack + 1 < stacks.length) {
+          stack++;
+          food = stacks[stack].count;
+          heal = stacks[stack].restoreAmount;
+        }
+        if (food > 0 && heal > 0) {
+          food--;
+          eaten++;
+          eatenByStack[stack]++;
+          hp += heal;
+          if (hp > maxHp) hp = maxHp;
+        }
       }
     }
 
@@ -392,6 +418,7 @@ class EncounterService {
           : resolved * attackInterval,
       hitpoints: hp,
       foodEaten: eaten,
+      foodEatenByStack: eatenByStack,
       blocks: blocks,
       died: died,
     );
