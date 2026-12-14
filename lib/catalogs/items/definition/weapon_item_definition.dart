@@ -48,18 +48,16 @@ class WeaponItemDefinition extends EquipmentItemDefinition {
   /// Attack. Everything but the gathering tools and the compass.
   bool get isCombatWeapon => usesDamage && skillRequirement == SkillId.ATTACK;
 
-  /// A smithed weapon's Attack is priced off its metal, not its shape: the
-  /// shape already buys a slower, harder swing, and every shape of a metal
-  /// is meant to land the same damage per second.
+  /// A fighting weapon's stats are priced off its tier and its slot, not its
+  /// shape: the shape already buys a slower, harder swing, and every shape
+  /// of a tier is meant to land the same damage per second. The slot still
+  /// counts — a two-hander fills both hands, so it carries its slot's two
+  /// extra rungs of stats on top of its damage, the way a chestplate
+  /// outranks a helmet. That holds for a boss unique as much as a smithed
+  /// piece.
   @override
-  int get budgetRung => isSmithedCombatWeapon ? materialRung : fibLevel;
-
-  /// Whether this is a fighting weapon forged from a metal on the ladder.
-  bool get isSmithedCombatWeapon =>
-      materialId != EquipmentMaterialId.NULL &&
-      materialId.parameters is MetalEquipmentParameters &&
-      usesDamage &&
-      skillRequirement == SkillId.ATTACK;
+  int get budgetRung =>
+      isCombatWeapon ? materialRung + armorSlot.fibOffset : fibLevel;
 
   /// Wielded with the skill its shape is wielded with — the level it asks
   /// for is still the metal's, which is why only the skill moves here.
