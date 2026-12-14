@@ -4633,7 +4633,8 @@ enum EntityId {
     ShopEntityDefinition(
       name: "Farmer's Stall",
       iconAsset: "assets/images/entities/farmer_john.png",
-      stockSlots: 14,
+      // every line of the pool on the shelf at once
+      stockSlots: 10,
       restockInterval: Duration(minutes: 30),
       shopStockPool: [
         // the meadow's own survey, always on the shelf

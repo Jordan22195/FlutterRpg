@@ -17,13 +17,14 @@ enum ArmorSlots {
   FINGER_2,
   WEAPON_1H,
   WEAPON_2H(fibOffset: 2),
-  OFFHAND,
+  OFFHAND(fibOffset: 1),
   TOOL;
 
   /// How many rungs above its material a piece in this slot sits. Chest,
   /// legs and shoulders are the major pieces and are worth a rung more than
   /// the trim; a shield is the slot you buy purely to be harder to hit, so
-  /// it is worth two. The spread is the same on every ladder — the leather
+  /// it is worth one too. A two-handed weapon fills both hands, so it is
+  /// worth two. The spread is the same on every ladder — the leather
   /// tiers keep it too — so it belongs to the slot rather than to any one
   /// material.
   ///
@@ -33,9 +34,7 @@ enum ArmorSlots {
   /// outright, so a head, chest and pair of gloves at the same tier are
   /// known to be on the same tier.
   ///
-  /// The weapon and tool slots are flat, because what a weapon is worth is
-  /// the weapon's business — a dagger and a greatsword share WEAPON_1H's
-  /// neighbours but not its rung.
+  /// One-handed weapons and tools are flat.
   final int fibOffset;
 
   const ArmorSlots({this.fibOffset = 0});

@@ -668,9 +668,12 @@ void main() {
       testWidgets('a common drop wears common\'s own outline', (tester) async {
         await pumpInfo(tester, EntityId.GOBLIN);
 
-        // the goblin's fish are not equipment, so they sit at common, and
+        // the goblin's lunch is not equipment, so it sits at common, and
         // items frame every tier, common included
-        final border = frameFor(tester, 'Cooked Carp').border as Border;
+        final border = frameFor(
+          tester,
+          ItemId.COOKED_BLUEGILL.definition.name,
+        ).border as Border;
         expect(border.top.color, kCommonBorderColor);
       });
 
@@ -709,7 +712,8 @@ void main() {
       testWidgets('tapping a drop opens that item\'s dialog', (tester) async {
         await pumpInfo(tester, EntityId.GOBLIN);
 
-        final carp = cookedFishDropTable.first.id;
+        // the goblin's lunch
+        const carp = ItemId.COOKED_BLUEGILL;
         final tile = find.byWidgetPredicate(
           (w) => w is ItemStackTile<ItemId> && w.id == carp,
         );
@@ -836,7 +840,8 @@ void main() {
       testWidgets('food sits under Food with what it heals', (tester) async {
         await pumpInfo(tester, EntityId.GOBLIN);
 
-        final carp = cookedFishDropTable.first.id;
+        // the goblin's lunch
+        const carp = ItemId.COOKED_BLUEGILL;
         final food = carp.definition as FoodItemDefinition;
         expect(
           inGroup('food', find.text(carp.definition.name)),

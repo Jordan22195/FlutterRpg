@@ -37,7 +37,7 @@ enum WeaponTypeId {
   GREATSWORD(
     WeaponEquipmentParameters(
       slot: ArmorSlots.WEAPON_2H,
-      fibOffset: 2,
+      fibOffset: 0, // WEAPON_2H carries the +2
       actionInterval: SlowAttackSpeed,
       speedAffinity: 0.5,
       strengthAffinity: 1.0,
@@ -105,7 +105,7 @@ enum WeaponTypeId {
   PITCHFORK(
     WeaponEquipmentParameters(
       slot: ArmorSlots.WEAPON_2H,
-      fibOffset: 2,
+      fibOffset: 0, // WEAPON_2H carries the +2
       actionInterval: SlowAttackSpeed,
       speedAffinity: 0.5,
       strengthAffinity: 1.0,

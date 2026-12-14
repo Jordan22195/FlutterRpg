@@ -101,11 +101,8 @@ void main() {
     expect(find.text(zoneName), findsWidgets);
 
     // ---- Encounter screen (pond) ----
-    await tester.scrollUntilVisible(
-      find.text(pond),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.ensureVisible(find.text(pond));
+    await settle(tester);
     await tester.tap(find.text(pond));
     await settle(tester);
 

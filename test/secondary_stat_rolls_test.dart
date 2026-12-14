@@ -30,8 +30,8 @@ void main() {
 
   test('each tier rolls its count of core stats, a fifth of budget each', () {
     final def = ItemId.MITHRIL_SHIELD.definition as EquipmentItemDefinition;
-    // rung 6: 21 common, so a roll is 21 * 0.2 = 4
-    expect(def.secondaryRollValue, 4);
+    // rung 5: 13 common, so a roll is 13 * 0.2, rounded to 3
+    expect(def.secondaryRollValue, 3);
     for (final rarity in Rarity.ladder) {
       final piece = shield(rarity)..rollSecondaries(Random(rarity.index));
       expect(piece.secondaryRolls, hasLength(rarity.secondaryRolls));
@@ -41,7 +41,7 @@ void main() {
       );
       expect(
         total(piece.effectiveSkillBonus),
-        def.budgetAt(rarity) + rarity.secondaryRolls * 4,
+        def.budgetAt(rarity) + rarity.secondaryRolls * 3,
         reason: rarity.name,
       );
     }
@@ -56,7 +56,7 @@ void main() {
         SkillId.SPEED,
         SkillId.SPEED,
       ]),
-      {SkillId.SPEED: 16},
+      {SkillId.SPEED: 12},
     );
     expect(
       def.secondaryStatsFor(const [
@@ -66,10 +66,10 @@ void main() {
         SkillId.RECOVERY,
       ]),
       {
-        SkillId.STAMINA: 4,
-        SkillId.SPEED: 4,
-        SkillId.STRENGTH: 4,
-        SkillId.RECOVERY: 4,
+        SkillId.STAMINA: 3,
+        SkillId.SPEED: 3,
+        SkillId.STRENGTH: 3,
+        SkillId.RECOVERY: 3,
       },
     );
     // over enough legendaries, both shapes come up

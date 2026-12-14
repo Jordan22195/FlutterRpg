@@ -35,41 +35,8 @@ const knownMissingArt = <String>{
   'assets/icons/items/rune_compass.png',
   'assets/icons/items/dragon_compass.png',
   // hidden caches: prompts are in tools/rd_prompt_overrides.json
-  'assets/images/entities/hidden_cache.png',
-  'assets/images/entities/buried_cache.png',
-  'assets/images/entities/sealed_cache.png',
-  'assets/images/entities/ancient_cache.png',
-  'assets/images/entities/lost_hoard.png',
   // leatherworking: the generic hides, their leathers, the leather cloaks
   // and the tannery
-  'assets/icons/items/thin_hide.png',
-  'assets/icons/items/coarse_hide.png',
-  'assets/icons/items/thick_hide.png',
-  'assets/icons/items/rugged_pelt.png',
-  'assets/icons/items/tough_pelt.png',
-  'assets/icons/items/wild_pelt.png',
-  'assets/icons/items/ancient_pelt.png',
-  'assets/icons/items/primal_pelt.png',
-  'assets/icons/items/mythic_pelt.png',
-  'assets/icons/items/rough_leather.png',
-  'assets/icons/items/tanned_leather.png',
-  'assets/icons/items/thick_leather.png',
-  'assets/icons/items/rugged_leather.png',
-  'assets/icons/items/hardened_leather.png',
-  'assets/icons/items/wildhide.png',
-  'assets/icons/items/ancient_hide.png',
-  'assets/icons/items/primal_hide.png',
-  'assets/icons/items/mythic_hide.png',
-  'assets/icons/items/rough_leather_cloak.png',
-  'assets/icons/items/tanned_leather_cloak.png',
-  'assets/icons/items/thick_leather_cloak.png',
-  'assets/icons/items/rugged_leather_cloak.png',
-  'assets/icons/items/hardened_leather_cloak.png',
-  'assets/icons/items/wildhide_cloak.png',
-  'assets/icons/items/ancient_hide_cloak.png',
-  'assets/icons/items/primal_hide_cloak.png',
-  'assets/icons/items/mythic_hide_cloak.png',
-  'assets/icons/tannery.png',
 };
 
 /// Asset directories referenced by content but not declared in pubspec.yaml,
@@ -641,6 +608,9 @@ void main() {
       // the Hollow Arch's first boss, retired for the Bridge Troll; kept
       // because the id is the save format
       EntityId.ELDER_ROC,
+      // left the dark forest's roster when the Mistgrave dead took the
+      // undead (7d5c5ab); kept because the id is the save format
+      EntityId.WRAITH,
       // tier 1-2 spares, written before the zones were re-cut around them
       EntityId.GIANT_RAT,
       EntityId.KOBOLD,

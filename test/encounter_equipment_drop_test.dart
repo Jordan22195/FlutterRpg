@@ -54,8 +54,8 @@ void main() {
     expect(session.encounterController.startEncounterActionFor(bigRed), isTrue);
     expect(session.encounterController.isViewingActiveEncounter(), isTrue);
 
-    // three of Big Red's five drop lines are the charm, so a few dozen
-    // kills makes one a certainty rather than a coin flip
+    // Big Red rolls for its charm on every kill (13.5% in all), so a few
+    // dozen kills makes one a certainty rather than a coin flip
     final rng = Random(20260909);
     for (var i = 0; i < 400; i++) {
       session.encounterSystem.executePlayerAction(
@@ -85,7 +85,10 @@ void main() {
     // the stackable drops still come through untouched, and the charm is
     // not flattened into them
     final drops = session.encounterController.itemDrops();
-    expect(countOf(drops, ItemId.CHICKEN_MEAT), greaterThan(0));
+    expect(
+      drops.where((s) => s.id != ItemId.CHICKEN_CHARM && s.count > 0),
+      isNotEmpty,
+    );
     expect(countOf(drops, ItemId.CHICKEN_CHARM), 0);
 
     session.actionTimingController.stop();

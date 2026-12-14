@@ -123,24 +123,24 @@ void main() {
     );
   });
 
-  test('the grotto boss hauls bulk herbs, mushrooms and logs, and a ring', () {
+  test('the grotto boss hauls bulk herbs and logs, and a ring', () {
     final boss =
         EntityId.GROTTO_FUNGAL_MONSTER.definition as CombatEntityDefinition;
     // its written haul; the class lines, junk and its 2–4 Sturdy Ichor
     // (reagentDrop) come on top
+    // kept to the forest's own tier
     expect(boss.baseItemDrops.map((e) => e.id), {
       ItemId.MEADOWSWEET,
       ItemId.DUSKTHORN,
       ItemId.OAK_LOGS,
-      ItemId.MAPLE_LOGS,
     });
     for (final e in boss.baseItemDrops) {
-      expect(e.lowCount, 50, reason: e.id.name);
-      expect(e.highCount, 150, reason: e.id.name);
+      expect(e.lowCount, 10, reason: e.id.name);
+      expect(e.highCount, 30, reason: e.id.name);
     }
     final ring = gear(ItemId.REDCAP_RING);
-    // a rung under the boss's loot ceiling (rung 6 - 5)
-    expect(ring.fibLevel, 1);
+    // the monster-rung rule: a rung 0–6 boss drops tier-0 gear
+    expect(ring.fibLevel, 0);
     // an attack ring whose secondaries lean strength, recovery riding along
     expect(ring.statWeights, {SkillId.ATTACK: 1});
     expect(ring.catalogSecondaries, [

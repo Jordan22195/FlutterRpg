@@ -51,7 +51,12 @@ void main() {
           .sortedForDisplay(shelf(ids), ShopSortMode.NAME, (s) => s.itemId)
           .map((slot) => slot.itemId.definition.name)
           .toList();
-      expect(names, ['Chicken Meat', 'Cooked Minnow', 'Iron Helmet', 'Logs']);
+      expect(names, [
+        'Cooked Minnow',
+        'Iron Helmet',
+        'Logs',
+        'Raw Chicken Meat',
+      ]);
     });
 
     test('by value is dearest first', () {

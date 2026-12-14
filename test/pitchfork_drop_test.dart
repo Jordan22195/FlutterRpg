@@ -34,8 +34,9 @@ void main() {
     rare.quality = Rarity.RARE;
 
     // a pitchfork is a damage weapon: the rarity scales what a swing deals
-    // by its primary multiplier, and there are no stats for it to scale
-    expect(def.statWeights, isEmpty);
+    // by its primary multiplier. Like every fighting weapon it carries its
+    // budget as Attack
+    expect(def.statWeights, {SkillId.ATTACK: 1});
     expect(
       def.damageAt(Rarity.RARE) / def.damageAt(Rarity.COMMON),
       closeTo(1.2, 1e-9),

@@ -199,7 +199,7 @@ void main() {
     // back on the card's encounter, not stopped at the card list: the run
     // says which floor, the save only which dungeon
     expect(find.byType(EncounterScreen), findsOneWidget);
-    expect(find.text('Giant Spider'), findsWidgets);
+    expect(find.text('Den Spider'), findsWidgets);
 
     await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back));
     await settle(tester);

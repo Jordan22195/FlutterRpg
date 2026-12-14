@@ -145,12 +145,17 @@ void main() {
 
       await tester.tap(find.byType(InkWell).first);
       await settle(tester);
+      // the dev tools fold away at the foot of the sheet
+      await tester.ensureVisible(find.text('Dev tools'));
+      await settle(tester);
       await tester.tap(find.text('Dev tools'));
       await settle(tester);
 
       expect(find.text('Dev: rarity'), findsOneWidget);
       expect(find.text('Chicken Charm'), findsOneWidget);
 
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Epic'));
+      await settle(tester);
       await tester.tap(find.widgetWithText(ChoiceChip, 'Epic'));
       await settle(tester);
 

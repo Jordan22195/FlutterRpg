@@ -96,10 +96,10 @@ void main() {
     }
   });
 
-  test('a hide is gated like its plate, a rung under it from iron up', () {
+  test('a hide is gated like its plate, and sits on its rung', () {
     // a hide is gated like the plate beside it. the metals moved up a rung
-    // from iron (iron 2 .. dragon 7) and the hides stayed where they were,
-    // so from iron up a hide sits one rung under its plate
+    // from iron (iron 2 .. dragon 7), and since 2026-11-27 the hides from
+    // tanned up followed them, so each sits on its plate's rung
     const plateBelow = {
       'ROUGH_LEATHER': EquipmentMaterialId.COPPER,
       'TANNED_LEATHER': EquipmentMaterialId.IRON,
@@ -111,11 +111,10 @@ void main() {
     };
     for (final entry in plateBelow.entries) {
       final hide = EquipmentMaterialId.values.byName(entry.key);
-      final under = entry.value == EquipmentMaterialId.COPPER ? 0 : 1;
       expect(
         hide.parameters.fibLevel,
-        entry.value.parameters.fibLevel - under,
-        reason: '${entry.key} is off the rung under ${entry.value.name}',
+        entry.value.parameters.fibLevel,
+        reason: '${entry.key} is off ${entry.value.name}\'s rung',
       );
       expect(
         hide.parameters.skillLevelRequirement,
@@ -159,14 +158,22 @@ void main() {
     }
   });
 
-  test('a tier is worth exactly one rung over the tier below', () {
+  test('a piece sits on its hide\'s rung, each tier over the one below', () {
     for (final piece in pieces.entries) {
       for (var tier = 0; tier < tiers.length; tier++) {
+        final hide = EquipmentMaterialId.values.byName(tiers[tier]);
         expect(
           defFor(tier, piece.key).fibLevel,
-          piece.value.$2 + tier,
+          piece.value.$2 + hide.parameters.fibLevel,
           reason: '${tiers[tier]}_${piece.key} is off the ladder',
         );
+        if (tier > 0) {
+          expect(
+            defFor(tier, piece.key).fibLevel,
+            greaterThan(defFor(tier - 1, piece.key).fibLevel),
+            reason: '${tiers[tier]}_${piece.key} is no step up',
+          );
+        }
       }
     }
   });
@@ -254,11 +261,11 @@ void main() {
       SkillId.ATTACK: 1,
       SkillId.DEFENCE: 1,
     });
-    // medium leather, a rung up: 2 and 3
-    expect(common(idFor(1, 'BOOTS')), {SkillId.ATTACK: 1, SkillId.DEFENCE: 1});
-    expect(common(idFor(1, 'CHEST')), {SkillId.ATTACK: 2, SkillId.DEFENCE: 1});
-    // heavy leather's chest at rung 3 is 5
-    expect(common(idFor(2, 'CHEST')), {SkillId.ATTACK: 3, SkillId.DEFENCE: 2});
+    // tanned leather, on iron's rung: 2 and 3, so 3 and 5
+    expect(common(idFor(1, 'BOOTS')), {SkillId.ATTACK: 2, SkillId.DEFENCE: 1});
+    expect(common(idFor(1, 'CHEST')), {SkillId.ATTACK: 3, SkillId.DEFENCE: 2});
+    // thick leather's chest at rung 4 is 8
+    expect(common(idFor(2, 'CHEST')), {SkillId.ATTACK: 5, SkillId.DEFENCE: 3});
   });
 
   test('the exact split favours attack only on a tie', () {

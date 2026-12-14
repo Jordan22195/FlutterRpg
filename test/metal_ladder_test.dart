@@ -127,7 +127,7 @@ void main() {
       expect(defFor(tier, 'LEGS').fibLevel, helmet + 1);
       expect(
         defFor(tier, 'SHIELD').fibLevel,
-        helmet + 2,
+        helmet + 1,
         reason: '$tier shield is not worth the slot it costs',
       );
     }
@@ -159,10 +159,10 @@ void main() {
       ItemId.IRON_GLOVES: [3, 3, 4, 5, 6],
       ItemId.STEEL_GLOVES: [5, 5, 6, 7, 8],
       ItemId.MITHRIL_GLOVES: [8, 8, 10, 11, 13],
-      ItemId.COPPER_SHIELD: [3, 3, 4, 5, 6],
-      ItemId.IRON_SHIELD: [8, 8, 10, 11, 13],
-      ItemId.STEEL_SHIELD: [13, 13, 16, 18, 21],
-      ItemId.MITHRIL_SHIELD: [21, 21, 25, 29, 34],
+      ItemId.COPPER_SHIELD: [2, 2, 3, 4, 5],
+      ItemId.IRON_SHIELD: [5, 5, 6, 7, 8],
+      ItemId.STEEL_SHIELD: [8, 8, 10, 11, 13],
+      ItemId.MITHRIL_SHIELD: [13, 13, 16, 18, 21],
     };
 
     for (final entry in pinned.entries) {

@@ -739,12 +739,14 @@ void main() {
       final session = buildSession();
       final save = session.saveGameData;
 
-      save.uiState.dungeonId = DungeonId.SPIDER_DEN;
-      save.uiState.dungeonSlot = 2;
+      // the Action tab keeps the dungeon it was on; the floor in view is
+      // the run's, not the ui's
+      save.uiState.actionTarget = 'dungeon:${DungeonId.SPIDER_DEN.name}';
+      save.uiState.actionZone = ZoneId.SOUTHWOOD_FOREST;
 
       final ui = SaveGameData.fromJson(save.toJson()).uiState;
-      expect(ui.dungeonId, DungeonId.SPIDER_DEN);
-      expect(ui.dungeonSlot, 2);
+      expect(ui.actionTarget, 'dungeon:SPIDER_DEN');
+      expect(ui.actionZone, ZoneId.SOUTHWOOD_FOREST);
 
       session.dispose();
     });

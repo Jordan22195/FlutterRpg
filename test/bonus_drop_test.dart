@@ -181,10 +181,9 @@ void main() {
         id.build() as CombatEntity,
       );
 
-      // its only bonus row is the derived reagent part
-      expect(details.drops.where((d) => d.bonus).map((d) => d.itemId), [
-        def.reagentDrop!.entries.single.id,
-      ]);
+      // no bonus row at all: no rolls of its own, and no reagent part
+      expect(def.reagentDrop, isNull);
+      expect(details.drops.where((d) => d.bonus), isEmpty);
       final main = details.drops.where((d) => !d.bonus).toList();
       expect(main.length, def.itemDrops.flattened.length);
       expect(
@@ -278,17 +277,18 @@ void main() {
   test('the drop table reports a rarity for both kinds of row', () {
     final session = buildSession();
 
-    // a main-table line that lists one item at two qualities
-    final mudlurk = session.worldController.entityDetails(
-      EntityId.MUDLURC_WARRIOR.build() as EncounterEntity,
+    // a main-table line that lists one item at two qualities: the Goblin
+    // General's copper dagger
+    final general = session.worldController.entityDetails(
+      EntityId.GOBLIN_EPIC.build() as EncounterEntity,
     );
-    final daggers = mudlurk.drops
-        .where((d) => d.itemId == ItemId.FISHBONE_DAGGER)
+    final daggers = general.drops
+        .where((d) => !d.bonus && d.itemId == ItemId.COPPER_DAGGER)
         .toList();
-    expect(daggers, hasLength(2));
+    expect(daggers, hasLength(3));
     expect(
       daggers.map((d) => d.rarity),
-      containsAll([Rarity.COMMON, Rarity.UNCOMMON]),
+      containsAll([Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE]),
       reason: 'two qualities of one item read as duplicate rows without this',
     );
 

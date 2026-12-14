@@ -363,7 +363,8 @@ void main() {
         data.xp = data.xpTable[data.xpTable.length - 1];
       }
 
-      final goblin = EntityId.GOBLIN_RARE.build() as CombatEntity;
+      // the General: a fish nest, leather stamped EPIC, and the supply lines
+      final goblin = EntityId.GOBLIN_EPIC.build() as CombatEntity;
       goblin.count = 100000;
       session.encounterService.setEncounterEntity(save.encounterData, goblin);
 
@@ -379,14 +380,19 @@ void main() {
         );
       }
 
-      // the goblin's daggers are written at their own fixed qualities
+      // the leather nest's pieces; the daggers and the bonus rolls' class
+      // gear carry qualities of their own
       final gear = save.inventoryData.equipment
-          .where((piece) => piece.id != ItemId.IRON_DAGGER)
+          .where(
+            (piece) => lightLeatherMinorArmorDropTable.any(
+              (d) => d.id == piece.id,
+            ),
+          )
           .toList();
       expect(gear, isNotEmpty, reason: 'the gear nests never landed');
       expect(
         gear.map((piece) => piece.quality),
-        everyElement(Rarity.RARE),
+        everyElement(Rarity.EPIC),
         reason: 'the override never reached the instance',
       );
       // and the fish, which take no stamp, arrived as ordinary stacks
@@ -502,15 +508,15 @@ void main() {
 
       // one row per reachable item and not one per table line: the nesting
       // is invisible to the player
-      final reachable =
-          cookedFishDropTable.length +
-          mediumLeatherMinorArmorDropTable.length +
-          goblinSupplyDrops.map((d) => (d.id, d.rarity)).toSet().length;
-      expect(
-        main,
-        hasLength(reachable),
-        reason: 'a nested table leaked into the UI',
-      );
+      // one row per leather piece, not one for the nest: the nesting is
+      // invisible to the player
+      for (final piece in lightLeatherMinorArmorDropTable) {
+        expect(
+          main.where((d) => d.itemId == piece.id),
+          hasLength(1),
+          reason: 'a nested table leaked into the UI',
+        );
+      }
       expect(
         main.fold<double>(0, (sum, d) => sum + d.chance),
         closeTo(1.0, 1e-9),
@@ -518,16 +524,14 @@ void main() {
 
       double chanceFor(ItemId id) =>
           main.singleWhere((d) => d.itemId == id).chance;
-      // fish 2 + leather 1 + the supply lines' own weights
-      final total =
-          3 + goblinSupplyDrops.fold<double>(0, (sum, d) => sum + d.weight);
+      // the leather line weighs 1 against the purse's 4, split over its
+      // pieces
       expect(
-        chanceFor(cookedFishDropTable.first.id),
-        closeTo(2 / total / cookedFishDropTable.length, 1e-9),
-      );
-      expect(
-        chanceFor(mediumLeatherMinorArmorDropTable.first.id),
-        closeTo(1 / total / mediumLeatherMinorArmorDropTable.length, 1e-9),
+        chanceFor(lightLeatherMinorArmorDropTable.first.id),
+        closeTo(
+          chanceFor(ItemId.COINS) / 4 / lightLeatherMinorArmorDropTable.length,
+          1e-9,
+        ),
       );
 
       // the reference's placeholder id never reaches a row
@@ -545,7 +549,7 @@ void main() {
       expect(
         details.drops
             .singleWhere(
-              (d) => d.itemId == mediumLeatherMinorArmorDropTable.first.id,
+              (d) => d.itemId == heavyLeatherMinorArmorDropTable.first.id,
             )
             .rarity,
         Rarity.LEGENDARY,

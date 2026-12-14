@@ -17,6 +17,7 @@ import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/screens/firepit_screen.dart';
 import 'package:rpg/utilities/image_resolver.dart';
+import 'package:rpg/widgets/info_sheet.dart';
 import 'package:rpg/widgets/icon_renderer.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
 import 'package:rpg/widgets/primary_button.dart';
@@ -321,7 +322,7 @@ void main() {
 
       // the details are up over the picker, which is still open: the row was
       // read, not chosen
-      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byType(InfoSheet), findsOneWidget);
       expect(sheet, findsOneWidget);
 
       session.dispose();

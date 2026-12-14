@@ -12,6 +12,7 @@ import 'package:rpg/screens/crafting_screen.dart';
 import 'package:rpg/screens/firepit_screen.dart';
 import 'package:rpg/services/file_manager_service.dart';
 import 'package:rpg/theme/game_colors.dart';
+import 'package:rpg/theme/hearth_theme.dart';
 import 'package:rpg/theme/zone_palette.dart';
 import 'package:rpg/widgets/action_dock.dart';
 import 'package:rpg/widgets/art_header.dart';
@@ -93,7 +94,11 @@ void main() {
     );
 
     final stage = tester.widget<StagePanel>(find.byType(StagePanel));
-    expect(stage.tint, ZonePalette.meadow.fireTint);
+    // the palette's fire tint, whichever palette the zone is drawn in
+    expect(
+      stage.tint,
+      tester.element(find.byType(StagePanel)).palette.fireTint,
+    );
 
     // the action is named on the button's face, and nowhere above the dock
     expect(

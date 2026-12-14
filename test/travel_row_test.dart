@@ -17,6 +17,7 @@ import 'package:rpg/widgets/action_dock.dart';
 import 'package:rpg/widgets/action_timer.dart';
 import 'package:rpg/widgets/primary_button.dart';
 import 'package:rpg/widgets/travel_row.dart';
+import 'support/explore_nodes.dart';
 import 'support/world_roads.dart';
 
 // Every screen in a zone the player is not standing in shows the road
@@ -33,9 +34,13 @@ Future<void> settle(WidgetTester tester) async {
 void main() {
   late GameSession session;
 
-  /// Opens South Haven — a zone away from the new game's start — and in it
-  /// the place called [name].
-  Future<void> openAway(WidgetTester tester, String name) async {
+  /// Opens [zone] — South Haven, a zone away from the new game's start, by
+  /// default — and in it the place called [name].
+  Future<void> openAway(
+    WidgetTester tester,
+    String name, {
+    ZoneId zone = ZoneId.SOUTH_HAVEN,
+  }) async {
     tester.view.physicalSize = const Size(1000, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -54,14 +59,12 @@ void main() {
     final player = session.saveGameData.playerData;
     player.skillData[SkillId.EXPLORATION]!.xp =
         player.skillData[SkillId.EXPLORATION]!.xpTable[10];
-    // something to fight there
-    session.saveGameData.worldData.zones[ZoneId.SOUTH_HAVEN]!.discoveredEntities
-        .add(EntityId.TREE.build() as EncounterEntity);
+    // something to fight in the forest: a goblin's node explored
+    final world = session.saveGameData.worldData;
+    exploreNodeOf(world.zones[ZoneId.SOUTHWOOD_FOREST]!, world, EntityId.GOBLIN);
     await settle(tester);
 
-    await tester.tap(
-      find.byKey(ValueKey('map-node-${ZoneId.SOUTH_HAVEN.name}')),
-    );
+    await tester.tap(find.byKey(ValueKey('map-node-${zone.name}')));
     await settle(tester);
     await tester.tap(find.text('Enter'));
     await settle(tester);
@@ -100,7 +103,12 @@ void main() {
   testWidgets('a fight a zone away shows the road above the dock', (
     tester,
   ) async {
-    await openAway(tester, EntityId.TREE.definition.name);
+    // a town has nothing to fight: the forest, a road away
+    await openAway(
+      tester,
+      EntityId.GOBLIN.definition.name,
+      zone: ZoneId.SOUTHWOOD_FOREST,
+    );
 
     expect(find.byType(EncounterScreen), findsOneWidget);
     expect(

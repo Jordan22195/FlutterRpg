@@ -75,7 +75,13 @@ void main() {
         HiddenCacheEntityDefinition.tierForZoneLevel(def.explorationLevel),
         reason: zone.name,
       );
-      expect(entry.unlockLevel, def.explorationLevel, reason: zone.name);
+      // the meadow's waits a level, until the tutorial's first nodes are
+      // behind the player
+      expect(
+        entry.unlockLevel,
+        zone == ZoneId.TUTORIAL_FARM ? 2 : def.explorationLevel,
+        reason: zone.name,
+      );
       expect(hiddenCacheOf(zone), entry.id);
     }
     for (final zone in ZoneId.values.where((z) => !cachedZones.contains(z))) {

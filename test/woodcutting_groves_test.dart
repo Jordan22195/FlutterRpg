@@ -124,7 +124,7 @@ void main() {
       );
     });
 
-    test('each grove is woodcutting only, mostly its own tree', () {
+    test('each grove is gathering only, mostly its own tree', () {
       for (final (zone, main) in [
         (ZoneId.YEW_GROVE, EntityId.YEW_TREE),
         (ZoneId.MAGIC_GROVE, EntityId.MAGIC_TREE),
@@ -132,9 +132,18 @@ void main() {
         final def = zone.definition;
         expect(def.requiredSkill, SkillId.WOODCUTTING, reason: zone.name);
         expect(def.permanentEntities, contains(EntityId.FIREPIT));
-        final finds = def.discoverableEntities;
+        // less the hidden cache every wild zone holds
+        final finds = def.discoverableEntities
+            .where((e) => e.id.definition is! HiddenCacheEntityDefinition)
+            .toList();
+        // trees, and the odd herb under them (the Witchlight Grove's
+        // glimmercap): no fights
         for (final e in finds) {
-          expect(tree(e.id).entityType, SkillId.WOODCUTTING, reason: zone.name);
+          expect(
+            tree(e.id).entityType,
+            anyOf(SkillId.WOODCUTTING, SkillId.HERBALISM),
+            reason: '${zone.name} ${e.id.name}',
+          );
         }
         final top = finds.reduce((a, b) => a.weight >= b.weight ? a : b);
         expect(top.id, main, reason: zone.name);

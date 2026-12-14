@@ -4,8 +4,9 @@ import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
 
-// The Wolf Den's three bosses: each is its family's ordinary monster, drops
-// and all, and none of the skilling gear sets in its drops.
+// The Wolf Den's three bosses: each is its family's ordinary monster at
+// common, paying a bulk haul of its meat, and none of the skilling gear sets
+// in its drops.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -18,13 +19,13 @@ void main() {
       floor: 'Cave Entrance',
       boss: EntityId.CAVE_BEAR,
       base: EntityId.BEAR,
-      rarity: Rarity.RARE,
+      rarity: Rarity.COMMON,
     ),
     (
       floor: 'Deep Lair',
       boss: EntityId.DEN_ALPHA_WOLF,
       base: EntityId.FOREST_WOLF,
-      rarity: Rarity.RARE,
+      rarity: Rarity.COMMON,
     ),
     (
       floor: 'Sunken Grotto',
@@ -52,16 +53,17 @@ void main() {
 
       // the grotto boss has a haul of its own, covered in wolf_den_set_test
       if (b.boss != EntityId.GROTTO_FUNGAL_MONSTER)
-        test('drops what its family does', () {
-          // the written table; the class lines follow each one's own rung
-          expect(
-            def.baseItemDrops.map(
-              (d) => (d.id, d.count, d.highCount, d.weight),
-            ),
-            base.baseItemDrops.map(
-              (d) => (d.id, d.count, d.highCount, d.weight),
-            ),
+        test('hauls its meat raw and cooked, and keeps its family\'s rolls', () {
+          // the loot review's boss rule: a bulk food stack comes raw and
+          // cooked, with no extra class meat line
+          final bulk = def.baseItemDrops.where((d) => d.count >= 20).toList();
+          expect(bulk, hasLength(2));
+          final cooked = bulk.where(
+            (d) => d.id.definition is FoodItemDefinition,
           );
+          expect(cooked, hasLength(1));
+          expect(bulk.first.count, bulk.last.count);
+          expect(bulk.first.highCount, bulk.last.highCount);
           // and keeps any roll the family makes on top
           for (final roll in base.bonusDrops) {
             expect(

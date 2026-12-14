@@ -342,21 +342,10 @@ void main() {
       );
     });
 
-    test('each boss drops its own weapon and armour piece', () {
-      const uniques = {
-        EntityId.ORC_WARLORD: [
-          ItemId.WARLORDS_CLEAVER,
-          ItemId.WARLORDS_WARHELM,
-        ],
-        EntityId.SABERTOOTH_ALPHA: [ItemId.ALPHAS_FANG, ItemId.ALPHAS_MANTLE],
-        EntityId.TEMPEST: [
-          ItemId.STORMCALLERS_SCEPTER,
-          ItemId.GALEWRAP_GAUNTLETS,
-        ],
-      };
-      for (final MapEntry(key: boss, value: items) in uniques.entries) {
-        expect(dropsOf(boss), containsAll(items), reason: boss.name);
-      }
+    // its pieces follow the standard dungeon layout, held by
+    // dungeon_loot_standard_test; the bosses' first uniques (the Warlord's
+    // Cleaver and the rest) stay in the enum but no longer drop
+    test('Tempest drops the storm shard', () {
       expect(dropsOf(EntityId.TEMPEST), contains(ItemId.STORM_SHARD));
     });
 
@@ -368,41 +357,6 @@ void main() {
             id.name,
       ];
       expect(sources, ['TEMPEST']);
-    });
-
-    test('its gear sits a rung past the Drowned Fen', () {
-      EquipmentItemDefinition eq(ItemId id) =>
-          id.definition as EquipmentItemDefinition;
-
-      expect(eq(ItemId.WARLORDS_WARHELM).fibLevel, 4);
-      expect(eq(ItemId.ALPHAS_MANTLE).fibLevel, 4);
-      expect(eq(ItemId.GALEWRAP_GAUNTLETS).fibLevel, 5);
-      // the Fen's own trims and major, one rung down
-      expect(
-        eq(ItemId.WARLORDS_WARHELM).fibLevel,
-        eq(ItemId.OOZE_SLICK_BELT).fibLevel + 1,
-      );
-      expect(
-        eq(ItemId.GALEWRAP_GAUNTLETS).fibLevel,
-        eq(ItemId.MURKJAW_PAULDRONS).fibLevel + 1,
-      );
-
-      expect(eq(ItemId.WARLORDS_WARHELM).armorSlot, ArmorSlots.HEAD);
-      expect(eq(ItemId.ALPHAS_MANTLE).armorSlot, ArmorSlots.BACK);
-      expect(eq(ItemId.GALEWRAP_GAUNTLETS).armorSlot, ArmorSlots.HANDS);
-      // defence-led, with attack second: no boss unique is pure defence
-      expect(eq(ItemId.GALEWRAP_GAUNTLETS).statWeights, {
-        SkillId.DEFENCE: 8,
-        SkillId.ATTACK: 4,
-      });
-    });
-
-    test('its weapons hit at adamant damage, and Tempest\'s at rune', () {
-      WeaponItemDefinition w(ItemId id) =>
-          id.definition as WeaponItemDefinition;
-      expect(w(ItemId.WARLORDS_CLEAVER).materialRung, 4);
-      expect(w(ItemId.ALPHAS_FANG).materialRung, 4);
-      expect(w(ItemId.STORMCALLERS_SCEPTER).materialRung, 5);
     });
   });
 

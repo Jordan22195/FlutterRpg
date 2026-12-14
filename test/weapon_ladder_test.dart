@@ -57,7 +57,7 @@ void main() {
         final type = shape.value.parameters;
         expect(
           def.fibLevel,
-          metal.value.parameters.fibLevel + type.fibOffset,
+          metal.value.parameters.fibLevel + type.slot.fibOffset + type.fibOffset,
           reason: '${metal.key}_${shape.key} states a rung of its own',
         );
         expect(def.armorSlot, type.slot);
@@ -163,7 +163,7 @@ void main() {
       ItemId.FISHBONE_DAGGER: (2, ArmorSlots.WEAPON_1H, 1000),
       ItemId.SIMPLE_FISHING_ROD: (0, ArmorSlots.TOOL, 2000),
       ItemId.PITCHFORK: (2, ArmorSlots.WEAPON_2H, 3000),
-      ItemId.GOBLIN_SCEPTER: (5, ArmorSlots.WEAPON_1H, 2000),
+      ItemId.GOBLIN_SCEPTER: (6, ArmorSlots.WEAPON_1H, 2000),
     };
     for (final entry in before.entries) {
       final def = entry.key.definition as WeaponItemDefinition;

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
+import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 
 // Every dungeon floor builds to one boss: its last monster, and nothing but
@@ -84,7 +85,14 @@ void main() {
         for (final floor in dungeon.definition.entries)
           floor.entities.last.entityId,
     };
+    // bosses retired for others; kept because the ids are the save format
+    const retired = {
+      EntityId.MURDER_KING,
+      EntityId.MURKJAW_MATRIARCH,
+      EntityId.THE_WEEPING_ABBESS,
+    };
     for (final id in EntityId.values.where(isBoss)) {
+      if (retired.contains(id)) continue;
       expect(placed, contains(id), reason: id.name);
     }
   });
@@ -101,6 +109,15 @@ void main() {
     expect(regular.isDungeonBoss, isFalse);
     expect(boss.archetype, same(regular.archetype));
     expect(boss.rarity, regular.rarity);
-    expect(boss.itemDrops, regular.itemDrops);
+    // its table is the zombie's lines, richer: a bigger purse, and runes
+    // where the zombie sheds essence
+    expect(
+      boss.itemDrops.map((d) => d.id).toSet(),
+      containsAll(
+        regular.itemDrops
+            .map((d) => d.id)
+            .where((id) => id != ItemId.ENCHANTING_ESSENCE),
+      ),
+    );
   });
 }

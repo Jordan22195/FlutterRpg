@@ -84,7 +84,10 @@ void main() {
             value: session.encounterController,
           ),
         ],
-        child: const MaterialApp(home: Scaffold(body: ExploreScreen())),
+        // the caches sit with the nodes, on the exploration screen
+        child: const MaterialApp(
+          home: Scaffold(body: ExploreScreen(exploration: true)),
+        ),
       ),
     );
     await settle(tester);

@@ -43,19 +43,30 @@ void main() {
   });
 
   group('goblin key drop', () {
-    test('goblin has a 5% bonus roll for the Goblin Queen key', () {
-      final def = EntityId.GOBLIN.definition as CombatEntityDefinition;
-
-      // the key rides on a bonus roll, never competing in the main table
-      expect(
-        def.itemDrops.flattened.map((d) => d.id),
-        isNot(contains(ItemId.GOBLIN_QUEEN_KEY)),
-      );
-
-      // exactly one bonus roll, 5%, yielding the key
-      expect(def.bonusDrops, hasLength(1));
-      expect(def.bonusDrops.single.chance, 0.05);
-      expect(def.bonusDrops.single.entries.single.id, ItemId.GOBLIN_QUEEN_KEY);
+    test('no goblin drops the Goblin Queen key: a merchant sells it', () {
+      for (final id in [
+        EntityId.GOBLIN,
+        EntityId.GOBLIN_UNCOMMON,
+        EntityId.GOBLIN_RARE,
+        EntityId.GOBLIN_EPIC,
+      ]) {
+        final def = id.definition as CombatEntityDefinition;
+        expect(
+          [
+            ...def.itemDrops.flattened,
+            for (final roll in def.bonusDrops) ...roll.entries.flattened,
+          ].map((d) => d.id),
+          isNot(contains(ItemId.GOBLIN_QUEEN_KEY)),
+          reason: id.name,
+        );
+      }
+      // the key is bought, not looted
+      final sold = [
+        for (final id in EntityId.values)
+          if (id.definition case ShopEntityDefinition(:final shopStockPool))
+            for (final entry in shopStockPool) entry.itemId,
+      ];
+      expect(sold, contains(ItemId.GOBLIN_QUEEN_KEY));
     });
   });
 

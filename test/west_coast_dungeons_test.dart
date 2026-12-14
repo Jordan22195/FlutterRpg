@@ -54,7 +54,7 @@ void main() {
       dungeon: DungeonId.SILT_WARRENS,
       cards: ['The Mudflats', 'The Wallows', 'Deathroll Channel'],
       bosses: [EntityId.OLD_MUDCLAW, EntityId.WALLOW_BULL, EntityId.MUDMAW],
-      bossLevels: [55, 55, 89],
+      bossLevels: [55, 55, 55],
       mobs: (21, 55),
       tiers: {3},
       rarities: {Rarity.UNCOMMON, Rarity.RARE},

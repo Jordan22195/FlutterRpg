@@ -93,7 +93,12 @@ void main() {
             value: session.encounterController,
           ),
         ],
-        child: const MaterialApp(home: Scaffold(body: ExploreScreen())),
+        child: MaterialApp(
+          // the shell's Scaffold sits under every pushed route in the app
+          // (the exploration screen is pushed on top of this one)
+          builder: (_, child) => Material(child: child),
+          home: const Scaffold(body: ExploreScreen()),
+        ),
       ),
     );
     await settle(tester);
@@ -113,10 +118,6 @@ void main() {
   );
 
   Future<void> scrollToBottom(WidgetTester tester) async {
-    // the info tab's discovery tables make the list long enough to collapse
-    // the header all the way
-    await tester.tap(find.text('Info'));
-    await settle(tester);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
     await settle(tester);
   }
@@ -195,6 +196,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('exploration-button')));
     await settle(tester);
+    // past the push's transition, so the zone screen goes offstage
+    await tester.pump(const Duration(seconds: 1));
 
     // the exploration screen: its places, and no way back to itself
     expect(find.byKey(const ValueKey('discovered-header')), findsOneWidget);
@@ -204,6 +207,10 @@ void main() {
   });
 
   testWidgets('the explore timer stays by the button', (tester) async {
+    // the zone screen's dock is off in the app for now; on, it holds the
+    // timer
+    ExploreScreen.actionDockEnabled = true;
+    addTearDown(() => ExploreScreen.actionDockEnabled = false);
     final session = await pumpExplore(tester);
 
     final timer = find.byType(ActionTimerRow);

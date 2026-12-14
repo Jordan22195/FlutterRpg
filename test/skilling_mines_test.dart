@@ -109,8 +109,12 @@ void main() {
 
   test('both new mines are pure skilling: no monsters to find', () {
     for (final zone in [ZoneId.FOREST_MINE_DEPTHS, ZoneId.IRONROOT_MINE]) {
+      // the veins, and the hidden cache every wild zone holds
       expect(
-        zone.definition.discoverableEntities.map((e) => e.id).toSet(),
+        zone.definition.discoverableEntities
+            .map((e) => e.id)
+            .where((id) => id.definition is! HiddenCacheEntityDefinition)
+            .toSet(),
         veins(zone),
         reason: zone.name,
       );

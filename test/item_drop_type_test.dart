@@ -109,17 +109,19 @@ void main() {
 
   group('what a kill pays out', () {
     // the catalog entity that lists a weapon in its own drop table, at two
-    // qualities. it is the reason the main table rolls drops rather than ids.
-    final mudlurk = definitionOf(EntityId.MUDLURC_WARRIOR);
+    // qualities: the Goblin General's copper dagger. it is the reason the
+    // main table rolls drops rather than ids.
+    final general = definitionOf(EntityId.GOBLIN_EPIC);
 
-    test('the catalog still lists a weapon drop at two qualities', () {
-      final daggers = mudlurk.itemDrops.flattened
-          .where((drop) => drop.id == ItemId.FISHBONE_DAGGER)
+    test('the catalog still lists a weapon drop at several qualities', () {
+      final daggers = general.itemDrops.flattened
+          .where((drop) => drop.id == ItemId.COPPER_DAGGER)
           .toList();
 
       expect(daggers.map((drop) => drop.rarity), [
         Rarity.COMMON,
         Rarity.UNCOMMON,
+        Rarity.RARE,
       ]);
     });
 
@@ -134,7 +136,7 @@ void main() {
       final save = session.saveGameData;
 
       // the run is about what a kill drops, not about how long it takes, so
-      // the player is levelled far past the mudlurk instead of the mudlurk
+      // the player is levelled far past the goblin instead of the goblin
       // being weakened - its stats belong to its definition
       for (final skill in [
         SkillId.ATTACK,
@@ -146,15 +148,14 @@ void main() {
         data.xp = data.xpTable[data.xpTable.length - 1];
       }
 
-      final mudlurkEntity = EntityId.MUDLURC_WARRIOR.build() as CombatEntity;
-      mudlurkEntity.count = 100000;
+      final goblin = EntityId.GOBLIN_EPIC.build() as CombatEntity;
+      goblin.count = 100000;
       session.encounterService.setEncounterEntity(
         save.encounterData,
-        mudlurkEntity,
+        goblin,
       );
 
-      // enough swings for ~1200 kills: a mudlurk is a level 55 fight even
-      // for a maxed player, so the actions a kill costs are real
+      // plenty of kills: a maxed player still spends real actions on each
       final rng = Random(3);
       for (var i = 0; i < 20000; i++) {
         session.encounterSystem.executePlayerAction(
@@ -168,18 +169,18 @@ void main() {
       }
 
       final daggers = save.inventoryData.equipment
-          .where((item) => item.id == ItemId.FISHBONE_DAGGER)
+          .where((item) => item.id == ItemId.COPPER_DAGGER)
           .toList();
 
       expect(
         daggers.map((item) => item.quality),
         containsAll([Rarity.COMMON, Rarity.UNCOMMON]),
-        reason: 'both listed qualities should drop over 1200 kills',
+        reason: 'both listed qualities should drop over the run',
       );
       // an instance, never a count on the item map
-      expect(save.inventoryData.itemMap[ItemId.FISHBONE_DAGGER], isNull);
-      // the fish it drops are plain items, and still stack
-      expect(save.inventoryData.itemMap[ItemId.SALMON], greaterThan(0));
+      expect(save.inventoryData.itemMap[ItemId.COPPER_DAGGER], isNull);
+      // the coins it drops are plain items, and still stack
+      expect(save.inventoryData.itemMap[ItemId.COINS], greaterThan(0));
     });
   });
 }

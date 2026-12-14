@@ -95,19 +95,19 @@ void main() {
     final save = factory.newGame(factory.catalog1());
     final system = buildSystem();
 
-    // mithril shield: rung 6, so 21 defence common and 21 * 1.6 = 34
-    // legendary, plus four secondary rolls of 21 * 0.2 = 4 each: 50 all told
+    // mithril shield: rung 5, so 13 defence common and 13 * 1.6 = 21
+    // legendary, plus four secondary rolls of 13 * 0.2 = 3 each: 33 all told
     // whichever core stats they land on
     final legendary = ItemId.MITHRIL_SHIELD.build() as EquipmentItem;
     legendary.quality = Rarity.LEGENDARY;
     legendary.rollSecondaries();
-    expect(legendary.effectiveSkillBonus[SkillId.DEFENCE], 34);
-    expect(legendary.effectiveSkillBonus.values.fold(0, (a, b) => a + b), 50);
+    expect(legendary.effectiveSkillBonus[SkillId.DEFENCE], 21);
+    expect(legendary.effectiveSkillBonus.values.fold(0, (a, b) => a + b), 33);
     save.inventoryData.equipment.add(legendary);
 
     final preview = system.previewDisenchant(legendary, save.playerData);
     expect(preview.id, ItemId.SOUL_SHARD);
-    expect(preview.count, EnchantingService().disenchantYield(50, 1));
+    expect(preview.count, EnchantingService().disenchantYield(33, 1));
 
     final result = system.disenchant(
       legendary.instanceId,
@@ -115,7 +115,7 @@ void main() {
       save.inventoryData,
     );
     // xp is twice the stat total
-    expect(result.xp[SkillId.ENCHANTING], 50 * 2.0);
+    expect(result.xp[SkillId.ENCHANTING], 33 * 2.0);
   });
 
   test('disenchant yield grows with stat total and level', () {

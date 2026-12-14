@@ -92,7 +92,7 @@ void main() {
     }, hasLength(4));
   });
 
-  test('the wraith haunts the darkwood and sheds ichor, not rags', () {
+  test('the wraith sheds ichor, not rags, and has left the darkwood', () {
     expect(
       (combat(EntityId.WRAITH) as CombatEntityDefinition)
           .archetype
@@ -101,10 +101,11 @@ void main() {
     );
     // the zombie's rags are tier 2, a rung under what a level-89 wraith drops
     expect(combat(EntityId.WRAITH).bonusDrops, isEmpty);
+    // the Mistgrave dead took the undead (7d5c5ab)
     final found = ZoneId.DARKWOOD_FOREST.definition.discoverableEntities.any(
       (e) => e.id == EntityId.WRAITH,
     );
-    expect(found, isTrue);
+    expect(found, isFalse);
   });
 
   test('the uncommon bear drops what a bear does, and more of it', () {
@@ -212,7 +213,7 @@ void main() {
   });
 
   test(
-    'the spider den bosses drop the cloak and ring; the chest gives some at rare',
+    'the spider den bosses drop the cloak and ring; the chest gives all at rare',
     () {
       ids(List<DropRoll> rolls) =>
           rolls.expand((r) => r.entries).map((e) => e.id);
@@ -224,18 +225,14 @@ void main() {
         ids(combat(EntityId.THICKET_ZOMBIE).bonusDrops),
         contains(ItemId.VENOMFANG_RING),
       );
-      // the bosses' pieces in the chest come at rare, their top; the chest's
-      // own leggings at both of the band's
+      // the chest re-rolls every piece of the den at rare, the chest's
+      // rarity (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
       final rare = DungeonId.SPIDER_DEN.definition.chestRolls
           .expand((r) => r.entries)
           .where((e) => e.rarity == Rarity.RARE)
           .map((e) => e.id)
           .toSet();
-      expect(rare, {
-        ItemId.WEBBED_CLOAK,
-        ItemId.SPIDER_SILK_NECKLACE,
-        ItemId.BROODSILK_LEGGINGS,
-      });
+      expect(rare, DungeonId.SPIDER_DEN.definition.uniques.toSet());
     },
   );
 

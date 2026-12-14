@@ -18,8 +18,11 @@ void main() {
   CombatEntityDefinition combat(EntityId id) =>
       id.definition as CombatEntityDefinition;
 
-  Iterable<EntityId> discoverable() =>
-      hollow.discoverableEntities.map((e) => e.id);
+  /// The hollow's finds, less its hidden cache: exploring turns one up in
+  /// every wild zone.
+  Iterable<EntityId> discoverable() => hollow.discoverableEntities
+      .map((e) => e.id)
+      .where((id) => id.definition is! HiddenCacheEntityDefinition);
 
   group('Mistgrave Hollow', () {
     test('lies south of the darkwood, a dead end off it', () {
@@ -90,6 +93,7 @@ void main() {
 
     test('gates the 89s past its door, the way the prairie does', () {
       for (final e in hollow.discoverableEntities) {
+        if (e.id.definition is HiddenCacheEntityDefinition) continue;
         final def = combat(e.id);
         if (def.level <= 55) {
           expect(e.unlockLevel, hollow.explorationLevel, reason: e.id.name);

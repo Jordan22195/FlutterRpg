@@ -76,7 +76,7 @@ class WeaponItemDefinition extends EquipmentItemDefinition {
   /// The rung this weapon is made from: its own rung less what its shape
   /// adds over the metal. A copper greatsword is copper, whatever its shape
   /// is worth on the stat ladder.
-  int get materialRung => fibLevel - weaponType.parameters.fibOffset;
+  int get materialRung => fibLevel - fibOffset;
 
   /// What one swing deals before the attack multiplier, at [rarity]: the
   /// rung's damage per second times how long the swing takes, so a slower
