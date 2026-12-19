@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:rpg/controllers/inventory_controller.dart';
 import 'package:rpg/controllers/player_data_controller.dart';
 import 'package:rpg/data/skill_data.dart';
+import '../catalogs/item_sets/item_sets.dart';
 import '../catalogs/items/items.dart';
 import '../widgets/food_card.dart';
 import 'icon_renderer.dart';
@@ -677,6 +678,19 @@ class EquipmentPickerCard extends StatelessWidget {
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
+                      // the set it belongs to, if any
+                      if (ItemSetId.of(item.id) case final set?)
+                        Text(
+                          set.definition.name,
+                          key: const ValueKey('equipment-card-set'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontStyle: FontStyle.italic,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
                       if (locked != null) ...[
                         const SizedBox(height: 4),
                         Row(

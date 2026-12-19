@@ -1,6 +1,7 @@
 import '../utilities/util.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../catalogs/item_sets/item_sets.dart';
 import '../catalogs/items/items.dart';
 import '../controllers/equipment_controller.dart';
 import '../controllers/inventory_controller.dart';
@@ -10,6 +11,7 @@ import 'stat_chip.dart';
 import 'item_stack_tile.dart';
 import 'info_sheet.dart';
 import 'item_detail_parts.dart';
+import 'item_set_panel.dart';
 import '../theme/hearth_theme.dart';
 
 /// The equipment controller, where the screen has one; the comparison is
@@ -166,6 +168,11 @@ void showEquipmentInfoDialog(BuildContext context, EquipmentItem item) {
                 ],
               ),
             ),
+            // the set it belongs to, and how much of it is worn
+            if (ItemSetId.of(shown.id) case final set?) ...[
+              const SizedBox(height: 8),
+              ItemSetPanel(set: set, worn: equipment?.wornItemIds()),
+            ],
             const SizedBox(height: 8),
             hearthTileRow([
               HearthStatTile(

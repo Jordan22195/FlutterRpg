@@ -19,6 +19,7 @@ import '../widgets/eat_food_button.dart';
 import '../widgets/edge_back_swipe.dart';
 import '../widgets/equipment_picker.dart';
 import '../widgets/icon_renderer.dart';
+import '../widgets/item_set_panel.dart';
 import '../widgets/item_stack_tile.dart';
 import '../widgets/stat_chip.dart';
 import '../widgets/potions_panel.dart';
@@ -282,6 +283,7 @@ class _GearScreenState extends State<GearScreen> {
               _paperDoll(context, equipmentController),
               _weaponRow(context, equipmentController),
               _detailCard(context, equipmentController),
+              ..._setBonusesSection(context, equipmentController),
               _sectionHeader(context, 'Gear sets'),
               _gearSetsPanel(context, equipmentController),
               KeyedSubtree(
@@ -852,6 +854,35 @@ class _GearScreenState extends State<GearScreen> {
   /// The saved outfits: one row each with a button to change into it and a
   /// menu to rename, re-save or delete it, then a button to save what is
   /// worn as a new one.
+  /// Every equipment set with a piece worn: what is on, what is missing,
+  /// and its bonus. Nothing at all when no set piece is worn.
+  List<Widget> _setBonusesSection(
+    BuildContext context,
+    EquipmentController equipmentController,
+  ) {
+    final sets = equipmentController.wornSetPieces().keys.toList()
+      ..sort((a, b) => a.index.compareTo(b.index));
+    if (sets.isEmpty) return const [];
+    final worn = equipmentController.wornItemIds();
+    return [
+      _sectionHeader(context, 'Set bonuses'),
+      Padding(
+        key: const ValueKey('gear-set-bonuses'),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final set in sets)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ItemSetPanel(set: set, worn: worn),
+              ),
+          ],
+        ),
+      ),
+    ];
+  }
+
   Widget _gearSetsPanel(
     BuildContext context,
     EquipmentController equipmentController,

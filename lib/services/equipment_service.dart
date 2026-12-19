@@ -2,6 +2,7 @@ import '../data/combat_tuning.dart';
 import '../data/equipment_data.dart';
 import '../data/gear_set.dart';
 import '../data/skill_data.dart';
+import '../catalogs/item_sets/item_sets.dart';
 import '../catalogs/items/items.dart';
 import '../utilities/util.dart';
 
@@ -22,6 +23,36 @@ class EquipmentService {
       if (bonus != null) {
         stats = Util.addMap(stats, {entry.key: bonus});
       }
+    }
+    return Util.addMap(stats, setBonusTotals(equipmentState));
+  }
+
+  /// How many pieces of each set are worn, for every set with at least
+  /// one piece on. Tools don't count: a set is armour and weapons.
+  Map<ItemSetId, int> wornSetPieces(EquipmentData equipmentState) {
+    final worn = <ItemSetId, Set<ItemId>>{};
+    for (final item in equipmentState.armorEquipment.values) {
+      if (item == null) continue;
+      final set = ItemSetId.of(item.id);
+      if (set != null) (worn[set] ??= {}).add(item.id);
+    }
+    return {for (final e in worn.entries) e.key: e.value.length};
+  }
+
+  /// The sets every piece of which is worn.
+  List<ItemSetId> completeSets(EquipmentData equipmentState) => [
+    for (final MapEntry(key: set, value: count) in wornSetPieces(
+      equipmentState,
+    ).entries)
+      if (count >= set.definition.pieces.length) set,
+  ];
+
+  /// The flat stats the complete sets add. Folded into [getStatTotals], so
+  /// combat, skilling and the stats readout all see it as gear.
+  Map<SkillId, int> setBonusTotals(EquipmentData equipmentState) {
+    Map<SkillId, int> stats = {};
+    for (final set in completeSets(equipmentState)) {
+      stats = Util.addMap(stats, set.definition.bonus);
     }
     return stats;
   }

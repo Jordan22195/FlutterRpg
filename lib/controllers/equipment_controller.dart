@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../catalogs/item_sets/item_sets.dart';
 import '../catalogs/items/items.dart';
 import '../data/equipment_data.dart';
 import '../data/gear_set.dart';
@@ -70,6 +71,16 @@ class EquipmentController extends ChangeNotifier {
   Map<SkillId, int> getStatTotals() {
     return _equipmentService.getStatTotals(_playerState.equipmentData);
   }
+
+  /// How many pieces of each set are worn, for every set with one on.
+  Map<ItemSetId, int> wornSetPieces() =>
+      _equipmentService.wornSetPieces(_playerState.equipmentData);
+
+  /// The ids of every armour and weapon piece worn.
+  Set<ItemId> wornItemIds() => {
+    for (final item in _playerState.equipmentData.armorEquipment.values)
+      if (item != null) item.id,
+  };
 
   /// Every stat the player has, split by where it comes from: levels earned,
   /// gear worn, potions drunk, and the stance. The total is the number the
