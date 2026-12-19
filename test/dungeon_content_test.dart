@@ -83,7 +83,7 @@ void main() {
       final def = EntityId.GOBLIN_QUEEN.definition as CombatEntityDefinition;
       final rng = Random(7);
 
-      const uniques = {ItemId.GOBLIN_CROWN, ItemId.GOBLIN_SCEPTER};
+      const uniques = {ItemId.GOBLIN_CROWN};
       final seen = <ItemId>{};
       for (var i = 0; i < 400; i++) {
         final main = service.roll(def.weightedDropTable, rng: rng);

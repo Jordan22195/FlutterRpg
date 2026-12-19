@@ -11,10 +11,11 @@ import 'package:rpg/data/equipment_data.dart';
 import 'package:rpg/data/skill_data.dart';
 
 /// The standardized dungeon loot: design/DUNGEON_LOOT_STANDARD_DRAFT.md.
-/// These are the item definitions only; nothing drops them yet. Every
-/// dungeon's five core pieces (helm, chest, legs, shoulder, weapon or
+/// Every dungeon's five core pieces (helm, chest, legs, shoulder, weapon or
 /// offhand) share one focus, and its flavor pieces sit in distinct
-/// off-core slots, spread evenly across the dungeons.
+/// off-core slots, spread evenly across the dungeons. Since 2026-12-18
+/// only one piece per boss and one in the chest still drops; the rest of
+/// each kit stays defined but drops nowhere.
 
 enum Lead { attack, defence, balanced }
 
@@ -455,65 +456,45 @@ void main() {
     expect(most - least, lessThanOrEqualTo(1), reason: '$counts');
   });
 
-  test('each boss drops its core piece and its flavor piece at the band pair, '
-      'and the chest drops the rest', () {
+  // one piece per boss and one in the chest (2026-12-18): what drops is
+  // drawn from the kit, the bosses at the band pair, the chest at the
+  // chest rarity and the one below
+  test('each boss drops one kit piece at the band pair, and the chest one '
+      'more', () {
     final wrong = <String>[];
     for (final kit in kits) {
       final (dungeon, low, chest) = drops[kit.name]!;
       final def = dungeon.definition;
-      final n = kit.flavor.length;
+      final pieces = {...kit.core, ...kit.flavor};
       final high = Rarity.values[low.index + 1];
-      for (var i = 0; i < n; i++) {
-        final boss =
-            def.entries[i].entities.last.entityId.definition
-                as CombatEntityDefinition;
-        // the dungeon's own extras (a fourth boss, the Cave Bear's Wolf
-        // Den Cloak) are not in the kit
-        final gear = gearIn(boss.extraBonusDrops)
-          ..remove(ItemId.WOLF_DEN_CLOAK);
-        final want = {kit.core[i], kit.flavor[i]};
-        if (gear.keys.toSet().length != want.length ||
-            !gear.keys.toSet().containsAll(want)) {
-          wrong.add(
-            '${kit.name} boss $i drops ${gear.keys.map((k) => k.name)}',
-          );
+      var bossIndex = 0;
+      for (final entry in def.entries) {
+        final boss = entry.entities.last.entityId.definition;
+        if (boss is! CombatEntityDefinition || !boss.isDungeonBoss) continue;
+        // a fourth boss's piece is the dungeon's own, not in the kit
+        final inKit = bossIndex++ < kit.flavor.length;
+        final gear = gearIn(boss.extraBonusDrops);
+        if (gear.length != 1) {
+          wrong.add('${kit.name} ${boss.name} drops ${gear.keys}');
+          continue;
         }
-        for (final MapEntry(key: id, value: r) in gear.entries) {
-          if (r.length != 2 || !r.containsAll({low, high})) {
-            wrong.add('${kit.name} ${id.name} drops at $r');
-          }
+        final MapEntry(key: id, value: r) = gear.entries.single;
+        if (inKit && !pieces.contains(id)) {
+          wrong.add('${kit.name} ${id.name} off kit');
+        }
+        if (r.length != 2 || !r.containsAll({low, high})) {
+          wrong.add('${kit.name} ${id.name} drops at $r');
         }
       }
       final inChest = gearIn(def.chestRolls);
-      final exclusives = kit.core.skip(n).toSet();
       final below = Rarity.values[chest.index - 1];
-      for (final id in exclusives) {
-        if (inChest[id] == null ||
-            inChest[id]!.length != 2 ||
-            !inChest[id]!.containsAll({below, chest})) {
-          wrong.add('${kit.name} chest exclusive ${id.name}: ${inChest[id]}');
-        }
-      }
-      for (final id in [...kit.core.take(n), ...kit.flavor]) {
-        if (inChest[id]?.length != 1 || !inChest[id]!.contains(chest)) {
-          wrong.add('${kit.name} chest re-roll ${id.name}: ${inChest[id]}');
-        }
-      }
-      // everything dropped is listed, and nothing else is
-      final dropped = {
-        ...inChest.keys,
-        for (final e in def.entries)
-          for (final ref in e.entities)
-            if (ref.entityId.definition case final CombatEntityDefinition c)
-              ...gearIn(c.extraBonusDrops).keys,
-      };
-      for (final id in [...kit.core, ...kit.flavor]) {
-        if (!def.uniques.contains(id))
-          wrong.add('${kit.name} omits ${id.name}');
-      }
-      for (final id in def.uniques) {
-        if (!dropped.contains(id) && !'$id'.contains('WOLF_HIDE_BELT')) {
-          wrong.add('${kit.name} lists ${id.name} but never drops it');
+      if (inChest.length != 1) {
+        wrong.add('${kit.name} chest gives ${inChest.keys}');
+      } else {
+        final MapEntry(key: id, value: r) = inChest.entries.single;
+        if (!pieces.contains(id)) wrong.add('${kit.name} ${id.name} off kit');
+        if (r.length != 2 || !r.containsAll({below, chest})) {
+          wrong.add('${kit.name} chest ${id.name} at $r');
         }
       }
     }

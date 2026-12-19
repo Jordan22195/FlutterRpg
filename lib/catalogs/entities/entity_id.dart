@@ -1032,21 +1032,9 @@ enum EntityId {
           highCount: 50,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.COWHIDE_JERKIN, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.035,
-          entries: [
-            ItemDropType(id: ItemId.COWHIDE_JERKIN, rarity: Rarity.UNCOMMON),
-          ],
-        ),
         DropRoll(
           chance: 0.1,
           entries: [ItemDropType(id: ItemId.MOOD_RING, rarity: Rarity.COMMON)],
@@ -1108,8 +1096,8 @@ enum EntityId {
           highCount: 50,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.1,
@@ -1124,18 +1112,6 @@ enum EntityId {
               id: ItemId.SCARECROW_LEGGINGS,
               rarity: Rarity.UNCOMMON,
             ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.FARMHAND_GLOVES, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.035,
-          entries: [
-            ItemDropType(id: ItemId.FARMHAND_GLOVES, rarity: Rarity.UNCOMMON),
           ],
         ),
       ],
@@ -1198,19 +1174,9 @@ enum EntityId {
       itemDrops: [ItemDropType(id: ItemId.SILK, lowCount: 20, highCount: 40)],
       reagentLowCount: 5,
       reagentHighCount: 10,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.WEAVERS_HOOD, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [ItemDropType(id: ItemId.WEAVERS_HOOD, rarity: Rarity.RARE)],
-        ),
         DropRoll(
           chance: 0.3,
           entries: [
@@ -1247,15 +1213,6 @@ enum EntityId {
           weight: 1,
         ),
       ],
-      // the den's cloak, a rare stray from the Cave Bear's floor
-      extraBonusDrops: [
-        DropRoll(
-          chance: 0.02,
-          entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_CLOAK, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-      ],
     ),
   ),
   FOREST_WOLF_RARE(
@@ -1274,8 +1231,8 @@ enum EntityId {
       ],
     ),
   ),
-  // the Wolf Den's Deep Lair boss: a forest wolf's drops, and its own two
-  // den pieces, the chestguard and the boots
+  // the Wolf Den's Deep Lair boss: a forest wolf's drops, and its one den
+  // piece, the chestguard
   DEN_ALPHA_WOLF(
     CombatEntityDefinition(
       wolf,
@@ -1291,8 +1248,8 @@ enum EntityId {
           highCount: 50,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.33,
@@ -1307,18 +1264,6 @@ enum EntityId {
               id: ItemId.WOLF_DEN_CHESTGUARD,
               rarity: Rarity.UNCOMMON,
             ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.33,
-          entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_BOOTS, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.11,
-          entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_BOOTS, rarity: Rarity.UNCOMMON),
           ],
         ),
       ],
@@ -1380,8 +1325,8 @@ enum EntityId {
       itemDrops: [
         ItemDropType(id: ItemId.MIRECAP, lowCount: 20, highCount: 40),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.3,
@@ -1398,21 +1343,6 @@ enum EntityId {
             ItemDropType(id: ItemId.THORNPETAL_CIRCLET, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(
-              id: ItemId.SNARETENDRIL_BRACERS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.SNARETENDRIL_BRACERS, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -1425,8 +1355,8 @@ enum EntityId {
       name: "Murder King",
       isDungeonBoss: true,
       itemDrops: [],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.3,
@@ -1580,23 +1510,10 @@ enum EntityId {
           weight: 1,
         ),
       ],
-      // a Wolf Den piece no den boss owns
-      extraBonusDrops: [
-        DropRoll(
-          chance: 0.02,
-          entries: [
-            ItemDropType(id: ItemId.WOLF_HIDE_BELT, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-      ],
     ),
   ),
-  // the Wolf Den's Cave Entrance boss: a bear's drops, its own two den
-  // pieces, the helm and the bear hide bracers, and the den's cloak as a
-  // third (2026-12-12). The cloak was trash-only (the Elder Forest Wolf's
-  // 2%); no other den boss could take it without giving up a piece of its
-  // own, so this one boss carries three, an exception the loot-structure
-  // test names
+  // the Wolf Den's Cave Entrance boss: a bear's drops, and its one den
+  // piece, the bear hide bracers
   CAVE_BEAR(
     CombatEntityDefinition(
       bear,
@@ -1613,21 +1530,9 @@ enum EntityId {
           highCount: 50,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.33,
-          entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_HELM, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.11,
-          entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_HELM, rarity: Rarity.UNCOMMON),
-          ],
-        ),
         DropRoll(
           chance: 0.33,
           entries: [
@@ -1638,19 +1543,6 @@ enum EntityId {
           chance: 0.11,
           entries: [
             ItemDropType(id: ItemId.BEAR_HIDE_BRACERS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        // the den's cloak, its third piece (see above)
-        DropRoll(
-          chance: 0.33,
-          entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_CLOAK, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.11,
-          entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_CLOAK, rarity: Rarity.UNCOMMON),
           ],
         ),
       ],
@@ -1704,8 +1596,8 @@ enum EntityId {
       itemDrops: [],
     ),
   ),
-  // the Wolf Den's Sunken Grotto boss: a fungal monster's drops, and its own
-  // two den pieces, the redcap ring and the gloves
+  // the Wolf Den's Sunken Grotto boss: a fungal monster's drops, and its one
+  // den piece, the redcap ring
   GROTTO_FUNGAL_MONSTER(
     CombatEntityDefinition(
       fungalMonster,
@@ -1719,24 +1611,9 @@ enum EntityId {
         ItemDropType(id: ItemId.DUSKTHORN, lowCount: 10, highCount: 30),
         ItemDropType(id: ItemId.OAK_LOGS, lowCount: 10, highCount: 30),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.33,
-          entries: [
-            ItemDropType(id: ItemId.WOLF_DEN_LEGGUARDS, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.11,
-          entries: [
-            ItemDropType(
-              id: ItemId.WOLF_DEN_LEGGUARDS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
         DropRoll(
           chance: 0.33,
           entries: [
@@ -1767,21 +1644,9 @@ enum EntityId {
       itemDrops: [
         ItemDropType(id: ItemId.ENCHANTING_RUNE, lowCount: 5, highCount: 10),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.MURKHIDE_CUIRASS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.MURKHIDE_CUIRASS, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.3,
           entries: [
@@ -1834,8 +1699,8 @@ enum EntityId {
       ],
       // the stone at its heart: a gem every kill
       bonusDrops: [DropRoll(entries: gemDropTable)],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.3,
@@ -1850,18 +1715,6 @@ enum EntityId {
           chance: 0.1,
           entries: [
             ItemDropType(id: ItemId.MOSSBOUND_LEGGUARDS, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.MOSSHEART_CHARM, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.MOSSHEART_CHARM, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -1885,8 +1738,8 @@ enum EntityId {
           highCount: 40,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.3,
@@ -1957,10 +1810,10 @@ enum EntityId {
         ItemDropType(id: ItemId.COINS, lowCount: 200, highCount: 500),
       ],
       // none of the zombie's Tattered rags: those stay overworld loot. Its
-      // ring is in its pieces below, once
+      // piece is below, once
       bonusDrops: const [],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.3,
@@ -1971,18 +1824,6 @@ enum EntityId {
         DropRoll(
           chance: 0.1,
           entries: [ItemDropType(id: ItemId.COCOONMAIL, rarity: Rarity.RARE)],
-        ),
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.VENOMFANG_RING, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.VENOMFANG_RING, rarity: Rarity.RARE),
-          ],
         ),
       ],
     ),
@@ -2068,27 +1909,9 @@ enum EntityId {
       isDungeonBoss: true,
       itemDrops: [],
       bonusDrops: [],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.SABERTOOTH_HIDE_JERKIN,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(
-              id: ItemId.SABERTOOTH_HIDE_JERKIN,
-              rarity: Rarity.RARE,
-            ),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -2400,24 +2223,9 @@ enum EntityId {
           highCount: 40,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.CROAKERS_HIDE_VEST, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(
-              id: ItemId.CROAKERS_HIDE_VEST,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
         DropRoll(
           chance: 0.3,
           entries: [
@@ -2434,7 +2242,7 @@ enum EntityId {
     ),
   ),
   // the Reedmaze's third boss, on the Wellspring floor: the helm the
-  // dungeon lacked, and a flavor piece on the wrist
+  // dungeon lacked
   WELLSPRING_ELEMENTAL(
     CombatEntityDefinition(
       minorWaterElemental,
@@ -2445,8 +2253,8 @@ enum EntityId {
       itemDrops: [
         ItemDropType(id: ItemId.MOTE_OF_WATER, lowCount: 20, highCount: 40),
       ],
-      // its pieces, at the band's two rarities
-      // (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.3,
@@ -2458,18 +2266,6 @@ enum EntityId {
           chance: 0.1,
           entries: [
             ItemDropType(id: ItemId.RIVERMIST_HELM, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.EDDYGLASS_CUFFS, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.EDDYGLASS_CUFFS, rarity: Rarity.UNCOMMON),
           ],
         ),
       ],
@@ -2491,21 +2287,9 @@ enum EntityId {
           highCount: 40,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.SNAPJAW_GREAVES, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.SNAPJAW_GREAVES, rarity: Rarity.UNCOMMON),
-          ],
-        ),
         DropRoll(
           chance: 0.3,
           entries: [
@@ -2539,21 +2323,9 @@ enum EntityId {
           highCount: 40,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.SILTSCALE_COIF, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.SILTSCALE_COIF, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.3,
           entries: [
@@ -2586,24 +2358,9 @@ enum EntityId {
           highCount: 40,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(
-              id: ItemId.WALLOWHIDE_HAUBERK,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.WALLOWHIDE_HAUBERK, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.3,
           entries: [
@@ -2645,24 +2402,9 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(
-              id: ItemId.MUDMAW_HIDE_LEGGINGS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.MUDMAW_HIDE_LEGGINGS, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.3,
           entries: [
@@ -2705,8 +2447,8 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -2718,18 +2460,6 @@ enum EntityId {
           chance: 0.04,
           entries: [
             ItemDropType(id: ItemId.BRINECRUSHER_HELM, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.BRINECLAW_BRACERS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.BRINECLAW_BRACERS, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -2767,24 +2497,9 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.PEARLSCALE_CUIRASS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.PEARLSCALE_CUIRASS, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -2817,8 +2532,8 @@ enum EntityId {
         ),
       ],
       bonusDrops: [],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -2836,21 +2551,6 @@ enum EntityId {
               id: ItemId.LEVIATHAN_SCALE_GREAVES,
               rarity: Rarity.RARE,
             ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.LEVIATHAN_TOOTH_RING,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.LEVIATHAN_TOOTH_RING, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -2874,21 +2574,9 @@ enum EntityId {
           highCount: 50,
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.ROOSTER_CREST_CAP, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.035,
-          entries: [
-            ItemDropType(id: ItemId.ROOSTER_CREST_CAP, rarity: Rarity.UNCOMMON),
-          ],
-        ),
         DropRoll(
           chance: 0.1,
           entries: [
@@ -2947,18 +2635,6 @@ enum EntityId {
         DropRoll(
           chance: 0.08,
           entries: [
-            ItemDropType(id: ItemId.SERGEANTS_SHIV, rarity: Rarity.COMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.03,
-          entries: [
-            ItemDropType(id: ItemId.SERGEANTS_SHIV, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.08,
-          entries: [
             ItemDropType(id: ItemId.WARBAND_BELT, rarity: Rarity.COMMON),
           ],
         ),
@@ -2979,8 +2655,8 @@ enum EntityId {
       isDungeonBoss: true,
       // a bulk haul of silk
       itemDrops: [ItemDropType(id: ItemId.SILK, lowCount: 20, highCount: 40)],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.3,
@@ -2995,18 +2671,6 @@ enum EntityId {
           chance: 0.1,
           entries: [
             ItemDropType(id: ItemId.BROODSILK_LEGGINGS, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.3,
-          entries: [
-            ItemDropType(id: ItemId.WEBBED_BRACERS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.1,
-          entries: [
-            ItemDropType(id: ItemId.WEBBED_BRACERS, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -3038,18 +2702,6 @@ enum EntityId {
           chance: 0.04,
           entries: [ItemDropType(id: ItemId.GOBLIN_CROWN, rarity: Rarity.EPIC)],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.GOBLIN_SCEPTER, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.GOBLIN_SCEPTER, rarity: Rarity.EPIC),
-          ],
-        ),
       ],
     ),
   ),
@@ -3070,8 +2722,8 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3083,18 +2735,6 @@ enum EntityId {
           chance: 0.04,
           entries: [
             ItemDropType(id: ItemId.WARLORDS_WARHELM, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.WARLORDS_COLLAR, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.WARLORDS_COLLAR, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -3113,21 +2753,9 @@ enum EntityId {
       bonusDrops: [
         DropRoll(chance: 0.1, entries: [ItemDropType(id: ItemId.STORM_SHARD)]),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.STORMHIDE_LEGS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.STORMHIDE_LEGS, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -3165,21 +2793,9 @@ enum EntityId {
       fibLevel: 12,
       name: "Bridge Troll",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.ARCHWARDENS_HELM, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.ARCHWARDENS_HELM, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -3201,8 +2817,8 @@ enum EntityId {
       fibLevel: 12,
       name: "Steel Sentinel",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3216,18 +2832,6 @@ enum EntityId {
             ItemDropType(id: ItemId.SENTINELS_PLATE, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.SENTINELS_GORGET, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.SENTINELS_GORGET, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -3237,8 +2841,8 @@ enum EntityId {
       fibLevel: 12,
       name: "Greyspine Drake",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3255,18 +2859,6 @@ enum EntityId {
             ItemDropType(id: ItemId.DRAKESCALE_GREAVES, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.WYRMCREST_RING, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.WYRMCREST_RING, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -3277,8 +2869,8 @@ enum EntityId {
       fibLevel: 12,
       name: "Ash Wyvern",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3292,18 +2884,6 @@ enum EntityId {
             ItemDropType(id: ItemId.WYVERN_SKULL_HELM, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.WYVERNWING_CLOAK, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.WYVERNWING_CLOAK, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -3313,8 +2893,8 @@ enum EntityId {
       fibLevel: 12,
       name: "Slag Warden",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3328,18 +2908,6 @@ enum EntityId {
             ItemDropType(id: ItemId.ASHWEAVE_HAUBERK, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.SLAGPLATE_BRACERS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.SLAGPLATE_BRACERS, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -3350,8 +2918,8 @@ enum EntityId {
       fibLevel: 12,
       name: "Heart of the Ridge",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3368,21 +2936,6 @@ enum EntityId {
             ItemDropType(id: ItemId.RIDGEHEART_GREAVES, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.RIDGEHEART_GAUNTLETS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.RIDGEHEART_GAUNTLETS, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -3395,8 +2948,8 @@ enum EntityId {
       fibLevel: 11,
       name: "Thunderhorn",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3410,18 +2963,6 @@ enum EntityId {
             ItemDropType(id: ItemId.THUNDERHORN_HELM, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.RAMHIDE_MANTLE, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.RAMHIDE_MANTLE, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -3432,8 +2973,8 @@ enum EntityId {
       fibLevel: 11,
       name: "The Cairnwarden",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3447,21 +2988,6 @@ enum EntityId {
             ItemDropType(id: ItemId.IRONROOT_CUIRASS, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.CAIRNWARDENS_SIGNET,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.CAIRNWARDENS_SIGNET, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -3472,24 +2998,9 @@ enum EntityId {
       fibLevel: 11,
       name: "The Hill King",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.CAIRNSTONE_GREAVES,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.CAIRNSTONE_GREAVES, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -3512,21 +3023,9 @@ enum EntityId {
       fibLevel: 13,
       name: "Yeti Patriarch",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.YETI_HIDE_HELM, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.YETI_HIDE_HELM, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -3548,8 +3047,8 @@ enum EntityId {
       fibLevel: 13,
       name: "Frost Giant",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3566,18 +3065,6 @@ enum EntityId {
             ItemDropType(id: ItemId.FROSTGIANT_CUIRASS, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.FROSTGIANT_BOOTS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.FROSTGIANT_BOOTS, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -3587,8 +3074,8 @@ enum EntityId {
       fibLevel: 13,
       name: "Frost Wyrm",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3602,21 +3089,6 @@ enum EntityId {
             ItemDropType(id: ItemId.WYRMSCALE_GREAVES, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.WYRMSCALE_GAUNTLETS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.WYRMSCALE_GAUNTLETS, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
@@ -3627,21 +3099,9 @@ enum EntityId {
       fibLevel: 13,
       name: "Roc Broodmother",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.ROCFEATHER_HELM, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.ROCFEATHER_HELM, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -3663,24 +3123,9 @@ enum EntityId {
       fibLevel: 13,
       name: "Thunderbird",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.STORMFEATHER_CUIRASS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.STORMFEATHER_CUIRASS, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -3708,24 +3153,9 @@ enum EntityId {
       fibLevel: 13,
       name: "Storm Giant",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.STORMGIANT_GREAVES,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.STORMGIANT_GREAVES, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -3748,21 +3178,9 @@ enum EntityId {
       fibLevel: 13,
       name: "Lesser Demon",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.IMP_HORN_HELM, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.IMP_HORN_HELM, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -3782,21 +3200,9 @@ enum EntityId {
       fibLevel: 13,
       name: "Greater Demon",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.HELLPLATE_CUIRASS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.HELLPLATE_CUIRASS, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -3818,8 +3224,8 @@ enum EntityId {
       fibLevel: 13,
       name: "Dragon",
       isDungeonBoss: true,
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3834,21 +3240,6 @@ enum EntityId {
           chance: 0.04,
           entries: [
             ItemDropType(id: ItemId.DRAGONSCALE_GREAVES, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.DRAGONCLAW_GAUNTLETS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.DRAGONCLAW_GAUNTLETS, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -3944,8 +3335,8 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -3957,21 +3348,6 @@ enum EntityId {
           chance: 0.04,
           entries: [
             ItemDropType(id: ItemId.GRAVEKEEPERS_COWL, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.GRAVEKEEPERS_KEYRING,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.GRAVEKEEPERS_KEYRING, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -4020,21 +3396,9 @@ enum EntityId {
       itemDrops: [
         ItemDropType(id: ItemId.ENCHANTING_RUNE, lowCount: 10, highCount: 20),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.WRAITHCLOTH_ROBE, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.WRAITHCLOTH_ROBE, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -4064,8 +3428,8 @@ enum EntityId {
         ItemDropType(id: ItemId.ENCHANTING_PRISM, lowCount: 3, highCount: 5),
       ],
       bonusDrops: [],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -4077,21 +3441,6 @@ enum EntityId {
           chance: 0.04,
           entries: [
             ItemDropType(id: ItemId.OSSUARY_GREAVES, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.RELIQUARY_GAUNTLETS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.RELIQUARY_GAUNTLETS, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -4189,8 +3538,8 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -4205,18 +3554,6 @@ enum EntityId {
           chance: 0.04,
           entries: [
             ItemDropType(id: ItemId.PROSPECTORS_HARDHAT, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.PACKRATS_TRINKET, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.PACKRATS_TRINKET, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -4246,8 +3583,8 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -4259,18 +3596,6 @@ enum EntityId {
           chance: 0.04,
           entries: [
             ItemDropType(id: ItemId.DUSKWING_JERKIN, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.DUSKWING_CUFFS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.DUSKWING_CUFFS, rarity: Rarity.RARE),
           ],
         ),
       ],
@@ -4301,8 +3626,8 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -4319,23 +3644,11 @@ enum EntityId {
             ItemDropType(id: ItemId.BORER_SHELL_GREAVES, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.BORER_SHELL_BOOTS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.BORER_SHELL_BOOTS, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
   // The Mother Lode's boss and the mine's last, level 144: the vein
-  // itself, awake. Tier-5 pieces, a maul and the heart it beats with
+  // itself, awake. Its piece is the Mother Lode Nugget
   LODE_GOLEM(
     CombatEntityDefinition(
       lodeGolem,
@@ -4359,21 +3672,9 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.HEART_OF_THE_LODE, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.HEART_OF_THE_LODE, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -4423,21 +3724,9 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.GAZEGLASS_HELM, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.GAZEGLASS_HELM, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -4483,21 +3772,9 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.REDWALL_CUIRASS, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.REDWALL_CUIRASS, rarity: Rarity.RARE),
-          ],
-        ),
         DropRoll(
           chance: 0.17,
           entries: [
@@ -4543,8 +3820,8 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -4561,26 +3838,11 @@ enum EntityId {
             ItemDropType(id: ItemId.LEDGEWALKER_GREAVES, rarity: Rarity.RARE),
           ],
         ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(
-              id: ItemId.CHIMERA_CLAW_BOOTS,
-              rarity: Rarity.UNCOMMON,
-            ),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.CHIMERA_CLAW_BOOTS, rarity: Rarity.RARE),
-          ],
-        ),
       ],
     ),
   ),
   // The Eyrie's boss and the dungeon's last, level 233: the matriarch the
-  // fledglings hatch under. Tier-6 pieces, a greatsword and a crest
+  // fledglings hatch under. Its piece is Redwing's Crest
   REDWING_MATRIARCH(
     CombatEntityDefinition(
       roc,
@@ -4603,8 +3865,8 @@ enum EntityId {
           ],
         ),
       ],
-      // its pieces, floor by floor: a core piece and a flavor piece, at
-      // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // its one piece, at the band's two rarities
+      // (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [
         DropRoll(
           chance: 0.17,
@@ -4616,18 +3878,6 @@ enum EntityId {
           chance: 0.04,
           entries: [
             ItemDropType(id: ItemId.REDWINGS_CREST, rarity: Rarity.RARE),
-          ],
-        ),
-        DropRoll(
-          chance: 0.17,
-          entries: [
-            ItemDropType(id: ItemId.MATRIARCHS_BROOCH, rarity: Rarity.UNCOMMON),
-          ],
-        ),
-        DropRoll(
-          chance: 0.04,
-          entries: [
-            ItemDropType(id: ItemId.MATRIARCHS_BROOCH, rarity: Rarity.RARE),
           ],
         ),
       ],

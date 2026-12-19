@@ -94,10 +94,10 @@ void main() {
     }
   });
 
-  test('the Cocooned Zombie drops its ring once, and a bulk purse', () {
+  test('the Cocooned Zombie drops its cocoonmail once, and a bulk purse', () {
     const boss = EntityId.THICKET_ZOMBIE;
     final ringRolls = _def(boss).rolledBonusDrops.where(
-      (r) => r.entries.any((e) => e.id == ItemId.VENOMFANG_RING),
+      (r) => r.entries.any((e) => e.id == ItemId.COCOONMAIL),
     );
     expect(ringRolls, hasLength(2)); // its two rarities, once each
     expect(

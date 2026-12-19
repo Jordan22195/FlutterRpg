@@ -100,27 +100,17 @@ void main() {
     }
   });
 
-  test('the Cave Bear drops its helm, bracers and the den\'s cloak', () {
+  test('the Cave Bear drops its bracers', () {
     final gear = bonusGear(EntityId.CAVE_BEAR);
-    expect(gear.keys.toSet(), {
-      ItemId.WOLF_DEN_HELM,
-      ItemId.BEAR_HIDE_BRACERS,
-      ItemId.WOLF_DEN_CLOAK,
-    });
+    expect(gear.keys.toSet(), {ItemId.BEAR_HIDE_BRACERS});
     for (final rarities in gear.values) {
       expect(rarities, {Rarity.COMMON, Rarity.UNCOMMON});
     }
   });
 
-  test('the pieces no boss owns fall to the den\'s own wolves and bears', () {
-    expect(
-      bonusGear(EntityId.FOREST_WOLF_UNCOMMON).keys,
-      contains(ItemId.WOLF_DEN_CLOAK),
-    );
-    expect(
-      bonusGear(EntityId.BEAR_UNCOMMON).keys,
-      contains(ItemId.WOLF_HIDE_BELT),
-    );
+  test('the den\'s own wolves and bears drop no den pieces', () {
+    expect(bonusGear(EntityId.FOREST_WOLF_UNCOMMON), isEmpty);
+    expect(bonusGear(EntityId.BEAR_UNCOMMON), isEmpty);
   });
 
   test('the grotto boss hauls bulk herbs and logs, and a ring', () {

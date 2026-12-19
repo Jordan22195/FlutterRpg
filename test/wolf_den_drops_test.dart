@@ -20,13 +20,8 @@ void main() {
   EquipmentItemDefinition gear(ItemId id) =>
       id.definition as EquipmentItemDefinition;
 
-  test('the Cave Bear drops bear hide bracers, the helm and the cloak, '
-      'nothing else', () {
-    expect(bonusItems(EntityId.CAVE_BEAR), {
-      ItemId.BEAR_HIDE_BRACERS,
-      ItemId.WOLF_DEN_HELM,
-      ItemId.WOLF_DEN_CLOAK,
-    });
+  test('the Cave Bear drops bear hide bracers, nothing else', () {
+    expect(bonusItems(EntityId.CAVE_BEAR), {ItemId.BEAR_HIDE_BRACERS});
   });
 
   test('the bracers sit on the wrist and lean toward their stat', () {

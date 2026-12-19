@@ -222,9 +222,8 @@ const scarecrow = CombatArchetype(
     ItemDropType(id: ItemId.IRON_ORE, weight: 1, lowCount: 1, highCount: 2),
     // the pitchfork is a main-table line, not a bonus roll: it used to
     // be an independent 5% layered on top, and moving it inline is what
-    // takes the other three drops from a third each down to 2/7
+    // takes the other two drops from a half each down to 2/5
     ItemDropType(id: ItemId.PITCHFORK, weight: .5),
-    ItemDropType(id: ItemId.WOOD_SHIELD, weight: .8),
   ],
 );
 // River Toad · reedwater vale. The vale's starter: tough-skinned and slow.

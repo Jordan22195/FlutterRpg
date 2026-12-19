@@ -150,7 +150,6 @@ void main() {
       expect(only(common, ItemId.PITCHFORK).rarity, Rarity.COMMON);
       expect(only(three, ItemId.PITCHFORK).rarity, Rarity.EPIC);
       expect(only(three, ItemId.PITCHFORK).lowCount, 1);
-      expect(only(three, ItemId.WOOD_SHIELD).rarity, Rarity.EPIC);
       // non-equipment stays common, just more of it
       expect(only(three, ItemId.LOGS).rarity, Rarity.COMMON);
       expect(only(three, ItemId.LOGS).highCount, 4 * 5);

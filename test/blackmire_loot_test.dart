@@ -65,21 +65,16 @@ void main() {
       expect(placed, isNot(contains(EntityId.MURDER_KING)));
     });
 
-    test('drops its two plant pieces, which replaced the crowquill pair', () {
-      expect(
-        fen.uniques,
-        containsAll([ItemId.THORNPETAL_CIRCLET, ItemId.SNARETENDRIL_BRACERS]),
-      );
+    test('drops its plant circlet, which replaced the crowquill pair', () {
+      expect(fen.uniques, contains(ItemId.THORNPETAL_CIRCLET));
       expect(fen.uniques, isNot(contains(ItemId.CROWQUILL_CROWN)));
       expect(fen.uniques, isNot(contains(ItemId.CROWQUILL_BRACERS)));
       final rolled = {
         for (final r in _def(EntityId.FENMAW_BLOOM).rolledBonusDrops)
           for (final d in r.entries) d.id,
       };
-      expect(
-        rolled,
-        containsAll([ItemId.THORNPETAL_CIRCLET, ItemId.SNARETENDRIL_BRACERS]),
-      );
+      expect(rolled, contains(ItemId.THORNPETAL_CIRCLET));
+      expect(rolled, isNot(contains(ItemId.SNARETENDRIL_BRACERS)));
     });
 
     test('hauls the swamp\'s combat herb in bulk', () {
@@ -169,11 +164,9 @@ void main() {
       expect(def.level, 89);
     });
 
-    test('drops its two moss pieces, which replaced the matriarch\'s', () {
-      expect(
-        fen.uniques,
-        containsAll([ItemId.MOSSBOUND_LEGGUARDS, ItemId.MOSSHEART_CHARM]),
-      );
+    test('drops its moss legguards, which replaced the matriarch\'s', () {
+      expect(fen.uniques, contains(ItemId.MOSSBOUND_LEGGUARDS));
+      expect(fen.uniques, isNot(contains(ItemId.MOSSHEART_CHARM)));
       expect(fen.uniques, isNot(contains(ItemId.MURKJAW_LEGGUARDS)));
       expect(fen.uniques, isNot(contains(ItemId.MURKJAW_FANG_CHARM)));
       for (final path in [

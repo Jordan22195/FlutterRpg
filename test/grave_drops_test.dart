@@ -213,7 +213,7 @@ void main() {
   });
 
   test(
-    'the spider den bosses drop the cloak and ring; the chest gives all at rare',
+    'the spider den bosses drop the cloak and cocoonmail; the chest its dagger',
     () {
       ids(List<DropRoll> rolls) =>
           rolls.expand((r) => r.entries).map((e) => e.id);
@@ -223,21 +223,20 @@ void main() {
       );
       expect(
         ids(combat(EntityId.THICKET_ZOMBIE).bonusDrops),
-        contains(ItemId.VENOMFANG_RING),
+        contains(ItemId.COCOONMAIL),
       );
-      // the chest re-rolls every piece of the den at rare, the chest's
-      // rarity (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
+      // the chest gives one unique, its own, and no boss piece
       final rare = DungeonId.SPIDER_DEN.definition.chestRolls
           .expand((r) => r.entries)
           .where((e) => e.rarity == Rarity.RARE)
           .map((e) => e.id)
           .toSet();
-      expect(rare, DungeonId.SPIDER_DEN.definition.uniques.toSet());
+      expect(rare, {ItemId.VENOMFANG_DAGGER});
     },
   );
 
   test(
-    'the spider den chest hauls the darkwood in bulk, and its own leggings',
+    'the spider den chest hauls the darkwood in bulk, and its own dagger',
     () {
       final rolls = DungeonId.SPIDER_DEN.definition.chestRolls;
       final bulk = [
@@ -268,7 +267,7 @@ void main() {
       );
       expect(
         rolls.expand((r) => r.entries).map((e) => e.id),
-        contains(ItemId.BROODSILK_LEGGINGS),
+        contains(ItemId.VENOMFANG_DAGGER),
       );
     },
   );

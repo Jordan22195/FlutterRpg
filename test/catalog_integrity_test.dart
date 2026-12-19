@@ -1166,18 +1166,14 @@ void main() {
       expect(wrong, isEmpty);
     });
 
-    test('every boss owns one or two uniques, at its band\'s two rarities', () {
+    test('every boss owns exactly one unique, at its band\'s two rarities', () {
       final owners = <ItemId, Set<EntityId>>{};
       final wrong = <String>[];
       for (final id in dungeons.where(hasGear)) {
         final pairs = <String?>{};
         for (final boss in bossesOf(id)) {
           final uniques = uniquesOf(boss);
-          // the one exception: the Wolf Den's Cave Bear carries the den's
-          // cloak beside its helm and bracers (2026-12-12), since no other
-          // den boss could take it without giving up a piece of its own
-          final cap = boss == EntityId.CAVE_BEAR ? 3 : 2;
-          if (uniques.isEmpty || uniques.length > cap) {
+          if (uniques.length != 1) {
             wrong.add('${boss.name} has ${uniques.length} uniques');
           }
           for (final MapEntry(key: item, value: rarities) in uniques.entries) {
@@ -1195,29 +1191,13 @@ void main() {
       expect(wrong, isEmpty);
     });
 
-    // the standardized loot (design/DUNGEON_LOOT_STANDARD_DRAFT.md): the
-    // chest has one or two exclusives at the chest rarity and the one below,
-    // and re-rolls every piece of the first three bosses at the chest rarity
-    test('every chest has its own pieces, and every boss piece again at the '
-        'chest rarity', () {
+    // the chest gives one unique of its own, at two rarities one step
+    // apart, and none of the bosses' pieces (2026-12-18)
+    test('every chest gives exactly one unique, its own, at a rarity pair', () {
       final wrong = <String>[];
-      for (final id in dungeons.where(
-        // the goblins' dungeons keep their own, smaller loot tables
-        (d) =>
-            hasGear(d) &&
-            d != DungeonId.GOBLIN_CAMP &&
-            d != DungeonId.GOBLIN_QUEEN_LAIR,
-      )) {
-        final bosses = bossesOf(id);
-        final bossTop = <ItemId, int>{};
-        for (final boss in bosses) {
-          for (final MapEntry(key: item, value: r) in uniquesOf(boss).entries) {
-            bossTop[item] = r.map((x) => x.index).reduce(max);
-          }
-        }
-        // a fourth boss's extras stay off the chest
-        final inSet = <ItemId>{
-          for (final boss in bosses.take(3)) ...uniquesOf(boss).keys,
+      for (final id in dungeons.where(hasGear)) {
+        final bossPieces = <ItemId>{
+          for (final boss in bossesOf(id)) ...uniquesOf(boss).keys,
         };
         final chest = <ItemId, Set<Rarity>>{};
         for (final roll in id.definition.chestRolls) {
@@ -1226,38 +1206,16 @@ void main() {
             (chest[line.id] ??= {}).add(line.rarity);
           }
         }
-        final exclusives = {
-          for (final e in chest.entries)
-            if (!bossTop.containsKey(e.key)) e.key: e.value,
-        };
-        final pieces = {
-          for (final e in chest.entries)
-            if (bossTop.containsKey(e.key)) e.key: e.value,
-        };
-        if (exclusives.isEmpty || exclusives.length > 2) {
-          wrong.add('${id.name} chest has ${exclusives.length} exclusives');
-        }
-        final rolled = {for (final r in pieces.values) ...r};
-        if (rolled.length != 1) {
-          wrong.add('${id.name} chest rolls its boss pieces at $rolled');
+        if (chest.length != 1) {
+          wrong.add('${id.name} chest gives ${chest.keys.map((i) => i.name)}');
           continue;
         }
-        final top = rolled.single.index;
-        if (pieces.keys.toSet().difference(inSet).isNotEmpty ||
-            inSet.difference(pieces.keys.toSet()).isNotEmpty) {
-          wrong.add('${id.name} chest does not re-roll exactly its bosses');
+        final MapEntry(key: item, value: rarities) = chest.entries.single;
+        if (bossPieces.contains(item)) {
+          wrong.add('${id.name} chest gives boss piece ${item.name}');
         }
-        for (final MapEntry(key: item, value: r) in exclusives.entries) {
-          final i = r.map((x) => x.index).toList()..sort();
-          if (i.length != 2 || i[1] != top || i[0] != top - 1) {
-            wrong.add('${id.name} chest → ${item.name} off the pair');
-          }
-        }
-        for (final item in inSet) {
-          // the chest never drops a piece below the boss's top rarity
-          if (top < bossTop[item]!) {
-            wrong.add('${id.name} chest → ${item.name} below its boss');
-          }
+        if (pairOf(rarities) == null) {
+          wrong.add('${id.name} chest → ${item.name} off a pair');
         }
       }
       expect(wrong, isEmpty);

@@ -49,18 +49,21 @@ So a rung-5 legs piece is tier 4.
 
 ## 3. The shape of a dungeon's loot
 
+Since 2026-12-18 every dungeon drops **one unique per boss and one in the chest**, nothing else. The other pieces each kit defines (`test/dungeon_loot_standard_test.dart`) stay in the catalog, since item ids are the save format, but nothing drops them.
+
 **Each boss:**
-- owns **1–2 uniques**. No other boss drops them; trash monsters may. One exception: the Wolf Den's Cave Bear carries three (helm, bracers and the den's cloak, 2026-12-12), named in the loot-structure test.
-- drops each unique at the **band's two rarities**, as two `DropRoll`s: the lower one more often, the higher one rarely.
-- carries its uniques in its bonus rolls (`bonusDrops` / `extraBonusDrops`). Its main table (`itemDrops`) is the material haul: logs, ore, hides, food. Material gear such as an iron dagger can sit there; it doesn't count as a unique.
-- has every boss in the same dungeon drop at the same pair.
+- owns **exactly one unique**. No other boss drops it, and trash monsters drop no uniques.
+- drops it at the **band's two rarities**, as two `DropRoll`s: the lower one more often, the higher one rarely.
+- carries it in its bonus rolls (`bonusDrops` / `extraBonusDrops`). Its main table (`itemDrops`) is the material haul: logs, ore, hides, food. Material gear such as an iron dagger can sit there; it doesn't count as a unique.
+- drops at the same pair as every other boss in its dungeon.
 
 **The full-clear chest:**
-- has **1–2 chest-exclusive uniques**. They're the same tier as the bosses' pieces, in slots the bosses don't cover (body pieces work well). They drop at the band's two rarities.
-- gives **some, never all**, of the bosses' pieces: at most 3, and fewer than the dungeon has. They come at **that boss's top rarity, never above**, as bad-luck protection. A chest that hands out boss items at a *higher* rarity makes farming the bosses pointless.
+- gives **exactly one unique**, its own, which no boss drops, at two rarities one step apart. It gives none of the bosses' pieces.
 - keeps its bulk material rolls (20–80 of the zone's resources).
 
-A typical dungeon carries 5–8 uniques across 13 slots. Smithed metal and crafted leather fill the rest of a kit, so a full kit is always a mix.
+The `loot structure` group in `test/catalog_integrity_test.dart` enforces both.
+
+A dungeon carries 4–5 uniques across 13 slots. Smithed metal and crafted leather fill the rest of a kit, so a full kit is always a mix.
 
 ## 4. Stats
 
@@ -128,11 +131,11 @@ Keep the sim out of the repo.
 - Goblin Queen's Lair: never clears (the Queen out-scales the gear)
 - The five new dungeons: stall on their first trash
 
-**The late and endgame rates in the catalog are placeholders** until late combat is retuned: 17% / 4% per boss kill, 25% / 6% chest exclusive, 17% chest boss-piece. Re-measure and convert once a full clear fits in an hour or two.
+**The late and endgame rates in the catalog are placeholders** until late combat is retuned: 17% / 4% per boss kill, 25% / 6% chest exclusive. Re-measure and convert once a full clear fits in an hour or two.
 
 Current early and mid rates:
 
-| | Boss lower / higher | Chest exclusive lower / higher | Chest boss pieces |
+| | Boss lower / higher | Chest exclusive lower / higher | Chest boss pieces (retired 2026-12-18) |
 |---|---|---|---|
 | Grainery | 10% / 3.5% | 20% / 5% | 10% |
 | Goblin Camp | 8% / 3% | 5% / 1.5% | 3% |
@@ -162,73 +165,31 @@ If it follows this guide, **existing dungeons need no rebalancing**. Every rule 
 
 ## 8. Current loot (keep this up to date)
 
-The weights column gives the lead stat first. "→ chest" marks boss pieces the chest also gives at the boss's top rarity.
+One piece per boss, in floor order, and the chest's one (picked 2026-12-18).
 
-| Dungeon (tier, band) | Boss | Uniques (weights) |
+| Dungeon (tier, band) | Boss pieces, floor by floor | Chest |
 |---|---|---|
-| Grainery (t0, C/U) | Big Red | Chicken Charm (Atk 2 · Spd 1) → chest |
-| | Bo | Mood Ring (Def 2 · Sta 1) |
-| | Brainless | Pitchfork (2h) → chest · Wood Shield (Def 2 · Str 1) |
-| | *chest* | Farmhand's Gloves (Str 2 · Sta 1) |
-| Goblin Camp (t1, C/U) | Goblin Sergeant | Sergeant's Shiv (dagger) → chest · Warband Belt (Atk 2 · Str 1) |
-| | *chest* | Camp Banner Cloak (Def 2 · Atk 1) |
-| Wolf Den (t0, C/U) | Cave Bear | Wolf Den Helm · Bear Hide Bracers · Wolf Den Cloak (Def 2 · Atk 1, Spd) → chest (the cloak added as a third piece 2026-12-12: the one boss allowed three) |
-| | Den Alpha Wolf | Wolf Den Chestguard · Wolf Den Boots → chest |
-| | Grotto Fungal Monster | Wolf Den Legguards · Redcap Ring → chest |
-| | *chest* | Wolf Den Mantle · Den Fang |
-| | *den trash, 2%* | Wolf Den Cloak (Elder Forest Wolf) · Wolf Hide Belt (Grizzly Bear) |
-| Spider Den (t2, U/R) | Thicket Weaver | Webbed Cloak (Def 2 · Atk 1) → chest · Webbed Bracers (Def 2 · Spd 1) |
-| | Cocooned Zombie | Venomfang Ring (Atk 2 · Str 1) |
-| | Broodmother | Spider Silk Necklace (Atk 8 · Def 4) → chest · Broodmother's Mantle (Def 2 · Spd 1) |
-| | *chest* | Broodsilk Leggings (Spd 2 · Sta 1) |
-| Drowned Fen (t2–3, U/R) | Fenmaw Bloom | Snaretendril Bracers (Atk 2 · Spd 1) → chest |
-| | Primordial Ooze | Ooze-Slick Belt (Str 2 · Sta 1) |
-| | Mossheart Colossus | Murkjaw Pauldrons (Def 8 · Str 4) → chest |
-| | *chest* | Murkhide Cuirass (Def 2 · Str 1) |
-| Tempest Reach (t4, R/E) | Orc Warlord | Warlord's Cleaver (sword) · Warlord's Warhelm (Def 2 · Str 1) → chest |
-| | Sabertooth Alpha | Alpha's Fang (dagger) · Alpha's Mantle (Atk 2 · Spd 1) → chest |
-| | Tempest | Stormcaller's Scepter (scepter, Atk 12 · Def 4) · Galewrap Gauntlets (Def 8 · Atk 4) → chest |
-| | *chest* | Stormhide Legs (Str 2 · Sta 1) |
-| The Reedmaze (t2, U/R) | Old Croaker | Croaker's Charm (Spd 2 · Sta 1) → chest |
-| | Old Snapjaw | Snapjaw Shell (Def 2 · Str 1) |
-| | Wellspring Elemental | Rivermist Helm (head, Atk 1 · Def 1, Str) → chest · Eddyglass Cuffs (wrist, Def 2 · Atk 1, Rec) → chest |
-| | *chest* | Rivercane Mantle (Str 2 · Spd 1) |
-| The Silt Warrens (t2, U/R) | Old Mudclaw | Mudclaw Grips (Atk 2 · Spd 1) → chest |
-| | Wallow Bull | Wallowhide Treads (Str 2 · Rec 1) → chest |
-| | Mudmaw | Mudmaw Jawblade (sword) |
-| | *chest* | Siltscale Coif (Def 2 · Spd 1) |
-| Brinedeep Caves (t4, R/E) | Brinecrusher | Brinecrusher's Claw (greatsword) · Brineclaw Bracers (Atk 2 · Str 1) → chest |
-| | Naga Tidecaller | Tidecaller's Scepter (scepter) · Saltscale Sandals (Spd 2 · Sta 1) → chest |
-| | Leviathan | Leviathan's Fang (dagger) · Leviathan Girdle (Str 8 · Rec 4) → chest |
-| | *chest* | Pearlscale Cuirass (Def 2 · Spd 1) |
-| Haunted Ruins (t4, R/E) | The Gravekeeper | Gravekeeper's Greatcoat (chest, Def 2 · Sta 1) · Gravekeeper's Keyring (Def 2 · Str 1) → chest |
-| | The Shrouded Wraith | Shroudreaver (greatsword) · Weeping Rosary (Atk 3 · Rec 1) → chest |
-| | The Undying Abbot | Abbot's Grimoire (offhand, Atk 3 · Str 1, t5) · Ossuary Pauldrons (Atk 2 · Spd 1, t5) → chest |
-| | *chest* | Reliquary Gauntlets (hands, Def 2 · Spd 1) |
-| Old Sorrow Mine (t4, R/E) | The Packrat King | Packrat's Trinket (finger, Atk 2 · Spd 1) → chest |
-| | Duskwing Matriarch | Duskwing Cuffs (wrist, Atk 2 · Rec 1) → chest |
-| | The Borer | Borer's Mandible (dagger, Str) · Borer's Shell Pauldrons (Def 2 · Str 1) → chest |
-| | The Lode Golem | Lodestone Maul (greatsword, Str, t5) · Heart of the Lode (offhand, Def 2 · Sta 1, t5) |
-| | *chest* | Prospector's Duster (back, Def 2 · Sta 1) · Mother Lode Nugget (neck, Atk 3 · Str 1) |
-| The Redwall Eyrie (t5, R/E) | Old Stonegaze | Basilisk Fang (dagger, Spd) · Gazeglass Ring (finger, Atk 2 · Def 1, Str) → chest |
-| | The Ledge Warden | Ledgewalker Greaves (legs, Def 2 · Atk 1, Sta) → chest |
-| | The Arch Chimera | Chimera's Horn (scepter, Rec) |
-| | Redwing, the Matriarch | Redwing's Talon (greatsword, Spd, t6) · Redwing's Crest (head, Atk 3 · Def 1, Sta, t6) → chest |
-| | *chest* | Eyrie Windcloak (back, Def 2 · Atk 1, Str) · Redwall Cuirass (chest, Def 2 · Atk 1, Spd) |
-| Spinehold Caverns (t6, R/E) | Bridge Troll | Trollhide Treads (feet, Atk 2 · Def 1, Spd) → chest · Tollkeeper's Belt (waist, Def 2 · Atk 1, Rec) |
-| | Steel Sentinel | Sentinel's Bulwark (offhand, Def 3 · Atk 1, Sta, rung 8) → chest · Sentinel's Gorget (neck, Def 2 · Atk 1, Str) |
-| | Greyspine Drake | Drakefang Greatsword (greatsword, Str, rung 8) · Wyrmcrest Ring (finger, Atk 2 · Def 1, Str) |
-| | *chest* | Archwarden's Helm (head, Atk 3 · Def 1, Str) |
-| Ashen Vaults (t6, R/E) | Ash Wyvern | Cinderfang (dagger, Spd) · Wyvernwing Cloak (back, Atk 2 · Def 1, Spd) → chest |
-| | Slag Warden | Slagplate Bracers (wrist, Def 2 · Atk 1, Str) · Slagplate Pauldrons (shoulder, Def 3 · Atk 1, Sta, rung 7) → chest |
-| | Heart of the Ridge | Ridgeheart Gauntlets (hands, Atk 1 · Def 1, Str) |
-| | *chest* | Ashweave Hauberk (chest, Def 2 · Atk 1, Spd, rung 7) · Emberglass Pendant (neck, Atk 3 · Def 1, Spd, rung 7) |
-| Gaunt Tor (t6, R/E) | Thunderhorn | Thunderhorn Helm (head, Atk 3 · Def 1, Spd) → chest |
-| | The Cairnwarden | Cairnstone Greaves (legs, Def 2 · Atk 1, Str, rung 7) → chest · Cairnwarden's Signet (finger, Atk 2 · Def 1, Spd) |
-| | The Hill King | Hill King's Cudgel (sword, Str, rung 7) · Giantbone Girdle (waist, Def 2 · Atk 1, Str) → chest |
-| | *chest* | Ironroot Cuirass (chest, Def 2 · Atk 1, Str, rung 7) · Ramhide Mantle (back, Def 3 · Atk 1, Rec) |
-| Goblin Queen's Lair (t5, R/E) | Goblin Queen | Goblin Crown (Def 12 · Atk 4) → chest · Goblin Scepter (scepter) |
-| | *chest* | Queen's Train (Spd 2 · Rec 1) |
+| Grainery (t0, C/U) | Chicken Charm · Mood Ring · Scarecrow Leggings | Haybale Pauldrons |
+| Wolf Den (t0, C/U) | Bear Hide Bracers · Wolf Den Chestguard · Redcap Ring | Wolf Den Mantle |
+| Goblin Camp (t0, C/U) | Warband Belt | Camp Banner Cloak |
+| The Reedmaze (t2, C/U) | Croaker's Charm · Turtleshell Cloak · Rivermist Helm | Snapjaw Shell |
+| Spider Den (t2, U/R) | Webbed Cloak · Cocoonmail · Broodsilk Leggings | Venomfang Dagger |
+| The Silt Warrens (t2, U/R) | Mudclaw Grips · Wallowhide Treads · Crocskin Cloak | Mudmaw Jawblade |
+| Drowned Fen (t2–3, U/R) | Thornpetal Circlet · Ooze-Slick Gloves · Mossbound Legguards | Murkjaw Pauldrons |
+| Brinedeep Caves (t3, U/R) | Brinecrusher Helm · Saltscale Sandals · Leviathan Scale Greaves | Brinecrusher's Claw |
+| Old Sorrow Mine (t3–4, U/R) | Prospector's Hardhat · Duskwing Jerkin · Borer Shell Greaves · Mother Lode Nugget | Lodestone Maul |
+| Tempest Reach (t4, U/R) | Warlord's Warhelm · Alpha's Mantle · Galewrap Gauntlets | Stormcaller Pauldrons |
+| Haunted Ruins (t4, U/R) | Gravekeeper's Cowl · Weeping Rosary · Ossuary Greaves | Shroudreaver |
+| Goblin Queen's Lair (t5, R/E) | Goblin Crown | Queen's Train |
+| Gaunt Tor (t5, U/R; chest R/E) | Thunderhorn Helm · Ironroot Cuirass · Giantbone Bracers | Hill King's Cudgel |
+| The Redwall Eyrie (t5, U/R; chest R/E) | Gazeglass Pendant · Eyrie Windcloak · Ledgewalker Greaves · Redwing's Crest | Eagle-Pinion Pauldrons |
+| Spinehold Caverns (t6, U/R; chest R/E) | Troll-Hide Treads · Sentinel's Plate · Drakescale Greaves | Drakefang Greatsword |
+| The Ashen Vaults (t6, U/R; chest R/E) | Wyvern Skull Helm · Ashweave Hauberk · Ridgeheart Greaves | Emberforged Bulwark |
+| Hoarfrost Hollow (t7, U/R; chest R/E) | Yeti Claw Charm · Frostgiant Cuirass · Wyrmscale Greaves | Rimeplate Pauldrons |
+| Thunderhall (t7, U/R; chest R/E) | Rocplume Cloak · Thunderbird Talon Gauntlets · Stormgiant Boots | Stormspike |
+| The Caldera (t7, U/R; chest R/E) | Ember Signet · Demonhide Bracers · Dragonscale Greaves | Cinderplate Pauldrons |
+
+The stat-coverage tables below predate the one-piece cut and may overstate coverage.
 
 **Stat coverage by tier.** ● means some piece leads with the stat; ○ means it only appears as a second weight.
 

@@ -44,14 +44,12 @@ void main() {
     expect(_main(EntityId.COW), isNot(contains(ItemId.GAMEY_MEAT)));
   });
 
-  test('the scarecrow drops no gems or ichor, and its shield more often', () {
+  test('the scarecrow drops no gems, ichor or shield', () {
     final bonus = _bonus(EntityId.ROTWOOD_SCARECROW);
     expect(bonus, isNot(contains(ItemId.TOPAZ)));
     expect(bonus, isNot(contains(ItemId.SMALL_ICHOR)));
     final main = _def(EntityId.ROTWOOD_SCARECROW).itemDrops.flattened;
-    final total = main.fold<double>(0, (s, d) => s + d.weight);
-    final shield = main.singleWhere((d) => d.id == ItemId.WOOD_SHIELD);
-    expect(shield.weight / total, greaterThan(0.05));
+    expect(main.map((d) => d.id), isNot(contains(ItemId.WOOD_SHIELD)));
   });
 
   test('Big Red has one raw chicken line, the big stack', () {

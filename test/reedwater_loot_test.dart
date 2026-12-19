@@ -107,10 +107,8 @@ void main() {
       final boss = last.entities.last.entityId;
       expect(boss, EntityId.WELLSPRING_ELEMENTAL);
       expect(_def(boss).isDungeonBoss, isTrue);
-      expect(
-        _all(boss),
-        containsAll([ItemId.RIVERMIST_HELM, ItemId.EDDYGLASS_CUFFS]),
-      );
+      expect(_all(boss), contains(ItemId.RIVERMIST_HELM));
+      expect(_all(boss), isNot(contains(ItemId.EDDYGLASS_CUFFS)));
     });
   });
 }
