@@ -13,9 +13,11 @@ import 'support/gathering_tools.dart';
 // The balance the weapon rework is for, read off the game's own pipeline:
 // the equipped weapon's damage, the stance's hit multiplier and the boosted
 // interval the timing system quotes. A weapon's damage scales with its
-// swing, so the three shapes of a metal start even; each then wins in the
-// stance that suits it — a dagger with speed, a greatsword with strength —
-// and a sword sits between. Prints the table it checks.
+// swing, so a dagger and a sword of a metal start even; a greatsword fills
+// both hands and carries its slot's two extra rungs of Attack, so it starts
+// ahead by that much. Each shape then leans toward the stance that suits it
+// — a dagger with speed, a greatsword with strength — and a sword sits
+// between. Prints the table it checks.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -144,6 +146,9 @@ void main() {
     };
   }
 
+  /// How far the greatsword is ahead of the dagger in [r].
+  double premiumOf(Map<String, double> r) => r['GREATSWORD']! / r['DAGGER']!;
+
   test('the attack multiplier doubles at 10 and flattens late', () {
     expect(attackMultiplier(10), closeTo(2.0, 1e-9));
     expect(attackMultiplier(1), greaterThan(1.0));
@@ -190,20 +195,31 @@ void main() {
         );
       });
 
-      test('with nothing leaning on the swing the three shapes are even', () {
-        final values = neutral.values.toList()..sort();
+      test('with nothing leaning on the swing the one-handers are even', () {
         // whole-number max hits are the only thing between them
-        expect(values.last / values.first, lessThan(1.10), reason: '$neutral');
+        final dagger = neutral['DAGGER']!, sword = neutral['SWORD']!;
+        final ratio = dagger > sword ? dagger / sword : sword / dagger;
+        expect(ratio, lessThan(1.10), reason: '$neutral');
+      });
+
+      test('a greatsword starts ahead by its two extra rungs of Attack', () {
+        WeaponItemDefinition def(String shape) =>
+            weapon(tier.metal, shape).definition as WeaponItemDefinition;
+        expect(def('GREATSWORD').budgetRung, def('SWORD').budgetRung + 2);
+        expect(def('DAGGER').budgetRung, def('SWORD').budgetRung);
+        // the extra Attack is worth something, but not a whole new tier
+        final premium = premiumOf(neutral);
+        expect(premium, greaterThan(1.05), reason: '$neutral');
+        expect(premium, lessThan(1.30), reason: '$neutral');
       });
 
       test('a stance leans toward its shape even with the bar empty', () {
         // the idle share of each boost already favours its weapon, by no
         // more than a quarter
         expect(fastIdle['DAGGER']!, greaterThanOrEqualTo(fastIdle['SWORD']!));
-        expect(
-          fastIdle['SWORD']!,
-          greaterThanOrEqualTo(fastIdle['GREATSWORD']!),
-        );
+        // the greatsword keeps its premium, but the speed stance's idle share
+        // already eats into it
+        expect(premiumOf(fastIdle), lessThan(premiumOf(neutral)));
         // early on the strength stance's idle share is smaller than what
         // rounding a max hit of a few points to a whole number moves
         if (tier.name != 'early') {
@@ -214,16 +230,32 @@ void main() {
         }
         // a quarter, give or take: a smithed weapon's own Attack rides on
         // top of the tier's stat, which nudges the late tier just past it
-        // (more so since the metals moved up a rung, dragon to 7)
-        for (final r in [fastIdle, strongIdle]) {
-          final values = r.values.toList()..sort();
-          expect(values.last / values.first, lessThan(1.27), reason: '$r');
-        }
+        // (more so since the metals moved up a rung, dragon to 7). The
+        // strength stance stacks on the greatsword's premium, so its spread
+        // is the premium and the quarter together
+        final fast = fastIdle.values.toList()..sort();
+        expect(fast.last / fast.first, lessThan(1.27), reason: '$fastIdle');
+        final strong = strongIdle.values.toList()..sort();
+        expect(
+          strong.last / strong.first,
+          lessThan(1.27 * premiumOf(neutral)),
+          reason: '$strongIdle',
+        );
       });
 
-      test('a full speed boost favours the dagger, then the sword', () {
+      test('a full speed boost favours the dagger over the sword', () {
         expect(fastFull['DAGGER']!, greaterThan(fastFull['SWORD']!));
-        expect(fastFull['SWORD']!, greaterThan(fastFull['GREATSWORD']!));
+        // and eats the greatsword's premium further than the idle share did;
+        // past the early tier the dagger overtakes it outright (early on the
+        // whole-number max hits leave the greatsword a sliver ahead)
+        expect(premiumOf(fastFull), lessThan(premiumOf(fastIdle)));
+        if (tier.name != 'early') {
+          expect(
+            fastFull['DAGGER']!,
+            greaterThan(fastFull['GREATSWORD']!),
+            reason: '$fastFull',
+          );
+        }
       });
 
       test('a full strength boost favours the greatsword, then the sword', () {

@@ -10,6 +10,7 @@ import 'package:rpg/data/offline_progress_data.dart';
 import 'package:rpg/data/player_data.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
+import 'package:rpg/systems/offline_progress_system.dart';
 import 'support/gathering_tools.dart';
 
 import 'support/idle_recovery.dart';
@@ -1738,10 +1739,15 @@ void main() {
 
       final report = settle(session, 86400);
 
-      // it terminated, it stayed inside the day, and it is still looping
+      // it terminated, it stayed inside the day, and it is still looping;
+      // only the capped window of the day is replayed
       expect(report.timeAway, const Duration(days: 1));
+      expect(report.capped, isTrue);
       expect(save.actionTimingData.running, isTrue);
-      final owed = actionsIn(session, 86400);
+      final owed = actionsIn(
+        session,
+        OfflineProgressSystem.maxOfflineDuration.inSeconds.toDouble(),
+      );
       expect(report.actionCount, closeTo(owed, owed * 0.01));
       tearDownSession(session);
     });

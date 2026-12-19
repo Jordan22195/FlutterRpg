@@ -49,12 +49,12 @@ class WeaponItemDefinition extends EquipmentItemDefinition {
   bool get isCombatWeapon => usesDamage && skillRequirement == SkillId.ATTACK;
 
   /// A fighting weapon's stats are priced off its tier and its slot, not its
-  /// shape: the shape already buys a slower, harder swing, and every shape
-  /// of a tier is meant to land the same damage per second. The slot still
-  /// counts — a two-hander fills both hands, so it carries its slot's two
-  /// extra rungs of stats on top of its damage, the way a chestplate
-  /// outranks a helmet. That holds for a boss unique as much as a smithed
-  /// piece.
+  /// shape: the shape already buys a slower, harder swing, and its damage
+  /// alone lands the same per second as every other shape of its tier. The
+  /// slot still counts — a two-hander fills both hands, so it carries its
+  /// slot's two extra rungs of stats on top of its damage, the way a
+  /// chestplate outranks a helmet, and out-hits a one-hander of its tier by
+  /// that much. That holds for a boss unique as much as a smithed piece.
   @override
   int get budgetRung =>
       isCombatWeapon ? materialRung + armorSlot.fibOffset : fibLevel;
