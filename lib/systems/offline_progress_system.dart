@@ -111,6 +111,11 @@ class OfflineProgressSystem {
   /// the state is not moving.
   static const int stallLimit = 8;
 
+  /// The most of one absence a settle pays out. The replay runs the first
+  /// [maxOfflineDuration] of the gap; anything past it is spent idle, so it
+  /// still recovers stamina but earns nothing.
+  static const Duration maxOfflineDuration = Duration(hours: 8);
+
   /// Replays [PlayerData.lastActionTime] → [now] segment by segment.
   ///
   /// [now] defaults to the wall clock and exists so tests can hand over a
@@ -122,12 +127,19 @@ class OfflineProgressSystem {
   }) {
     final at = now ?? DateTime.now();
     final timeAway = at.difference(playerState.lastActionTime);
-    var remaining = timeAway.inMicroseconds / 1e6;
-    if (remaining <= 0) return;
+    if (timeAway <= Duration.zero) return;
+    final capped = timeAway > maxOfflineDuration;
+    var remaining =
+        (capped ? maxOfflineDuration : timeAway).inMicroseconds / 1e6;
+    // past the cap the loop is treated as having stopped: idle, recovering
+    final overCap = capped
+        ? (timeAway - maxOfflineDuration).inMicroseconds / 1e6
+        : 0.0;
 
     // open the buffer: everything the actions below produce is collected
     // into one report rather than passing silently into the player's data
     _offlineProgressService.begin(_offlineProgressData, timeAway);
+    _offlineProgressData.report.capped = capped;
 
     // xp per action for each skill the action trains, measured from the
     // segment before this one. empty until the first segment has run, which
@@ -317,10 +329,10 @@ class OfflineProgressSystem {
 
     // the loop stopped short: the action's requirements failed and the
     // player spent the rest of the window idle, recovering
-    if (remaining > 0) {
+    if (remaining + overCap > 0) {
       // the loop stopped, so the rest of the gap is idle at whatever the
       // player's stats are by its end
-      _recover(playerState, remaining);
+      _recover(playerState, remaining + overCap);
     }
 
     playerState.lastActionTime = at;
@@ -336,7 +348,8 @@ class OfflineProgressSystem {
     if (_offlineProgressData.report.died) {
       _offlineProgressService.recordDeathTime(
         _offlineProgressData,
-        timeAway - Duration(microseconds: (remaining * 1e6).round()),
+        timeAway -
+            Duration(microseconds: ((remaining + overCap) * 1e6).round()),
       );
     }
 

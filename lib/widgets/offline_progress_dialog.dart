@@ -10,6 +10,7 @@ import '../data/offline_progress_data.dart';
 import '../data/skill_category.dart';
 import '../data/skill_data.dart';
 import '../game_session.dart';
+import '../systems/offline_progress_system.dart';
 import 'inventory_grid.dart';
 import 'item_stack_tile.dart';
 import 'skil_tile.dart';
@@ -84,6 +85,12 @@ class OfflineProgressBody extends StatelessWidget {
               label: 'Time away',
               value: _formatDuration(report.timeAway),
             ),
+            if (report.capped)
+              _StatRow(
+                label: 'Progress',
+                value:
+                    'First ${_formatDuration(OfflineProgressSystem.maxOfflineDuration)}',
+              ),
             _StatRow(label: 'Actions', value: '${report.actionCount}'),
             if (report.enemiesDefeated > 0)
               _StatRow(label: 'Defeated', value: '${report.enemiesDefeated}'),

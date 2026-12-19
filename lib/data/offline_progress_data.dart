@@ -13,6 +13,10 @@ class OfflineProgressReport {
   /// How long the player was away, as the settle measured it.
   Duration timeAway = Duration.zero;
 
+  /// The absence ran past [OfflineProgressSystem.maxOfflineDuration], so
+  /// only its first stretch paid out.
+  bool capped = false;
+
   /// Actions the settle paid for, summed across every stretch.
   int actionCount = 0;
 

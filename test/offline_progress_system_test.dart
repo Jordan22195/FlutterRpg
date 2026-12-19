@@ -170,6 +170,34 @@ void main() {
       );
     });
 
+    test('a gap past the cap pays out only the capped window', () {
+      final player = newPlayer();
+      final (state, fired) = recordingState();
+      final cap = OfflineProgressSystem.maxOfflineDuration.inSeconds;
+      final now = goOffline(player, cap + 3600.0);
+      final worth = actionsIn(player, cap.toDouble());
+
+      system.settle(player, state, now: now);
+
+      expect(totalActions(fired), worth);
+      expect(player.lastActionTime, now);
+      expect(offlineProgressData.report.capped, isTrue);
+      expect(
+        offlineProgressData.report.timeAway,
+        OfflineProgressSystem.maxOfflineDuration + const Duration(hours: 1),
+      );
+    });
+
+    test('a gap inside the cap is not marked capped', () {
+      final player = newPlayer();
+      final (state, _) = recordingState();
+      final now = goOffline(player, 60);
+
+      system.settle(player, state, now: now);
+
+      expect(offlineProgressData.report.capped, isFalse);
+    });
+
     test('a gap of nothing settles nothing', () {
       final player = newPlayer();
       final (state, fired) = recordingState();

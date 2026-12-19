@@ -175,6 +175,7 @@ class OfflineProgressService {
       }
     }
     into.timeAway += later.timeAway;
+    into.capped = into.capped || later.capped;
     into.actionCount += later.actionCount;
     for (final entry in later.xp.entries) {
       into.xp.update(
