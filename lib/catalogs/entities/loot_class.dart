@@ -23,8 +23,8 @@ enum LootClass {
   /// Ore, bars and coal, and now and then a gem.
   GOLEM,
 
-  /// Coins, cooked food, bars and potions, and now and then a piece of
-  /// metal gear.
+  /// Coins, cooked food (raw for a dungeon boss), bars and potions, and
+  /// now and then a piece of metal gear.
   HUMANOID,
 
   /// Coins, enchanting materials and grave scrap, and now and then a piece
@@ -85,7 +85,7 @@ enum LootClass {
       ],
       HUMANOID => [
         _coins(rung, weight: 4),
-        NestedDrop(cookedFoodFor(rung), weight: 2),
+        NestedDrop(boss ? rawFoodFor(rung) : cookedFoodFor(rung), weight: 2),
         ItemDropType(id: barFor(tier), lowCount: 1, highCount: 2, weight: 1),
         NestedDrop(potionsFor(rung), weight: 1),
       ],
@@ -183,6 +183,25 @@ enum LootClass {
       10 => const [ItemId.COOKED_TUNA],
       11 => const [ItemId.COOKED_SWORDFISH],
       _ => const [ItemId.COOKED_SHARK],
+    })
+      ItemDropType(id: id, lowCount: 1, highCount: 2),
+  ];
+
+  /// The raw food a humanoid dungeon boss on [rung] carries: what
+  /// [cookedFoodFor] gives, uncooked, so dungeons hand out food to cook.
+  static List<ItemDropType> rawFoodFor(int rung) => [
+    for (final id in switch (rung) {
+      <= 2 => const [ItemId.CHICKEN_MEAT, ItemId.MINNOW],
+      3 => const [ItemId.COW_MEAT, ItemId.CARP],
+      4 => const [ItemId.CRAYFISH],
+      5 => const [ItemId.BLUEGILL],
+      6 => const [ItemId.TROUT, ItemId.PIKE],
+      7 => const [ItemId.SALMON],
+      8 => const [ItemId.CATFISH, ItemId.BASS],
+      9 => const [ItemId.WHITEFISH, ItemId.STURGEON],
+      10 => const [ItemId.TUNA],
+      11 => const [ItemId.SWORDFISH],
+      _ => const [ItemId.SHARK],
     })
       ItemDropType(id: id, lowCount: 1, highCount: 2),
   ];

@@ -248,12 +248,8 @@ enum DungeonId {
             ItemDropType(id: ItemId.IRON_ORE, lowCount: 20, highCount: 50),
             ItemDropType(id: ItemId.COPPER_ORE, lowCount: 20, highCount: 50),
 
-            ItemDropType(
-              id: ItemId.COOKED_CHICKEN,
-              lowCount: 20,
-              highCount: 50,
-            ),
-            ItemDropType(id: ItemId.COOKED_BEEF, lowCount: 20, highCount: 50),
+            ItemDropType(id: ItemId.CHICKEN_MEAT, lowCount: 20, highCount: 50),
+            ItemDropType(id: ItemId.COW_MEAT, lowCount: 20, highCount: 50),
           ],
         ),
         // the chest's own pieces at the chest rarity and the one below, and
@@ -366,13 +362,9 @@ enum DungeonId {
         ),
         DropRoll(
           entries: [
-            ItemDropType(id: ItemId.COOKED_CARP, lowCount: 20, highCount: 80),
-            ItemDropType(id: ItemId.COOKED_MINNOW, lowCount: 20, highCount: 80),
-            ItemDropType(
-              id: ItemId.COOKED_BLUEGILL,
-              lowCount: 20,
-              highCount: 80,
-            ),
+            ItemDropType(id: ItemId.CARP, lowCount: 20, highCount: 80),
+            ItemDropType(id: ItemId.MINNOW, lowCount: 20, highCount: 80),
+            ItemDropType(id: ItemId.BLUEGILL, lowCount: 20, highCount: 80),
           ],
         ),
         DropRoll(
@@ -505,8 +497,8 @@ enum DungeonId {
         ),
         DropRoll(
           entries: [
-            ItemDropType(id: ItemId.COOKED_PIKE, lowCount: 20, highCount: 80),
-            ItemDropType(id: ItemId.COOKED_SALMON, lowCount: 20, highCount: 80),
+            ItemDropType(id: ItemId.PIKE, lowCount: 20, highCount: 80),
+            ItemDropType(id: ItemId.SALMON, lowCount: 20, highCount: 80),
           ],
         ),
         DropRoll(
@@ -771,11 +763,7 @@ enum DungeonId {
         ),
         DropRoll(
           entries: [
-            ItemDropType(
-              id: ItemId.COOKED_BOG_EEL,
-              lowCount: 20,
-              highCount: 80,
-            ),
+            ItemDropType(id: ItemId.BOG_EEL, lowCount: 20, highCount: 80),
           ],
         ),
         DropRoll(
@@ -1458,12 +1446,8 @@ enum DungeonId {
         ),
         DropRoll(
           entries: [
-            ItemDropType(id: ItemId.COOKED_TUNA, lowCount: 20, highCount: 80),
-            ItemDropType(
-              id: ItemId.COOKED_SWORDFISH,
-              lowCount: 20,
-              highCount: 80,
-            ),
+            ItemDropType(id: ItemId.TUNA, lowCount: 20, highCount: 80),
+            ItemDropType(id: ItemId.SWORDFISH, lowCount: 20, highCount: 80),
           ],
         ),
         DropRoll(

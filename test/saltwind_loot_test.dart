@@ -89,13 +89,16 @@ void main() {
       (EntityId.BRINECRUSHER, ItemId.CRAB_MEAT, ItemId.COOKED_CRAB_MEAT),
       (EntityId.LEVIATHAN, ItemId.PRIME_MEAT, ItemId.COOKED_PRIME_MEAT),
     ]) {
-      for (final meat in [raw, cooked]) {
-        expect(
-          _main(boss).singleWhere((d) => d.id == meat).lowCount,
-          20,
-          reason: boss.name,
-        );
-      }
+      expect(
+        _main(boss).singleWhere((d) => d.id == raw).lowCount,
+        20,
+        reason: boss.name,
+      );
+      expect(
+        _main(boss).map((d) => d.id),
+        isNot(contains(cooked)),
+        reason: boss.name,
+      );
     }
     final amber = _def(EntityId.NAGA_TIDECALLER).rolledBonusDrops.singleWhere(
       (r) => r.entries.any((e) => e.id == ItemId.AMBERGRIS),

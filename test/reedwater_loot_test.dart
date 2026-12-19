@@ -47,16 +47,15 @@ void main() {
     },
   );
 
-  test('the Reedmaze bosses pay their meat raw and cooked, and no marbled', () {
+  test('the Reedmaze bosses pay their meat raw only, and no marbled', () {
     for (final (boss, raw, cooked) in const [
       (EntityId.OLD_CROAKER, ItemId.TOAD_LEGS, ItemId.COOKED_TOAD_LEGS),
       (EntityId.OLD_SNAPJAW, ItemId.TURTLE_MEAT, ItemId.COOKED_TURTLE_MEAT),
     ]) {
       final main = _def(boss).itemDrops.flattened;
-      for (final id in [raw, cooked]) {
-        final line = main.singleWhere((d) => d.id == id);
-        expect(line.count, greaterThanOrEqualTo(20), reason: boss.name);
-      }
+      final line = main.singleWhere((d) => d.id == raw);
+      expect(line.count, greaterThanOrEqualTo(20), reason: boss.name);
+      expect(_all(boss), isNot(contains(cooked)), reason: boss.name);
       expect(_all(boss), isNot(contains(ItemId.MARBLED_MEAT)));
     }
   });

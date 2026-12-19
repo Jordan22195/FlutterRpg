@@ -39,7 +39,7 @@ void main() {
     }
   });
 
-  test('each Silt Warrens boss hauls its meat raw and cooked, and no 1-2 '
+  test('each Silt Warrens boss hauls its meat raw only, and no 1-2 '
       'meat line', () {
     for (final (boss, raw, cooked) in const [
       (EntityId.OLD_MUDCLAW, ItemId.CRAB_MEAT, ItemId.COOKED_CRAB_MEAT),
@@ -47,15 +47,14 @@ void main() {
       (EntityId.MUDMAW, ItemId.HEARTY_MEAT, ItemId.COOKED_HEARTY_MEAT),
     ]) {
       final main = _main(boss);
-      for (final meat in [raw, cooked]) {
-        final line = main.singleWhere((d) => d.id == meat);
-        expect(line.lowCount, 20, reason: boss.name);
-        expect(line.highCount, 40, reason: boss.name);
-      }
+      final line = main.singleWhere((d) => d.id == raw);
+      expect(line.lowCount, 20, reason: boss.name);
+      expect(line.highCount, 40, reason: boss.name);
+      expect(main.map((d) => d.id), isNot(contains(cooked)), reason: boss.name);
       final meats = main.where(
         (d) => d.id.name.endsWith('_MEAT') || d.id.name.endsWith('RUMP'),
       );
-      expect(meats, hasLength(2), reason: boss.name);
+      expect(meats, hasLength(1), reason: boss.name);
     }
   });
 

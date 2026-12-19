@@ -1027,13 +1027,7 @@ enum EntityId {
       itemDrops: [
         ItemDropType(
           id: ItemId.COW_MEAT,
-          weight: 1,
-          lowCount: 20,
-          highCount: 50,
-        ),
-        ItemDropType(
-          id: ItemId.COOKED_BEEF,
-          weight: 1,
+          weight: 2,
           lowCount: 20,
           highCount: 50,
         ),
@@ -1290,9 +1284,9 @@ enum EntityId {
       isDungeonBoss: true,
       // a bulk haul of meat, the way the Grainery's bosses pay
       itemDrops: [
-        ItemDropType(id: ItemId.MARBLED_MEAT, lowCount: 20, highCount: 50),
         ItemDropType(
-          id: ItemId.COOKED_MARBLED_MEAT,
+          id: ItemId.MARBLED_MEAT,
+          weight: 2,
           lowCount: 20,
           highCount: 50,
         ),
@@ -1612,9 +1606,9 @@ enum EntityId {
       // a bulk haul of meat, the way the Grainery's bosses pay
       itemDrops: [
         ItemDropType(id: ItemId.BEAR_RUMP, weight: 1),
-        ItemDropType(id: ItemId.MARBLED_MEAT, lowCount: 20, highCount: 50),
         ItemDropType(
-          id: ItemId.COOKED_MARBLED_MEAT,
+          id: ItemId.MARBLED_MEAT,
+          weight: 2,
           lowCount: 20,
           highCount: 50,
         ),
@@ -1881,11 +1875,15 @@ enum EntityId {
       fibLevel: 9,
       name: "Murkjaw Matriarch",
       isDungeonBoss: true,
-      // its meat in bulk, raw and cooked, in place of the class's meat
+      // its meat in bulk, in place of the class's meat
       dropsClassItems: false,
       itemDrops: [
-        ItemDropType(id: ItemId.PRIME_MEAT, lowCount: 20, highCount: 40),
-        ItemDropType(id: ItemId.COOKED_PRIME_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(
+          id: ItemId.PRIME_MEAT,
+          weight: 2,
+          lowCount: 20,
+          highCount: 40,
+        ),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2392,11 +2390,15 @@ enum EntityId {
       fibLevel: 7,
       name: "Old Croaker",
       isDungeonBoss: true,
-      // its legs in bulk, raw and cooked, in place of the class's meat
+      // its legs in bulk, in place of the class's meat
       dropsClassItems: false,
       itemDrops: [
-        ItemDropType(id: ItemId.TOAD_LEGS, lowCount: 20, highCount: 40),
-        ItemDropType(id: ItemId.COOKED_TOAD_LEGS, lowCount: 20, highCount: 40),
+        ItemDropType(
+          id: ItemId.TOAD_LEGS,
+          weight: 2,
+          lowCount: 20,
+          highCount: 40,
+        ),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2479,12 +2481,12 @@ enum EntityId {
       fibLevel: 7,
       name: "Old Snapjaw",
       isDungeonBoss: true,
-      // its meat in bulk, raw and cooked, in place of the class's meat
+      // its meat in bulk, in place of the class's meat
       dropsClassItems: false,
       itemDrops: [
-        ItemDropType(id: ItemId.TURTLE_MEAT, lowCount: 20, highCount: 40),
         ItemDropType(
-          id: ItemId.COOKED_TURTLE_MEAT,
+          id: ItemId.TURTLE_MEAT,
+          weight: 2,
           lowCount: 20,
           highCount: 40,
         ),
@@ -2527,11 +2529,15 @@ enum EntityId {
       fibLevel: 8,
       name: "Old Mudclaw",
       isDungeonBoss: true,
-      // its meat in bulk, raw and cooked, in place of the class's meat
+      // its meat in bulk, in place of the class's meat
       dropsClassItems: false,
       itemDrops: [
-        ItemDropType(id: ItemId.CRAB_MEAT, lowCount: 20, highCount: 40),
-        ItemDropType(id: ItemId.COOKED_CRAB_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(
+          id: ItemId.CRAB_MEAT,
+          weight: 2,
+          lowCount: 20,
+          highCount: 40,
+        ),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2569,12 +2575,16 @@ enum EntityId {
       fibLevel: 8,
       name: "Wallow Bull",
       isDungeonBoss: true,
-      // the hippo's rump in bulk, raw and cooked, in place of the class's
-      // meat: the only place it comes from
+      // the hippo's rump in bulk, in place of the class's meat: the only
+      // place it comes from
       dropsClassItems: false,
       itemDrops: [
-        ItemDropType(id: ItemId.HIPPO_RUMP, lowCount: 20, highCount: 40),
-        ItemDropType(id: ItemId.COOKED_HIPPO_RUMP, lowCount: 20, highCount: 40),
+        ItemDropType(
+          id: ItemId.HIPPO_RUMP,
+          weight: 2,
+          lowCount: 20,
+          highCount: 40,
+        ),
       ],
       // its pieces, floor by floor: a core piece and a flavor piece, at
       // the band's two rarities (design/DUNGEON_LOOT_STANDARD_DRAFT.md)
@@ -2616,11 +2626,11 @@ enum EntityId {
       name: "Mudmaw",
       isDungeonBoss: true,
       // no crocodile meat exists: its haul is the class's hearty meat in
-      // bulk, raw and cooked, written so it replaces the 1-2 line
+      // bulk, written so it replaces the 1-2 line
       itemDrops: [
-        ItemDropType(id: ItemId.HEARTY_MEAT, lowCount: 20, highCount: 40),
         ItemDropType(
-          id: ItemId.COOKED_HEARTY_MEAT,
+          id: ItemId.HEARTY_MEAT,
+          weight: 2,
           lowCount: 20,
           highCount: 40,
         ),
@@ -2676,11 +2686,15 @@ enum EntityId {
       fibLevel: 9,
       name: "Brinecrusher",
       isDungeonBoss: true,
-      // its meat in bulk, raw and cooked, in place of the class's meat
+      // its meat in bulk, in place of the class's meat
       dropsClassItems: false,
       itemDrops: [
-        ItemDropType(id: ItemId.CRAB_MEAT, lowCount: 20, highCount: 40),
-        ItemDropType(id: ItemId.COOKED_CRAB_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(
+          id: ItemId.CRAB_MEAT,
+          weight: 2,
+          lowCount: 20,
+          highCount: 40,
+        ),
       ],
       bonusDrops: [
         DropRoll(
@@ -2734,8 +2748,8 @@ enum EntityId {
       dropsClassBonus: false,
       itemDrops: [
         ItemDropType(id: ItemId.COINS, lowCount: 89, highCount: 267, weight: 4),
-        ItemDropType(id: ItemId.COOKED_WHITEFISH, lowCount: 1, highCount: 2),
-        ItemDropType(id: ItemId.COOKED_STURGEON, lowCount: 1, highCount: 2),
+        ItemDropType(id: ItemId.WHITEFISH, lowCount: 1, highCount: 2),
+        ItemDropType(id: ItemId.STURGEON, lowCount: 1, highCount: 2),
         ItemDropType(id: ItemId.STEEL_BAR, lowCount: 1, highCount: 2),
         ItemDropType(
           id: ItemId.ENCHANTING_ESSENCE,
@@ -2792,11 +2806,15 @@ enum EntityId {
       fibLevel: 9,
       name: "Leviathan",
       isDungeonBoss: true,
-      // its meat in bulk, raw and cooked, in place of the class's meat
+      // its meat in bulk, in place of the class's meat
       dropsClassItems: false,
       itemDrops: [
-        ItemDropType(id: ItemId.PRIME_MEAT, lowCount: 20, highCount: 40),
-        ItemDropType(id: ItemId.COOKED_PRIME_MEAT, lowCount: 20, highCount: 40),
+        ItemDropType(
+          id: ItemId.PRIME_MEAT,
+          weight: 2,
+          lowCount: 20,
+          highCount: 40,
+        ),
       ],
       bonusDrops: [],
       // its pieces, floor by floor: a core piece and a flavor piece, at
@@ -2851,13 +2869,7 @@ enum EntityId {
       itemDrops: [
         ItemDropType(
           id: ItemId.CHICKEN_MEAT,
-          weight: 1,
-          lowCount: 25,
-          highCount: 50,
-        ),
-        ItemDropType(
-          id: ItemId.COOKED_CHICKEN,
-          weight: 1,
+          weight: 2,
           lowCount: 25,
           highCount: 50,
         ),
@@ -2928,12 +2940,7 @@ enum EntityId {
         ),
         ItemDropType(id: ItemId.MEADOWSWEET, weight: 1),
         ItemDropType(id: ItemId.ROUGH_LEATHER_BOOTS, weight: 1),
-        ItemDropType(
-          id: ItemId.COOKED_BLUEGILL,
-          lowCount: 1,
-          highCount: 3,
-          weight: 1,
-        ),
+        ItemDropType(id: ItemId.BLUEGILL, lowCount: 1, highCount: 3, weight: 1),
       ],
       // its uniques, at its band's two rarities (design/DUNGEON_LOOT_GUIDE.md)
       extraBonusDrops: [

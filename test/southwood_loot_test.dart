@@ -117,7 +117,7 @@ void main() {
                 d.id == ItemId.COOKED_MARBLED_MEAT,
           )
           .toList();
-      expect(meat, hasLength(2), reason: id.name);
+      expect(meat.map((d) => d.id), [ItemId.MARBLED_MEAT], reason: id.name);
       for (final d in meat) {
         expect(d.count, greaterThanOrEqualTo(20), reason: id.name);
       }
