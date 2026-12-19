@@ -53,17 +53,13 @@ void main() {
 
       // the grotto boss has a haul of its own, covered in wolf_den_set_test
       if (b.boss != EntityId.GROTTO_FUNGAL_MONSTER)
-        test('hauls its meat raw and cooked, and keeps its family\'s rolls', () {
-          // the loot review's boss rule: a bulk food stack comes raw and
-          // cooked, with no extra class meat line
+        test('hauls its meat raw, and keeps its family\'s rolls', () {
+          // dungeons pay food raw: one bulk raw meat line at double weight
+          // (the old cooked twin folded in), with no extra class meat line
           final bulk = def.baseItemDrops.where((d) => d.count >= 20).toList();
-          expect(bulk, hasLength(2));
-          final cooked = bulk.where(
-            (d) => d.id.definition is FoodItemDefinition,
-          );
-          expect(cooked, hasLength(1));
-          expect(bulk.first.count, bulk.last.count);
-          expect(bulk.first.highCount, bulk.last.highCount);
+          expect(bulk, hasLength(1));
+          expect(bulk.single.id.definition, isNot(isA<FoodItemDefinition>()));
+          expect(bulk.single.weight, 2);
           // and keeps any roll the family makes on top
           for (final roll in base.bonusDrops) {
             expect(
