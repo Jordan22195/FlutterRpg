@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg/catalogs/catalog_icons.dart';
+import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/item_sets/item_sets.dart';
+import 'package:rpg/catalogs/items/definition/weapon_item_definition.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/controllers/buff_controller.dart';
 import 'package:rpg/controllers/equipment_controller.dart';
@@ -73,6 +75,89 @@ void main() {
           expect(count(ArmorSlots.OFFHAND), 0, reason: set.name);
         }
       }
+    });
+
+    // every dungeon's uniques are a set, all but its weapon or offhand
+    test('each dungeon\'s set is its uniques but the weapon and offhand', () {
+      for (final dungeon in DungeonId.values) {
+        final uniques = dungeon.definition.uniques;
+        if (uniques.isEmpty) continue;
+        final set = ItemSetId.values.where((s) => s.name == dungeon.name);
+        expect(set, hasLength(1), reason: '${dungeon.name} has no set');
+        final worn = [
+          for (final id in uniques)
+            if (id.definition case final EquipmentItemDefinition def
+                when def is! WeaponItemDefinition &&
+                    def.armorSlot != ArmorSlots.OFFHAND)
+              id,
+        ];
+        expect(set.single.definition.pieces, worn, reason: dungeon.name);
+      }
+    });
+
+    // a dungeon set pays what a common minor piece of its tier would: that
+    // rung's budget, split the way its pieces lean
+    test('a dungeon set is worth a minor piece of its tier, weighted like its '
+        'pieces', () {
+      for (final set in ItemSetId.values) {
+        if (DungeonId.values.every((d) => d.name != set.name)) continue;
+        final def = set.definition;
+        final defs = [
+          for (final p in def.pieces) p.definition as EquipmentItemDefinition,
+        ];
+        final budget = Util.fib(ItemSetDefinition.tierOf(def.pieces));
+        final total = def.bonus.values.fold(0, (a, b) => a + b);
+        // a split rounds each stat on its own, so it can land a point off
+        expect(
+          total,
+          inInclusiveRange(budget - 1, budget + 1),
+          reason: set.name,
+        );
+        // only stats the pieces carry, and the one they lean on leads
+        final skills = {for (final d in defs) ...d.statWeights.keys};
+        expect(skills.containsAll(def.bonus.keys), isTrue, reason: set.name);
+        double lean(SkillId s) => defs.fold(
+          0.0,
+          (sum, d) => sum + (d.statWeights[s] ?? 0) / d.totalWeight,
+        );
+        final atk = lean(SkillId.ATTACK), dfc = lean(SkillId.DEFENCE);
+        if (atk != dfc) {
+          final lead = atk > dfc ? SkillId.ATTACK : SkillId.DEFENCE;
+          final other = atk > dfc ? SkillId.DEFENCE : SkillId.ATTACK;
+          expect(
+            def.bonus[lead]!,
+            greaterThanOrEqualTo(def.bonus[other] ?? 0),
+            reason: set.name,
+          );
+        }
+      }
+    });
+
+    test('the set\'s tier is the one most of its pieces share, higher on a '
+        'tie', () {
+      // two tier-2 and two tier-3 pieces
+      expect(
+        ItemSetDefinition.tierOf(ItemSetId.DROWNED_FEN.definition.pieces),
+        3,
+      );
+      // three tier-3 pieces and a tier-4 necklace
+      expect(
+        ItemSetDefinition.tierOf(ItemSetId.OLD_SORROW_MINE.definition.pieces),
+        3,
+      );
+    });
+
+    test('worked examples', () {
+      // tier 2, budget 3: two attack-led pieces and a defence-led cloak
+      expect(ItemSetId.SPIDER_DEN.definition.bonus, {
+        SkillId.DEFENCE: 1,
+        SkillId.ATTACK: 2,
+      });
+      // tier 7, budget 34: three attack-led pieces and a defence-led charm
+      expect(ItemSetId.HOARFROST_HOLLOW.definition.bonus, {
+        SkillId.DEFENCE: 14,
+        SkillId.ATTACK: 20,
+      });
     });
 
     test('ItemSetId.of finds a piece\'s set, and null outside every set', () {
