@@ -142,8 +142,8 @@ class WorldController extends ChangeNotifier {
   }
 
   /// The viewed zone's dungeons still shut: its permanent entrances, kept
-  /// off [viewedZoneEntities] until every node there is fully explored
-  /// ([NodeService.dungeonOpen]). Empty once they're open.
+  /// off [viewedZoneEntities] until the zone is explored to
+  /// [NodeService.dungeonPercent] ([NodeService.dungeonOpen]). Empty once they're open.
   List<DungeonEntity> viewedZoneLockedDungeons() {
     final z = _worldState.zones[viewedZoneId];
     if (z == null || NodeService.dungeonOpen(z)) return const [];
@@ -161,16 +161,6 @@ class WorldController extends ChangeNotifier {
     if (z != null) _nodes.settle(z, DateTime.now());
   }
 
-  /// The Places found count: how many of [zone]'s nodes are fully
-  /// explored ([NodeService.isCompleted]), out of how many. Roads don't
-  /// count.
-  ({int found, int total}) nodesFoundIn(ZoneId zone) {
-    final z = _worldState.zones[zone];
-    if (z == null) return (found: 0, total: 0);
-    final (:done, :total) = NodeService.exploredCount(z);
-    return (found: done, total: total);
-  }
-
   /// [zone]'s explorable nodes as the exploration screen's grid draws
   /// them, in catalog order: each with its entity cells, whether it is
   /// locked, and whether it is selected.
@@ -179,7 +169,7 @@ class WorldController extends ChangeNotifier {
     if (z == null) return const [];
     _nodes.settle(z, DateTime.now());
     final level = playerExplorationLevel;
-    final selected = _nodes.selectedNode(z, level);
+    final selected = _nodes.pickedNode(z, level);
     return [
       for (final n in NodeService.explorable(zone))
         NodeView(
@@ -188,6 +178,7 @@ class WorldController extends ChangeNotifier {
           unlockLevel: _nodes.unlockLevel(n),
           selected: n == selected,
           fullyExplored: NodeService.isCompleted(z, n),
+          progress: NodeService.nodeProgress(z, n),
           entities: [
             for (final e in NodeService.entriesOf(n))
               (
@@ -195,6 +186,8 @@ class WorldController extends ChangeNotifier {
                 entity: e.entity,
                 discovered: z.nodes[n]?.isFound(e) ?? false,
                 perMinute: _nodes.rateAt(n, e, state: z.nodes[n]),
+                progress: z.nodes[n]?.progressAt(e) ?? 0,
+                capped: z.nodes[n]?.isCapped(e) ?? false,
               ),
           ],
         ),
@@ -284,6 +277,14 @@ class WorldController extends ChangeNotifier {
   NodeId? selectedNode(ZoneId zone) =>
       _explorationSystem.selectedNode(_playerState, _worldState, zone);
 
+  /// The node the player picked in [zone], while open to them; null with
+  /// none picked. Drawn as selected on the grid, and what the Explore dock
+  /// waits on.
+  NodeId? pickedNode(ZoneId zone) {
+    final z = _worldState.zones[zone];
+    return z == null ? null : _nodes.pickedNode(z, playerExplorationLevel);
+  }
+
   /// Selects [node] in the zone on screen. A running explore there moves
   /// onto it with its next action.
   void selectNode(NodeId node) {
@@ -343,11 +344,32 @@ class WorldController extends ChangeNotifier {
     return loot;
   }
 
-  /// How many of [zone]'s nodes are fully explored, out of how many.
-  ({int done, int total}) nodesExploredIn(ZoneId zone) {
+  /// How far [zone] is explored, as a whole percent
+  /// ([NodeService.zonePercent]).
+  int zonePercent(ZoneId zone) {
     final z = _worldState.zones[zone];
-    return z == null ? (done: 0, total: 0) : NodeService.exploredCount(z);
+    return z == null ? 0 : NodeService.zonePercent(z);
   }
+
+  /// Whether [entity] was uncovered in [zone] and not opened since: its
+  /// Encounters tile wears a "new" dot.
+  bool isUnseenFind(ZoneId zone, EntityId entity) =>
+      _worldState.zones[zone]?.unseenFinds.contains(entity) ?? false;
+
+  /// Whether anything uncovered in [zone] is still unopened: the
+  /// Encounters tab wears a "new" dot.
+  bool hasUnseenFinds(ZoneId zone) =>
+      _worldState.zones[zone]?.unseenFinds.isNotEmpty ?? false;
+
+  /// Clears [entity]'s "new" dot in [zone].
+  void markFindSeen(ZoneId zone, EntityId entity) {
+    if (_worldState.zones[zone]?.unseenFinds.remove(entity) ?? false) {
+      notifyListeners();
+    }
+  }
+
+  /// The [zonePercent] that opens a zone's dungeon.
+  int get dungeonPercent => NodeService.dungeonPercent;
 
   // ---- paths between zones ----
 
@@ -389,21 +411,22 @@ class WorldController extends ChangeNotifier {
   }
 
   /// The roads out of wild [zone] not yet found, for its exploration tab:
-  /// each with the nodes it wants found ([PathDiscoveryService.nodesToOpen])
-  /// against those found, its discovery level, and whether it can be
-  /// opened now. Cheapest first.
+  /// each with the percent explored it wants
+  /// ([PathDiscoveryService.percentToOpen]) as `need` against the zone's
+  /// own as `found`, its discovery level, and whether it can be opened now.
+  /// Cheapest first.
   List<({ZoneId to, int level, int need, int found, bool open, bool locked})>
   roadsToOpen(ZoneId zone) {
     final level = playerExplorationLevel;
     final open = openablePaths(zone);
-    final found = PathDiscoveryService.nodesFound(zone, _worldState);
+    final found = PathDiscoveryService.percentExplored(zone, _worldState);
     return [
       for (final to in ZoneTravelGraph.neighbours(zone))
         if (!_worldState.isRoadKnown(zone, to))
           (
             to: to,
             level: ZoneTravelGraph.discoveryLevelOf(zone, to),
-            need: PathDiscoveryService.nodesToOpen(zone, to),
+            need: PathDiscoveryService.percentToOpen(zone, to),
             found: found,
             open: open.contains(to),
             locked: ZoneTravelGraph.discoveryLevelOf(zone, to) > level,

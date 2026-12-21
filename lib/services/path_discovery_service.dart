@@ -1,14 +1,14 @@
-import '../catalogs/zones/nodes/node_id.dart';
 import '../catalogs/zones/zones.dart';
 import '../data/world_data.dart';
 import 'node_service.dart';
 
 /// Finding the roads between zones. A zone is reached only along a road the
 /// player has found: out in the wild a road is never fought, it waits as a
-/// tile that opens once enough of the zone's nodes are found
-/// ([nodesToOpen]) and the player's Exploration reaches it, and a town's
-/// signpost lists each road out once the player's Exploration reaches it. Opening a path makes the road
-/// known both ways and the zone at its end appear on the map.
+/// tile that opens once the zone is explored far enough ([percentToOpen]
+/// of [NodeService.zonePercent]) and the player's Exploration reaches it,
+/// and a town's signpost lists each road out once the player's Exploration
+/// reaches it. Opening a path makes the road known both ways and the zone
+/// at its end appear on the map.
 ///
 /// Every road has a discovery level ([ZoneTravelGraph.discoveryLevelOf]),
 /// by default the exploration level of the zone it leads to. The zone's own
@@ -43,35 +43,31 @@ class PathDiscoveryService {
   }
 
   /// The paths in [zone] ready to open: a town's signpost roads, read off
-  /// [level] each time; out in the wild, those the zone's found nodes have
-  /// earned ([nodesToOpen]), and any an older save had turned up.
+  /// [level] each time; out in the wild, those the zone's explored percent
+  /// has earned ([percentToOpen]), and any an older save had turned up.
   List<ZoneId> openablePaths(ZoneId zone, WorldData world, int level) {
     final eligible = eligiblePaths(zone, world, level);
     if (usesSignpost(zone)) return eligible;
-    final found = nodesFound(zone, world);
+    final explored = percentExplored(zone, world);
     return List.unmodifiable([
       ...world.zones[zone]?.pendingPaths ?? const <ZoneId>[],
       for (final to in eligible)
-        if (found >= nodesToOpen(zone, to)) to,
+        if (explored >= percentToOpen(zone, to)) to,
     ]);
   }
 
-  /// How many of [zone]'s nodes count as found for its roads: fully
-  /// explored, every entity they feed revealed ([NodeService.isCompleted]).
-  static int nodesFound(ZoneId zone, WorldData world) {
+  /// How far [zone] is explored for its roads, as a whole percent
+  /// ([NodeService.zonePercent]).
+  static int percentExplored(ZoneId zone, WorldData world) {
     final z = world.zones[zone];
-    if (z == null) return 0;
-    return NodeId.inZone(
-      zone,
-    ).where((n) => NodeService.isCompleted(z, n)).length;
+    return z == null ? 0 : NodeService.zonePercent(z);
   }
 
-  /// How many of [from]'s nodes must be found before the road to [to]
-  /// opens. The roads out are spread evenly over the zone's nodes, cheapest
-  /// (by discovery level) first: of three roads out of a six-node zone, the
-  /// first opens at 2 found, the next at 3, the last at 5. Never under 1.
-  static int nodesToOpen(ZoneId from, ZoneId to) {
-    final total = NodeId.inZone(from).length;
+  /// The percent of [from] explored that opens the road to [to]
+  /// (design/EXPLORATION_NODES.md §6): road k of m, cheapest (by discovery
+  /// level) first, wants (k+1)/(m+1), rounded up. One road opens at 50%;
+  /// two at 34% and 67%. 0 for a road [from] does not have.
+  static int percentToOpen(ZoneId from, ZoneId to) {
     final roads = ZoneTravelGraph.neighbours(from).toList()
       ..sort((a, b) {
         final byLevel = ZoneTravelGraph.discoveryLevelOf(
@@ -81,9 +77,8 @@ class PathDiscoveryService {
         return byLevel != 0 ? byLevel : a.index.compareTo(b.index);
       });
     final rank = roads.indexOf(to);
-    if (rank < 0 || total == 0) return 0;
-    final need = (total * (rank + 1) / (roads.length + 1)).ceil();
-    return need < 1 ? 1 : need;
+    if (rank < 0) return 0;
+    return (100 * (rank + 1) / (roads.length + 1) - 1e-9).ceil();
   }
 
   /// How many of [zone]'s roads are known, out of how many it has.

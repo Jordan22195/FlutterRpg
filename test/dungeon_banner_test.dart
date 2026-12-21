@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rpg/services/node_service.dart';
 import 'package:rpg/catalogs/catalog_icons.dart';
 import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/items/items.dart';
@@ -418,7 +419,7 @@ void main() {
     expect(levelColor(), context.gameColors.levelHard);
   });
 
-  testWidgets('a locked banner says to explore every node and opens nothing', (
+  testWidgets('a locked banner says to explore to 75% and opens nothing', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -426,7 +427,10 @@ void main() {
 
     expect(find.byKey(const ValueKey('dungeon-banner-locked')), findsOneWidget);
     expect(find.text(DungeonBanner.lockedHint), findsOneWidget);
-    expect(DungeonBanner.lockedHint, 'Explore every node');
+    expect(
+      DungeonBanner.lockedHint,
+      'Explore to ${NodeService.dungeonPercent}%',
+    );
     // the scene goes to a black silhouette, dim
     final art = tester.widget<Ink>(
       find.byKey(const ValueKey('dungeon-banner-art')),
@@ -442,7 +446,7 @@ void main() {
     await tester.pump();
     expect(taps, isEmpty);
     expect(
-      find.bySemanticsLabel(RegExp('locked, explore every node')),
+      find.bySemanticsLabel(RegExp('locked, explore 75% of the zone')),
       findsOneWidget,
     );
     semantics.dispose();

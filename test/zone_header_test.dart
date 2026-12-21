@@ -1,7 +1,6 @@
 import 'package:rpg/catalogs/catalog_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rpg/widgets/segmented_tabs.dart';
 import 'package:provider/provider.dart';
 
 import 'package:rpg/controllers/action_queue_controller.dart';
@@ -186,22 +185,33 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('the zone has no tabs; its Exploration button opens the '
-      'exploration screen', (tester) async {
+  testWidgets('the zone has Encounters and Exploration tabs, opening on '
+      'Encounters', (tester) async {
     final session = await pumpExplore(tester);
+    final tabs = find.byKey(const ValueKey('zone-tabs'));
 
-    expect(find.byType(SegmentedTabs<Object>), findsNothing);
+    expect(tabs, findsOneWidget);
+    expect(
+      find.descendant(of: tabs, matching: find.text('Encounters')),
+      findsOneWidget,
+    );
     expect(find.text('Info'), findsNothing);
     expect(find.byKey(const ValueKey('discovered-header')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('exploration-button')));
+    await tester.tap(
+      find.descendant(of: tabs, matching: find.text('Exploration')),
+    );
     await settle(tester);
-    // past the push's transition, so the zone screen goes offstage
-    await tester.pump(const Duration(seconds: 1));
 
-    // the exploration screen: its places, and no way back to itself
+    // the Exploration tab: its places, in place of the encounters
     expect(find.byKey(const ValueKey('discovered-header')), findsOneWidget);
-    expect(find.byKey(const ValueKey('exploration-button')), findsNothing);
+    expect(find.text('Stations & Shops'), findsNothing);
+
+    await tester.tap(
+      find.descendant(of: tabs, matching: find.text('Encounters')),
+    );
+    await settle(tester);
+    expect(find.byKey(const ValueKey('discovered-header')), findsNothing);
 
     session.dispose();
   });

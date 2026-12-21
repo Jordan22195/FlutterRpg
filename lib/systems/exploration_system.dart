@@ -113,8 +113,8 @@ class ExplorationSystem {
   /// player's current zone, defaulting to one.
   ///
   /// Each action is a fishing cast against the node: Exploration against
-  /// its defence to land, and one entry rolled off its table for every
-  /// [NodeService.hpOf] of damage. Each entry is a discovery
+  /// its defence to land, and [NodeService.discoveriesFor] entries rolled
+  /// off its table, the fraction as a chance. Each entry is a discovery
   /// ([NodeService.discover]). A landed action pays the node's xp once,
   /// and every action rolls once for a hidden cache.
   ///
@@ -195,11 +195,11 @@ class ExplorationSystem {
       );
       result.damage = rolled;
       result.maxRoll = maxHit;
-      final hits = _encounterService.catchesFor(
-        rolled,
-        _nodeService.hpOf(node),
+      if (rolled > 0) result.landed = 1;
+      final hits = NodeService.wholeDiscoveries(
+        _nodeService.discoveriesFor(node, rolled, level),
+        random,
       );
-      if (hits > 0) result.landed = 1;
       for (var i = 0; i < hits; i++) {
         discover(_nodeService.rollEntry(node, random));
       }

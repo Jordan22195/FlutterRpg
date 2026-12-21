@@ -10,6 +10,12 @@ typedef NodeEntityCell = ({
 
   /// What the node adds of it a minute: base × discoveries.
   double perMinute,
+
+  /// How far it is explored, 0..1 (design/EXPLORATION_NODES.md §5).
+  double progress,
+
+  /// At the discovery cap: its bar turns green.
+  bool capped,
 });
 
 /// One node as the exploration screen's grid draws it
@@ -26,8 +32,11 @@ class NodeView {
   /// Whether it is the node the explore action works on.
   final bool selected;
 
-  /// Every entity discovered at least once.
+  /// Every entry at the discovery cap.
   final bool fullyExplored;
+
+  /// How far it is explored, 0..1: the mean of its entries' progress.
+  final double progress;
 
   /// One cell per entry on its table, in authored order.
   final List<NodeEntityCell> entities;
@@ -38,6 +47,7 @@ class NodeView {
     required this.unlockLevel,
     required this.selected,
     required this.fullyExplored,
+    this.progress = 0,
     required this.entities,
   });
 

@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rpg/catalogs/zones/nodes/node_id.dart';
 import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/player_data.dart';
 import 'package:rpg/data/skill_data.dart';
@@ -45,48 +44,46 @@ void main() {
     session.dispose();
   });
 
-  /// Marks the first [count] of [zone]'s nodes found.
-  void findNodes(WorldData world, ZoneId zone, int count) {
-    final z = world.zones[zone]!;
-    for (final n in NodeId.inZone(zone).take(count)) {
-      // a node counts for a road once fully explored
-      z.nodes[n] = fullyExploredState(n);
-    }
+  /// Explores [zone] to [percent].
+  void findNodes(WorldData world, ZoneId zone, int percent) {
+    exploreZoneTo(world.zones[zone]!, percent);
   }
 
-  test('a zone\'s roads are spread over its nodes, cheapest first', () {
-    for (final from in ZoneId.values) {
-      if (PathDiscoveryService.usesSignpost(from)) continue;
-      final total = NodeId.inZone(from).length;
-      final roads = ZoneTravelGraph.neighbours(from).toList();
-      if (roads.isEmpty || total == 0) continue;
-      for (final to in roads) {
-        final need = PathDiscoveryService.nodesToOpen(from, to);
-        expect(need, inInclusiveRange(1, total), reason: '$from→$to');
-        // a cheaper road never wants more nodes than a dearer one
-        for (final other in roads) {
-          if (ZoneTravelGraph.discoveryLevelOf(from, other) >
-              ZoneTravelGraph.discoveryLevelOf(from, to)) {
-            expect(
-              PathDiscoveryService.nodesToOpen(from, other),
-              greaterThanOrEqualTo(need),
-              reason: '$from: $to before $other',
-            );
+  test(
+    'a zone\'s roads are spread over its explored percent, cheapest first',
+    () {
+      for (final from in ZoneId.values) {
+        if (PathDiscoveryService.usesSignpost(from)) continue;
+        final roads = ZoneTravelGraph.neighbours(from).toList();
+        if (roads.isEmpty) continue;
+        for (final to in roads) {
+          final need = PathDiscoveryService.percentToOpen(from, to);
+          expect(need, inInclusiveRange(1, 99), reason: '$from→$to');
+          // a cheaper road never wants more nodes than a dearer one
+          for (final other in roads) {
+            if (ZoneTravelGraph.discoveryLevelOf(from, other) >
+                ZoneTravelGraph.discoveryLevelOf(from, to)) {
+              expect(
+                PathDiscoveryService.percentToOpen(from, other),
+                greaterThanOrEqualTo(need),
+                reason: '$from: $to before $other',
+              );
+            }
           }
         }
       }
-    }
-  });
+    },
+  );
 
   test(
-    'a road opens once enough nodes are fully explored and the level reached',
+    'a road opens once the zone is explored far enough and the level reached',
     () {
       final session = buildSession();
       final world = session.worldController;
       final save = session.saveGameData;
       const from = ZoneId.TUTORIAL_FARM;
       const to = ZoneId.SOUTHWOOD_FOREST;
-      final need = PathDiscoveryService.nodesToOpen(from, to);
+      final need = PathDiscoveryService.percentToOpen(from, to);
       // the road to the forest wants Exploration 5
       expect(ZoneTravelGraph.discoveryLevelOf(from, to), 5);
 
@@ -112,6 +109,33 @@ void main() {
     },
   );
 
+  test('one road opens at 50%, two at 34% and 67%', () {
+    int pct(ZoneId from, int rank, int roads) =>
+        (100 * (rank + 1) / (roads + 1) - 1e-9).ceil();
+    expect(pct(ZoneId.TUTORIAL_FARM, 0, 1), 50);
+    expect(
+      [pct(ZoneId.TUTORIAL_FARM, 0, 2), pct(ZoneId.TUTORIAL_FARM, 1, 2)],
+      [34, 67],
+    );
+    for (final from in ZoneId.values) {
+      final roads = ZoneTravelGraph.neighbours(from).toList()
+        ..sort((a, b) {
+          final byLevel = ZoneTravelGraph.discoveryLevelOf(
+            from,
+            a,
+          ).compareTo(ZoneTravelGraph.discoveryLevelOf(from, b));
+          return byLevel != 0 ? byLevel : a.index.compareTo(b.index);
+        });
+      for (final (i, to) in roads.indexed) {
+        expect(
+          PathDiscoveryService.percentToOpen(from, to),
+          pct(from, i, roads.length),
+          reason: '$from→$to',
+        );
+      }
+    }
+  });
+
   test('opening a road unlocks it both ways and plays the reveal', () {
     final session = buildSession();
     final world = session.worldController;
@@ -119,7 +143,11 @@ void main() {
     const from = ZoneId.TUTORIAL_FARM;
     const to = ZoneId.SOUTHWOOD_FOREST;
     setLevel(save.playerData, SkillId.EXPLORATION, 5);
-    findNodes(save.worldData, from, PathDiscoveryService.nodesToOpen(from, to));
+    findNodes(
+      save.worldData,
+      from,
+      PathDiscoveryService.percentToOpen(from, to),
+    );
     expect(world.canTravelTo(to), isFalse);
     final sequence = world.pathRevealSequence;
 

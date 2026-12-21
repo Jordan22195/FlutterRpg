@@ -18,8 +18,9 @@ void exploreNodeFully(
   final service = nodes ?? NodeService();
   final at = now ?? DateTime.now();
   service.settle(zone, at);
+  final target = times.clamp(0, NodeState.discoveryCap);
   for (final e in NodeService.entriesOf(node)) {
-    while ((zone.nodes[node]?.discoveriesAt(e) ?? 0) < times) {
+    while ((zone.nodes[node]?.discoveriesAt(e) ?? 0) < target) {
       service.discover(zone, world, node, e, at);
     }
   }
@@ -45,3 +46,19 @@ NodeId exploreNodeOf(
 NodeState fullyExploredState(NodeId node, {int times = 1}) => NodeState(
   discoveries: {for (final e in NodeService.entriesOf(node)) e: times},
 );
+
+/// Caps [zone]'s explorable nodes in catalog order, then tops up the next
+/// one's entries, until [NodeService.zonePercent] reaches [percent]. Leaves
+/// the zone no further on than it must.
+void exploreZoneTo(Zone zone, int percent) {
+  for (final n in NodeService.explorable(zone.id)) {
+    if (NodeService.zonePercent(zone) >= percent) return;
+    final state = zone.nodes.putIfAbsent(n, NodeState.new);
+    for (final e in NodeService.entriesOf(n)) {
+      while (!state.isCapped(e)) {
+        if (NodeService.zonePercent(zone) >= percent) return;
+        state.discoveries[e] = state.discoveriesAt(e) + 1;
+      }
+    }
+  }
+}

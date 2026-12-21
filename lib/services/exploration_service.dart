@@ -255,7 +255,8 @@ class ExplorationService {
     final allEnts = <Entity>[];
     final zone = worldState.zones[zoneId] ?? nullZone;
 
-    // a permanent dungeon entrance stands only once every node in the zone
+    // a permanent dungeon entrance stands open only once the zone is explored
+    // to NodeService.dungeonPercent
     // is found
     final dungeonOpen = NodeService.dungeonOpen(zone);
     allEnts.addAll(

@@ -869,19 +869,18 @@ void main() {
       await pumpMap(tester, allRoads: false);
       final session = sessionOf(tester);
       final save = session.saveGameData;
-      // a road opens once enough of the meadow's nodes are fully explored,
-      // at an
+      // a road opens once the meadow is explored far enough, at an
       // Exploration that reaches it
       final exploration = save.playerData.skillData[SkillId.EXPLORATION]!;
       exploration.xp = exploration.xpTable[99];
       final farm = save.worldData.zones[ZoneId.TUTORIAL_FARM]!;
-      final need = PathDiscoveryService.nodesToOpen(
-        ZoneId.TUTORIAL_FARM,
-        ZoneId.SOUTHWOOD_FOREST,
+      exploreZoneTo(
+        farm,
+        PathDiscoveryService.percentToOpen(
+          ZoneId.TUTORIAL_FARM,
+          ZoneId.SOUTHWOOD_FOREST,
+        ),
       );
-      for (final n in NodeId.inZone(ZoneId.TUTORIAL_FARM).take(need)) {
-        farm.nodes[n] = fullyExploredState(n);
-      }
       await select(tester, 'TUTORIAL_FARM');
       await tester.tap(find.text('Enter'));
       await settle(tester);

@@ -44,6 +44,8 @@ void main() {
           entity: e.entity,
           discovered: discovered.contains(e.entity),
           perMinute: discovered.contains(e.entity) ? 2.5 : 0,
+          progress: discovered.contains(e.entity) ? 0.4 : 0,
+          capped: false,
         ),
     ],
   );
@@ -65,7 +67,7 @@ void main() {
     expect(find.byKey(ValueKey('node-rate-${first.name}')), findsOneWidget);
     // every entry for the discovered entity shows the rate
     expect(
-      find.text('+2.5/m'),
+      find.text('+150/h'),
       findsNWidgets(node.definition.entities.where((e) => e == first).length),
     );
     // an undiscovered one is a ??? with no label
@@ -284,14 +286,22 @@ void main() {
     ]);
   });
 
-  test('a rate reads to two significant figures, whole from 10 up', () {
-    expect(ExploreNodeTile.rate(0), '0');
-    expect(ExploreNodeTile.rate(0.028), '0.028');
-    expect(ExploreNodeTile.rate(0.28), '0.28');
-    expect(ExploreNodeTile.rate(2.8), '2.8');
-    expect(ExploreNodeTile.rate(2), '2');
-    expect(ExploreNodeTile.rate(0.5), '0.5');
-    expect(ExploreNodeTile.rate(9.99), '10');
-    expect(ExploreNodeTile.rate(34.4), '34');
+  test('a rate reads per hour, two significant figures, at most 4 characters', () {
+    String h(double perHour) => ExploreNodeTile.perHour(perHour / 60);
+    expect(ExploreNodeTile.perHour(0), '0/h');
+    expect(h(0.01), '<0.1/h');
+    expect(h(0.4), '0.4/h');
+    expect(h(4.2), '4.2/h');
+    expect(h(4), '4.0/h');
+    expect(h(9.96), '10/h');
+    expect(h(42.4), '42/h');
+    expect(h(423), '420/h');
+    expect(h(999), '1.0k/h');
+    expect(h(4200), '4.2k/h');
+    expect(h(42000), '42k/h');
+    for (final v in <double>[0.1, 0.55, 3.3, 9.4, 12, 99, 640, 7700, 31000]) {
+      final label = h(v);
+      expect(label.length - 2, inInclusiveRange(2, 4), reason: label);
+    }
   });
 }

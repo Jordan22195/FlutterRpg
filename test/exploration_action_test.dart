@@ -103,30 +103,34 @@ void main() {
       s.dispose();
     });
 
-    test('a landed action rolls damage ÷ hp entries and pays xp once', () {
-      final s = buildSession();
-      // a strong explorer at a weak node: most actions roll several
-      setLevel(s, 60);
-      zoneOf(s).pickedTarget = NodeService.keyOf(cellar);
-      final nodes = s.explorationSystem.nodeService;
-      final encounter = EncounterService();
-      var multi = false;
-      for (var seed = 0; seed < 40; seed++) {
-        final before = xpOf(s);
-        final r = explore(s, rng: Random(seed));
-        if (r.landed == 0) continue;
-        expect(
-          r.discoveries.length,
-          encounter.catchesFor(r.damage, nodes.hpOf(cellar)),
-        );
-        if (r.discoveries.length > 1) multi = true;
-        // xp per action, never per discovery
-        expect(xpOf(s) - before, closeTo(nodes.xpOf(cellar), 1e-9));
-        expect(r.xp, nodes.xpOf(cellar));
-      }
-      expect(multi, isTrue);
-      s.dispose();
-    });
+    test(
+      'a landed action rolls its fractional discoveries and pays xp once',
+      () {
+        final s = buildSession();
+        // a strong explorer at a weak node: most actions roll several
+        setLevel(s, 60);
+        zoneOf(s).pickedTarget = NodeService.keyOf(cellar);
+        final nodes = s.explorationSystem.nodeService;
+        var multi = false;
+        for (var seed = 0; seed < 40; seed++) {
+          final before = xpOf(s);
+          final r = explore(s, rng: Random(seed));
+          if (r.landed == 0) continue;
+          final x = nodes.discoveriesFor(cellar, r.damage, 60);
+          expect(
+            r.discoveries.length,
+            anyOf(x.floor(), x.floor() + 1),
+            reason: 'damage ${r.damage} is worth $x',
+          );
+          if (r.discoveries.length > 1) multi = true;
+          // xp per action, never per discovery
+          expect(xpOf(s) - before, closeTo(nodes.xpOf(cellar), 1e-9));
+          expect(r.xp, nodes.xpOf(cellar));
+        }
+        expect(multi, isTrue);
+        s.dispose();
+      },
+    );
 
     test('each discovery adds the base rate and stands a minute of it', () {
       final s = buildSession();
@@ -234,40 +238,59 @@ void main() {
   });
 
   group('fully explored', () {
-    test('a node is fully explored once every entity is discovered', () {
+    test('a node is uncovered once every entity is discovered', () {
       final s = buildSession();
       final world = s.saveGameData.worldData;
       final zone = zoneOf(s);
       final nodes = s.explorationSystem.nodeService;
       final fed = NodeService.entriesOf(cellar);
       for (final e in fed) {
-        expect(NodeService.isCompleted(zone, cellar), isFalse);
+        expect(NodeService.isUncovered(zone, cellar), isFalse);
         nodes.discover(zone, world, cellar, e, t0);
       }
-      expect(NodeService.isCompleted(zone, cellar), isTrue);
+      expect(NodeService.isUncovered(zone, cellar), isTrue);
+      // one find each is far from capped
+      expect(NodeService.isCompleted(zone, cellar), isFalse);
       s.dispose();
     });
 
-    test('the dungeon opens only when every node is fully explored', () {
+    test('a node is fully explored once every entry is capped', () {
       final s = buildSession();
       final world = s.saveGameData.worldData;
       final zone = zoneOf(s);
-      final all = NodeService.explorable(zoneId);
-      for (final n in all.take(all.length - 1)) {
+      final fed = NodeService.entriesOf(cellar);
+      exploreNodeFully(zone, world, cellar, times: NodeState.discoveryCap - 1);
+      expect(NodeService.isCompleted(zone, cellar), isFalse);
+      exploreNodeFully(zone, world, cellar, times: NodeState.discoveryCap);
+      expect(NodeService.isCompleted(zone, cellar), isTrue);
+      expect(fed.every(zone.nodes[cellar]!.isCapped), isTrue);
+      s.dispose();
+    });
+
+    test('the dungeon opens at 75% explored', () {
+      final s = buildSession();
+      final world = s.saveGameData.worldData;
+      final zone = zoneOf(s);
+      expect(NodeService.dungeonPercent, 75);
+      // every node uncovered is only a quarter of the way
+      for (final n in NodeService.explorable(zoneId)) {
         exploreNodeFully(zone, world, n);
       }
+      expect(NodeService.zonePercent(zone), 25);
       expect(NodeService.dungeonOpen(zone), isFalse);
-      exploreNodeFully(zone, world, all.last);
+      exploreZoneTo(zone, 74);
+      expect(NodeService.zonePercent(zone), 74);
+      expect(NodeService.dungeonOpen(zone), isFalse);
+      exploreZoneTo(zone, 75);
       expect(NodeService.dungeonOpen(zone), isTrue);
       s.dispose();
     });
 
-    test('roads count fully explored nodes', () {
+    test('roads read the zone explored percent', () {
       final s = buildSession();
       final world = s.saveGameData.worldData;
       final zone = zoneOf(s);
-      expect(PathDiscoveryService.nodesFound(zoneId, world), 0);
-      // a node with one entity discovered counts for nothing yet
+      expect(PathDiscoveryService.percentExplored(zoneId, world), 0);
       s.explorationSystem.nodeService.discover(
         zone,
         world,
@@ -275,9 +298,12 @@ void main() {
         NodeService.entriesOf(cellar).first,
         t0,
       );
-      expect(PathDiscoveryService.nodesFound(zoneId, world), 0);
-      exploreNodeFully(zone, world, cellar);
-      expect(PathDiscoveryService.nodesFound(zoneId, world), 1);
+      expect(
+        PathDiscoveryService.percentExplored(zoneId, world),
+        NodeService.zonePercent(zone),
+      );
+      exploreZoneTo(zone, 50);
+      expect(PathDiscoveryService.percentExplored(zoneId, world), 50);
       s.dispose();
     });
   });
@@ -352,8 +378,13 @@ void main() {
           landed = r.landed;
           discoveries = r.discoveries.length;
         } else {
+          // the batch settles at the level it starts at, so the live run
+          // holds it there: otherwise its xp levels it up as it goes, and
+          // the out-level bonus grows with it
+          final rng = Random(1000);
           for (var i = 0; i < 400; i++) {
-            final r = explore(s, rng: Random(1000 + i));
+            setLevel(s, 20);
+            final r = explore(s, rng: rng);
             landed += r.landed;
             discoveries += r.discoveries.length;
           }
@@ -410,6 +441,57 @@ void main() {
           expect(perAction, closeTo(rate * 3, rate * 3 * 0.25), reason: n.name);
         }
       }
+    });
+  });
+
+  group('discovery scaling', () {
+    test('an on-level, bare-handed landed action averages one discovery', () {
+      final nodes = NodeService();
+      for (final n in NodeService.explorable(zoneId)) {
+        final d = nodes.defenceOf(n);
+        final swing = nodes.swingAt(n, attack: d, weaponDamage: 2);
+        expect(swing.maxHit, nodes.hpOf(n), reason: n.name);
+        expect(swing.hitsPerLanded, closeTo(1, 1e-9), reason: n.name);
+      }
+    });
+
+    test('out-levelling a node pays by the square root', () {
+      final nodes = NodeService();
+      final d = nodes.defenceOf(cellar);
+      expect(nodes.outLevelFactor(cellar, d), closeTo(1, 1e-12));
+      expect(nodes.outLevelFactor(cellar, d * 4), closeTo(2, 1e-12));
+      expect(nodes.outLevelFactor(cellar, d * 2), closeTo(sqrt(2), 1e-12));
+    });
+
+    test('higher Exploration rolls more discoveries a landed action', () {
+      final nodes = NodeService();
+      const n = NodeId.SOUTHGLEN_ROOT_CELLAR;
+      final d = nodes.defenceOf(n);
+      double at(int level) =>
+          nodes.swingAt(n, attack: level, weaponDamage: 2).hitsPerLanded;
+      expect(at(d * 2), greaterThan(at(d) * 1.4));
+      expect(at(d * 3), greaterThan(at(d * 2)));
+    });
+
+    test(
+      'a damage that is not a whole number of discoveries rounds by chance',
+      () {
+        final rng = Random(7);
+        var sum = 0;
+        const rolls = 20000;
+        for (var i = 0; i < rolls; i++) {
+          final n = NodeService.wholeDiscoveries(2.4, rng);
+          expect(n, anyOf(2, 3));
+          sum += n;
+        }
+        expect(sum / rolls, closeTo(2.4, 0.02));
+        expect(NodeService.wholeDiscoveries(0, rng), 0);
+        expect(NodeService.wholeDiscoveries(3, rng), 3);
+      },
+    );
+
+    test('a miss is worth nothing', () {
+      expect(NodeService().discoveriesFor(cellar, 0, 99), 0);
     });
   });
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../catalogs/entities/entities.dart';
 import '../catalogs/zones/nodes/node_definition.dart';
 import '../data/node_view.dart';
+import '../theme/game_colors.dart';
 import '../theme/hearth_text.dart';
 import '../utilities/image_resolver.dart';
 import 'exploration_style.dart';
@@ -16,11 +17,16 @@ import 'icon_renderer.dart';
 /// table, and a thin bar for the explore action running on it.
 ///
 /// - Each discovered entity shows its art and the rate the node adds of it
-///   a minute. An undiscovered one is a "???" with no label.
+///   an hour ([perHour]). An undiscovered one is a "???" with no label.
+/// - Under each discovered entity, a thin bar of how far it is explored:
+///   yellow while it fills, green once capped.
+/// - The header shows the node's explored percent, or a green check once
+///   every entity on it is capped.
 /// - The selected node — what the action button explores — wears the
 ///   zone's active border.
 /// - When an action discovers entities here, each one's cell flashes once
-///   ([flashSequence] moves on, [flashEntries] names them).
+///   ([flashSequence] moves on, [flashEntries] names them). When it misses
+///   ([flashMiss]), a "miss" flashes over the tile instead.
 /// - Locked: fainter, every entity a "???", a lock and the Exploration
 ///   level it wants. It can't be tapped.
 ///
@@ -35,6 +41,7 @@ class ExploreNodeTile extends StatelessWidget {
     this.ticker,
     this.flashSequence = 0,
     this.flashEntries = const {},
+    this.flashMiss = false,
     this.onTap,
   });
 
@@ -56,19 +63,31 @@ class ExploreNodeTile extends StatelessWidget {
 
   /// The entities the latest action discovered here.
   final Set<NodeEntry> flashEntries;
+
+  /// The latest action here missed: a "miss" flashes at [flashSequence].
+  final bool flashMiss;
   final VoidCallback? onTap;
 
-  /// A rate a minute, to a tenth below 10.
-  /// [perMinute] to two significant figures (a whole number from 10 up),
-  /// trailing zeros dropped: 34, 2.8, 0.28, 0.028. A discovery adds only a
-  /// small share of a node's full rate, so early rates sit well under one.
-  static String rate(double perMinute) {
-    if (perMinute <= 0) return '0';
-    if (perMinute >= 10) return perMinute.round().toString();
-    final digits = (1 - (log(perMinute) / ln10).floor()).clamp(1, 6);
-    final s = perMinute.toStringAsFixed(digits);
-    return s.contains('.') ? s.replaceAll(RegExp(r'\.?0+$'), '') : s;
+  /// A rate of [perMinute] as a rate an hour, to two significant figures
+  /// with its unit, so every label is two to four characters and "/h":
+  /// 0.4/h, 4.2/h, 42/h, 420/h, 4.2k/h, 42k/h. Under a tenth an hour reads
+  /// <0.1/h; nothing reads 0/h.
+  static String perHour(double perMinute) {
+    final h = perMinute * 60;
+    if (h <= 0) return '0/h';
+    if (h < 0.095) return '<0.1/h';
+    final exp = (log(h) / ln10).floor();
+    final step = pow(10, exp - 1).toDouble();
+    final r = (h / step).round() * step;
+    if (r < 10) return '${r.toStringAsFixed(1)}/h';
+    if (r < 1000) return '${r.round()}/h';
+    final k = r / 1000;
+    return k < 10 ? '${k.toStringAsFixed(1)}k/h' : '${k.round()}k/h';
   }
+
+  /// [progress] as a whole percent, rounded down: "42%".
+  static String percent(double progress) =>
+      '${(progress * 100 + 1e-9).floor().clamp(0, 100)}%';
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +122,21 @@ class ExploreNodeTile extends StatelessWidget {
             color: c.lockedText,
           ),
           const SizedBox(width: 3),
+        ] else if (v.fullyExplored) ...[
+          const Icon(
+            Icons.check_circle,
+            key: ValueKey('node-complete'),
+            size: 13,
+            color: GameColors.exploreCapped,
+          ),
+          const SizedBox(width: 5),
+        ] else ...[
+          Text(
+            percent(v.progress),
+            key: const ValueKey('node-percent'),
+            style: metaStyle.copyWith(color: c.text),
+          ),
+          const SizedBox(width: 5),
         ],
         Text('Lv ${v.unlockLevel}', style: metaStyle),
       ],
@@ -166,10 +200,13 @@ class ExploreNodeTile extends StatelessWidget {
       label: [
         v.definition.name,
         if (locked) 'locked, needs Exploration ${v.unlockLevel}',
-        if (v.fullyExplored) 'fully explored',
+        if (v.fullyExplored)
+          'fully explored'
+        else if (!locked)
+          '${percent(v.progress)} explored',
         for (final e in v.entities)
           if (e.discovered && !locked)
-            '${e.entity.definition.name} spawns ${rate(e.perMinute)} a minute more',
+            '${e.entity.definition.name} spawns ${perHour(e.perMinute)} more',
         if (unknown > 0)
           unknown == 1 ? '1 undiscovered' : '$unknown undiscovered',
         if (active) 'exploring',
@@ -179,8 +216,78 @@ class ExploreNodeTile extends StatelessWidget {
         key: ValueKey(
           locked ? 'node-locked-${v.node.name}' : 'node-${v.node.name}',
         ),
-        child: tile,
+        child: _MissFlash(
+          sequence: flashMiss ? flashSequence : null,
+          child: tile,
+        ),
       ),
+    );
+  }
+}
+
+/// A "miss" that rises and fades over a node tile each time [sequence]
+/// moves on; nothing while it is null.
+class _MissFlash extends StatefulWidget {
+  const _MissFlash({required this.sequence, required this.child});
+
+  final int? sequence;
+  final Widget child;
+
+  static const Duration duration = Duration(milliseconds: 800);
+
+  @override
+  State<_MissFlash> createState() => _MissFlashState();
+}
+
+class _MissFlashState extends State<_MissFlash>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: _MissFlash.duration,
+  );
+
+  @override
+  void didUpdateWidget(_MissFlash old) {
+    super.didUpdateWidget(old);
+    final seq = widget.sequence;
+    if (seq != null && seq != old.sequence) _anim.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ExplorationColors.of(context);
+    return Stack(
+      children: [
+        widget.child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _anim,
+              builder: (context, _) {
+                if (!_anim.isAnimating) return const SizedBox.shrink();
+                final t = _anim.value;
+                return Align(
+                  alignment: Alignment(0, 0.2 - 0.5 * t),
+                  child: Opacity(
+                    opacity: (1 - t).clamp(0.0, 1.0),
+                    child: Text(
+                      'miss',
+                      key: const ValueKey('node-miss-flash'),
+                      style: c.pixel(20, color: GameColors.hitMiss),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -253,12 +360,40 @@ class _EntityCellState extends State<_EntityCell>
           height: 13,
           child: known
               ? Text(
-                  '+${ExploreNodeTile.rate(cell.perMinute)}/m',
+                  '+${ExploreNodeTile.perHour(cell.perMinute)}',
                   key: ValueKey('node-rate-${cell.entry.key}'),
                   maxLines: 1,
                   style: c
                       .pixel(12, height: 1.1, color: c.textMuted)
                       .copyWith(shadows: const []),
+                )
+              : null,
+        ),
+        const SizedBox(height: 2),
+        SizedBox(
+          height: 3,
+          // sized off the cell's fixed width rather than a FillBar's
+          // LayoutBuilder, which the grid's IntrinsicHeight can't measure
+          child: known
+              ? DecoratedBox(
+                  key: ValueKey('node-progress-${cell.entry.key}'),
+                  decoration: BoxDecoration(
+                    color: c.track,
+                    borderRadius: BorderRadius.circular(1.5),
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      key: ValueKey('node-progress-fill-${cell.entry.key}'),
+                      width: _EntityCell.width * cell.progress.clamp(0.0, 1.0),
+                      decoration: BoxDecoration(
+                        color: cell.capped
+                            ? GameColors.exploreCapped
+                            : GameColors.exploreFilling,
+                        borderRadius: BorderRadius.circular(1.5),
+                      ),
+                    ),
+                  ),
                 )
               : null,
         ),

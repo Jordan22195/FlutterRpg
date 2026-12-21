@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'exploration_style.dart';
 
 /// One goal over the Exploration tab's places: a road out still to find,
-/// or the zone's Explorer's Chest. Its art in a small well, the count so
-/// far over what it wants ("3/4") above a short [label], and a progress bar of
-/// one segment per step, so every explore visibly moves something. Laid
-/// three to a row by [ExplorationGoalRow].
+/// or the zone's shut dungeon. Its art in a small well, the count so far
+/// over what it wants ("3/4", or "42%/50%" with [percent]) above a short
+/// [label], and a progress bar: one segment per step, or ten for a
+/// percent. Laid three to a row by [ExplorationGoalRow].
 class ExplorationGoalCard extends StatelessWidget {
   const ExplorationGoalCard({
     super.key,
@@ -15,6 +15,7 @@ class ExplorationGoalCard extends StatelessWidget {
     required this.found,
     required this.need,
     this.ready = false,
+    this.percent = false,
     this.semanticsLabel,
     this.onTap,
     this.onLongPress,
@@ -32,6 +33,13 @@ class ExplorationGoalCard extends StatelessWidget {
 
   /// Done and waiting to be claimed: ringed and labelled in the active colour.
   final bool ready;
+
+  /// Whether [found] and [need] are percents: shown with a % and drawn on
+  /// a ten-segment bar.
+  final bool percent;
+
+  /// Segments on the bar for a [percent] goal.
+  static const int percentSegments = 10;
   final String? semanticsLabel;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -45,7 +53,9 @@ class ExplorationGoalCard extends StatelessWidget {
     final c = ExplorationColors.of(context);
     return Semantics(
       button: onTap != null,
-      label: semanticsLabel ?? '$label, $found of $need',
+      label:
+          semanticsLabel ??
+          (percent ? '$label, $found% of $need%' : '$label, $found of $need'),
       excludeSemantics: true,
       child: ExplorationTile(
         borderColor: ready ? c.active : null,
@@ -79,10 +89,10 @@ class ExplorationGoalCard extends StatelessWidget {
                     children: [
                       Text.rich(
                         TextSpan(
-                          text: '$found',
+                          text: percent ? '$found%' : '$found',
                           children: [
                             TextSpan(
-                              text: '/$need',
+                              text: percent ? '/$need%' : '/$need',
                               style: c.pixel(15, color: c.textFaint),
                             ),
                           ],
@@ -108,8 +118,10 @@ class ExplorationGoalCard extends StatelessWidget {
             const SizedBox(height: 7),
             LeafBar(
               key: const ValueKey('goal-bar'),
-              filled: found.clamp(0, need),
-              total: need,
+              filled: percent
+                  ? (progress * percentSegments).floor()
+                  : found.clamp(0, need),
+              total: percent ? percentSegments : need,
             ),
           ],
         ),

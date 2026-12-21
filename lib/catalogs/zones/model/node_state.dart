@@ -7,11 +7,20 @@ import 'package:rpg/catalogs/zones/nodes/node_id.dart';
 ///
 /// An entry with no discoveries is undiscovered: it adds nothing to the
 /// zone. Each discovery raises that entry's rate by its base rate, so the
-/// rate is always base × discoveries. Two entries for one entity (two
+/// rate is always base × discoveries, up to [discoveryCap]. Two entries for one entity (two
 /// copper veins) count apart, each with its own rate. Only this is saved;
 /// the node's name, table and derived stats come off the catalog (`NodeId`),
 /// so a tuning change reaches every save.
 class NodeState {
+  /// The most discoveries an entry counts (design/EXPLORATION_NODES.md §4):
+  /// at it the entry's rate is its full node rate and the entry is capped.
+  /// Rolls past it still land, but are not counted.
+  static const int discoveryCap = 100;
+
+  /// The share of an entry's progress uncovering it is worth (§5); the rest
+  /// comes from its discoveries toward [discoveryCap].
+  static const double uncoverProgress = 0.25;
+
   /// Discoveries by entry.
   final Map<NodeEntry, int> discoveries;
 
@@ -31,6 +40,25 @@ class NodeState {
 
   /// Whether [entry] has been rolled here at least once.
   bool isFound(NodeEntry entry) => discoveriesAt(entry) > 0;
+
+  /// Whether [entry] has reached [discoveryCap].
+  bool isCapped(NodeEntry entry) => discoveriesAt(entry) >= discoveryCap;
+
+  /// How far [entry] is explored, 0..1: [uncoverProgress] once it is
+  /// found, the rest by its discoveries toward [discoveryCap].
+  double progressAt(NodeEntry entry) {
+    final n = discoveriesAt(entry).clamp(0, discoveryCap);
+    if (n <= 0) return 0;
+    return uncoverProgress + (1 - uncoverProgress) * n / discoveryCap;
+  }
+
+  /// Brings every entry down to [discoveryCap]: a save from before the cap
+  /// could count more.
+  void clampToCap() {
+    for (final MapEntry(:key, :value) in discoveries.entries.toList()) {
+      if (value > discoveryCap) discoveries[key] = discoveryCap;
+    }
+  }
 
   /// How many times any entry for [entity] has been rolled here.
   int discoveriesOf(EntityId entity) {
@@ -56,6 +84,7 @@ class NodeState {
       if (!kept.contains(key) || value <= 0) continue;
       discoveries[key] = discoveriesAt(key) + value;
     }
+    clampToCap();
   }
 
   Map<String, dynamic> toJson() => {
@@ -87,13 +116,13 @@ class NodeState {
           discoveries[entry] = value;
         }
       }
-      return NodeState(discoveries: discoveries);
+      return NodeState(discoveries: discoveries)..clampToCap();
     }
     final explorations = json['surveys'];
     if (node != null && explorations is int && explorations > 0) {
       discoveries.addAll(legacyDiscoveries(node, explorations));
     }
-    return NodeState(discoveries: discoveries);
+    return NodeState(discoveries: discoveries)..clampToCap();
   }
 
   /// What [explorations] old-style explorations of [node] come to as

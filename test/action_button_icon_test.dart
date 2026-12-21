@@ -52,8 +52,20 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Enter'));
     await settle(tester);
-    // the explore button is on the zone's exploration screen
-    await tester.tap(find.byKey(const ValueKey('exploration-button')));
+    // the explore button is on the zone's Exploration tab
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('zone-tabs')),
+        matching: find.text('Exploration'),
+      ),
+    );
+    await settle(tester);
+    // the Explore dock waits for a node to be picked
+    expect(find.byType(MomentumPrimaryButton), findsNothing);
+    final cellar = find.byKey(const ValueKey('node-SOUTHGLEN_ROOT_CELLAR'));
+    await tester.ensureVisible(cellar);
+    await settle(tester);
+    await tester.tap(cellar);
     await settle(tester);
 
     // at rest the explore button wears the compass, not play
@@ -73,8 +85,13 @@ void main() {
 
     // the pond's action is not the one running, so its button rests on
     // play: the lock and fast-forward belong to the exploring screen
-    // back to the zone screen, where the pond is
-    Navigator.of(tester.element(find.byType(MomentumPrimaryButton))).pop();
+    // over to the Encounters tab, where the pond is
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('zone-tabs')),
+        matching: find.text('Encounters'),
+      ),
+    );
     await settle(tester);
     final pond = EntityId.TRANQUIL_POND.definition.name;
     await tester.ensureVisible(find.text(pond));

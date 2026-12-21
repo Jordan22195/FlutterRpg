@@ -151,6 +151,12 @@ class GameColors extends ThemeExtension<GameColors> {
   /// label, count and bar all turn this green.
   static const Color discoveriesComplete = Color(0xFF9CCC50);
 
+  /// An entity's exploration progress bar on a node tile: yellow while it
+  /// fills, green once the entity is capped; the capped green also marks a
+  /// fully explored node (design/EXPLORATION_NODES.md §7).
+  static const Color exploreFilling = Color(0xFFE9C23A);
+  static const Color exploreCapped = discoveriesComplete;
+
   /// The "RARE" tag on a rare find in a zone's discoveries list.
   static const Color rareTagFill = Color(0xFF3B2C4A);
   static const Color rareTagText = Color(0xFFC9A6F0);

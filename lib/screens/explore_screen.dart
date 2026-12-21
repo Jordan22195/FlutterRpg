@@ -1,6 +1,6 @@
 import 'dart:async';
-import '../utilities/util.dart';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -30,6 +30,7 @@ import '../widgets/countdown_timer.dart';
 import '../widgets/item_stack_tile.dart';
 import '../widgets/place_tile.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/segmented_tabs.dart';
 import '../widgets/travel_row.dart';
 import '../widgets/chest_info_dialog.dart';
 import '../widgets/chest_loot_dialog.dart';
@@ -56,24 +57,29 @@ import '../data/node_view.dart';
 import 'entity_opener.dart';
 import '../utilities/shell_page_route.dart';
 
-/// A zone: the things you can walk into or work for materials, opened on
-/// entering it. With [exploration] it is the zone's exploration screen
-/// instead — its places, roads, caches and goals — pushed from the zone's
-/// Exploration button.
+/// The zone screen's two tabs: what can be walked into or worked (its
+/// stations, shops, encounters and dungeons), and what exploring it takes on
+/// (its places, roads, caches and goals).
+enum _ZoneTab { encounters, exploration }
+
+/// A zone, in two tabs: Encounters (its stations, shops, encounters and
+/// dungeons) and Exploration (its places, roads, caches and goals). With
+/// [exploration] it opens on the Exploration tab, as the Action tab's
+/// exploration screen does.
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key, this.exploration = false});
 
-  /// Whether this is the zone's exploration screen rather than the zone.
+  /// Whether the screen opens on its Exploration tab.
   final bool exploration;
 
   static const String explorationRouteName = 'zone-exploration';
 
-  /// Whether the zone screen shows its action dock (the explore/travel row
-  /// and button) along the bottom. Off for now; the exploration screen keeps
+  /// Whether the Encounters tab shows the action dock (the explore/travel
+  /// row and button) along the bottom. Off for now; the Exploration tab keeps
   /// its dock either way, and tests that cover the zone's dock turn it on.
   static bool actionDockEnabled = false;
 
-  /// The route that opens the viewed zone's exploration screen.
+  /// The route that opens the viewed zone on its Exploration tab.
   static Route<void> explorationRoute() => ShellPageRoute(
     settings: const RouteSettings(name: explorationRouteName),
     builder: (_) => const ExploreScreen(exploration: true),
@@ -84,6 +90,27 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
+  /// The tab on show; a town has none.
+  late _ZoneTab _tab = widget.exploration
+      ? _ZoneTab.exploration
+      : _ZoneTab.encounters;
+
+  Widget _tabBar() => SegmentedTabs<_ZoneTab>(
+    key: const ValueKey('zone-tabs'),
+    segments: [
+      TabSegment(
+        value: _ZoneTab.encounters,
+        label: 'Encounters',
+        badge: context.read<WorldController>().hasUnseenFinds(
+          context.read<WorldController>().viewedZoneId,
+        ),
+      ),
+      TabSegment(value: _ZoneTab.exploration, label: 'Exploration'),
+    ],
+    selected: _tab,
+    onChanged: (tab) => setState(() => _tab = tab),
+  );
+
   /// The list's scroll, which the backdrop reads to grow the art behind it.
   final _scroll = ScrollController();
 
@@ -343,10 +370,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
             leadingCorner: _entityCorner(worldController, g.pool),
             count: g.pool.count,
             active: _isActive(worldController, g.pool),
+            badge: worldController.isUnseenFind(zoneId, g.pool.id)
+                ? _newDot(g.pool.id)
+                : null,
             semanticsLabel:
                 '${g.pool.name}, ${g.pool.count} standing across ${g.nodes} '
-                '${g.nodes == 1 ? 'node' : 'nodes'}',
-            onTap: () => _openEntity(worldController, g.pool.id),
+                '${g.nodes == 1 ? 'node' : 'nodes'}'
+                '${worldController.isUnseenFind(zoneId, g.pool.id) ? ', new' : ''}',
+            onTap: () {
+              worldController.markFindSeen(zoneId, g.pool.id);
+              _openEntity(worldController, g.pool.id);
+            },
           )
         else
           ZoneEntityTile(
@@ -391,7 +425,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ];
   }
 
-  /// The zone's expedition log under its Places found count: the roads
+  /// The green "new" dot on a newly uncovered entity's tile, styled as the
+  /// tab's and the gear screen's.
+  Widget _newDot(EntityId id) => Container(
+    key: ValueKey('new-dot-${id.name}'),
+    width: 10,
+    height: 10,
+    decoration: BoxDecoration(
+      color: context.gameColors.upgrade,
+      shape: BoxShape.circle,
+      border: Border.all(color: context.palette.bg, width: 1.5),
+    ),
+  );
+
+  /// The zone's expedition log under its explored heading: the roads
   /// out still to find, three to a row, then every node as a tile two to a
   /// row in the order they open, the ones still above the player's
   /// Exploration last, and after them [extra] (the zone's caches).
@@ -431,6 +478,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       flashEntries: last != null && last.node == v.node
           ? last.entries.toSet()
           : const {},
+      flashMiss: last != null && last.node == v.node && last.missed,
       onTap: () => v.selected
           ? showNodeDetailSheet(context, zone: zoneId, node: v.node)
           : worldController.selectNode(v.node),
@@ -449,7 +497,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               'Exploring finds enemies and resources. Each find raises how '
-              'fast they spawn in this zone (+/m, per minute).',
+              'fast they spawn in this zone (+/h, per hour).',
               key: const ValueKey('explore-supply-hint'),
               style: HearthText.rowMeta.copyWith(
                 fontSize: 12,
@@ -458,6 +506,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
         )
+        ..addAll([
+          if (worldController.isViewingCurrentZone &&
+              worldController.pickedNode(zoneId) == null &&
+              !exploring)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Tap a place to explore',
+                key: const ValueKey('explore-pick-hint'),
+                style: ExplorationColors.of(context).pixel(16, height: 1),
+              ),
+            ),
+        ])
         ..add(
           NodeTileGrid(
             key: const ValueKey('discovered-places'),
@@ -479,18 +540,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     world.navigateToEntity(id, context);
   }
 
-  /// Opens an explore screen. In the app that is the Action tab, where
-  /// exploring is done as everything else is; a zone screen pumped on its
-  /// own opens it right here.
-  void _openExplore(Route<void> route) {
-    final opener = EntityOpener.maybeOf(context);
-    final zone = context.read<WorldController>().viewedZoneId;
-    if (opener != null && opener.openRoute(route, zone)) return;
-    Navigator.of(context).push(route);
-  }
-
-  /// A road out of the zone not yet found, as a goal card: how many more
-  /// places it wants found, and a bar of the way there. Tapping it shows
+  /// A road out of the zone not yet found, as a goal card: the zone's
+  /// explored percent over what the road wants, and a bar of the way there. Tapping it shows
   /// the road's details, whose Open button unlocks the zone at its end and
   /// plays the reveal on the map.
   Widget _roadCard(
@@ -502,7 +553,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final subtitle = r.open
         ? 'Ready to open'
         : toGo > 0
-        ? (toGo == 1 ? '1 place to go' : '$toGo places to go')
+        ? 'Next road at ${r.need}% explored'
         : 'Needs Exploration ${r.level}';
     return ExplorationGoalCard(
       key: ValueKey('road-to-open-${r.to.name}'),
@@ -515,6 +566,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       found: r.found.clamp(0, r.need),
       need: r.need,
       ready: r.open,
+      percent: true,
       semanticsLabel: 'Unexplored road, $subtitle',
       onTap: () => showRoadDialog(
         context,
@@ -528,25 +580,26 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  /// The zone's shut dungeon as a goal card: how many of its nodes are
-  /// fully explored out of all of them. It opens by itself at the last one.
+  /// The zone's shut dungeon as a goal card: the zone's explored percent
+  /// over what opens it ([WorldController.dungeonPercent]). It opens by
+  /// itself there.
   Widget _dungeonGoalCard(WorldController worldController, ZoneId zoneId) {
-    final (:found, :total) = worldController.nodesFoundIn(zoneId);
-    final toGo = total - found;
+    final explored = worldController.zonePercent(zoneId);
+    final need = worldController.dungeonPercent;
     return ExplorationGoalCard(
       key: const ValueKey('dungeon-to-open'),
       icon: Icon(Icons.fort, size: 22, color: context.palette.textMuted),
       label: 'Dungeon ???',
-      found: found.clamp(0, total),
-      need: total,
-      semanticsLabel:
-          'Locked dungeon, $toGo ${toGo == 1 ? 'node' : 'nodes'} to fully explore',
+      found: explored.clamp(0, need),
+      need: need,
+      percent: true,
+      semanticsLabel: 'Locked dungeon, opens at $need% explored',
       onTap: () {
         final messenger = ScaffoldMessenger.of(context);
         messenger.hideCurrentSnackBar();
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Fully explore every node here to open the dungeon'),
+          SnackBar(
+            content: Text('Explore $need% of this zone to open the dungeon'),
           ),
         );
       },
@@ -774,14 +827,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
   );
 
-  /// The Places found heading: how many of the zone's places (its nodes,
-  /// not its roads) have been fully explored, as a big pixel count and a
-  /// framed bar of one progress segment each under it; grey before the
-  /// first find, and
-  /// "Complete" once it is all found.
-  Widget _discoveredHeader(int found, int total, {required bool started}) {
+  /// The zone's explored heading: its explored percent
+  /// ([WorldController.zonePercent], design/EXPLORATION_NODES.md §5) over a
+  /// bar of [exploredSegments], filling in the zone's progress colour once
+  /// anything is found, and saying so once the zone is complete.
+  static const int exploredSegments = 20;
+
+  Widget _discoveredHeader(int percent, {required bool started}) {
     final c = ExplorationColors.of(context);
-    final complete = total > 0 && found >= total;
+    final complete = percent >= 100;
     final color = started || complete ? c.progress : c.textFaint;
     return Column(
       key: const ValueKey('discovered-header'),
@@ -793,7 +847,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           children: [
             Expanded(
               child: Text(
-                'PLACES FOUND',
+                'EXPLORED',
                 style: c
                     .pixel(
                       15,
@@ -804,14 +858,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
             Text.rich(
               TextSpan(
-                text: Util.formatShortCount(found),
+                text: '$percent%',
                 children: [
-                  TextSpan(
-                    text:
-                        ' / ${Util.formatShortCount(total)}'
-                        '${complete ? ' · Complete' : ''}',
-                    style: c.pixel(18, color: complete ? color : c.textFaint),
-                  ),
+                  if (complete)
+                    TextSpan(
+                      text: ' · Complete',
+                      style: c.pixel(18, color: color),
+                    ),
                 ],
               ),
               key: const ValueKey('discovered-count'),
@@ -823,7 +876,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ),
         const SizedBox(height: 7),
         Semantics(
-          label: 'Places found, $found of $total',
+          label: 'Zone explored, $percent%',
           child: Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
@@ -833,8 +886,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
             child: SegmentedFillBar(
               key: const ValueKey('discovered-bar'),
-              filled: found,
-              total: total,
+              filled: percent * exploredSegments ~/ 100,
+              total: exploredSegments,
               height: 8,
               backgroundColor: c.track,
               foregroundColor: color,
@@ -903,6 +956,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
     // with no tabs over them and no explore action under them
     final isTown = zoneDef.discoverableEntities.isEmpty;
 
+    // in the zone the player stands in, with no node picked yet and nothing
+    // being explored, the Explore dock waits off screen for a pick
+    final awaitingPick =
+        !isTown &&
+        !ExploreScreen.actionDockEnabled &&
+        worldController.isViewingCurrentZone &&
+        worldController.pickedNode(worldController.viewedZoneId) == null &&
+        !worldController.isExploringViewed();
+
     final stations = [
       for (final e in entities)
         if (_isStation(e)) e,
@@ -967,11 +1029,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ],
     );
 
-    // the zone's nodes are its places: each found once fully explored;
-    // roads don't count
-    final nodeCount = isTown
-        ? (found: 0, total: 0)
-        : worldController.nodesFoundIn(zoneId);
+    // how far the zone's nodes are explored; roads don't count
+    final explored = isTown ? 0 : worldController.zonePercent(zoneId);
     final nodeGroups = isTown
         ? const <Widget>[]
         : _nodeGroups(worldController, zoneId, extra: caches);
@@ -1036,8 +1095,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _discoveredHeader(
-            nodeCount.found,
-            nodeCount.total,
+            explored,
             // the road you came in on is no find: grey until a node is
             started: anyNodeFound,
           ),
@@ -1060,20 +1118,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     final Widget body = isTown
         ? townBody
-        : widget.exploration
-        ? explorationBody
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 8),
-              _ExplorationButton(
-                found: nodeCount.found,
-                total: nodeCount.total,
-                onTap: () => _openExplore(ExploreScreen.explorationRoute()),
-              ),
-              entitiesBody,
-            ],
-          );
+        : switch (_tab) {
+            _ZoneTab.encounters => entitiesBody,
+            _ZoneTab.exploration => explorationBody,
+          };
 
     // IMPORTANT: no Scaffold here — MainShell owns the Scaffold + BottomNav.
     // the top is left open: the zone's art runs up behind the status bar,
@@ -1085,7 +1133,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
       data: washed,
       child: ColoredBox(
         color: washed.scaffoldBackgroundColor,
-        child: _screen(worldController, zoneDef, body, isTown),
+        child: _screen(
+          worldController,
+          zoneDef,
+          body,
+          isTown,
+          awaitingPick: awaitingPick,
+        ),
       ),
     );
   }
@@ -1094,8 +1148,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
     WorldController worldController,
     ZoneDefinition zoneDef,
     Widget body,
-    bool isTown,
-  ) {
+    bool isTown, {
+    required bool awaitingPick,
+  }) {
     // the zone art is square, drawn the screen's full width
     final artSize = MediaQuery.sizeOf(context).width;
     return SafeArea(
@@ -1141,6 +1196,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           // the picture is seen uncropped on arrival
                           expandedHeight: artSize,
                         ),
+                        // the tabs pin under the title bar, so switching
+                        // them never means scrolling back up
+                        if (!isTown)
+                          SliverPersistentHeader(
+                            pinned: true,
+                            delegate: _PinnedTabBar(child: _tabBar()),
+                          ),
                         SliverPadding(
                           // room at the bottom for the dock's fade to fall on
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
@@ -1156,6 +1218,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                       ArtHeader.collapsedHeight(
                                         MediaQuery.paddingOf(context).top,
                                       ) -
+                                      (isTown ? 0 : _PinnedTabBar.height) -
                                       36,
                                 ),
                               ),
@@ -1177,7 +1240,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
           // the explore action's progress and the skills it trains sit with
           // the button that starts it, so they stay in view however far the
           // list is scrolled
-          if (widget.exploration || ExploreScreen.actionDockEnabled)
+          if (((!isTown && _tab == _ZoneTab.exploration) ||
+                  ExploreScreen.actionDockEnabled) &&
+              !awaitingPick)
             ActionDock(
               travelMap: true,
               topRow: Row(
@@ -1222,10 +1287,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         idleIcon: Icons.explore_outlined,
                         // explores the node selected on the grid
                         enabled:
-                            worldController.selectedNode(
-                              worldController.viewedZoneId,
-                            ) !=
-                            null,
+                            worldController.pickedNode(
+                                  worldController.viewedZoneId,
+                                ) !=
+                                null ||
+                            worldController.isExploringViewed(),
                         isActive: worldController.isExploringViewed,
                         startActionFunction: worldController.exploreSelected,
                       ),
@@ -1237,84 +1303,51 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 }
 
-/// The zone's way into its exploration screen: a card with the compass,
-/// how many of the zone's places are found, and a chevron.
-class _ExplorationButton extends StatelessWidget {
-  const _ExplorationButton({
-    required this.found,
-    required this.total,
-    required this.onTap,
-  });
+/// The zone's tabs, held under the zone header while the list scrolls.
+/// Frosted while cards pass beneath it, clear over the art at rest.
+class _PinnedTabBar extends SliverPersistentHeaderDelegate {
+  const _PinnedTabBar({required this.child});
 
-  final int found;
-  final int total;
-  final VoidCallback onTap;
+  final Widget child;
+
+  /// The 48pt tabs, 12pt below whatever sits above them.
+  static const double height = 64;
 
   @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final gold = context.gameColors.exploration;
-    final subtitle = '$found / $total places found';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Semantics(
-        button: true,
-        label: 'Exploration, $subtitle',
-        excludeSemantics: true,
-        child: Material(
-          color: palette.raised,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            key: const ValueKey('exploration-button'),
-            borderRadius: BorderRadius.circular(10),
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: gold, width: 2),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.explore_outlined, size: 26, color: gold),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Exploration',
-                          style: HearthText.rowTitle.copyWith(
-                            fontSize: 15,
-                            color: palette.text,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: HearthText.rowMeta.copyWith(
-                            fontSize: 12,
-                            color: palette.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, color: palette.chevron),
-                ],
-              ),
-            ),
-          ),
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final tabs = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: child,
+    );
+    // at rest the tabs sit on the art like the tiles do; once tiles scroll
+    // under them they frost over, so what passes beneath doesn't fight
+    // the labels
+    if (!overlapsContent) return tabs;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: ColoredBox(
+          color: context.palette.bg.withValues(alpha: 0.6),
+          child: tabs,
         ),
       ),
     );
   }
+
+  @override
+  bool shouldRebuild(_PinnedTabBar oldDelegate) => oldDelegate.child != child;
 }
 
-/// An empty fire slot: a dashed card with a circled "+" that opens the
-/// firepit to light one. With every fire the player may light already
-/// burning it names the Firemaking level the next one opens at, and does
-/// nothing.
 class _LightFireCard extends StatelessWidget {
   const _LightFireCard({super.key, this.nextLevel, this.onTap});
 

@@ -88,7 +88,7 @@ class NodeDetailBody extends StatelessWidget {
       color: palette.textMuted,
     );
     final name = e.discovered ? e.entity.definition.name : '???';
-    final rate = ExploreNodeTile.rate;
+    final rate = ExploreNodeTile.perHour;
     return Padding(
       key: ValueKey('node-detail-${e.entry.key}'),
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -114,10 +114,10 @@ class NodeDetailBody extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  '${e.discoveries} '
-                  '${e.discoveries == 1 ? 'discovery' : 'discoveries'}'
-                  ' · base ${rate(e.baseRate)}/min'
-                  ' · now ${rate(e.rate)}/min',
+                  '${e.discoveries} / ${NodeState.discoveryCap} discoveries'
+                  ' · base ${rate(e.baseRate)}'
+                  ' · now ${rate(e.rate)}',
+                  key: ValueKey('node-detail-discoveries-${e.entry.key}'),
                   style: muted,
                 ),
                 if (e.discovered)

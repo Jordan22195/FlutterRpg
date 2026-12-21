@@ -11,10 +11,12 @@ import 'encounter_service.dart';
 /// back up off them.
 ///
 /// A node is a drop table of entities. Exploring it is an action like a
-/// fishing cast: it misses, or rolls one entry off the table for every
-/// [hpOf] of damage it deals. Each roll is a discovery: the node's rate for
-/// that entity rises by its base rate, so it is always base × discoveries,
-/// and the zone stands a minute of the new rate at once.
+/// fishing cast: it misses, or rolls [discoveriesFor] entries off the
+/// table: its damage over an on-level bare-handed hit, taken fractionally,
+/// times a bonus for out-levelling the node. Each roll is a discovery: the node's rate for
+/// that entity rises by its base rate, so it is always base × discoveries
+/// up to [NodeState.discoveryCap], and the zone stands a minute of the rate
+/// at once, up to the pool's cap.
 ///
 /// The zone's farm pool for an entity (its [EncounterEntity] in
 /// [Zone.discoveredEntities]) is what stands, and what the encounter screen
@@ -41,6 +43,7 @@ class NodeService {
   /// discovery adds this share of it, so a node grows over many actions
   /// rather than a few (2026-12-05: a whole full rate per roll put Root
   /// Cellar's rats at 25/min within half a minute).
+  /// It is also where an entry caps ([NodeState.discoveryCap]).
   static const double discoveriesToFullRate = 100;
 
   /// How much of the entity's new rate a discovery stands at once, rounded
@@ -57,6 +60,12 @@ class NodeService {
   /// actions could miss — until 2026-12-08, when exploration xp was halved
   /// to 3.
   static const double xpPerSuccess = 3 / 0.7;
+
+  /// How hard out-levelling a node pays (design/EXPLORATION_NODES.md §3):
+  /// discoveries scale by (level ÷ defence) to this power, so twice the
+  /// node's level is about 1.4× before the damage the level also adds.
+  /// Linear (1) was rejected on 2026-12-20 as making old zones trivial.
+  static const double outLevelExponent = 0.5;
 
   // ---- what a zone holds ----
 
@@ -87,30 +96,79 @@ class NodeService {
       isDungeon(node) ? const [] : node.definition.entries;
 
   /// Whether [node] in [zone] is fully explored: every entry on its table
-  /// discovered at least once. What the Places found count, the dungeon
-  /// gate and the road gate read.
+  /// at [NodeState.discoveryCap] (design/EXPLORATION_NODES.md §5).
   static bool isCompleted(Zone zone, NodeId node) {
+    if (isDungeon(node)) return false;
+    final state = zone.nodes[node];
+    if (state == null) return false;
+    return entriesOf(node).every(state.isCapped);
+  }
+
+  /// Whether every entry on [node]'s table in [zone] has been discovered at
+  /// least once. What the Places found count reads.
+  static bool isUncovered(Zone zone, NodeId node) {
     if (isDungeon(node)) return false;
     final state = zone.nodes[node];
     if (state == null) return false;
     return entriesOf(node).every(state.isFound);
   }
 
-  /// Whether every explorable node in [zone] is fully explored: what opens
-  /// the zone's dungeon. True for a zone with none.
-  static bool dungeonOpen(Zone zone) =>
-      explorable(zone.id).every((n) => isCompleted(zone, n));
+  /// The [zonePercent] that opens a zone's dungeon
+  /// (design/EXPLORATION_NODES.md §6).
+  static const int dungeonPercent = 75;
 
-  /// How many of [zone]'s explorable nodes are fully explored, out of how
-  /// many it has.
+  /// Whether [zone]'s dungeon is open: its [zonePercent] at
+  /// [dungeonPercent]. True for a zone with nothing to explore.
+  static bool dungeonOpen(Zone zone) =>
+      explorable(zone.id).isEmpty || zonePercent(zone) >= dungeonPercent;
+
+  /// How many of [zone]'s explorable nodes are uncovered, out of how many
+  /// it has.
   static ({int done, int total}) exploredCount(Zone zone) {
     final all = explorable(zone.id);
-    final done = all.where((n) => isCompleted(zone, n)).length;
+    final done = all.where((n) => isUncovered(zone, n)).length;
     return (done: done, total: all.length);
   }
 
-  /// Whether every node in [zone] is fully explored. A zone with no nodes
-  /// never is.
+  /// How far [entry] on [node] in [zone] is explored, 0..1
+  /// ([NodeState.progressAt]).
+  static double entryProgress(Zone zone, NodeId node, NodeEntry entry) =>
+      zone.nodes[node]?.progressAt(entry) ?? 0;
+
+  /// How far [node] in [zone] is explored, 0..1: the mean of its entries'
+  /// progress. 0 for a dungeon entrance.
+  static double nodeProgress(Zone zone, NodeId node) {
+    final entries = entriesOf(node);
+    if (entries.isEmpty) return 0;
+    final state = zone.nodes[node];
+    if (state == null) return 0;
+    final sum = entries.fold<double>(0, (s, e) => s + state.progressAt(e));
+    return sum / entries.length;
+  }
+
+  /// How far [zone] is explored, 0..1: the mean progress of every entry on
+  /// every explorable node, each entry weighted the same, so a node with
+  /// more entities counts for more. 0 for a zone with none.
+  static double zoneProgress(Zone zone) {
+    var sum = 0.0;
+    var count = 0;
+    for (final n in explorable(zone.id)) {
+      final state = zone.nodes[n];
+      for (final e in entriesOf(n)) {
+        count++;
+        if (state != null) sum += state.progressAt(e);
+      }
+    }
+    return count == 0 ? 0 : sum / count;
+  }
+
+  /// [zoneProgress] as a whole percent, rounded down, so a gate shown as
+  /// met is met. What the road and dungeon gates compare against.
+  static int zonePercent(Zone zone) =>
+      (zoneProgress(zone) * 100 + 1e-9).floor().clamp(0, 100);
+
+  /// Whether every node in [zone] is uncovered. A zone with no nodes never
+  /// is.
   static bool isFullyExplored(Zone zone) {
     final (:done, :total) = exploredCount(zone);
     return total > 0 && done == total;
@@ -216,6 +274,32 @@ class NodeService {
 
   // ---- the swing ----
 
+  /// The damage one discovery on [node] costs: the mean of an on-level,
+  /// bare-handed hit (uniform over 1..[hpOf]), so a landed action at parity
+  /// averages one discovery.
+  double damagePerDiscovery(NodeId node) => (hpOf(node) + 1) / 2;
+
+  /// What exploring [node] at Exploration [level] multiplies discoveries by:
+  /// (level ÷ defence) ^ [outLevelExponent]. Below 1 under the node's level.
+  double outLevelFactor(NodeId node, int level) =>
+      pow(max(1, level) / defenceOf(node), outLevelExponent).toDouble();
+
+  /// How many discoveries [damage] on [node] at [level] is worth, as a
+  /// fraction: its damage over [damagePerDiscovery], times
+  /// [outLevelFactor]. 0 for a miss.
+  double discoveriesFor(NodeId node, int damage, int level) {
+    if (damage <= 0) return 0;
+    return damage / damagePerDiscovery(node) * outLevelFactor(node, level);
+  }
+
+  /// [x] discoveries as a whole number: its whole part, and one more with
+  /// the chance of its fraction (2.4 → 2, and 3 two times in five).
+  static int wholeDiscoveries(double x, Random rng) {
+    if (x <= 0) return 0;
+    final whole = x.floor();
+    return whole + (rng.nextDouble() < x - whole ? 1 : 0);
+  }
+
   /// How an explore of [node] lands for an explorer with [attack] and a
   /// tool dealing [weaponDamage]: the chance to land it, its top damage,
   /// and the entries a landed one rolls on average.
@@ -229,7 +313,12 @@ class NodeService {
     return (
       hitChance: _encounterService.chanceToHit(attack, defence),
       maxHit: maxHit,
-      hitsPerLanded: _encounterService.meanCatchesPerHit(maxHit, hpOf(node)),
+      // damage is uniform over 1..maxHit, and discoveriesFor is linear in it
+      hitsPerLanded:
+          (maxHit + 1) /
+          2 /
+          damagePerDiscovery(node) *
+          outLevelFactor(node, attack),
     );
   }
 
@@ -291,7 +380,8 @@ class NodeService {
   /// node's [state]: its base times its own discoveries, 0 while
   /// undiscovered.
   double rateAt(NodeId node, NodeEntry entry, {NodeState? state}) =>
-      baseRateAt(node, entry) * (state?.discoveriesAt(entry) ?? 0);
+      baseRateAt(node, entry) *
+      (state?.discoveriesAt(entry) ?? 0).clamp(0, NodeState.discoveryCap);
 
   /// Per minute, what one discovery on each of [node]'s entries for
   /// [entity] adds between them.
@@ -394,7 +484,7 @@ class NodeService {
   }
 
   /// How many of [entity] stand in [zone] before regen stops: [capHours]
-  /// of its rate. Discoveries and maps can still bank past it.
+  /// of its rate. Discoveries stop at it; maps can still bank past it.
   int capOfType(Zone zone, EntityId entity) {
     final rate = typeRegenPerMinute(zone, entity);
     if (rate <= 0) return 0;
@@ -507,10 +597,11 @@ class NodeService {
     return NodeId.byName(key.substring(prefix.length));
   }
 
-  /// The node exploring [zone] works on at [level]: the picked one while
-  /// the player can explore it, else the first that opens at [level]. Null
-  /// when none does.
-  NodeId? selectedNode(Zone zone, int level) {
+  /// The node the player picked in [zone], while they can explore it at
+  /// [level]; null with none picked. What the exploration screen draws as
+  /// selected, and what its Explore dock waits on
+  /// (design/EXPLORATION_NODES.md §7).
+  NodeId? pickedNode(Zone zone, int level) {
     final picked = nodeOfKey(zone.pickedTarget);
     if (picked != null &&
         picked.definition.zone == zone.id &&
@@ -518,6 +609,16 @@ class NodeService {
         unlockLevel(picked) <= level) {
       return picked;
     }
+    return null;
+  }
+
+  /// The node exploring [zone] works on at [level]: the [pickedNode], else
+  /// the first that opens at [level], so an action already running (or an
+  /// older save's) still has somewhere to go. Null when none opens. The
+  /// screen only starts an explore once a node is picked.
+  NodeId? selectedNode(Zone zone, int level) {
+    final picked = pickedNode(zone, level);
+    if (picked != null) return picked;
     for (final n in explorable(zone.id)) {
       if (unlockLevel(n) <= level) return n;
     }
@@ -526,11 +627,12 @@ class NodeService {
 
   // ---- discovering ----
 
-  /// One discovery of [entry] on [node] in [zone]: its count up one, so
-  /// the entry's rate rises by its base, and [discoveryGrant] of the
-  /// entry's new rate stood at once in its entity's pool, rounded up.
-  /// Settle the zone first: the time before grew at the old rate. Returns
-  /// what it stood.
+  /// One discovery of [entry] on [node] in [zone]: its count up one while
+  /// under [NodeState.discoveryCap], so the entry's rate rises by its base,
+  /// and [discoveryGrant] of the entry's rate stood at once in its entity's
+  /// pool, rounded up, but never past the pool's [capOfType]. A capped
+  /// entry still grants. Settle the zone first: the time before grew at the
+  /// old rate. Returns what it stood.
   int discover(
     Zone zone,
     WorldData world,
@@ -541,18 +643,24 @@ class NodeService {
     final entity = entry.entity;
     final wasFed = typeRegenPerMinute(zone, entity) > 0;
     final state = zone.nodes.putIfAbsent(node, NodeState.new);
-    state.discoveries[entry] = state.discoveriesAt(entry) + 1;
+    if (!state.isCapped(entry)) {
+      state.discoveries[entry] = state.discoveriesAt(entry) + 1;
+    }
     world.seenEntities.add(entity);
     final pool = poolFor(zone, entity, create: true);
     // a clock left from before anything fed it (an older save's) would pay
-    // a backlog: the first discovery starts it growing now
+    // a backlog: the first discovery starts it growing now. It is also the
+    // entity uncovered here, new until the player opens it
     if (!wasFed) {
       zone.regenClocks[entity] = now;
+      zone.unseenFinds.add(entity);
     } else {
       zone.regenClocks.putIfAbsent(entity, () => now);
     }
-    final grant = grantFor(rateAt(node, entry, state: state));
-    if (pool != null) pool.count += grant;
+    if (pool == null) return 0;
+    final room = max(0, capOfType(zone, entity) - pool.count);
+    final grant = min(grantFor(rateAt(node, entry, state: state)), room);
+    pool.count += grant;
     return grant;
   }
 

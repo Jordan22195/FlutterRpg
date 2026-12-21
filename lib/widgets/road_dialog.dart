@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import '../theme/hearth_theme.dart';
 
 /// The details of a road out of a wild zone not yet found: what opening it
-/// wants (nodes found here, and the Exploration level), each ticked when
+/// wants (the zone explored far enough, and the Exploration level), each
+/// ticked when
 /// met, and an Open button that is live only once both are. Opening it
 /// closes the dialog and hands over to [onOpen], which unlocks the zone at
 /// its end and plays the reveal on the map.
+///
+/// [need] and [found] are percents of the zone explored.
 void showRoadDialog(
   BuildContext context, {
   required int need,
@@ -56,9 +59,9 @@ void showRoadDialog(
             ),
             const SizedBox(height: 12),
             requirement(
-              '${found.clamp(0, need)} / $need nodes found here',
+              '${found.clamp(0, need)}% / $need% of this zone explored',
               found >= need,
-              const ValueKey('road-need-nodes'),
+              const ValueKey('road-need-explored'),
             ),
             requirement(
               'Exploration $level',

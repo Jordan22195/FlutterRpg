@@ -104,23 +104,22 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a zone exploration screen and its nodes open on the Action tab, '
-      'and backing out retraces the way in', (tester) async {
+  testWidgets('the zone\'s Exploration tab opens in place on the Map tab, '
+      'and its nodes open over it', (tester) async {
     await boot(tester);
     await enterFarm(tester);
     final session = sessionOf(tester);
 
-    await tester.tap(find.byKey(const ValueKey('exploration-button')));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('zone-tabs')),
+        matching: find.text('Exploration'),
+      ),
+    );
     await settle(tester);
-    expect(session.saveGameData.uiState.tab, ShellTab.action);
-    expect(
-      session.saveGameData.uiState.actionTarget,
-      UiState.actionExploration,
-    );
-    expect(
-      tester.widget<ExploreScreen>(find.byType(ExploreScreen)).exploration,
-      isTrue,
-    );
+    // a tab, not a screen: the player stays on the Map tab's zone
+    expect(session.saveGameData.uiState.tab, ShellTab.map);
+    expect(find.byType(ExploreScreen), findsOneWidget);
 
     // the grid says what exploring is for: it feeds the zone's spawn rates
     expect(find.byKey(const ValueKey('explore-supply-hint')), findsOneWidget);
@@ -138,24 +137,12 @@ void main() {
     await tester.tap(find.byType(ExploreNodeTile).first);
     await settle(tester);
     expect(find.byKey(const ValueKey('node-detail-body')), findsOneWidget);
-    expect(
-      session.saveGameData.uiState.actionTarget,
-      UiState.actionExploration,
-    );
     Navigator.of(
       tester.element(find.byKey(const ValueKey('node-detail-body'))),
     ).pop();
     await settle(tester);
     expect(find.byKey(const ValueKey('node-detail-body')), findsNothing);
-
-    // and back to the zone on the Map tab
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back).last);
-    await settle(tester);
     expect(session.saveGameData.uiState.tab, ShellTab.map);
-    expect(
-      tester.widget<ExploreScreen>(find.byType(ExploreScreen)).exploration,
-      isFalse,
-    );
 
     await unmount(tester);
   });

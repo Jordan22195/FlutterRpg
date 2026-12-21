@@ -46,6 +46,12 @@ class Zone {
   /// GameSessionFactory.create opens whatever a save brings in.
   final List<ZoneId> pendingPaths;
 
+  /// Entities exploring has uncovered here that the player hasn't opened
+  /// yet: each wears a green "new" dot on its Encounters tile, and the
+  /// Encounters tab wears one while any are left
+  /// (design/EXPLORATION_NODES.md §7).
+  final Set<EntityId> unseenFinds;
+
   Zone({
     required this.id,
     required this.name,
@@ -57,11 +63,13 @@ class Zone {
     Map<ZoneId, int>? pathDamage,
     this.pickedTarget,
     List<ZoneId>? pendingPaths,
+    Set<EntityId>? unseenFinds,
   }) : discoveredItems = discoveredItems ?? InventoryData(itemMap: {}),
        nodes = nodes ?? <NodeId, NodeState>{},
        regenClocks = regenClocks ?? <EntityId, DateTime>{},
        pathDamage = pathDamage ?? <ZoneId, int>{},
-       pendingPaths = pendingPaths ?? <ZoneId>[];
+       pendingPaths = pendingPaths ?? <ZoneId>[],
+       unseenFinds = unseenFinds ?? <EntityId>{};
 
   Map<String, dynamic> toJson() {
     return {
@@ -82,6 +90,8 @@ class Zone {
           key.name: value,
       },
       if (pickedTarget != null) 'pickedTarget': pickedTarget,
+      if (unseenFinds.isNotEmpty)
+        'unseenFinds': [for (final e in unseenFinds) e.name]..sort(),
     };
   }
 
@@ -213,6 +223,17 @@ class Zone {
 
     final rawPicked = json['pickedTarget'];
 
+    // an entity the catalog no longer has is dropped
+    final unseenFinds = <EntityId>{};
+    final rawUnseen = json['unseenFinds'];
+    if (rawUnseen is List) {
+      final byName = EntityId.values.asNameMap();
+      for (final raw in rawUnseen) {
+        final e = raw is String ? byName[raw] : null;
+        if (e != null) unseenFinds.add(e);
+      }
+    }
+
     // permanent entities are content, not save state: GameSessionFactory
     // .create rebuilds them from the zone definition. shops are the one
     // exception — their shelf and restock time are runtime state, so a shop
@@ -249,6 +270,7 @@ class Zone {
       pathDamage: pathDamage,
       pickedTarget: rawPicked is String ? _successorTarget(rawPicked) : null,
       pendingPaths: pendingPaths,
+      unseenFinds: unseenFinds,
     );
   }
 

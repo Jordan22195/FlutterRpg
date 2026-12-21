@@ -117,8 +117,9 @@ class DungeonBanner extends StatelessWidget {
     this.locked = false,
   });
 
-  /// What a locked banner says opens it.
-  static const lockedHint = 'Explore every node';
+  /// What a locked banner says opens it: the zone explored to
+  /// `NodeService.dungeonPercent` (a test keeps the two in step).
+  static const lockedHint = 'Explore to 75%';
 
   /// The dungeon, whose own scene art fills the card.
   final DungeonId dungeonId;
@@ -169,7 +170,7 @@ class DungeonBanner extends StatelessWidget {
     final label = [
       locked ? 'unknown' : name,
       'dungeon',
-      if (locked) 'locked, explore every node in the zone to open it',
+      if (locked) 'locked, explore 75% of the zone to open it',
       if (level != null) 'combat level $level',
       if (!locked && uniques.isNotEmpty)
         '${tally.had} of ${tally.total} unique drops collected, '
