@@ -13,6 +13,8 @@ import 'package:rpg/systems/offline_progress_system.dart';
 import 'package:rpg/systems/activity_history_system.dart';
 import 'package:rpg/services/activity_history_service.dart';
 import 'package:rpg/controllers/activity_history_controller.dart';
+import 'package:rpg/controllers/level_up_controller.dart';
+import 'package:rpg/data/skill_unlocks.dart';
 import 'package:rpg/data/activity_history_data.dart';
 import 'package:rpg/controllers/encounter_controller.dart';
 import 'package:rpg/controllers/equipment_controller.dart';
@@ -260,6 +262,13 @@ class GameCatalogBundle {
 }
 
 class GameSessionFactory {
+  /// The tools every new save starts with in the inventory (unequipped).
+  static const List<ItemId> starterTools = [
+    ItemId.STONE_AXE,
+    ItemId.STONE_PICKAXE,
+    ItemId.SIMPLE_FISHING_ROD,
+  ];
+
   GameCatalogBundle catalog1() {
     return GameCatalogBundle(
       id: "1",
@@ -270,8 +279,14 @@ class GameSessionFactory {
   }
 
   // builds a fresh save for first runs, new save slots, or when the
-  // stored save cannot be parsed.
-  SaveGameData newGame(GameCatalogBundle catalogs, {String slotId = 'slot_1'}) {
+  // stored save cannot be parsed. the app passes [starterTools] so the
+  // player begins with [GameSessionFactory.starterTools] in the bag; tests
+  // that use a new game as a blank fixture leave it off.
+  SaveGameData newGame(
+    GameCatalogBundle catalogs, {
+    String slotId = 'slot_1',
+    bool starterTools = false,
+  }) {
     final zones = <ZoneId, Zone>{};
     for (final zoneId in ZoneId.values) {
       if (zoneId == ZoneId.NULL) continue;
@@ -293,6 +308,15 @@ class GameSessionFactory {
     final hpSkill = skillData[SkillId.HITPOINTS]!;
     hpSkill.xp = hpSkill.xpTable[10];
 
+    // a new player starts with a basic axe, pickaxe and rod in the bag
+    final inventory = InventoryData(itemMap: {});
+    for (final id
+        in starterTools ? GameSessionFactory.starterTools : const <ItemId>[]) {
+      final tool = id.build() as EquipmentItem;
+      inventory.equipment.add(tool);
+      inventory.recordObtained(tool.id, tool.quality);
+    }
+
     return SaveGameData(
       slotId: slotId,
       contentPackId: catalogs.id,
@@ -309,7 +333,7 @@ class GameSessionFactory {
         // matches max stamina at stamina level 1 (10 per level)
         stamina: 10,
       ),
-      inventoryData: InventoryData(itemMap: {}),
+      inventoryData: inventory,
       worldData: WorldData(zones: zones),
       craftingState: CraftingState(),
       encounterData: EncounterData(),
@@ -581,6 +605,30 @@ class GameSessionFactory {
         explorationLevel: explorationSystem.explorationLevel(save.playerData),
         currentZone: save.playerData.currentZoneId,
       );
+    }
+
+    // migration: a save from before dungeon keys opened its dungeons on
+    // exploration. A dungeon it could already enter keeps its key: one
+    // with any run or clear on record, or whose zone was explored to the
+    // old gate. see design/EXPLORATION_NODES.md §6, "Dungeon key"
+    if (save.worldData.needsDungeonKeyMigration) {
+      final progress = save.dungeonProgress;
+      for (final zone in save.worldData.zones.values) {
+        if (zone.id.definition.dungeonKey == null) continue;
+        final entered = zone.permanentEntities
+            .whereType<DungeonEntity>()
+            .map((e) => e.dungeonId)
+            .any(
+              (d) =>
+                  (progress.runs[d]?.isNotEmpty ?? false) ||
+                  (progress.cleared[d]?.isNotEmpty ?? false),
+            );
+        if (entered ||
+            NodeService.zonePercent(zone) >= NodeService.legacyDungeonPercent) {
+          save.worldData.dungeonKeys.add(zone.id);
+        }
+      }
+      save.worldData.needsDungeonKeyMigration = false;
     }
 
     final equipmentSystem = EquipmentSystem(
@@ -881,6 +929,16 @@ class GameSessionFactory {
       enchantmentCatalog: enchantmentCatalog,
     );
 
+    // level-ups: a pop and a tap for every level, a ribbon and NEW marks
+    // for what it unlocks. levels an offline settle brings are the offline
+    // dialog's to report, so the settle takes them as already seen
+    final levelUpController = LevelUpController(
+      playerData: playerDataController,
+      unlocksFor: (skill) => unlocksForSkill(skill, catalogs),
+      marks: save.playerData.newUnlocks,
+    );
+    actionTimingController.onOfflineSettled = levelUpController.rebaseline;
+
     return GameSession(
       saveGameData: save,
       offlineProgressData: offlineProgressData,
@@ -901,6 +959,7 @@ class GameSessionFactory {
       settingsController: settingsController,
       timeStatsController: timeStatsController,
       activityHistoryController: activityHistoryController,
+      levelUpController: levelUpController,
       buffService: buffService,
       craftingService: craftingService,
       encounterService: encounterService,
@@ -953,6 +1012,7 @@ class GameSession {
   SettingsController settingsController;
   TimeStatsController timeStatsController;
   ActivityHistoryController activityHistoryController;
+  LevelUpController levelUpController;
 
   // services
   BuffService buffService;
@@ -1003,6 +1063,7 @@ class GameSession {
     required this.settingsController,
     required this.timeStatsController,
     required this.activityHistoryController,
+    required this.levelUpController,
 
     // services
     required this.buffService,
@@ -1119,5 +1180,6 @@ class GameSession {
     settingsController.dispose();
     timeStatsController.dispose();
     activityHistoryController.dispose();
+    levelUpController.dispose();
   }
 }

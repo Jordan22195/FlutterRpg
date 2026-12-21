@@ -25,6 +25,11 @@ enum ZoneId {
       iconAsset: "assets/images/zones/farm.png",
       palette: ZonePalette.meadow,
       explorationLevel: 1,
+      dungeonKey: DungeonKey(
+        holder: EntityId.ROTWOOD_SCARECROW,
+        oneIn: 90,
+        item: ItemId.GRAINERY_KEY,
+      ),
       xpPerExplore: 3,
 
       permanentEntities: [
@@ -86,6 +91,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/forest.png',
       palette: ZonePalette.forest,
       explorationLevel: 5,
+      dungeonKey: DungeonKey(
+        holder: EntityId.FOREST_WOLF,
+        oneIn: 475,
+        item: ItemId.WOLF_DEN_KEY,
+      ),
       xpPerExplore: 5,
 
       name: "Southwood Forest",
@@ -179,6 +189,11 @@ enum ZoneId {
       iconAsset: "assets/images/zones/reedwater_vale.png",
       palette: ZonePalette.reedwater,
       explorationLevel: 10,
+      dungeonKey: DungeonKey(
+        holder: EntityId.SNAPPING_TURTLE,
+        oneIn: 50,
+        item: ItemId.REEDMAZE_KEY,
+      ),
       xpPerExplore: 5,
       // the vale's river: pike from Fishing 20, salmon from 35 — the band
       // its monsters sit on, and the water its Mudlurc Fishers cook from
@@ -244,6 +259,11 @@ enum ZoneId {
       iconAsset: "assets/images/zones/mudmouth_delta.png",
       palette: ZonePalette.mudmouth,
       explorationLevel: 15,
+      dungeonKey: DungeonKey(
+        holder: EntityId.CROCODILE,
+        oneIn: 100,
+        item: ItemId.SILT_WARRENS_KEY,
+      ),
       xpPerExplore: 7,
       // the delta's own water: trout, eels and pike from Fishing 15
       permanentEntities: [
@@ -295,6 +315,11 @@ enum ZoneId {
       iconAsset: "assets/images/zones/saltwind_coast.png",
       palette: ZonePalette.saltwind,
       explorationLevel: 20,
+      dungeonKey: DungeonKey(
+        holder: EntityId.SEA_SERPENT,
+        oneIn: 150,
+        item: ItemId.BRINEDEEP_CAVES_KEY,
+      ),
       xpPerExplore: 9,
       // the open sea off the coast: the ocean's tuna, swordfish and shark,
       // from Fishing 80
@@ -354,6 +379,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/darkwood_forest.png',
       palette: ZonePalette.darkwood,
       explorationLevel: 20,
+      dungeonKey: DungeonKey(
+        holder: EntityId.ZOMBIE,
+        oneIn: 120,
+        item: ItemId.SPIDER_DEN_KEY,
+      ),
       xpPerExplore: 10,
 
       // The Spider Den moved here from Southwood: the den's own cards run to
@@ -433,6 +463,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/swamp.png',
       palette: ZonePalette.swamp,
       explorationLevel: 25,
+      dungeonKey: DungeonKey(
+        holder: EntityId.MOSS_GOLEM,
+        oneIn: 30,
+        item: ItemId.DROWNED_FEN_KEY,
+      ),
       xpPerExplore: 12,
 
       permanentEntities: [
@@ -795,6 +830,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/stormgrass_prairie.png',
       palette: ZonePalette.prairie,
       explorationLevel: 35,
+      dungeonKey: DungeonKey(
+        holder: EntityId.SABERTOOTH,
+        oneIn: 225,
+        item: ItemId.TEMPEST_REACH_KEY,
+      ),
       xpPerExplore: 15,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.TEMPEST_REACH_ENTRANCE],
@@ -860,6 +900,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/copperdust_flats.png',
       palette: ZonePalette.copperdust,
       explorationLevel: 35,
+      dungeonKey: DungeonKey(
+        holder: EntityId.GIANT_SCORPION,
+        oneIn: 225,
+        item: ItemId.OLD_SORROW_MINE_KEY,
+      ),
       xpPerExplore: 15,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.OLD_SORROW_MINE_ENTRANCE],
@@ -910,6 +955,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/mistgrave_hollow.png',
       palette: ZonePalette.mistgrave,
       explorationLevel: 35,
+      dungeonKey: DungeonKey(
+        holder: EntityId.WAILING_BANSHEE,
+        oneIn: 650,
+        item: ItemId.HAUNTED_RUINS_KEY,
+      ),
       xpPerExplore: 15,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.HAUNTED_RUINS_ENTRANCE],
@@ -989,6 +1039,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/ironroot_hills.png',
       palette: ZonePalette.ironroot,
       explorationLevel: 50,
+      dungeonKey: DungeonKey(
+        holder: EntityId.HILL_GIANT,
+        oneIn: 40,
+        item: ItemId.GAUNT_TOR_KEY,
+      ),
       xpPerExplore: 20,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.GAUNT_TOR_ENTRANCE],
@@ -1089,6 +1144,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/redwall_bluffs.png',
       palette: ZonePalette.redwall,
       explorationLevel: 50,
+      dungeonKey: DungeonKey(
+        holder: EntityId.ROC_FLEDGLING,
+        oneIn: 65,
+        item: ItemId.REDWALL_EYRIE_KEY,
+      ),
       xpPerExplore: 20,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.REDWALL_EYRIE_ENTRANCE],
@@ -1153,6 +1213,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/greyspine_mountain.png',
       palette: ZonePalette.greyspine,
       explorationLevel: 70,
+      dungeonKey: DungeonKey(
+        holder: EntityId.OGRE,
+        oneIn: 110,
+        item: ItemId.SPINEHOLD_CAVERNS_KEY,
+      ),
       xpPerExplore: 28,
 
       permanentEntities: [
@@ -1210,6 +1275,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/ashridge_mountains.png',
       palette: ZonePalette.ashridge,
       explorationLevel: 70,
+      dungeonKey: DungeonKey(
+        holder: EntityId.FIRE_ELEMENTAL,
+        oneIn: 275,
+        item: ItemId.ASHEN_VAULTS_KEY,
+      ),
       xpPerExplore: 28,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.ASHEN_VAULTS_ENTRANCE],
@@ -1285,6 +1355,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/frostcrown_peaks.png',
       palette: ZonePalette.frostcrown,
       explorationLevel: 90,
+      dungeonKey: DungeonKey(
+        holder: EntityId.YETI,
+        oneIn: 40,
+        item: ItemId.HOARFROST_HOLLOW_KEY,
+      ),
       xpPerExplore: 35,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.HOARFROST_HOLLOW_ENTRANCE],
@@ -1336,6 +1411,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/stormcrown_peaks.png',
       palette: ZonePalette.stormcrown,
       explorationLevel: 90,
+      dungeonKey: DungeonKey(
+        holder: EntityId.ROC,
+        oneIn: 120,
+        item: ItemId.THUNDERHALL_KEY,
+      ),
       xpPerExplore: 35,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.THUNDERHALL_ENTRANCE],
@@ -1380,6 +1460,11 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/moltenspire_peaks.png',
       palette: ZonePalette.moltenspire,
       explorationLevel: 90,
+      dungeonKey: DungeonKey(
+        holder: EntityId.DRAKE,
+        oneIn: 60,
+        item: ItemId.THE_CALDERA_KEY,
+      ),
       xpPerExplore: 35,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.THE_CALDERA_ENTRANCE],
@@ -1626,4 +1711,13 @@ enum ZoneId {
   /// The zone a saved [name] refers to, following [renamed]; null when it
   /// names nothing, so a retired zone can be dropped rather than thrown on.
   static ZoneId? byName(String name) => _byName[name] ?? renamed[name];
+
+  static final Map<ItemId, ZoneId> _byDungeonKey = {
+    for (final z in values)
+      if (z.definition.dungeonKey case final key?) key.item: z,
+  };
+
+  /// The zone whose dungeon [item] is the key to, or null when it is no
+  /// zone's dungeon key.
+  static ZoneId? ofDungeonKey(ItemId item) => _byDungeonKey[item];
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../controllers/level_up_controller.dart';
+import 'new_chip.dart';
 import 'package:provider/provider.dart';
 import '../catalogs/items/items.dart';
 import '../controllers/crafting_controller.dart';
@@ -222,6 +224,10 @@ class RecipeCard extends StatelessWidget {
     }
 
     final inputs = recipe.inputs.entries.toList();
+    // a recipe a level-up just opened wears NEW until it is tapped
+    final levelUps = watchLevelUps(context);
+    final newKey = LevelUpController.recipeKey(recipe.skill, recipe.name);
+    final fresh = levelUps?.isNew(newKey) ?? false;
     final underLevel = !crafting.meetsRecipeLevelRequirement(recipeId);
     final locked = lockWhenUnderLevel && underLevel;
     // a recipe above the player's level is unavailable on its own terms,
@@ -245,7 +251,12 @@ class RecipeCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         // a locked recipe cannot be picked
-        onTap: locked ? null : onTap,
+        onTap: locked
+            ? null
+            : () {
+                if (fresh) levelUps?.markSeen(newKey);
+                onTap?.call();
+              },
         child: SizedBox(
           height: height,
           width: double.infinity,
@@ -321,6 +332,10 @@ class RecipeCard extends StatelessWidget {
                         children: [
                           if (locked) ...[
                             Icon(Icons.lock, size: 14, color: palette.text),
+                            const SizedBox(width: 4),
+                          ],
+                          if (fresh) ...[
+                            const NewChip(key: ValueKey('recipe-new-chip')),
                             const SizedBox(width: 4),
                           ],
                           Text(

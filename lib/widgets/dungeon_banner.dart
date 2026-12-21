@@ -115,11 +115,16 @@ class DungeonBanner extends StatelessWidget {
     required this.onTap,
     this.active = false,
     this.locked = false,
+    this.keyHolder,
   });
 
-  /// What a locked banner says opens it: the zone explored to
-  /// `NodeService.dungeonPercent` (a test keeps the two in step).
-  static const lockedHint = 'Explore to 75%';
+  /// What a locked banner says opens it: the monster whose key drop opens
+  /// the dungeon (design/EXPLORATION_NODES.md §6, "Dungeon key").
+  static String lockedHint(String keyHolder) => 'Key drops from $keyHolder';
+
+  /// The name of the monster that drops the dungeon's key, shown under a
+  /// [locked] banner. Null shows only the lock.
+  final String? keyHolder;
 
   /// The dungeon, whose own scene art fills the card.
   final DungeonId dungeonId;
@@ -141,10 +146,10 @@ class DungeonBanner extends StatelessWidget {
   /// Goes into the dungeon; null for a [locked] one, which opens nothing.
   final VoidCallback? onTap;
 
-  /// Whether the dungeon is still shut: its zone's nodes aren't all fully
-  /// explored yet. Its art goes grey and dim, a lock and [lockedHint] stand
-  /// under its name, and the card opens nothing. Its loot still shows, so
-  /// the player can see what they are exploring toward.
+  /// Whether the dungeon is still shut: its key hasn't dropped yet. Its art
+  /// goes grey and dim, a lock and [lockedHint] stand under its name, and
+  /// the card opens nothing. Its loot still shows, so the player can see
+  /// what they are hunting the key for.
   final bool locked;
 
   /// Whether one of the dungeon's floors is what the action loop is
@@ -170,7 +175,8 @@ class DungeonBanner extends StatelessWidget {
     final label = [
       locked ? 'unknown' : name,
       'dungeon',
-      if (locked) 'locked, explore 75% of the zone to open it',
+      if (locked)
+        keyHolder == null ? 'locked' : 'locked, its key drops from $keyHolder',
       if (level != null) 'combat level $level',
       if (!locked && uniques.isNotEmpty)
         '${tally.had} of ${tally.total} unique drops collected, '
@@ -339,16 +345,18 @@ class DungeonBanner extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.lock_outline, size: 13, color: palette.textMuted),
-                const SizedBox(width: 5),
-                Text(
-                  lockedHint,
-                  style: HearthText.rowMeta.copyWith(
-                    fontSize: 12,
-                    height: 1.1,
-                    fontWeight: FontWeight.w700,
-                    color: palette.textMuted,
+                if (keyHolder != null) ...[
+                  const SizedBox(width: 5),
+                  Text(
+                    lockedHint(keyHolder!),
+                    style: HearthText.rowMeta.copyWith(
+                      fontSize: 12,
+                      height: 1.1,
+                      fontWeight: FontWeight.w700,
+                      color: palette.textMuted,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

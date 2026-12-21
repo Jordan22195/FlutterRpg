@@ -459,13 +459,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         return catalog[a.node]!.compareTo(catalog[b.node]!);
       });
     final roads = worldController.roadsToOpen(zoneId);
-    final goals = [
-      for (final r in roads) _roadCard(worldController, r),
-      // the zone's shut dungeon, a goal beside the roads: open by exploring
-      // every node
-      if (worldController.viewedZoneLockedDungeons().isNotEmpty)
-        _dungeonGoalCard(worldController, zoneId),
-    ];
+    final goals = [for (final r in roads) _roadCard(worldController, r)];
     final exploring = worldController.isExploringViewed();
     final last = worldController.lastExploreResult;
 
@@ -577,32 +571,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
         // the reveal plays on the map, which the shell brings into view
         onOpen: () => worldController.openPath(from, r.to),
       ),
-    );
-  }
-
-  /// The zone's shut dungeon as a goal card: the zone's explored percent
-  /// over what opens it ([WorldController.dungeonPercent]). It opens by
-  /// itself there.
-  Widget _dungeonGoalCard(WorldController worldController, ZoneId zoneId) {
-    final explored = worldController.zonePercent(zoneId);
-    final need = worldController.dungeonPercent;
-    return ExplorationGoalCard(
-      key: const ValueKey('dungeon-to-open'),
-      icon: Icon(Icons.fort, size: 22, color: context.palette.textMuted),
-      label: 'Dungeon ???',
-      found: explored.clamp(0, need),
-      need: need,
-      percent: true,
-      semanticsLabel: 'Locked dungeon, opens at $need% explored',
-      onTap: () {
-        final messenger = ScaffoldMessenger.of(context);
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('Explore $need% of this zone to open the dungeon'),
-          ),
-        );
-      },
     );
   }
 
@@ -792,8 +760,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// A found dungeon, drawn as a banner over the grid rather than a tile in
   /// it. Its tap is the tile's: into the dungeon.
   ///
-  /// A [locked] one is still shut, waiting on the zone's nodes: it shows
-  /// what opens it and goes nowhere.
+  /// A [locked] one is still shut, waiting on its key: it names the monster
+  /// that drops it and goes nowhere.
   Widget _dungeonBanner(
     WorldController worldController,
     DungeonEntity e, {
@@ -813,6 +781,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
       obtainedRarities: inventory.obtainedRarities,
       active: _isActive(worldController, e),
       locked: locked,
+      keyHolder: locked
+          ? worldController
+                .dungeonKeyOf(worldController.viewedZoneId)
+                ?.holder
+                .definition
+                .name
+          : null,
       onTap: locked ? null : () => _openEntity(worldController, e.id),
     );
   }

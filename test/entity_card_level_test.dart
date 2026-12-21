@@ -144,8 +144,7 @@ void main() {
     // opens the exploration screen, where the node tiles are; the zone
     // screen (the farm, stations and dungeons) otherwise
     bool exploration = false,
-    // finds every node in the zone and explores it to 75%, which opens
-    // its dungeon
+    // hands the zone its dungeon key, which opens its dungeon
     bool dungeonOpen = false,
     // stands in for the shell, which opens entity screens on the Action tab
     EntityOpener? opener,
@@ -184,11 +183,8 @@ void main() {
     }
     if (dungeonOpen) {
       final world = session.saveGameData.worldData;
-      for (final n in NodeService.explorable(zone.id)) {
-        exploreNodeFully(zone, world, n);
-      }
-      exploreZoneTo(zone, NodeService.dungeonPercent);
-      expect(NodeService.dungeonOpen(zone), isTrue);
+      world.dungeonKeys.add(zone.id);
+      expect(world.dungeonOpen(zone.id), isTrue);
     }
 
     await tester.pumpWidget(
@@ -1113,9 +1109,7 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('a dungeon stands locked until the zone is 75% explored', (
-    tester,
-  ) async {
+  testWidgets('a dungeon stands locked until its key drops', (tester) async {
     final pushed = _RouteLog();
     final session = await pumpExplore(
       tester,
@@ -1128,7 +1122,11 @@ void main() {
     expect(
       find.descendant(
         of: banner,
-        matching: find.text(DungeonBanner.lockedHint),
+        matching: find.text(
+          DungeonBanner.lockedHint(
+            ZoneId.TUTORIAL_FARM.definition.dungeonKey!.holder.definition.name,
+          ),
+        ),
       ),
       findsOneWidget,
     );
@@ -1140,18 +1138,16 @@ void main() {
       isNot(contains(EntityScreenRouterService.dungeonRouteName)),
     );
 
-    // every node uncovered is still shut: only a quarter of the way
+    // exploring opens nothing: every node capped is still shut
     final zone = session.saveGameData.worldData.zones[tileZone]!;
     final world = session.saveGameData.worldData;
-    for (final n in NodeService.explorable(zone.id)) {
-      exploreNodeFully(zone, world, n);
-    }
+    exploreZoneTo(zone, 100);
     session.worldController.notifyListeners();
     await settle(tester);
     expect(tester.widget<DungeonBanner>(banner).locked, isTrue);
 
-    // explored to 75%: the same banner, open
-    exploreZoneTo(zone, NodeService.dungeonPercent);
+    // the key drops: the same banner, open
+    world.dungeonKeys.add(zone.id);
     session.worldController.notifyListeners();
     await settle(tester);
     expect(banner, findsOneWidget);

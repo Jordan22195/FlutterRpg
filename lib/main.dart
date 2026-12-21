@@ -31,6 +31,7 @@ import 'screens/main_shell.dart';
 import 'theme/hearth_theme.dart';
 import 'theme/zone_palette.dart';
 import 'controllers/potion_controller.dart';
+import 'controllers/level_up_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -163,6 +164,7 @@ class _GameBootstrapState extends State<GameBootstrap>
       saveData = factory.newGame(
         catalogs,
         slotId: widget.saveSlots.activeSlotId,
+        starterTools: true,
       );
     }
 
@@ -297,6 +299,9 @@ class _GameBootstrapState extends State<GameBootstrap>
         ),
         ChangeNotifierProvider<ActivityHistoryController>.value(
           value: session.activityHistoryController,
+        ),
+        ChangeNotifierProvider<LevelUpController>.value(
+          value: session.levelUpController,
         ),
       ],
       // the whole app wears the palette of the zone being shown, so the

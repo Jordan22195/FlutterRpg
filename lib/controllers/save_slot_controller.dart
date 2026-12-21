@@ -256,7 +256,11 @@ class SaveSlotController extends ChangeNotifier {
   // to save, so a cap set up for testing still applies
   SaveGameData _freshSave(String slotId) {
     final factory = GameSessionFactory();
-    final fresh = factory.newGame(factory.catalog1(), slotId: slotId);
+    final fresh = factory.newGame(
+      factory.catalog1(),
+      slotId: slotId,
+      starterTools: true,
+    );
     final current = _session?.save().debugSettings;
     if (current != null) {
       fresh.debugSettings.maxSkillLevel = current.maxSkillLevel;

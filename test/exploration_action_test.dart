@@ -267,22 +267,20 @@ void main() {
       s.dispose();
     });
 
-    test('the dungeon opens at 75% explored', () {
+    test('exploring never opens the dungeon: only its key does', () {
       final s = buildSession();
       final world = s.saveGameData.worldData;
       final zone = zoneOf(s);
-      expect(NodeService.dungeonPercent, 75);
       // every node uncovered is only a quarter of the way
       for (final n in NodeService.explorable(zoneId)) {
         exploreNodeFully(zone, world, n);
       }
       expect(NodeService.zonePercent(zone), 25);
-      expect(NodeService.dungeonOpen(zone), isFalse);
-      exploreZoneTo(zone, 74);
-      expect(NodeService.zonePercent(zone), 74);
-      expect(NodeService.dungeonOpen(zone), isFalse);
-      exploreZoneTo(zone, 75);
-      expect(NodeService.dungeonOpen(zone), isTrue);
+      expect(world.dungeonOpen(zoneId), isFalse);
+      exploreZoneTo(zone, 100);
+      expect(world.dungeonOpen(zoneId), isFalse);
+      world.dungeonKeys.add(zoneId);
+      expect(world.dungeonOpen(zoneId), isTrue);
       s.dispose();
     });
 

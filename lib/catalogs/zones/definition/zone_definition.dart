@@ -5,6 +5,10 @@ import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/catalogs/zones/map_node_type.dart';
 import 'package:rpg/theme/zone_palette.dart';
 
+import 'dungeon_key.dart';
+
+export 'dungeon_key.dart';
+
 class ZoneDefinition {
   final String name;
   final List<EntityId> _permanentEntities;
@@ -58,6 +62,11 @@ class ZoneDefinition {
   /// up from the definition each time the zone is shown.
   final ZonePalette palette;
 
+  /// What opens the zone's dungeon: a key one monster here drops. Null for
+  /// a zone with no dungeon, or one whose dungeon stands open from the start
+  /// (the dev zones).
+  final DungeonKey? dungeonKey;
+
   const ZoneDefinition({
     required this.name,
     required List<WeightedDropTableEntry<EntityId>> discoverableEntities,
@@ -70,6 +79,7 @@ class ZoneDefinition {
     this.explorationLevel = 0,
     this.xpPerExplore = 0,
     this.palette = ZonePalette.meadow,
+    this.dungeonKey,
   }) : _discoverableEntities = discoverableEntities,
        _permanentEntities = permanentEntities;
 

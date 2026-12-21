@@ -19,6 +19,9 @@ import '../controllers/dungeon_controller.dart';
 import '../controllers/encounter_controller.dart';
 import '../controllers/inventory_controller.dart';
 import '../controllers/world_controller.dart';
+import '../controllers/level_up_controller.dart';
+import '../widgets/level_up_ribbon.dart';
+import 'skill_detail_screen.dart';
 import '../data/skill_data.dart';
 import '../data/ui_state.dart';
 import '../game_session.dart';
@@ -753,6 +756,8 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     // the Gear button wears a dot while any gear tile does
     final gearBadge = context.watch<InventoryController>().hasNewGear();
+    // and the Skills button while any skill has an unlock not yet looked at
+    final skillsBadge = watchLevelUps(context)?.hasAnyNew ?? false;
     // the Action tab is enabled by what runs too; the timing controller
     // notifies every frame, so only whether anything runs is watched
     context.select<ActionTimingController, bool>(
@@ -838,6 +843,20 @@ class _MainShellState extends State<MainShell> {
                   ),
                 },
               ),
+            // a level that unlocks something drops its ribbon over whatever
+            // tab is on stage; a tap opens the skill there
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: LevelUpRibbon(
+                onOpen: (skill) => _nav(_tab)?.push(
+                  ShellPageRoute(
+                    builder: (_) => SkillDetailScreen(skillId: skill),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
         bottomNavigationBar: HearthNavBar(
@@ -857,9 +876,10 @@ class _MainShellState extends State<MainShell> {
                   icon: Icons.map_outlined,
                   label: 'Map',
                 ),
-                ShellTab.skills => const HearthNavItem(
+                ShellTab.skills => HearthNavItem(
                   icon: Icons.trending_up,
                   label: 'Skills',
+                  badge: skillsBadge,
                 ),
                 ShellTab.inventory => const HearthNavItem(
                   icon: Icons.backpack_outlined,

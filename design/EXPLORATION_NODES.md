@@ -73,7 +73,7 @@ Nothing else pays out: no item drop, no scouting map, no flat zone XP.
 - **Roads:** road k of m (cheapest first) opens at zone % ≥ ⌈100 × (k+1)/(m+1)⌉ (`PathDiscoveryService.percentToOpen`): one road at 50%, two at 34% and 67%. The road's Exploration level gate stays. Replaces counting fully explored nodes. The road card shows "42%/50%" on a ten-segment bar, and its dialog reads "42% / 50% of this zone explored".
 - ~~**The zone dungeon** opens at zone % ≥ `NodeService.dungeonPercent` = 75.~~ Built, then **superseded** (2026-12-20) by the dungeon key below. Exploration plays no part in opening the dungeon.
 
-### Dungeon key *(2026-12-20, not built)*
+### Dungeon key *(2026-12-20, built)*
 
 - Each zone's dungeon opens with a **one-time key**: a named item dropped by **one designated monster** in that zone. That monster is the only way to get the key.
 - **No bad-luck protection:** a flat drop chance per kill, with no rise on repeated kills.
@@ -82,11 +82,15 @@ Nothing else pays out: no item drop, no scouting map, no flat zone XP.
 - The key gets its own line at the top of the offline summary.
 - The dungeon tile stays visible. While it is locked, its banner names the monster that drops the key.
 - **Why:** the key gives the player a reason to fight in the zone.
+- **Code:** `ZoneDefinition.dungeonKey` (`DungeonKey`: holder, 1-in-N, key item) on each zone; found keys are `WorldData.dungeonKeys` (saved as `dungeonKeys`), read through `WorldData.dungeonOpen`. `EncounterSystem._rollDungeonKey` rolls it after a kill of a zone's farm pool, so a dungeon member or another zone's copy of the holder never rolls. A batch rolls once at 1 − (1 − p)^kills. The key item goes in the bag as a keepsake; the offline summary leads with a "Dungeon opened" section.
+- **Saves from before keys** (no `dungeonKeys` list) keep every dungeon they could already enter: any run or clear on record, or the zone at the old 75% (`NodeService.legacyDungeonPercent`).
+- The explore tab no longer shows a dungeon goal card; the locked banner on the Encounters tab says "Key drops from …".
+- All 17 keys use the Goblin Queen Key icon for now.
 - **Key holder:** the highest-level monster on the zone's own roster. Dungeon monsters don't count.
-- **Tie-break (proposed):** when several monsters share the top level, the key goes to the one with the highest kill rate once the zone is fully explored, so a slow respawner (Iron Golem 2/h, Stone Golem 2.6/h) never throttles the grind. 8 of the 17 dungeon zones tie.
+- **Tie-break (agreed 2026-12-20):** when several monsters share the top level, the key goes to the one with the highest kill rate once the zone is fully explored, so a slow respawner (Iron Golem 2/h, Stone Golem 2.6/h) never throttles the grind. 8 of the 17 dungeon zones tie.
 - **The key is zone-scoped, not monster-scoped.** Several key holders also live in other zones (Fire Elemental in Moltenspire, Ogre in Frostcrown, Giant Scorpion in Redwall). The drop has to check the zone the kill happened in, not hang off the monster's definition.
 
-#### Drop chance draft *(2026-12-20, proposal)*
+#### Drop chances *(2026-12-20, built as drafted)*
 
 Method: pick a **target median** in hours of farming the holder in a fully explored zone (1h for the starter zones, then 2h, 3h, 4h by tier). The chance is ln 2 ÷ (target h × kills/h), rounded to a tidy 1/N. Kills/h is the holder's full-explore respawn rate (`baseRateAt` × 100, summed over the zone's nodes). The holder's respawn is the limit, not the player's kill speed.
 
@@ -143,5 +147,5 @@ Changes *(2026-12-20, built)*:
 
 1. Caps, progress, zone %, clamping on load, and grants stopping at the pool cap. (built)
 2. Fractional discoveries with the √ out-level term. (built)
-3. Roads and the dungeon on zone %. (built; the dungeon part is superseded by the dungeon key in §6 and has to be taken back out)
+3. Roads on zone %. (built; the dungeon part was replaced by the dungeon key in §6, built 2026-12-20)
 4. The UI pieces, each shippable on its own. (built)

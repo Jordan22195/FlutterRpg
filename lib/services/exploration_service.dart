@@ -6,7 +6,6 @@ import 'package:rpg/data/ObjectStack.dart';
 import '../catalogs/entities/entities.dart';
 import '../catalogs/items/items.dart';
 import 'inventory_service.dart';
-import 'node_service.dart';
 import 'weighted_drop_table_service.dart';
 import '../catalogs/zones/zones.dart';
 
@@ -255,10 +254,9 @@ class ExplorationService {
     final allEnts = <Entity>[];
     final zone = worldState.zones[zoneId] ?? nullZone;
 
-    // a permanent dungeon entrance stands open only once the zone is explored
-    // to NodeService.dungeonPercent
-    // is found
-    final dungeonOpen = NodeService.dungeonOpen(zone);
+    // a permanent dungeon entrance stands open only once the zone's dungeon
+    // key has dropped (WorldData.dungeonOpen)
+    final dungeonOpen = worldState.dungeonOpen(zoneId);
     allEnts.addAll(
       zone.permanentEntities.where((e) => dungeonOpen || e is! DungeonEntity),
     );

@@ -142,13 +142,17 @@ class WorldController extends ChangeNotifier {
   }
 
   /// The viewed zone's dungeons still shut: its permanent entrances, kept
-  /// off [viewedZoneEntities] until the zone is explored to
-  /// [NodeService.dungeonPercent] ([NodeService.dungeonOpen]). Empty once they're open.
+  /// off [viewedZoneEntities] until the zone's dungeon key drops
+  /// ([WorldData.dungeonOpen]). Empty once they're open.
   List<DungeonEntity> viewedZoneLockedDungeons() {
     final z = _worldState.zones[viewedZoneId];
-    if (z == null || NodeService.dungeonOpen(z)) return const [];
+    if (z == null || _worldState.dungeonOpen(viewedZoneId)) return const [];
     return z.permanentEntities.whereType<DungeonEntity>().toList();
   }
+
+  /// What opens [zone]'s dungeon: the key and the monster that drops it.
+  /// Null for a zone whose dungeon needs no key.
+  DungeonKey? dungeonKeyOf(ZoneId zone) => zone.definition.dungeonKey;
 
   // ---- exploration nodes (design/EXPLORATION_NODES.md) ----
 
@@ -367,9 +371,6 @@ class WorldController extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-  /// The [zonePercent] that opens a zone's dungeon.
-  int get dungeonPercent => NodeService.dungeonPercent;
 
   // ---- paths between zones ----
 

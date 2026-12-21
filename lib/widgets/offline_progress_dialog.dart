@@ -17,6 +17,7 @@ import 'skil_tile.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import '../catalogs/items/items.dart';
+import '../catalogs/zones/zone_id.dart';
 import 'crafting_info_panel.dart' show burntFoodCount;
 
 /// What the loop paid out while the player was away, shown once on the way
@@ -74,10 +75,29 @@ class OfflineProgressBody extends StatelessWidget {
     final xp = report.xp.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
+    // a dungeon key that dropped while away opened its dungeon: the news
+    // goes first, above the time away
+    final keys = [
+      for (final id in report.items.itemMap.keys)
+        if (ZoneId.ofDungeonKey(id) case final zone?) (id, zone),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (keys.isNotEmpty)
+          _Section(
+            title: 'Dungeon opened',
+            children: [
+              for (final (id, zone) in keys)
+                _StatRow(
+                  key: ValueKey('offline-dungeon-key-${id.name}'),
+                  label: id.definition.name,
+                  value: zone.definition.name,
+                ),
+            ],
+          ),
         _Section(
           title: 'Away',
           children: [
@@ -95,10 +115,7 @@ class OfflineProgressBody extends StatelessWidget {
             if (report.enemiesDefeated > 0)
               _StatRow(label: 'Defeated', value: '${report.enemiesDefeated}'),
             if (burntFoodCount(items) > 0)
-              _StatRow(
-                label: 'Burnt food',
-                value: '${burntFoodCount(items)}',
-              ),
+              _StatRow(label: 'Burnt food', value: '${burntFoodCount(items)}'),
             if (report.died) _StatRow(label: 'Died', value: _death(report)),
           ],
         ),
@@ -484,7 +501,7 @@ class _Section extends StatelessWidget {
 
 /// One label/value line, values right-aligned.
 class _StatRow extends StatelessWidget {
-  const _StatRow({required this.label, required this.value});
+  const _StatRow({super.key, required this.label, required this.value});
 
   final String label;
   final String value;

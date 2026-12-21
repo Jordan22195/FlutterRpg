@@ -1,7 +1,9 @@
+import 'dart:async';
 import '../utilities/util.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../controllers/level_up_controller.dart';
 import '../controllers/player_data_controller.dart';
 import '../data/skill_category.dart';
 import '../data/skill_data.dart';
@@ -10,6 +12,7 @@ import '../data/skill_unlocks.dart';
 import '../game_session.dart';
 import '../widgets/fill_bar.dart';
 import '../widgets/icon_renderer.dart';
+import '../widgets/new_chip.dart';
 import '../widgets/skill_info_sheet.dart';
 
 class SkillDetailScreen extends StatefulWidget {
@@ -24,9 +27,27 @@ class SkillDetailScreen extends StatefulWidget {
 class _SkillDetailScreenState extends State<SkillDetailScreen> {
   final _debugLevelController = TextEditingController();
 
+  /// Held from the start, so leaving the screen can clear the NEW marks the
+  /// player has now seen.
+  LevelUpController? _levelUps;
+
+  @override
+  void initState() {
+    super.initState();
+    _levelUps = readLevelUps(context);
+  }
+
   @override
   void dispose() {
     _debugLevelController.dispose();
+    // the marks stay up while the screen is open, so they can be read;
+    // leaving it counts as having looked. after the teardown: the tree is
+    // locked while it unmounts, and clearing them rebuilds the rings
+    final levelUps = _levelUps;
+    final skill = widget.skillId;
+    if (levelUps != null) {
+      scheduleMicrotask(() => levelUps.markSkillSeen(skill));
+    }
     super.dispose();
   }
 
@@ -43,6 +64,9 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
     final progress = controller.getSkillProgress(skillId);
 
     final unlocks = unlocksForSkill(skillId, catalogs);
+    final levelUps = watchLevelUps(context);
+    bool isNew(SkillUnlock u) =>
+        levelUps?.isNew(LevelUpController.unlockKey(skillId, u)) ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -63,7 +87,7 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
           const SizedBox(height: 12),
           _buildGoalCard(controller, skillId, level, xp),
           const SizedBox(height: 12),
-          _buildUnlocksCard(level, unlocks),
+          _buildUnlocksCard(level, unlocks, isNew),
           if (kDebugMode) ...[
             const SizedBox(height: 12),
             _buildDebugCard(controller, skillId, level),
@@ -233,7 +257,11 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
     );
   }
 
-  Widget _buildUnlocksCard(int level, List<SkillUnlock> unlocks) {
+  Widget _buildUnlocksCard(
+    int level,
+    List<SkillUnlock> unlocks,
+    bool Function(SkillUnlock) isNew,
+  ) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -253,10 +281,23 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
             else
               ...unlocks.map((unlock) {
                 final unlocked = level >= unlock.levelRequirement;
+                final fresh = isNew(unlock);
                 return Opacity(
                   opacity: unlocked ? 1 : 0.45,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Container(
+                    key: fresh ? ValueKey('unlock-new-${unlock.name}') : null,
+                    // a fresh unlock glows gold, so a long list still says
+                    // at a glance what the last level opened
+                    decoration: fresh
+                        ? BoxDecoration(
+                            color: newMarkColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                          )
+                        : null,
+                    padding: EdgeInsets.symmetric(
+                      vertical: 6,
+                      horizontal: fresh ? 6 : 0,
+                    ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -273,9 +314,20 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Lv ${unlock.levelRequirement} · ${unlock.name}',
-                                style: const TextStyle(fontSize: 13),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Lv ${unlock.levelRequirement} · '
+                                      '${unlock.name}',
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                  if (fresh) ...[
+                                    const SizedBox(width: 6),
+                                    const NewChip(),
+                                  ],
+                                ],
                               ),
                               if (unlock.detail != null)
                                 Text(

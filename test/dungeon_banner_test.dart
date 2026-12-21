@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rpg/services/node_service.dart';
 import 'package:rpg/catalogs/catalog_icons.dart';
 import 'package:rpg/catalogs/dungeons/dungeons.dart';
 import 'package:rpg/catalogs/items/items.dart';
@@ -50,6 +49,7 @@ void main() {
     bool levelMet = true,
     ZonePalette palette = ZonePalette.meadow,
     bool locked = false,
+    String? keyHolder,
   }) async {
     final taps = <String>[];
     await tester.pumpWidget(
@@ -66,6 +66,7 @@ void main() {
               obtainedRarities: (id) => obtained[id],
               onTap: () => taps.add('tap'),
               locked: locked,
+              keyHolder: keyHolder,
             ),
           ),
         ),
@@ -419,18 +420,18 @@ void main() {
     expect(levelColor(), context.gameColors.levelHard);
   });
 
-  testWidgets('a locked banner says to explore to 75% and opens nothing', (
+  testWidgets('a locked banner names its key holder and opens nothing', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    final taps = await pumpBanner(tester, locked: true);
+    final taps = await pumpBanner(
+      tester,
+      locked: true,
+      keyHolder: 'Rotwood Scarecrow',
+    );
 
     expect(find.byKey(const ValueKey('dungeon-banner-locked')), findsOneWidget);
-    expect(find.text(DungeonBanner.lockedHint), findsOneWidget);
-    expect(
-      DungeonBanner.lockedHint,
-      'Explore to ${NodeService.dungeonPercent}%',
-    );
+    expect(find.text('Key drops from Rotwood Scarecrow'), findsOneWidget);
     // the scene goes to a black silhouette, dim
     final art = tester.widget<Ink>(
       find.byKey(const ValueKey('dungeon-banner-art')),
@@ -446,7 +447,9 @@ void main() {
     await tester.pump();
     expect(taps, isEmpty);
     expect(
-      find.bySemanticsLabel(RegExp('locked, explore 75% of the zone')),
+      find.bySemanticsLabel(
+        RegExp('locked, its key drops from Rotwood Scarecrow'),
+      ),
       findsOneWidget,
     );
     semantics.dispose();

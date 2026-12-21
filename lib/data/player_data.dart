@@ -212,6 +212,11 @@ class PlayerData {
   /// the live tick and an offline settle read the same set.
   Set<ItemId> autoDrinkPotions = {};
 
+  /// The unlocks a level-up opened that the player has not looked at yet,
+  /// as LevelUpController.unlockKey strings ('SKILL|Category|Name'): each
+  /// wears a NEW mark until seen.
+  Set<String> newUnlocks = {};
+
   DateTime lastActionTime = DateTime.now();
 
   // mutable stats
@@ -251,6 +256,7 @@ class PlayerData {
       'stamina': stamina,
       'autoEatRule': autoEatRule.toJson(),
       'autoDrinkPotions': [for (final id in autoDrinkPotions) id.name],
+      'newUnlocks': newUnlocks.toList(),
       // the stance and the skill it lends its boost to travel together: a
       // strength stance on a rock boosts mining, which the stance alone
       // cannot say. without them a relaunch drops back to fast while the
@@ -359,7 +365,13 @@ class PlayerData {
               : AutoEatRule.standard
           // a save's old autoTendReagents / keepFireFed are ignored: reagents
           // go on by the action button now, not a switch
-          ..autoDrinkPotions = _readAutoDrinkPotions(json['autoDrinkPotions']);
+          ..autoDrinkPotions = _readAutoDrinkPotions(json['autoDrinkPotions'])
+          // a save from before the marks were kept has none
+          ..newUnlocks = {
+            if (json['newUnlocks'] is List)
+              for (final k in json['newUnlocks'] as List)
+                if (k is String) k,
+          };
 
     // a save from before the stance was kept comes back in fast, as it
     // always did. both halves or neither: a stance with no skill to boost

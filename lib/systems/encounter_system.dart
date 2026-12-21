@@ -164,11 +164,13 @@ class EncounterSystem {
     required PlayerData playerState,
     required WorldData worldState,
     required EncounterData encounter,
+    required InventoryData playerInventory,
     required int actionCount,
     required bool offline,
     required DateTime? at,
     required Duration? span,
     required EncounterActionResult Function() body,
+    Random? rng,
   }) {
     final zone = _nodeZoneOf(playerState, worldState, encounter.entity);
     if (zone == null) return body();
@@ -191,6 +193,14 @@ class EncounterSystem {
       // the time a batch spent waiting on regen is still time worked. a
       // fight that killed the player pays only for the part they lived
       if (offline && !result.playerDied) result.actionsPerformed = actionCount;
+      _rollDungeonKey(
+        zone,
+        worldState,
+        playerInventory,
+        encounter.itemDrops,
+        result,
+        rng,
+      );
     }
     if (offline && span != null) {
       _nodeService.endRegenWindow(zone, e, lent, start.add(span));
@@ -198,6 +208,41 @@ class EncounterSystem {
     if (e.count <= 0) result.waitingForRegen = true;
     return result;
   }
+
+  /// Rolls [zone]'s dungeon key for what [result] killed: a flat chance per
+  /// kill of the key's holder, here and in no other zone, until it drops
+  /// once (design/EXPLORATION_NODES.md §6, "Dungeon key"). The drop opens
+  /// the dungeon for good and pays the key into the bag.
+  ///
+  /// A batch rolls once for all its kills, at the chance that at least one
+  /// of them drops it, so an offline settle lands the key as often as the
+  /// same kills one by one would.
+  void _rollDungeonKey(
+    Zone zone,
+    WorldData worldState,
+    InventoryData playerInventory,
+    InventoryData encounterDrops,
+    EncounterActionResult result,
+    Random? rng,
+  ) {
+    final key = zone.id.definition.dungeonKey;
+    if (key == null || worldState.dungeonKeys.contains(zone.id)) return;
+    final kills = result.entitiesDefeated
+        .where((s) => s.id == key.holder)
+        .fold<int>(0, (sum, s) => sum + s.count);
+    if (kills <= 0) return;
+    final chance = 1 - pow(1 - key.chance, kills);
+    if ((rng ?? _keyRng).nextDouble() >= chance) return;
+    worldState.dungeonKeys.add(zone.id);
+    _payOutItems(
+      [ObjectStack<ItemId>(id: key.item, count: 1)],
+      playerInventory,
+      encounterDrops,
+      result,
+    );
+  }
+
+  static final Random _keyRng = Random();
 
   /// Runs n ticks of the currently active encounter.
   /// Mutates player/world/inventories/encounterState as needed.
@@ -223,10 +268,12 @@ class EncounterSystem {
     playerState: playerState,
     worldState: worldState,
     encounter: encounter,
+    playerInventory: playerInventory,
     actionCount: actionCount,
     offline: offline,
     at: at,
     span: span,
+    rng: rng,
     body: () => _executePlayerAction(
       playerState: playerState,
       encounter: encounter,
@@ -255,6 +302,7 @@ class EncounterSystem {
     playerState: playerState,
     worldState: worldState,
     encounter: encounter,
+    playerInventory: playerInventory,
     actionCount: actionCount,
     offline: offline,
     at: at,

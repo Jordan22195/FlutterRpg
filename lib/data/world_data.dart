@@ -20,13 +20,30 @@ class WorldData {
   /// rebuilds one from the old level gates and clears this.
   bool needsRoadMigration;
 
+  /// The zones whose dungeon key has dropped, which opens that zone's
+  /// dungeon for good (design/EXPLORATION_NODES.md §6, "Dungeon key").
+  final Set<ZoneId> dungeonKeys;
+
+  /// True for a save written before dungeon keys. Its dungeons opened on
+  /// exploration, so GameSessionFactory.create grants the key to every zone
+  /// whose dungeon a player there could already enter, and clears this.
+  bool needsDungeonKeyMigration;
+
   WorldData({
     required this.zones,
     Set<EntityId>? seenEntities,
     Set<(ZoneId, ZoneId)>? discoveredRoads,
     this.needsRoadMigration = false,
+    Set<ZoneId>? dungeonKeys,
+    this.needsDungeonKeyMigration = false,
   }) : seenEntities = seenEntities ?? <EntityId>{},
-       discoveredRoads = discoveredRoads ?? <(ZoneId, ZoneId)>{};
+       discoveredRoads = discoveredRoads ?? <(ZoneId, ZoneId)>{},
+       dungeonKeys = dungeonKeys ?? <ZoneId>{};
+
+  /// Whether [zone]'s dungeon is open: its key has dropped, or the zone's
+  /// dungeon needs no key at all.
+  bool dungeonOpen(ZoneId zone) =>
+      zone.definition.dungeonKey == null || dungeonKeys.contains(zone);
 
   /// Where every player starts: the one zone known before any road is.
   static const ZoneId startingZone = ZoneId.TUTORIAL_FARM;
@@ -59,6 +76,7 @@ class WorldData {
       'discoveredRoads': [
         for (final road in discoveredRoads) ZoneTravelGraph.encodeRoad(road),
       ]..sort(),
+      'dungeonKeys': [for (final z in dungeonKeys) z.name]..sort(),
     };
   }
 
@@ -127,11 +145,24 @@ class WorldData {
       }
     }
 
+    // a save from before dungeon keys has no list; GameSessionFactory.create
+    // grants the dungeons it could already enter
+    final keys = <ZoneId>{};
+    final rawKeys = json['dungeonKeys'];
+    if (rawKeys is List) {
+      for (final raw in rawKeys) {
+        final id = raw is String ? ZoneId.byName(raw) : null;
+        if (id != null) keys.add(id);
+      }
+    }
+
     return WorldData(
       zones: zones,
       seenEntities: seen,
       discoveredRoads: roads,
       needsRoadMigration: rawRoads is! List,
+      dungeonKeys: keys,
+      needsDungeonKeyMigration: rawKeys is! List,
     );
   }
 }

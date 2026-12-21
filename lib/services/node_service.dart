@@ -73,7 +73,8 @@ class NodeService {
   List<NodeId> nodesIn(ZoneId zone) => NodeId.inZone(zone);
 
   /// Whether [node] holds a dungeon entrance. Such a node is never
-  /// explored: the zone's dungeon stands, locked, until [dungeonOpen].
+  /// explored: the zone's dungeon stands, locked, until its key drops
+  /// ([WorldData.dungeonOpen]).
   static bool isDungeon(NodeId node) => node.definition.entities.any(
     (e) => e.definition is DungeonEntityDefinition,
   );
@@ -113,14 +114,10 @@ class NodeService {
     return entriesOf(node).every(state.isFound);
   }
 
-  /// The [zonePercent] that opens a zone's dungeon
-  /// (design/EXPLORATION_NODES.md §6).
-  static const int dungeonPercent = 75;
-
-  /// Whether [zone]'s dungeon is open: its [zonePercent] at
-  /// [dungeonPercent]. True for a zone with nothing to explore.
-  static bool dungeonOpen(Zone zone) =>
-      explorable(zone.id).isEmpty || zonePercent(zone) >= dungeonPercent;
+  /// The [zonePercent] that opened a zone's dungeon before dungeon keys
+  /// (design/EXPLORATION_NODES.md §6). Read only by the save migration that
+  /// grants the key to dungeons a player could already enter.
+  static const int legacyDungeonPercent = 75;
 
   /// How many of [zone]'s explorable nodes are uncovered, out of how many
   /// it has.
@@ -163,7 +160,7 @@ class NodeService {
   }
 
   /// [zoneProgress] as a whole percent, rounded down, so a gate shown as
-  /// met is met. What the road and dungeon gates compare against.
+  /// met is met. What the road gates compare against.
   static int zonePercent(Zone zone) =>
       (zoneProgress(zone) * 100 + 1e-9).floor().clamp(0, 100);
 

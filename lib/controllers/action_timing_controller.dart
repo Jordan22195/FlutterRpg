@@ -477,6 +477,10 @@ class ActionTimingController extends ChangeNotifier {
   /// floors are what pause.
   VoidCallback? onHoldExpired;
 
+  /// Called after the loop settles a gap it came back from offline, once
+  /// the settle's xp has landed.
+  VoidCallback? onOfflineSettled;
+
   /// Whether the running action has nothing to act on just now, and its
   /// interval should stand still: a zone farm pool waiting on its nodes to
   /// regrow. Asked every live frame; wired to the encounter controller.
@@ -564,6 +568,7 @@ class ActionTimingController extends ChangeNotifier {
       _playerState,
     )) {
       _offlineProgressSystem.settle(_playerState, _actionTimingState);
+      onOfflineSettled?.call();
     }
     notifyListeners();
   }

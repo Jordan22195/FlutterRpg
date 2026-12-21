@@ -15198,6 +15198,163 @@ enum ItemId {
       value: 0,
       iconAsset: "assets/icons/items/goblin_queen_key.png",
     ),
+  ),
+
+  // ── ZONE DUNGEON KEYS ───────────────────────────────────────────
+  // one per zone dungeon, dropped once by one monster in the zone; the
+  // drop opens the dungeon (ZoneDefinition.dungeonKey). Kept as a keepsake.
+  GRAINERY_KEY(
+    ItemDefinition(
+      name: "Grainery Key",
+      value: 0,
+      description: "Dropped by a Rotwood Scarecrow. It opened the Grainery.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  WOLF_DEN_KEY(
+    ItemDefinition(
+      name: "Wolf Den Key",
+      value: 0,
+      description: "Dropped by a Forest Wolf. It opened the Wolf Den.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  REEDMAZE_KEY(
+    ItemDefinition(
+      name: "Reedmaze Key",
+      value: 0,
+      description: "Dropped by a Snapping Turtle. It opened The Reedmaze.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  SILT_WARRENS_KEY(
+    ItemDefinition(
+      name: "Silt Warrens Key",
+      value: 0,
+      description: "Dropped by a Crocodile. It opened The Silt Warrens.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  BRINEDEEP_CAVES_KEY(
+    ItemDefinition(
+      name: "Brinedeep Caves Key",
+      value: 0,
+      description: "Dropped by a Sea Serpent. It opened the Brinedeep Caves.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  SPIDER_DEN_KEY(
+    ItemDefinition(
+      name: "Spider Den Key",
+      value: 0,
+      description: "Dropped by a Zombie. It opened the Spider Den.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  DROWNED_FEN_KEY(
+    ItemDefinition(
+      name: "Drowned Fen Key",
+      value: 0,
+      description: "Dropped by a Moss Golem. It opened the Drowned Fen.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  TEMPEST_REACH_KEY(
+    ItemDefinition(
+      name: "Tempest Reach Key",
+      value: 0,
+      description: "Dropped by a Sabertooth. It opened the Tempest Reach.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  OLD_SORROW_MINE_KEY(
+    ItemDefinition(
+      name: "Old Sorrow Mine Key",
+      value: 0,
+      description: "Dropped by a Giant Scorpion. It opened the Old Sorrow Mine.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  HAUNTED_RUINS_KEY(
+    ItemDefinition(
+      name: "Haunted Ruins Key",
+      value: 0,
+      description: "Dropped by a Wailing Banshee. It opened the Haunted Ruins.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  GAUNT_TOR_KEY(
+    ItemDefinition(
+      name: "Gaunt Tor Key",
+      value: 0,
+      description: "Dropped by a Hill Giant. It opened the Gaunt Tor.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  REDWALL_EYRIE_KEY(
+    ItemDefinition(
+      name: "Redwall Eyrie Key",
+      value: 0,
+      description: "Dropped by a Roc Fledgling. It opened The Redwall Eyrie.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  SPINEHOLD_CAVERNS_KEY(
+    ItemDefinition(
+      name: "Spinehold Caverns Key",
+      value: 0,
+      description: "Dropped by a Ogre. It opened the Spinehold Caverns.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  ASHEN_VAULTS_KEY(
+    ItemDefinition(
+      name: "Ashen Vaults Key",
+      value: 0,
+      description: "Dropped by a Fire Elemental. It opened The Ashen Vaults.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  HOARFROST_HOLLOW_KEY(
+    ItemDefinition(
+      name: "Hoarfrost Hollow Key",
+      value: 0,
+      description: "Dropped by a Yeti. It opened the Hoarfrost Hollow.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  THUNDERHALL_KEY(
+    ItemDefinition(
+      name: "Thunderhall Key",
+      value: 0,
+      description: "Dropped by a Roc. It opened the Thunderhall.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
+  ),
+  THE_CALDERA_KEY(
+    ItemDefinition(
+      name: "Caldera Key",
+      value: 0,
+      description: "Dropped by a Drake. It opened The Caldera.",
+      iconAsset: "assets/icons/items/goblin_queen_key.png",
+      quality: Rarity.RARE,
+    ),
   );
 
   const ItemId(this.definition);
