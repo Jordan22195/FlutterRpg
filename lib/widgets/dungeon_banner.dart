@@ -347,13 +347,19 @@ class DungeonBanner extends StatelessWidget {
                 Icon(Icons.lock_outline, size: 13, color: palette.textMuted),
                 if (keyHolder != null) ...[
                   const SizedBox(width: 5),
-                  Text(
-                    lockedHint(keyHolder!),
-                    style: HearthText.rowMeta.copyWith(
-                      fontSize: 12,
-                      height: 1.1,
-                      fontWeight: FontWeight.w700,
-                      color: palette.textMuted,
+                  // a long monster name wraps rather than running off a
+                  // phone-width banner: the name is the point of the line
+                  Flexible(
+                    child: Text(
+                      lockedHint(keyHolder!),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: HearthText.rowMeta.copyWith(
+                        fontSize: 12,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: palette.textMuted,
+                      ),
                     ),
                   ),
                 ],

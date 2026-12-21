@@ -9,6 +9,7 @@ import '../data/skill_data.dart';
 import '../data/skill_unlocks.dart';
 import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
+import 'art_header.dart';
 import 'icon_renderer.dart';
 import 'new_chip.dart';
 import 'skil_tile.dart';
@@ -108,27 +109,35 @@ class _LevelUpRibbonState extends State<LevelUpRibbon>
       reverseCurve: Curves.easeIn,
     );
 
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-        child: AnimatedBuilder(
-          animation: slide,
-          builder: (context, child) => FractionalTranslation(
-            translation: Offset(0, -1.4 * (1 - slide.value)),
-            child: Opacity(opacity: _slide.value.clamp(0.0, 1.0), child: child),
-          ),
-          child: GestureDetector(
-            key: const ValueKey('level-up-ribbon'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              widget.onOpen(ribbon.skill);
-              _leave(controller);
-            },
-            onVerticalDragEnd: (d) {
-              if ((d.primaryVelocity ?? 0) < 0) _leave(controller);
-            },
-            child: _RibbonCard(ribbon: ribbon, iconsKey: _iconsKey),
+    // below the header strip, never over it: the back arrow and the status
+    // row live there, and a back tap must not land on the ribbon instead
+    final top = ArtHeader.collapsedHeight(MediaQuery.paddingOf(context).top);
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: ClipRect(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: AnimatedBuilder(
+            animation: slide,
+            builder: (context, child) => FractionalTranslation(
+              translation: Offset(0, -1.4 * (1 - slide.value)),
+              child: Opacity(
+                opacity: _slide.value.clamp(0.0, 1.0),
+                child: child,
+              ),
+            ),
+            child: GestureDetector(
+              key: const ValueKey('level-up-ribbon'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                widget.onOpen(ribbon.skill);
+                _leave(controller);
+              },
+              onVerticalDragEnd: (d) {
+                if ((d.primaryVelocity ?? 0) < 0) _leave(controller);
+              },
+              child: _RibbonCard(ribbon: ribbon, iconsKey: _iconsKey),
+            ),
           ),
         ),
       ),
