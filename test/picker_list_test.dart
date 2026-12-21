@@ -331,6 +331,27 @@ void main() {
       session.dispose();
     });
 
+    testWidgets('another save opens the picker fresh, not where it was left', (
+      tester,
+    ) async {
+      final first = await pumpCraftingScreen(tester);
+      await openSheet(tester);
+      await tester.tap(find.bySemanticsLabel('Iron tab'));
+      await tester.pump();
+      await closeSheet(tester);
+      first.dispose();
+
+      // a different save loaded in the same run of the app
+      await tester.pumpWidget(const SizedBox());
+      final second = await pumpCraftingScreen(tester);
+      await openSheet(tester);
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Copper .*, (level|locked)')),
+        findsWidgets,
+      );
+      second.dispose();
+    });
+
     testWidgets(
       'a locked recipe cannot be picked, and the close button dismisses',
       (tester) async {

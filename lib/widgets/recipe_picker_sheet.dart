@@ -142,8 +142,9 @@ class RecipePickerSheet extends StatefulWidget {
 }
 
 /// Where a skill's picker was left: its tab and how far down the list it
-/// was scrolled. Kept for the session, so reopening the picker puts the
-/// player back where they were rather than at the top of "All".
+/// was scrolled. Kept per loaded save, so reopening the picker puts the
+/// player back where they were rather than at the top of "All", while
+/// another save opens its pickers fresh.
 class _PickerPlace {
   String? metal;
   double offset = 0;
@@ -151,22 +152,28 @@ class _PickerPlace {
 
 final _disenchantId = EnchantingController.disenchantRecipeId;
 
-final Map<SkillId, _PickerPlace> _places = {};
+/// The places, keyed by the save's [PlayerDataController]: every loaded save
+/// builds its own, so switching saves leaves the old save's places behind.
+var _places = Expando<Map<SkillId, _PickerPlace>>();
 
 /// Forgets where every recipe picker was left. For tests, which share one
 /// isolate and so would otherwise inherit each other's tabs.
 @visibleForTesting
-void resetRecipePickerPlaces() => _places.clear();
+void resetRecipePickerPlaces() => _places = Expando();
 
 class _RecipePickerSheetState extends State<RecipePickerSheet> {
-  late final _PickerPlace _place = _places.putIfAbsent(
-    widget.skill,
-    _PickerPlace.new,
-  );
+  late final _PickerPlace _place;
+  late final ScrollController _scroll;
 
-  late final ScrollController _scroll = ScrollController(
-    initialScrollOffset: _place.offset,
-  )..addListener(() => _place.offset = _scroll.offset);
+  @override
+  void initState() {
+    super.initState();
+    final save = context.read<PlayerDataController>();
+    final places = _places[save] ??= {};
+    _place = places.putIfAbsent(widget.skill, _PickerPlace.new);
+    _scroll = ScrollController(initialScrollOffset: _place.offset)
+      ..addListener(() => _place.offset = _scroll.offset);
+  }
 
   /// The metal tab showing; null is every metal.
   String? get _metal => _place.metal;
