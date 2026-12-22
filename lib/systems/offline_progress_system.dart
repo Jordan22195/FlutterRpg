@@ -13,6 +13,7 @@ import '../services/time_stats_service.dart';
 import '../data/time_stats_data.dart';
 import '../data/inventory_data.dart';
 import 'activity_history_system.dart';
+import 'offline_report_probe.dart';
 import 'potion_system.dart';
 
 /// Settles the time the app spent backgrounded while an action was running.
@@ -85,6 +86,12 @@ class OfflineProgressSystem {
        _potionSystem = potionSystem,
        _inventoryData = inventoryData;
 
+  /// Reads the game around the settle - dungeon clears, chests, roads,
+  /// buffs, what was spent - by comparing a snapshot taken before it with
+  /// the state after. Optional, so a settle can be driven on its own in a
+  /// test; set once the session's controllers exist.
+  OfflineReportProbe? probe;
+
   /// A settle is owed once the loop is running and frames have not arrived
   /// for longer than the offline threshold; it is in progress while the
   /// replay runs.
@@ -139,7 +146,10 @@ class OfflineProgressSystem {
     // open the buffer: everything the actions below produce is collected
     // into one report rather than passing silently into the player's data
     _offlineProgressService.begin(_offlineProgressData, timeAway);
-    _offlineProgressData.report.capped = capped;
+    final report = _offlineProgressData.report;
+    report.capped = capped;
+    final snapshot = probe?.capture();
+    report.staminaStart = playerState.stamina;
 
     // xp per action for each skill the action trains, measured from the
     // segment before this one. empty until the first segment has run, which
@@ -327,9 +337,18 @@ class OfflineProgressSystem {
       if (++segments > maxSegments) break;
     }
 
+    // the loop stopped short of the gap - materials ran out, a node was
+    // stripped - and the player did not die: the report says when
+    if (!timingState.running && remaining > 0 && !report.died) {
+      report.stoppedAfter =
+          timeAway -
+          Duration(microseconds: ((remaining + overCap) * 1e6).round());
+    }
+
     // the loop stopped short: the action's requirements failed and the
     // player spent the rest of the window idle, recovering
     if (remaining + overCap > 0) {
+      report.restingSeconds += remaining + overCap;
       // the loop stopped, so the rest of the gap is idle at whatever the
       // player's stats are by its end
       _recover(playerState, remaining + overCap);
@@ -353,6 +372,10 @@ class OfflineProgressSystem {
       );
     }
 
+    report.staminaEnd = playerState.stamina;
+    report.staminaMax = _playerDataService.getMaxStamina(playerState);
+    if (snapshot != null) probe!.fill(snapshot, report);
+
     // closes the buffer and promotes the report for the ui. safe here
     // because every bound action runs synchronously: fireOffline wraps the
     // call in a Future.sync, so an action that ever went async would settle
@@ -369,6 +392,9 @@ class OfflineProgressSystem {
     // it a settle that starts on an empty locked boost would cut a segment
     // of zero and end there, leaving the rest of the gap unsettled.
     if (timingState.boostLocked && playerState.stamina <= 0) {
+      if (_offlineProgressData.report.boostSkill != null) {
+        _offlineProgressData.report.staminaEmptied = true;
+      }
       _actionTimingService.setLockActionSpeed(false, timingState);
       timingState.percentOfMaxBoost = 0.0;
       timingState.boostVelocity = 0.0;
@@ -526,7 +552,9 @@ class OfflineProgressSystem {
     int actions,
   ) {
     final at = playerState.lastActionTime;
+    final report = _offlineProgressData.report;
     if (!timingState.boostLocked) {
+      report.normalSeconds += seconds;
       _recover(playerState, seconds, at: at);
       return;
     }
@@ -536,6 +564,15 @@ class OfflineProgressSystem {
     final multiplier = _actionTimingService.getCurrentSpeedMultiplier(
       timingState,
     );
+    if (multiplier > 1) {
+      report.boostedSeconds += seconds;
+      report.boostSkill = _playerDataService.getBoostSkill(playerState);
+      if (multiplier > report.boostMultiplier) {
+        report.boostMultiplier = multiplier;
+      }
+    } else {
+      report.normalSeconds += seconds;
+    }
     if (multiplier > 1 && seconds > 0) {
       _awardXp(playerState, {
         _playerDataService.getBoostSkill(playerState): multiplier * seconds,
@@ -564,6 +601,7 @@ class OfflineProgressSystem {
         playerState,
         at: at,
       );
+      report.staminaEmptied = true;
       _actionTimingService.setLockActionSpeed(false, timingState);
       timingState.percentOfMaxBoost = 0.0;
       timingState.boostVelocity = 0.0;

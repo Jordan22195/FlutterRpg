@@ -326,6 +326,7 @@ class EncounterController extends ChangeNotifier {
       _offlineProgressService.recordDeath(
         _offlineProgressData,
         killedBy: _encounterState.entity?.id,
+        floor: _runningFloor(),
       );
       _actionTimingController.stop();
       _playerDataService.heal(1, _playerState);
@@ -470,7 +471,21 @@ class EncounterController extends ChangeNotifier {
   /// the timing system is settling time away, so normal play costs a call
   /// and a flag check.
   void _recordOfflineResult() {
-    _offlineProgressService.record(_offlineProgressData, latestActionResult);
+    _offlineProgressService.record(
+      _offlineProgressData,
+      latestActionResult,
+      floor: _runningFloor(),
+    );
+  }
+
+  /// The dungeon floor the fight on screen belongs to, or null when the
+  /// loop is not running one.
+  int? _runningFloor() {
+    final running = _dungeonService.runningEntity(_dungeonRun);
+    if (running == null || !identical(_encounterState.entity, running)) {
+      return null;
+    }
+    return _dungeonRun.runningSlot;
   }
 
   /// Hands the running floor off to whatever comes next, keeping the loop
@@ -974,6 +989,7 @@ class EncounterController extends ChangeNotifier {
       _offlineProgressService.recordDeath(
         _offlineProgressData,
         killedBy: entity.id,
+        floor: _runningFloor(),
       );
       _actionTimingController.stop();
       _playerDataService.heal(1, _playerState);

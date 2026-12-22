@@ -1,4 +1,6 @@
+import '../catalogs/dungeons/dungeon_id.dart';
 import '../catalogs/entities/entities.dart';
+import '../catalogs/zones/zone_id.dart';
 import 'inventory_data.dart';
 import 'skill_data.dart';
 import '../catalogs/items/items.dart';
@@ -47,6 +49,110 @@ class OfflineProgressReport {
   EntityId? killedBy;
   Duration? diedAfter;
 
+  // ---- what the activity was ----
+
+  /// What the loop was doing, in the activity log's words ("Ran Silt
+  /// Warrens in Mudmouth"). Empty when nothing was bound.
+  String headline = '';
+
+  /// The skill the action trains, for the header's icon.
+  SkillId activitySkill = SkillId.NULL;
+
+  // ---- why it stopped ----
+
+  /// How far into the gap the loop stopped short of it, when it did and
+  /// the player did not die: materials ran out, a node was stripped.
+  Duration? stoppedAfter;
+
+  /// The input whose stack the settle emptied, when one did: the likeliest
+  /// reason the loop stopped.
+  ItemId? outOf;
+
+  // ---- what it used ----
+
+  /// Food eaten while away, by hand or by the auto-eater.
+  Map<ItemId, int> foodEaten = {};
+
+  /// Everything else the settle consumed - crafting inputs, fuel - worked
+  /// out as before + gained - after for each item. Potions and food are
+  /// kept apart in [potionsUsed] and [foodEaten].
+  Map<ItemId, int> spent = {};
+
+  // ---- dungeons ----
+
+  /// The dungeon the loop was running, when it was.
+  DungeonId dungeonId = DungeonId.NULL;
+
+  /// Chests the full clears earned.
+  int chestsEarned = 0;
+
+  /// Clears of each floor, by floor index.
+  Map<int, int> floorClears = {};
+
+  /// Kills on each floor, by floor index.
+  Map<int, Map<EntityId, int>> floorDefeated = {};
+
+  /// The floor the player died on.
+  int? diedOnFloor;
+
+  /// Bosses killed for the first time ever.
+  List<EntityId> firstBossKills = [];
+
+  /// Damage the fights dealt.
+  int damageDealt = 0;
+
+  // ---- exploring ----
+
+  /// Entities found for the first time on their node.
+  List<EntityId> firstFinds = [];
+
+  /// Roads that became openable while away.
+  List<ZoneId> roadsOpenable = [];
+
+  /// The zone explored, and its explored percent before and after; null
+  /// when the loop was not exploring.
+  ZoneId? exploredZone;
+  int? exploredFrom;
+  int? exploredTo;
+
+  // ---- buffs ----
+
+  /// Buffs and fires that ran out while away, by the item that made them.
+  List<ItemId> buffsExpired = [];
+
+  /// Fires still burning in the zone, with the time they have left.
+  Map<ItemId, Duration> firesBurning = {};
+
+  // ---- boost and stamina ----
+
+  /// The stance a locked boost ran in: Speed or Strength. Null when the
+  /// boost was never locked.
+  SkillId? boostSkill;
+
+  /// The top multiplier the boost reached.
+  double boostMultiplier = 1;
+
+  /// Seconds run boosted, run at normal speed, and spent idle recovering.
+  double boostedSeconds = 0;
+  double normalSeconds = 0;
+  double restingSeconds = 0;
+
+  /// The stamina bar at the start and end of the gap, and its ceiling.
+  double? staminaStart;
+  double? staminaEnd;
+  double staminaMax = 0;
+
+  /// The bar hit zero while a boost held it.
+  bool staminaEmptied = false;
+
+  // ---- levels and items ----
+
+  /// Each skill's level when the gap started, for the rings and unlocks.
+  Map<SkillId, int> levelsFrom = {};
+
+  /// Items gained that the player held none of when the gap started.
+  Set<ItemId> newItems = {};
+
   /// How many kills that adds up to, for the summary line above the tiles.
   int get enemiesDefeated =>
       entitiesDefeated.values.fold(0, (sum, count) => sum + count);
@@ -62,7 +168,8 @@ class OfflineProgressReport {
       items.equipment.isEmpty &&
       entities.isEmpty &&
       entitiesDefeated.isEmpty &&
-      potionsUsed.isEmpty;
+      potionsUsed.isEmpty &&
+      foodEaten.isEmpty;
 }
 
 /// The buffer offline progress is collected into.

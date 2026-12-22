@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../controllers/level_up_controller.dart';
 import '../controllers/player_data_controller.dart';
 import '../data/skill_category.dart';
 import '../data/skill_data.dart';
 import '../screens/skill_detail_screen.dart';
 import 'icon_renderer.dart';
+import 'new_chip.dart';
 import '../utilities/shell_page_route.dart';
 
 /// A single skill in the grouped skills grid: a progress ring in the skill's
@@ -23,6 +25,7 @@ class SkillGridTile extends StatelessWidget {
     final controller = context.watch<PlayerDataController>();
     final progress = controller.getSkillProgress(id).clamp(0.0, 1.0);
     final level = controller.getSkillLevel(id);
+    final hasNew = watchLevelUps(context)?.hasNewFor(id) ?? false;
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -38,6 +41,7 @@ class SkillGridTile extends StatelessWidget {
             width: ringSize,
             height: ringSize,
             child: Stack(
+              clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
                 SizedBox.expand(
@@ -66,6 +70,22 @@ class SkillGridTile extends StatelessWidget {
                     ),
                   ],
                 ),
+                // an unlock from a level-up is still unseen
+                if (hasNew)
+                  Positioned(
+                    key: const ValueKey('skill-new-dot'),
+                    top: 0,
+                    right: 0,
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: newMarkColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: scheme.surface, width: 1.5),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

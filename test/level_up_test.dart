@@ -17,6 +17,7 @@ import 'package:rpg/services/file_manager_service.dart';
 import 'package:rpg/utilities/image_resolver.dart';
 import 'package:rpg/widgets/level_up_ribbon.dart';
 import 'package:rpg/widgets/skil_tile.dart';
+import 'package:rpg/widgets/skill_grid_tile.dart';
 
 // Level-ups: every level pops the skill's rings and taps the phone; a level
 // that unlocks something drops a ribbon naming it and marks it NEW until it
@@ -240,6 +241,14 @@ void main() {
 
       expect(levelUps.popSerial(_skill), 0);
       expect(levelUps.ribbon, isNull);
+      // but what the levels unlocked is still marked NEW
+      for (final u in first.unlocks) {
+        expect(
+          levelUps.isNew(LevelUpController.unlockKey(_skill, u)),
+          isTrue,
+          reason: u.name,
+        );
+      }
 
       session.dispose();
     });
@@ -404,6 +413,56 @@ void main() {
       expect(sparks, findsNothing);
       // the dot stays until the unlocks are looked at
       expect(find.byKey(const ValueKey('skill-new-dot')), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      session.dispose();
+    });
+
+    testWidgets('the Skills screen\'s grid ring carries the new dot too, '
+        'until the unlocks are seen', (tester) async {
+      registerCatalogIconResolvers();
+      EnumImageProviderLookup.register<SkillId>(
+        SkillController.imageProviderFor,
+      );
+      final factory = GameSessionFactory();
+      final catalogs = factory.catalog1();
+      final session = factory.create(
+        save: factory.newGame(catalogs),
+        catalogs: catalogs,
+        vsync: const TestVSync(),
+      );
+      final levelUps = session.levelUpController;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<GameSession>.value(value: session),
+            ChangeNotifierProvider<PlayerDataController>.value(
+              value: session.playerDataController,
+            ),
+            ChangeNotifierProvider<LevelUpController>.value(value: levelUps),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: Center(child: SkillGridTile(id: _skill)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final dot = find.byKey(const ValueKey('skill-new-dot'));
+      expect(dot, findsNothing);
+
+      final first = _firstUnlock(_skill, session);
+      _setLevel(session, _skill, first.level - 1);
+      levelUps.rebaseline();
+      _setLevel(session, _skill, first.level);
+      session.playerDataController.refresh();
+      await tester.pump();
+      expect(dot, findsOneWidget);
+
+      levelUps.markSkillSeen(_skill);
+      await tester.pump();
+      expect(dot, findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       session.dispose();

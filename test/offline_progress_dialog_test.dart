@@ -31,6 +31,26 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
+// the rollout runs for several seconds: Skip jumps it to the end, after
+// which the button reads Continue
+Future<void> finishRollout(WidgetTester tester) async {
+  final skip = find.widgetWithText(FilledButton, 'Skip');
+  if (skip.evaluate().isNotEmpty) {
+    await tester.tap(skip);
+    await tester.pump();
+  }
+}
+
+String withCommas(int n) {
+  final s = n.toString();
+  final out = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) out.write(',');
+    out.write(s[i]);
+  }
+  return out.toString();
+}
+
 Map<String, dynamic> toRawSave(SaveGameData save) {
   return jsonDecode(jsonEncode(save.toJson())) as Map<String, dynamic>;
 }
@@ -134,16 +154,20 @@ void main() {
         const Duration(minutes: 5).inMicroseconds ~/ interval.inMicroseconds;
     // the clock keeps running while the app loads, so the settle can see a
     // little more than five minutes: one explore over, at most
+    await finishRollout(tester);
     expect(
       find.byWidgetPredicate(
         (w) =>
-            w is Text && (w.data == '$explores' || w.data == '${explores + 1}'),
+            w is Text &&
+            ((w.data ?? '').contains(' $explores actions') ||
+                (w.data ?? '').contains(' ${explores + 1} actions')),
       ),
       findsOneWidget,
     );
     expect(find.text('Exploration'), findsOneWidget);
     // what the walk turned up: the meadow's entities, counted
-    expect(find.text('DISCOVERED'), findsOneWidget);
+    expect(find.text('ACTIVITY'), findsOneWidget);
+    expect(find.text('Found'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
@@ -160,9 +184,9 @@ void main() {
     await settle(tester);
 
     expect(find.text('While you were away'), findsOneWidget);
-    // what it felled: a total on the away line, and tiles of its own
+    // what it felled: tiles of its own under Activity
+    expect(find.text('ACTIVITY'), findsOneWidget);
     expect(find.text('Defeated'), findsOneWidget);
-    expect(find.text('DEFEATED'), findsOneWidget);
     expect(find.text('Woodcutting'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
@@ -179,8 +203,7 @@ void main() {
 
     // one modal, and it says what happened
     expect(find.text('While you were away'), findsOneWidget);
-    expect(find.text('Died'), findsOneWidget);
-    expect(find.textContaining('Chicken'), findsWidgets);
+    expect(find.textContaining('Died to a Chicken'), findsOneWidget);
     // the shell's own bare death dialog stands down for it
     expect(find.text('You died'), findsNothing);
 
@@ -197,6 +220,8 @@ void main() {
     await settle(tester);
     expect(find.text('While you were away'), findsOneWidget);
 
+    // the button skips the rollout first, then closes
+    await finishRollout(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await settle(tester);
 
@@ -219,7 +244,7 @@ void main() {
     );
     await settle(tester);
     expect(find.text('While you were away'), findsOneWidget);
-    expect(find.text('1m'), findsOneWidget);
+    expect(find.textContaining('1m away'), findsOneWidget);
 
     // and away again for two hours without reading it: the app is suspended
     // with the dialog up, and the first frame back sees the gap
@@ -240,9 +265,13 @@ void main() {
     expect(identical(timing.pendingOfflineReport, first), isTrue);
     expect(first.timeAway, greaterThan(const Duration(hours: 2)));
     expect(first.actionCount, greaterThan(firstActions));
-    expect(find.text('2h 1m'), findsOneWidget);
-    expect(find.text('1m'), findsNothing);
-    expect(find.text('${first.actionCount}'), findsOneWidget);
+    expect(find.textContaining('2h 1m away'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^1m away')), findsNothing);
+    await finishRollout(tester);
+    expect(
+      find.textContaining('${withCommas(first.actionCount)} actions'),
+      findsOneWidget,
+    );
 
     // closing it closes the lot: nothing left behind to raise again
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
@@ -254,7 +283,7 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('potions drunk while away are listed under Used', (tester) async {
+  testWidgets('potions drunk while away are listed under Spent', (tester) async {
     final factory = GameSessionFactory();
     final catalogs = factory.catalog1();
     final session = factory.create(
@@ -291,8 +320,9 @@ void main() {
     );
     await settle(tester);
 
-    expect(find.text('USED'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('SPENT'), findsOneWidget);
+    expect(find.text('Potions'), findsOneWidget);
+    expect(find.text('−3'), findsOneWidget);
     session.dispose();
   });
 

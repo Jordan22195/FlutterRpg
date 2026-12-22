@@ -1,3 +1,4 @@
+import '../catalogs/dungeons/dungeon_id.dart';
 import '../catalogs/entities/entities.dart';
 import '../data/action_result.dart';
 import '../data/offline_progress_data.dart';
@@ -49,10 +50,17 @@ class OfflineProgressService {
     }
   }
 
-  void record(OfflineProgressData data, EncounterActionResult result) {
+  /// [floor] is the dungeon floor the result was fought on, when the loop
+  /// was running one, so the report can split kills by floor.
+  void record(
+    OfflineProgressData data,
+    EncounterActionResult result, {
+    int? floor,
+  }) {
     observer?.onEncounterResult(result);
     if (!data.processing) return;
     _recordActions(data, result.actionsPerformed);
+    if (result.damageDone > 0) data.report.damageDealt += result.damageDone;
     _recordXp(data, result.xp);
     _inventoryService.addItems(data.report.items, result.items);
     for (final item in result.equipment) {
@@ -71,7 +79,26 @@ class OfflineProgressService {
         (count) => count + entity.count,
         ifAbsent: () => entity.count,
       );
+      if (floor != null && floor >= 0) {
+        data.report.floorDefeated
+            .putIfAbsent(floor, () => {})
+            .update(
+              entity.id,
+              (count) => count + entity.count,
+              ifAbsent: () => entity.count,
+            );
+      }
     }
+  }
+
+  /// [count] of [food] eaten while the settle ran.
+  void recordFood(OfflineProgressData data, ItemId food, int count) {
+    if (!data.processing || count <= 0) return;
+    data.report.foodEaten.update(
+      food,
+      (n) => n + count,
+      ifAbsent: () => count,
+    );
   }
 
   /// Explore has its own result type: it settles a whole batch in one fire
@@ -92,6 +119,11 @@ class OfflineProgressService {
     // than a map
     _recordXp(data, {SkillId.EXPLORATION: result.xp});
     _inventoryService.addItems(data.report.items, result.items);
+    for (final first in result.firstDiscoveries) {
+      if (!data.report.firstFinds.contains(first)) {
+        data.report.firstFinds.add(first);
+      }
+    }
     for (final entity in result.entities) {
       if (entity.count <= 0) continue;
       data.report.entities.update(
@@ -122,11 +154,12 @@ class OfflineProgressService {
 
   /// The fight that killed the player, and when. A death always earns a
   /// report, however short the gap that held it.
-  void recordDeath(OfflineProgressData data, {EntityId? killedBy}) {
+  void recordDeath(OfflineProgressData data, {EntityId? killedBy, int? floor}) {
     observer?.onDeath(killedBy);
     if (!data.processing) return;
     data.report.died = true;
     data.report.killedBy = killedBy;
+    if (floor != null && floor >= 0) data.report.diedOnFloor = floor;
   }
 
   /// How far into the gap the death landed. Known only once the settle has
@@ -174,6 +207,64 @@ class OfflineProgressService {
         into.diedAfter = into.timeAway + later.diedAfter!;
       }
     }
+    if (later.stoppedAfter != null) {
+      into.stoppedAfter = into.timeAway + later.stoppedAfter!;
+    }
+    if (later.diedOnFloor != null) into.diedOnFloor = later.diedOnFloor;
+    into.outOf = later.outOf ?? into.outOf;
+    if (into.headline.isEmpty) {
+      into.headline = later.headline;
+      into.activitySkill = later.activitySkill;
+    }
+    if (into.dungeonId == DungeonId.NULL) into.dungeonId = later.dungeonId;
+    into.chestsEarned += later.chestsEarned;
+    into.damageDealt += later.damageDealt;
+    for (final e in later.floorClears.entries) {
+      into.floorClears.update(e.key, (n) => n + e.value, ifAbsent: () => e.value);
+    }
+    for (final floor in later.floorDefeated.entries) {
+      final to = into.floorDefeated.putIfAbsent(floor.key, () => {});
+      for (final e in floor.value.entries) {
+        to.update(e.key, (n) => n + e.value, ifAbsent: () => e.value);
+      }
+    }
+    void addNew<T>(List<T> to, List<T> from) {
+      for (final x in from) {
+        if (!to.contains(x)) to.add(x);
+      }
+    }
+
+    addNew(into.firstBossKills, later.firstBossKills);
+    addNew(into.firstFinds, later.firstFinds);
+    addNew(into.roadsOpenable, later.roadsOpenable);
+    addNew(into.buffsExpired, later.buffsExpired);
+    // the later gap's fires are the ones still burning now
+    into.firesBurning = later.firesBurning;
+    into.buffsExpired.removeWhere(later.firesBurning.containsKey);
+    if (later.exploredZone != null) {
+      if (into.exploredZone != later.exploredZone) {
+        into.exploredFrom = later.exploredFrom;
+      }
+      into.exploredZone = later.exploredZone;
+      into.exploredTo = later.exploredTo;
+    }
+    // boost: durations add, the start is the first gap's and the end the
+    // second's
+    into.boostSkill ??= later.boostSkill;
+    if (later.boostMultiplier > into.boostMultiplier) {
+      into.boostMultiplier = later.boostMultiplier;
+    }
+    into.boostedSeconds += later.boostedSeconds;
+    into.normalSeconds += later.normalSeconds;
+    into.restingSeconds += later.restingSeconds;
+    into.staminaStart ??= later.staminaStart;
+    into.staminaEnd = later.staminaEnd ?? into.staminaEnd;
+    if (later.staminaMax > 0) into.staminaMax = later.staminaMax;
+    into.staminaEmptied = into.staminaEmptied || later.staminaEmptied;
+    for (final e in later.levelsFrom.entries) {
+      into.levelsFrom.putIfAbsent(e.key, () => e.value);
+    }
+    into.newItems.addAll(later.newItems);
     into.timeAway += later.timeAway;
     into.capped = into.capped || later.capped;
     into.actionCount += later.actionCount;
@@ -207,6 +298,8 @@ class OfflineProgressService {
     addCounts(into.entities, later.entities);
     addCounts(into.entitiesDefeated, later.entitiesDefeated);
     addCounts(into.potionsUsed, later.potionsUsed);
+    addCounts(into.foodEaten, later.foodEaten);
+    addCounts(into.spent, later.spent);
   }
 
   /// The actions one fire actually performed, which is not always the count

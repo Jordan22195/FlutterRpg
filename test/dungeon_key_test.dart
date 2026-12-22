@@ -356,11 +356,12 @@ void main() {
     await tester.pump();
 
     final row = find.byKey(ValueKey('offline-dungeon-key-${key.item.name}'));
-    expect(find.text('DUNGEON OPENED'), findsOneWidget);
+    // news: a highlight, above the loot that carried it
+    expect(find.text('HIGHLIGHTS'), findsOneWidget);
     expect(row, findsOneWidget);
     expect(
       tester.getTopLeft(row).dy,
-      lessThan(tester.getTopLeft(find.text('Time away')).dy),
+      lessThan(tester.getTopLeft(find.text('GAINED')).dy),
     );
     session.dispose();
   });

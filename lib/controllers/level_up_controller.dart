@@ -36,7 +36,8 @@ class LevelUp {
 /// mark on each unlock until the player has looked at it.
 ///
 /// Levels gained in an offline settle are not celebrated here — the offline
-/// dialog reports those — so the settle calls [rebaseline].
+/// dialog reports those — so the settle calls [absorbOffline], which only
+/// marks what they unlocked.
 ///
 /// The NEW marks are the save's own set (PlayerData.newUnlocks), so they
 /// outlast a relaunch.
@@ -150,6 +151,31 @@ class LevelUpController extends ChangeNotifier {
   /// Takes the levels as they stand as already seen, celebrating nothing:
   /// for an offline settle, whose levels the offline dialog reports.
   void rebaseline() => _known = _levels();
+
+  /// Takes the levels an offline settle brought as seen - no pop, no
+  /// haptic, no ribbon: the offline dialog is their celebration - but marks
+  /// everything they unlocked NEW, so the Skills tab still points at it.
+  void absorbOffline() {
+    final now = _levels();
+    var marked = false;
+    for (final skill in _skills) {
+      final before = _known[skill] ?? now[skill]!;
+      final after = now[skill]!;
+      if (after <= before) continue;
+      for (final u in unlocksBetween(skill, before, after)) {
+        marked = _fresh.add(unlockKey(skill, u)) || marked;
+      }
+    }
+    _known = now;
+    if (marked) notifyListeners();
+  }
+
+  /// [skill]'s unlocks whose level falls in (from, to], lowest first.
+  List<SkillUnlock> unlocksBetween(SkillId skill, int from, int to) =>
+      _unlocksFor(skill)
+          .where((u) => u.levelRequirement > from && u.levelRequirement <= to)
+          .toList()
+        ..sort((a, b) => a.levelRequirement.compareTo(b.levelRequirement));
 
   /// Takes the ribbon on show away, so the next one waiting comes up.
   void dismissRibbon() {

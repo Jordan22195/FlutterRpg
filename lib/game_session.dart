@@ -10,6 +10,7 @@ import 'package:rpg/controllers/enchanting_controller.dart';
 import 'package:rpg/services/enchanting_service.dart';
 import 'package:rpg/systems/enchanting_system.dart';
 import 'package:rpg/systems/offline_progress_system.dart';
+import 'package:rpg/systems/offline_report_probe.dart';
 import 'package:rpg/systems/activity_history_system.dart';
 import 'package:rpg/services/activity_history_service.dart';
 import 'package:rpg/controllers/activity_history_controller.dart';
@@ -667,7 +668,10 @@ class GameSessionFactory {
     );
     offlineProgressService.observer = activityHistorySystem;
     potionSystem.onDrink = activityHistorySystem.onPotionDrunk;
-    encounterSystem.onEat = activityHistorySystem.onFoodEaten;
+    encounterSystem.onEat = (food, count) {
+      activityHistorySystem.onFoodEaten(food, count);
+      offlineProgressService.recordFood(offlineProgressData, food, count);
+    };
     ActionTimingSystem actionSpeedSystem = ActionTimingSystem(
       actionTimingService: actionTimingService,
       playerDataService: playerDataService,
@@ -937,7 +941,34 @@ class GameSessionFactory {
       unlocksFor: (skill) => unlocksForSkill(skill, catalogs),
       marks: save.playerData.newUnlocks,
     );
-    actionTimingController.onOfflineSettled = levelUpController.rebaseline;
+    // levels an offline settle brings are the offline dialog's to show, but
+    // what they unlock still gets its NEW marks
+    actionTimingController.onOfflineSettled = levelUpController.absorbOffline;
+
+    // what the settle did around the action - dungeon clears, chests,
+    // roads, buffs, what it spent - read as a before/after comparison
+    offlineProgressSystem.probe = OfflineReportProbe(
+      inventory: save.inventoryData,
+      buffs: () => save.playerData.buffData,
+      dungeonRun: save.dungeonRun,
+      dungeonProgress: save.dungeonProgress,
+      currentZone: () => save.playerData.currentZoneId,
+      levelOf: playerDataController.getSkillLevel,
+      describe: () {
+        final key = activityHistorySystem.currentKey();
+        if (key == null) return null;
+        return (
+          headline: activityHistoryController.headline(
+            ActivityLogEntry(key: key, startedAt: DateTime.now()),
+          ),
+          skill: key.skill,
+        );
+      },
+      isExploring: () =>
+          activityHistorySystem.currentKey()?.kind == BoundActionKind.EXPLORE,
+      zonePercent: worldController.zonePercent,
+      openablePaths: worldController.openablePaths,
+    );
 
     return GameSession(
       saveGameData: save,
