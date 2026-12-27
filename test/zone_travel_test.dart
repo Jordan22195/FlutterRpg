@@ -22,14 +22,14 @@ void main() {
       );
       expect(
         graph.travelTime(ZoneId.SOUTH_HAVEN, ZoneId.FOREST_MINE),
-        const Duration(milliseconds: 500),
+        const Duration(seconds: 5),
       );
 
       // and a multi-hop trip is the sum along the road:
-      // farm >2.5s> forest >5s> haven >0.5s> mine
+      // farm >2.5s> forest >5s> haven >5s> mine
       expect(
         graph.travelTime(ZoneId.TUTORIAL_FARM, ZoneId.FOREST_MINE),
-        const Duration(seconds: 8),
+        const Duration(milliseconds: 12500),
       );
 
       // dev zones sit off the graph and are instant, both directions
@@ -93,12 +93,10 @@ void main() {
     });
 
     test('an edge is timed in the direction you would walk it', () {
-      // the connection table records haven>mine as half a second and
-      // mine>haven as five, and the badge on that road has to say which of
-      // those you're about to walk rather than splitting the difference
+      // the mine is as far down as it is back up
       expect(
         ZoneTravelGraph.edgeTravelTime(ZoneId.SOUTH_HAVEN, ZoneId.FOREST_MINE),
-        const Duration(milliseconds: 500),
+        const Duration(seconds: 5),
       );
       expect(
         ZoneTravelGraph.edgeTravelTime(ZoneId.FOREST_MINE, ZoneId.SOUTH_HAVEN),

@@ -582,8 +582,9 @@ class WorldController extends ChangeNotifier {
 
   /// The entities that can drop [item], for its "Dropped by" list: the
   /// known ones first, most standing first, then the ones still to find.
-  /// Known is ever found ([WorldData.seenEntities]), a zone's permanent
-  /// fixture, or one that stands in no zone (a dungeon's monsters).
+  /// Known is ever found or, in a dungeon, ever beaten
+  /// ([WorldData.seenEntities]), or a zone's permanent fixture. One the
+  /// player can never meet ([DropSources.isObtainable]) is left out.
   List<DropSource> dropSources(ItemId item) {
     final standing = <EntityId, int>{};
     // a permanent entity is always on its zone's screen, so always known
@@ -605,7 +606,8 @@ class WorldController extends ChangeNotifier {
 
     final sources = [
       for (final id in DropSources.entitiesDropping(item))
-        if (id.definition case final EncounterEntityDefinition def)
+        if (id.definition case final EncounterEntityDefinition def
+            when DropSources.isObtainable(id) || standing.containsKey(id))
           DropSource(
             entity: id,
             zone:
@@ -615,8 +617,7 @@ class WorldController extends ChangeNotifier {
             known:
                 _worldState.seenEntities.contains(id) ||
                 permanent.containsKey(id) ||
-                standing.containsKey(id) ||
-                DropSources.homeZoneOf(id) == null,
+                standing.containsKey(id),
             visitable: bestZone.containsKey(id) || permanent.containsKey(id),
           ),
     ];
@@ -634,6 +635,10 @@ class WorldController extends ChangeNotifier {
     return _encounterSystem.buildEntityDetails(
       playerState: _playerState,
       entity: e,
+      // the zone's key is only on its holder's table until it drops
+      dungeonKey: _worldState.dungeonKeys.contains(viewedZoneId)
+          ? null
+          : dungeonKeyOf(viewedZoneId),
       // what working this entity costs per action from here, boost and all:
       // the info tab is read mid-fight, so the rate it quotes has to be the
       // one the button being held is actually producing. Not the interval

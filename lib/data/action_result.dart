@@ -6,6 +6,7 @@ import '../catalogs/zones/nodes/node_definition.dart';
 import '../catalogs/zones/nodes/node_id.dart';
 
 class EncounterActionResult {
+  /// Xp paid to the player, gear's xp bonus included.
   Map<SkillId, double> xp = {};
   List<ObjectStack> items = [];
 
@@ -95,7 +96,7 @@ class ExploreResult {
   /// ([ExplorationSystem.itemFindsEnabled]).
   final List<ObjectStack<ItemId>> items = [];
 
-  /// Exploration xp awarded.
+  /// Exploration xp awarded, gear's xp bonus included.
   double xp = 0;
 
   /// A live action's damage roll: 0 on a miss.

@@ -1016,7 +1016,7 @@ enum EntityId {
   COW_BOSS(
     CombatEntityDefinition(
       cow,
-      fibLevel: 4,
+      fibLevel: 5,
       name: "Bo",
       isDungeonBoss: true,
       // cow meat and beef in place of the class's generic meat, and a
@@ -1167,7 +1167,7 @@ enum EntityId {
   THICKET_WEAVER(
     CombatEntityDefinition(
       spider,
-      fibLevel: 7,
+      fibLevel: 8,
       name: "Thicket Weaver",
       isDungeonBoss: true,
       // a bulk haul of its silk, and a pile of venom
@@ -1318,7 +1318,7 @@ enum EntityId {
   FENMAW_BLOOM(
     CombatEntityDefinition(
       mireFlytrap,
-      fibLevel: 8,
+      fibLevel: 9,
       name: "Fenmaw Bloom",
       isDungeonBoss: true,
       // its haul: the swamp's combat herb, in bulk
@@ -1632,12 +1632,12 @@ enum EntityId {
   // Ooze · swamp. The slime grown old in the bog: the same ooze in bulk,
   // and the core it was named for, often enough to brew with.
   OOZE(CombatEntityDefinition(ooze, fibLevel: 8, name: "Ooze")),
-  // the Drowned Fen's Ooze Pits boss: an ooze at level 55, its cores in
-  // bulk, and its belt
+  // the Drowned Fen's Ooze Pits boss: an ooze at level 89, its cores in
+  // bulk, and its gloves
   PRIMORDIAL_OOZE(
     CombatEntityDefinition(
       ooze,
-      fibLevel: 8,
+      fibLevel: 9,
       name: "Primordial Ooze",
       isDungeonBoss: true,
       // its haul: a stack of runes, the class's top enchanting line
@@ -2563,7 +2563,7 @@ enum EntityId {
   BIG_RED(
     CombatEntityDefinition(
       bigRed,
-      fibLevel: 4,
+      fibLevel: 5,
       name: "Big Red",
       isDungeonBoss: true,
       itemDrops: [
@@ -3450,7 +3450,7 @@ enum EntityId {
   // ── OLD SORROW MINE · copperdust flats ──
   // The played-out mine under the flats' mesas, Tempest Reach's tier: L55
   // packrats and bats at the headframe, L89 crawlers and stone golems in
-  // the deep works, a boss at the end of every floor and the L144 Lode
+  // the deep works, an L144 boss at the end of every floor and the Lode
   // Golem at the bottom. Nothing in it is a man: the miners are long gone.
   //
   // level 55, the headframe's thieves: they carry off anything that
@@ -3518,7 +3518,7 @@ enum EntityId {
   PACKRAT_KING(
     CombatEntityDefinition(
       giantRat,
-      fibLevel: 9,
+      fibLevel: 10,
       name: "The Packrat King",
       isDungeonBoss: true,
       itemDrops: [
@@ -3564,7 +3564,7 @@ enum EntityId {
   DUSKWING_MATRIARCH(
     CombatEntityDefinition(
       giantBat,
-      fibLevel: 9,
+      fibLevel: 10,
       name: "Duskwing Matriarch",
       isDungeonBoss: true,
       itemDrops: [
@@ -3606,7 +3606,7 @@ enum EntityId {
   THE_BORER(
     CombatEntityDefinition(
       theBorer,
-      fibLevel: 9,
+      fibLevel: 10,
       name: "The Borer",
       isDungeonBoss: true,
       itemDrops: [

@@ -632,6 +632,19 @@ class GameSessionFactory {
       save.worldData.needsDungeonKeyMigration = false;
     }
 
+    // migration: a save from before dungeon kills were recorded as seen
+    // knows the monsters of every floor it has cleared
+    for (final MapEntry(key: dungeon, value: floors)
+        in save.dungeonProgress.runs.entries) {
+      final entries = dungeon.definition.entries;
+      for (final floor in floors.keys) {
+        if (floor >= entries.length) continue;
+        for (final ref in entries[floor].entities) {
+          save.worldData.seenEntities.add(ref.entityId);
+        }
+      }
+    }
+
     final equipmentSystem = EquipmentSystem(
       inventoryService: inventoryService,
       equipmentService: equipmentService,

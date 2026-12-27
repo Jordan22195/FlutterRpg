@@ -131,7 +131,7 @@ class EnchantingSystem {
     result.items.add(gained);
     result.actionsPerformed = 1;
     result.xp = {SkillId.ENCHANTING: _statTotal(item) * 2.0};
-    _playerDataService.applyXp(playerState, result.xp);
+    result.xp = _playerDataService.applyXp(playerState, result.xp);
     return result;
   }
 
@@ -196,7 +196,7 @@ class EnchantingSystem {
     result.equipment.add(item);
     result.actionsPerformed = 1;
     result.xp = {SkillId.ENCHANTING: recipe.xp};
-    _playerDataService.applyXp(playerState, result.xp);
+    result.xp = _playerDataService.applyXp(playerState, result.xp);
     return result;
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
+import 'package:rpg/data/equipment_data.dart';
 import 'package:rpg/controllers/action_timing_controller.dart';
 import 'package:rpg/data/action_result.dart';
 import 'package:rpg/data/offline_progress_data.dart';
@@ -106,6 +107,61 @@ void main() {
         isNotEmpty,
       );
       expect(session.actionTimingController.offlineReportSequence, 1);
+
+      session.actionTimingController.stop();
+      session.dispose();
+    });
+
+    // an onyx ring lifts every xp award, and the report has to show the
+    // lifted number: what the player's skill actually gained
+    void wearOnyx(GameSession session) {
+      session.saveGameData.playerData.equipmentData.armorEquipment[ArmorSlots
+          .FINGER] = EquipmentItem(
+        id: ItemId.ONYX_RADIANT_RING,
+        quality: Rarity.COMMON,
+      );
+      expect(
+        EquipmentService().xpPercentBonus(
+          session.saveGameData.playerData.equipmentData,
+        ),
+        greaterThan(0),
+      );
+    }
+
+    test('an explore reports its xp with the gear bonus in it', () {
+      final session = newSession();
+      wearOnyx(session);
+      final skill =
+          session.saveGameData.playerData.skillData[SkillId.EXPLORATION]!;
+      session.worldController.startExplore();
+      final before = skill.xp;
+
+      settle(session, longGap);
+
+      final report = session.actionTimingController.pendingOfflineReport!;
+      expect(skill.xp, greaterThan(before));
+      expect(report.xp[SkillId.EXPLORATION], closeTo(skill.xp - before, 1e-6));
+
+      session.actionTimingController.stop();
+      session.dispose();
+    });
+
+    test('an encounter reports its xp with the gear bonus in it', () {
+      final session = newSession();
+      wearOnyx(session);
+      final save = session.saveGameData;
+      final tree = EntityId.TREE.build() as EncounterEntity;
+      save.worldData.zones[save.playerData.currentZoneId]!.discoveredEntities
+          .add(tree);
+      final skill = save.playerData.skillData[SkillId.WOODCUTTING]!;
+      expect(session.encounterController.startEncounterActionFor(tree), isTrue);
+      final before = skill.xp;
+
+      settle(session, longGap);
+
+      final report = session.actionTimingController.pendingOfflineReport!;
+      expect(skill.xp, greaterThan(before));
+      expect(report.xp[SkillId.WOODCUTTING], closeTo(skill.xp - before, 1e-6));
 
       session.actionTimingController.stop();
       session.dispose();

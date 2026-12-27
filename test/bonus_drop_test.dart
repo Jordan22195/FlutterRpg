@@ -181,9 +181,12 @@ void main() {
         id.build() as CombatEntity,
       );
 
-      // no bonus row at all: no rolls of its own, and no reagent part
+      // no bonus row of its own: no rolls, and no reagent part
       expect(def.reagentDrop, isNull);
-      expect(details.drops.where((d) => d.bonus), isEmpty);
+      // (it holds its zone's dungeon key, which is the zone's, not its own)
+      expect(details.drops.where((d) => d.bonus).map((d) => d.itemId), [
+        ItemId.GRAINERY_KEY,
+      ]);
       final main = details.drops.where((d) => !d.bonus).toList();
       expect(main.length, def.itemDrops.flattened.length);
       expect(

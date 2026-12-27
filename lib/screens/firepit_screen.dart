@@ -42,7 +42,7 @@ firepit screen contents:
  logs and the reagent that picks the stat. the cooking card is locked
  until a cookfire is picked; the button then cooks, lighting the picked
  cookfire on its first tick and relighting it whenever it burns out
--the Tending timer and the skill rings
+-the Tending (or Cooking) timer and the skill rings
 -tabbed panel of items cooked this session and recipe stats
 -the dock: stop, the button naming its action, and put-out beside it
 */
@@ -191,6 +191,15 @@ class _FirepitScreenState extends State<FirepitScreen>
     // firemaking ring sideways the moment a cookfire catches
     const skills = <SkillId>[SkillId.FIREMAKING, SkillId.COOKING];
 
+    // the timer names the work it is counting: the craft running here, or
+    // the picked card's while nothing is
+    final timing = !controller.isCraftingHere()
+        ? activeSection
+        : controller.getRecipe(controller.activeRecipeId).skill ==
+              SkillId.COOKING
+        ? _Section.cook
+        : _Section.fire;
+
     final actionLabel = _actionLabel(activeSection, fire, fireRecipeId);
 
     final zone = context.watch<WorldController>().viewedZoneDefinition();
@@ -325,8 +334,12 @@ class _FirepitScreenState extends State<FirepitScreen>
                       // there until the player arrives
                       if (context.watch<WorldController>().isViewingCurrentZone)
                         ActionTimerRow(
-                          label: 'Tending',
-                          color: colors.firemaking,
+                          label: timing == _Section.cook
+                              ? 'Cooking'
+                              : 'Tending',
+                          color: timing == _Section.cook
+                              ? colors.cooking
+                              : colors.firemaking,
                           progress: controller.craftProgress,
                           interval: controller.craftInterval,
                         )

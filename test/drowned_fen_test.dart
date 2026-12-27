@@ -35,14 +35,14 @@ void main() {
       }
     });
 
-    test('its mobs run L34-55 and its bosses 55, 55, 89', () {
+    test('its mobs run L34-55 and its bosses 89', () {
       final bosses = [for (final card in fen.entries) card.entities.last];
       expect(bosses.map((b) => b.entityId), [
         EntityId.FENMAW_BLOOM,
         EntityId.PRIMORDIAL_OOZE,
         EntityId.MOSSHEART_COLOSSUS,
       ]);
-      expect(bosses.map((b) => levelOf(b.entityId)), [55, 55, 89]);
+      expect(bosses.map((b) => levelOf(b.entityId)), [89, 89, 89]);
       for (final b in bosses) {
         expect(
           (b.entityId.definition as CombatEntityDefinition).isDungeonBoss,

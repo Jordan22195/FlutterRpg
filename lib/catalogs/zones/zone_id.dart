@@ -197,7 +197,11 @@ enum ZoneId {
       xpPerExplore: 5,
       // the vale's river: pike from Fishing 20, salmon from 35 — the band
       // its monsters sit on, and the water its Mudlurc Fishers cook from
-      permanentEntities: [EntityId.REEDMAZE_ENTRANCE, EntityId.RIVER],
+      permanentEntities: [
+        EntityId.FIREPIT,
+        EntityId.REEDMAZE_ENTRANCE,
+        EntityId.RIVER,
+      ],
       discoverableEntities: [
         // the regular potions' core herb
         WeightedDropTableEntry<EntityId>(
@@ -267,6 +271,7 @@ enum ZoneId {
       xpPerExplore: 7,
       // the delta's own water: trout, eels and pike from Fishing 15
       permanentEntities: [
+        EntityId.FIREPIT,
         EntityId.SILT_WARRENS_ENTRANCE,
         EntityId.DELTA_CHANNELS,
       ],
@@ -323,7 +328,11 @@ enum ZoneId {
       xpPerExplore: 9,
       // the open sea off the coast: the ocean's tuna, swordfish and shark,
       // from Fishing 80
-      permanentEntities: [EntityId.BRINEDEEP_CAVES_ENTRANCE, EntityId.OCEAN],
+      permanentEntities: [
+        EntityId.FIREPIT,
+        EntityId.BRINEDEEP_CAVES_ENTRANCE,
+        EntityId.OCEAN,
+      ],
       discoverableEntities: [
         // the greater potions' core herb
         WeightedDropTableEntry<EntityId>(
@@ -695,7 +704,7 @@ enum ZoneId {
       explorationLevel: 15,
       xpPerExplore: 8,
 
-      permanentEntities: [],
+      permanentEntities: [EntityId.FIREPIT],
       discoverableEntities: [
         // the veins by rarity: copper the bulk of the rock, iron behind it,
         // coal uncommon and gold rare. The depths below carry the rest
@@ -755,7 +764,7 @@ enum ZoneId {
       explorationLevel: 25,
       xpPerExplore: 10,
 
-      permanentEntities: [],
+      permanentEntities: [EntityId.FIREPIT],
       discoverableEntities: [
         // in decreasing rarity: coal, iron, gold, mithril, gems
         WeightedDropTableEntry<EntityId>(id: EntityId.COAL_VEIN, weight: 2),
@@ -794,7 +803,7 @@ enum ZoneId {
       explorationLevel: 30,
       xpPerExplore: 120,
 
-      permanentEntities: [],
+      permanentEntities: [EntityId.FIREPIT],
 
       discoverableEntities: [
         WeightedDropTableEntry<EntityId>(
@@ -1104,7 +1113,7 @@ enum ZoneId {
       explorationLevel: 50,
       xpPerExplore: 20,
 
-      permanentEntities: [],
+      permanentEntities: [EntityId.FIREPIT],
       discoverableEntities: [
         WeightedDropTableEntry<EntityId>(id: EntityId.COAL_VEIN, weight: 1.5),
         WeightedDropTableEntry<EntityId>(id: EntityId.MITHRIL_VEIN, weight: 1),

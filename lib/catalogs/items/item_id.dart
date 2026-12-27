@@ -3739,40 +3739,77 @@ enum ItemId {
     ),
   ),
 
-  // Off the ladder. The attack potions have no recipe any more (Attack is
-  // not a skill the ladder buffs); ones already brewed still drink. The
-  // crafting potions keep hand-written recipes until crafting potions get
-  // their own reagents (design/ALCHEMY_POTIONS.md, "Held off").
+  // Attack, every tier: ladder potions like the ones above
   ATTACK_POTION(
-    BuffItemDefinition(
+    PotionDefinition(
       name: "Attack Potion",
-      value: 110,
-      description: "Harralander and a fang. Lands far more often.",
-      skillBonus: {SkillId.ATTACK: 10},
-      duration: Duration(minutes: 3),
+      value: 100,
+      tier: PotionTier.REGULAR,
+      skill: SkillId.ATTACK,
+      description:
+          "Duskthorn and a sturdy feather. Guides the hand to its mark.",
       iconAsset: "assets/icons/items/attack_potion.png",
     ),
   ),
   MINOR_ATTACK_POTION(
-    BuffItemDefinition(
+    PotionDefinition(
       name: "Minor Attack Potion",
-      value: 40,
-      description: "Guam cut with venom. Lands a little more often.",
-      skillBonus: {SkillId.ATTACK: 5},
-      duration: Duration(minutes: 3),
+      value: 18,
+      tier: PotionTier.MINOR,
+      skill: SkillId.ATTACK,
+      description:
+          "Bramblewort and a small feather. Guides the hand to its mark.",
       iconAsset: "assets/icons/items/minor_attack_potion.png",
     ),
   ),
   SUPER_ATTACK_POTION(
-    BuffItemDefinition(
+    PotionDefinition(
       name: "Super Attack Potion",
-      value: 200,
-      description: "Mirecap and a murkjaw fang. Never misses its mark.",
-      skillBonus: {SkillId.ATTACK: 13},
-      duration: Duration(minutes: 3),
+      value: 160,
+      tier: PotionTier.SUPER,
+      skill: SkillId.ATTACK,
+      description:
+          "Mirecap and a thick feather. Guides the hand to its mark.",
       iconAsset: "assets/icons/items/super_attack_potion.png",
     ),
   ),
+  GREATER_ATTACK_POTION(
+    PotionDefinition(
+      name: "Greater Attack Potion",
+      value: 260,
+      tier: PotionTier.GREATER,
+      skill: SkillId.ATTACK,
+      description:
+          "Bluestem and a heavy feather. Guides the hand to its mark.",
+      iconAsset: "assets/icons/items/greater_attack_potion.png",
+    ),
+  ),
+  GRAND_ATTACK_POTION(
+    PotionDefinition(
+      name: "Grand Attack Potion",
+      value: 450,
+      tier: PotionTier.GRAND,
+      skill: SkillId.ATTACK,
+      description:
+          "Bloodroot and an ancient feather. Guides the hand to its mark.",
+      iconAsset: "assets/icons/items/grand_attack_potion.png",
+    ),
+  ),
+  SUPREME_ATTACK_POTION(
+    PotionDefinition(
+      name: "Supreme Attack Potion",
+      value: 800,
+      tier: PotionTier.SUPREME,
+      skill: SkillId.ATTACK,
+      description:
+          "Emberroot and a primal feather. Guides the hand to its mark.",
+      iconAsset: "assets/icons/items/supreme_attack_potion.png",
+    ),
+  ),
+
+  // Off the ladder. The crafting potions keep hand-written recipes until
+  // crafting potions get their own reagents (design/ALCHEMY_POTIONS.md,
+  // "Held off").
   SMITHS_POTION(
     BuffItemDefinition(
       name: "Smith's Potion",
@@ -3791,16 +3828,6 @@ enum ItemId {
       skillBonus: {SkillId.ALCHEMY: 13},
       duration: Duration(minutes: 3),
       iconAsset: "assets/icons/items/alchemists_potion.png",
-    ),
-  ),
-  GREATER_ATTACK_POTION(
-    BuffItemDefinition(
-      name: "Greater Attack Potion",
-      value: 320,
-      description: "Bluestem and a sabertooth fang. Strikes from the grass.",
-      skillBonus: {SkillId.ATTACK: 21},
-      duration: Duration(minutes: 3),
-      iconAsset: "assets/icons/items/greater_attack_potion.png",
     ),
   ),
   MINOR_COOKING_POTION(
@@ -11158,7 +11185,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Thornpetal Circlet",
       value: 120,
-      fibTier: 2,
+      fibTier: 3,
       statWeights: {SkillId.ATTACK: 1, SkillId.DEFENCE: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11246,7 +11273,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HANDS,
       name: "Ooze-Slick Gloves",
       value: 120,
-      fibTier: 2,
+      fibTier: 3,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STAMINA,
@@ -11456,7 +11483,7 @@ enum ItemId {
       armorSlot: ArmorSlots.HEAD,
       name: "Prospector's Hardhat",
       value: 300,
-      fibTier: 3,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11474,7 +11501,7 @@ enum ItemId {
       armorSlot: ArmorSlots.CHEST,
       name: "Duskwing Jerkin",
       value: 450,
-      fibTier: 3,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,
@@ -11491,7 +11518,7 @@ enum ItemId {
       armorSlot: ArmorSlots.LEGS,
       name: "Borer Shell Greaves",
       value: 380,
-      fibTier: 3,
+      fibTier: 4,
       statWeights: {SkillId.DEFENCE: 2, SkillId.ATTACK: 1},
       catalogSecondaries: [
         SkillId.STRENGTH,

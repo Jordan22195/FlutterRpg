@@ -71,7 +71,7 @@ void main() {
       );
       expect(
         graph.travelTime(ZoneId.SOUTH_HAVEN, ZoneId.FOREST_MINE),
-        const Duration(milliseconds: 500),
+        const Duration(seconds: 5),
       );
 
       // and a multi-hop trip is the sum along the quickest road:

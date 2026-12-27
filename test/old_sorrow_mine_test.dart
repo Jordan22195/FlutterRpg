@@ -88,7 +88,7 @@ void main() {
     }
   });
 
-  test('levels run from 55 to 144, the Lode Golem alone at the top', () {
+  test('levels run from 55 to 144, every boss at the top', () {
     final levels = [
       for (final card in mine.entries)
         for (final ref in card.entities) combat(ref.entityId).level,
@@ -100,7 +100,7 @@ void main() {
         for (final card in mine.entries)
           combat(card.entities.last.entityId).level,
       ],
-      [89, 89, 89, 144],
+      [144, 144, 144, 144],
     );
     // the trash never outclimbs the floor's boss
     for (final card in mine.entries) {

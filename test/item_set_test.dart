@@ -135,15 +135,15 @@ void main() {
 
     test('the set\'s tier is the one most of its pieces share, higher on a '
         'tie', () {
-      // two tier-2 and two tier-3 pieces
+      // every piece is tier 3
       expect(
         ItemSetDefinition.tierOf(ItemSetId.DROWNED_FEN.definition.pieces),
         3,
       );
-      // three tier-3 pieces and a tier-4 necklace
+      // every piece is tier 4
       expect(
         ItemSetDefinition.tierOf(ItemSetId.OLD_SORROW_MINE.definition.pieces),
-        3,
+        4,
       );
     });
 

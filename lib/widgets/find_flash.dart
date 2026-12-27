@@ -16,12 +16,16 @@ class FindFlash extends StatefulWidget {
     required this.sequence,
     required this.hit,
     required this.foundAt,
+    this.radius = 16,
     required this.child,
   });
 
   final int sequence;
   final bool hit;
   final DateTime? foundAt;
+
+  /// The corner radius of what is flashed.
+  final double radius;
   final Widget child;
 
   /// How long a find stays fresh enough to flash a tile built after it.
@@ -68,6 +72,9 @@ class _FindFlashState extends State<FindFlash>
   Widget build(BuildContext context) {
     final accent = context.palette.accent;
     return Stack(
+      // the child is laid out as if it stood alone: loosened, a grid tile
+      // shrinks to its own size and the flash, filling the cell, misses it
+      fit: StackFit.passthrough,
       children: [
         widget.child,
         Positioned.fill(
@@ -84,7 +91,7 @@ class _FindFlashState extends State<FindFlash>
                   key: const ValueKey('find-flash'),
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: alpha),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(widget.radius),
                   ),
                 );
               },
@@ -156,6 +163,8 @@ class LootFlashTracker {
     sequence: _sequence,
     hit: _hits.contains(key),
     foundAt: _foundAt,
+    // an ItemStackTile's corners
+    radius: 10,
     child: tile,
   );
 }

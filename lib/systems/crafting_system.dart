@@ -196,7 +196,7 @@ class CraftingSystem {
 
     result.actionsPerformed = crafts;
     result.xp = {r.skill: r.xp * crafts};
-    _playerDataService.applyXp(playerState, result.xp);
+    result.xp = _playerDataService.applyXp(playerState, result.xp);
     return result;
   }
 
@@ -251,7 +251,7 @@ class CraftingSystem {
     result.actionsPerformed = 1;
     result.handedOff = true;
     result.xp = {SkillId.FIREMAKING: fire.xp};
-    _playerDataService.applyXp(playerState, result.xp);
+    result.xp = _playerDataService.applyXp(playerState, result.xp);
     return result;
   }
 

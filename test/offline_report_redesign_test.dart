@@ -465,6 +465,42 @@ void main() {
       session.dispose();
     });
 
+    testWidgets('a gained item wears its rarity, new or not', (tester) async {
+      final report = OfflineProgressReport()
+        ..timeAway = const Duration(hours: 1);
+      final gear = {
+        for (final (id, rarity) in [
+          (ItemId.COPPER_DAGGER, Rarity.UNCOMMON),
+          (ItemId.ROUGH_LEATHER_CLOAK, Rarity.RARE),
+          (ItemId.CHICKEN_CHARM, Rarity.EPIC),
+        ])
+          id: rarity,
+      };
+      for (final MapEntry(key: id, value: rarity) in gear.entries) {
+        InventoryService().addEquipment(
+          report.items,
+          id.build() as EquipmentItem..quality = rarity,
+        );
+      }
+      // new must not hide the rarity
+      report.newItems = {...gear.keys};
+      final rollout = OfflineRollout();
+      final session = await pumpBody(tester, report, rollout);
+      rollout.skip();
+      await tester.pump();
+
+      for (final MapEntry(key: id, value: rarity) in gear.entries) {
+        final tile = tester.widget<ItemStackTile<ItemId>>(
+          find.byWidgetPredicate(
+            (w) => w is ItemStackTile<ItemId> && w.id == id,
+          ),
+        );
+        expect(tile.borderColor, rarityBorderColor(rarity), reason: id.name);
+      }
+
+      session.dispose();
+    });
+
     testWidgets('gained stops at three rows, new and rare first, and opens '
         'out', (tester) async {
       final report = OfflineProgressReport()

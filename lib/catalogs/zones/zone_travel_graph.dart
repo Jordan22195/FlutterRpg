@@ -32,7 +32,7 @@ class ZoneTravelGraph {
     },
     ZoneId.SOUTH_HAVEN: {
       ZoneId.SOUTHWOOD_FOREST: TravelEdge(time: Duration(seconds: 5)),
-      ZoneId.FOREST_MINE: TravelEdge(time: Duration(milliseconds: 500)),
+      ZoneId.FOREST_MINE: TravelEdge(time: Duration(seconds: 5)),
       ZoneId.DARKWOOD_FOREST: TravelEdge(time: Duration(milliseconds: 7500)),
       ZoneId.SWAMP: TravelEdge(time: Duration(seconds: 10)),
     },
@@ -189,11 +189,9 @@ class ZoneTravelGraph {
   /// neighbours — a missing road is not a free one but no road at all, and
   /// every caller has already checked the road exists.
   ///
-  /// Directional on purpose. The times are recorded per direction and are
-  /// not always symmetric — South Haven down to the mine is half a second,
-  /// the climb back up is five — so the number a road is labelled with
-  /// depends on which way you're about to walk it. Falls back to the reverse
-  /// direction when only one is recorded, so a road is never left untimed.
+  /// Read in the direction walked: the times are recorded per direction.
+  /// Falls back to the reverse direction when only one is recorded, so a
+  /// road is never left untimed.
   static Duration edgeTravelTime(ZoneId from, ZoneId to) {
     return _edge(from, to)?.time ?? Duration.zero;
   }
@@ -218,7 +216,7 @@ class ZoneTravelGraph {
   /// A dev zone is one free step from anywhere, so it resolves to `[from, to]`.
   ///
   /// Dijkstra rather than a breadth-first walk: the graph's roads take very
-  /// different times (half a second vs five), so the route with the fewest
+  /// different times (2.5 seconds vs 12.5), so the route with the fewest
   /// hops is not always the quickest one.
   ///
   /// With [known] set, only those roads (see [roadKey]) can be walked: the

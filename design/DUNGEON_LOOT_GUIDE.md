@@ -43,7 +43,7 @@ So a rung-5 legs piece is tier 4.
 | Band | Item tiers | Rarity pair | Dungeons today |
 |---|---|---|---|
 | Early | 0–1 | Common / Uncommon | Grainery (t0), Goblin Camp (t1), Wolf Den (t0; its bosses stop at rung 6, but it keeps the Uncommon / Rare pair) |
-| Mid | 2–3 | Uncommon / Rare | The Reedmaze (t2), Spider Den (t2), The Silt Warrens (t2), Drowned Fen (t2 from its rung-8 bosses, t3 from the Murkjaw Matriarch) |
+| Mid | 2–3 | Uncommon / Rare | The Reedmaze (t2), Spider Den (t2), The Silt Warrens (t2), Drowned Fen (t3) |
 | Late | 4–5 | Rare / Epic | Tempest Reach (t4), Brinedeep Caves (t4), Haunted Ruins (t4), Old Sorrow Mine (t4), The Redwall Eyrie (t5, Redwing t6), Goblin Queen's Lair (t5) |
 | Endgame | 6–7 | Rare / Epic | Spinehold Caverns, Ashen Vaults, Gaunt Tor (t6, built); Hoarfrost Hollow, Thunderhall, The Caldera (t7). Tier-7 gear not designed yet. |
 
@@ -147,7 +147,7 @@ Current early and mid rates:
 
 If it follows this guide, **existing dungeons need no rebalancing**. Every rule is per tier, and monster stats come from `fibLevel`.
 
-1. **Place it.** Bosses go at rung N + 5. Trash a rung or two below drops material gear about 6 rungs under itself. The band gives the rarity pair and the rate column.
+1. **Place it.** Every boss in a zone dungeon stands at one level, the top of the zone's level range (`test/bug_batch_2026_12_26_test.dart`). Bosses go at rung N + 5. Trash a rung or two below drops material gear about 6 rungs under itself. The band gives the rarity pair and the rate column.
 2. **Fill gaps; don't stack.** Read tiers N − 1 to N + 1 in the table in section 8.
    - Give the bosses the stats that window lacks.
    - If it has all four, lean on Speed and Strength, the scarce ones.
@@ -175,9 +175,9 @@ One piece per boss, in floor order, and the chest's one (picked 2026-12-18).
 | The Reedmaze (t2, C/U) | Croaker's Charm · Turtleshell Cloak · Rivermist Helm | Snapjaw Shell |
 | Spider Den (t2, U/R) | Webbed Cloak · Cocoonmail · Broodsilk Leggings | Venomfang Dagger |
 | The Silt Warrens (t2, U/R) | Mudclaw Grips · Wallowhide Treads · Crocskin Cloak | Mudmaw Jawblade |
-| Drowned Fen (t2–3, U/R) | Thornpetal Circlet · Ooze-Slick Gloves · Mossbound Legguards | Murkjaw Pauldrons |
+| Drowned Fen (t3, U/R) | Thornpetal Circlet · Ooze-Slick Gloves · Mossbound Legguards | Murkjaw Pauldrons |
 | Brinedeep Caves (t3, U/R) | Brinecrusher Helm · Saltscale Sandals · Leviathan Scale Greaves | Brinecrusher's Claw |
-| Old Sorrow Mine (t3–4, U/R) | Prospector's Hardhat · Duskwing Jerkin · Borer Shell Greaves · Mother Lode Nugget | Lodestone Maul |
+| Old Sorrow Mine (t4, U/R) | Prospector's Hardhat · Duskwing Jerkin · Borer Shell Greaves · Mother Lode Nugget | Lodestone Maul |
 | Tempest Reach (t4, U/R) | Warlord's Warhelm · Alpha's Mantle · Galewrap Gauntlets | Stormcaller Pauldrons |
 | Haunted Ruins (t4, U/R) | Gravekeeper's Cowl · Weeping Rosary · Ossuary Greaves | Shroudreaver |
 | Goblin Queen's Lair (t5, R/E) | Goblin Crown | Queen's Train |

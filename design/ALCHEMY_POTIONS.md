@@ -28,9 +28,9 @@ There are no essences, no distilling step, and no points or auto-picked reagents
 | 5 | Grand | +34 | 55 → 80 | Glimmercap (Witchlight Grove) | Bloodroot (Redwall Bluffs) | Ancient |
 | 6 | Supreme | +55 | 89 → 99 | Frostbloom (Frostcrown Peaks) | Emberroot (Moltenspire Peaks) | Primal |
 
-Each tier's ten potions unlock one at a time, spread evenly between the tier's first and last level (minor is 1 → 10, one level apiece). The unlock order column below is each potion's place in that spread; xp is spread the same way.
+Each tier's potions unlock one at a time (Attack opens with Defence), spread evenly between the tier's first and last level (minor is 1 → 10, one level apiece). The unlock order column below is each potion's place in that spread; xp is spread the same way.
 
-## The 10 potions of every tier
+## The 11 potions of every tier
 
 | Potion | Herb | Reagent | Unlock order |
 |---|---|---|---|
@@ -40,6 +40,7 @@ Each tier's ten potions unlock one at a time, spread evenly between the tier's f
 | Recovery | core | Venom | 9 |
 | Exploration | core | Ichor | 10 |
 | Defence | combat | Shell | 3 |
+| Attack | combat | Feather | 3 |
 | Woodcutting | combat | Fang | 4 |
 | Fishing | combat | Shell | 1 |
 | Mining | combat | Horn | 6 |
@@ -47,7 +48,7 @@ Each tier's ten potions unlock one at a time, spread evenly between the tier's f
 
 For example, a **Greater Mining Potion** is Bluestem + Heavy Horn at Alchemy 43, and a **Minor Recovery Potion** is Meadowsweet + Small Venom at Alchemy 9.
 
-That is 10 potions × 6 tiers = **60 potions**, five on each herb. There are no Hitpoints, Attack, Ranged or Magic potions; those are not skills the ladder buffs.
+That is 11 potions × 6 tiers = **66 potions**, five on the core herb and six on the combat herb. There are no Hitpoints, Ranged or Magic potions; those are not skills the ladder buffs. (Attack was off the ladder until 2026-12-26.)
 
 Step 1 of the Minor tier works from a fresh save: chickens drop Small Feather, cows Small Horn, wolves Small Fang, and the pond and creek give Small Shell.
 
@@ -57,7 +58,7 @@ A monster's archetype names its family. Every monster built on that archetype dr
 
 | Family | Who drops it | Potions |
 |---|---|---|
-| Feather | birds, bats, harpies, rocs | Speed |
+| Feather | birds, bats, harpies, rocs | Speed · Attack |
 | Fang | predators, rats, bears, big cats, crocodiles, serpents, dragons | Strength · Woodcutting |
 | Horn | heavy beasts: cattle, hippos, rams, orcs, centaurs, giants, trolls | Stamina · Mining |
 | Shell | turtles, crabs, mudlurcs, nagas, crawlers, golems; fishing waters | Defence · Fishing |
@@ -131,7 +132,7 @@ Enum names are the save format, so nothing is renamed.
   - Forager's → Super Herbalism
   - Woodsman's → Super Woodcutting
   - Explorer's → Super Exploration
-- **Attack potions:** the four Attack potions have no recipe any more. Ones already held can still be drunk, and they keep their red icons.
+- **Attack potions:** back on the ladder at every tier. The four old ids and their red icons are kept; Grand and Supreme are new.
 - **Magic potions:** briefly on the ladder, then dropped. `ItemId.renamed` turns any brewed one into its tier's Exploration potion.
 - **Regular tier:** the plain tier gives +8, on the Fibonacci ladder. It was +10 before the ladder.
 

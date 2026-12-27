@@ -225,7 +225,11 @@ class ExplorationSystem {
 
     result.xp = result.landed * _nodeService.xpOf(node);
     if (result.xp > 0) {
-      _playerDataService.applyXp(playerState, {SkillId.EXPLORATION: result.xp});
+      // what was paid, gear's xp bonus included, so reports match the player
+      final paid = _playerDataService.applyXp(playerState, {
+        SkillId.EXPLORATION: result.xp,
+      });
+      result.xp = paid[SkillId.EXPLORATION] ?? result.xp;
     }
 
     if (itemFindsEnabled) {

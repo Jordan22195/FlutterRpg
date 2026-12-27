@@ -173,7 +173,15 @@ class EncounterSystem {
     Random? rng,
   }) {
     final zone = _nodeZoneOf(playerState, worldState, encounter.entity);
-    if (zone == null) return body();
+    if (zone == null) {
+      // a dungeon's monsters are never found by exploring, so beating one is
+      // what makes it known
+      final result = body();
+      for (final s in result.entitiesDefeated) {
+        worldState.seenEntities.add(s.id);
+      }
+      return result;
+    }
     final e = encounter.entity!;
     final start = at ?? DateTime.now();
     _nodeService.settle(zone, start);
@@ -481,7 +489,7 @@ class EncounterSystem {
       }
       // Apply XP to player
       if (result.xp.isNotEmpty) {
-        _playerDataService.applyXp(playerState, result.xp);
+        result.xp = _playerDataService.applyXp(playerState, result.xp);
       }
 
       return result;
@@ -573,7 +581,7 @@ class EncounterSystem {
 
     // Apply XP to player
     if (result.xp.isNotEmpty) {
-      _playerDataService.applyXp(playerState, result.xp);
+      result.xp = _playerDataService.applyXp(playerState, result.xp);
     }
 
     return result;
@@ -1050,6 +1058,7 @@ class EncounterSystem {
     required PlayerData playerState,
     required EncounterEntity entity,
     required Duration actionInterval,
+    DungeonKey? dungeonKey,
   }) {
     final stats = _playerDataService.getStatTotals(playerState);
     final playerSkill = stats[entity.entityType] ?? 0;
@@ -1096,7 +1105,20 @@ class EncounterSystem {
       expectedYield: entity.entityType == SkillId.HERBALISM
           ? 1 + EncounterService.herbBonusRolls * playerHitChance
           : 0,
-      drops: _buildDropChances(entity.id, playerState),
+      drops: [
+        ..._buildDropChances(entity.id, playerState),
+        // the zone's dungeon key, while it is still to drop
+        if (dungeonKey != null && dungeonKey.holder == entity.id)
+          EntityDropChance(
+            itemId: dungeonKey.item,
+            name: dungeonKey.item.definition.name,
+            rarity: dungeonKey.item.definition.quality,
+            chance: dungeonKey.chance,
+            minCount: 1,
+            maxCount: 1,
+            bonus: true,
+          ),
+      ],
     );
   }
 
@@ -1262,7 +1284,7 @@ class EncounterSystem {
     result.damageDone = gathered;
 
     result.xp[SkillId.HERBALISM] = _xpFor(paid);
-    _playerDataService.applyXp(playerState, result.xp);
+    result.xp = _playerDataService.applyXp(playerState, result.xp);
 
     return result;
   }
@@ -1324,7 +1346,7 @@ class EncounterSystem {
     }
     if (xp > 0) {
       result.xp[SkillId.HERBALISM] = xp;
-      _playerDataService.applyXp(playerState, result.xp);
+      result.xp = _playerDataService.applyXp(playerState, result.xp);
     }
 
     return result;
@@ -1443,7 +1465,7 @@ class EncounterSystem {
 
     // Apply XP to player
     if (result.xp.isNotEmpty) {
-      _playerDataService.applyXp(playerState, result.xp);
+      result.xp = _playerDataService.applyXp(playerState, result.xp);
     }
 
     return result;
@@ -1534,7 +1556,7 @@ class EncounterSystem {
     }
     if (xp > 0) {
       result.xp[SkillId.FISHING] = xp;
-      _playerDataService.applyXp(playerState, result.xp);
+      result.xp = _playerDataService.applyXp(playerState, result.xp);
     }
 
     return result;

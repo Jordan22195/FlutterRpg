@@ -57,7 +57,7 @@ void main() {
     // Big Red rolls for its charm on every kill (13.5% in all), so a few
     // dozen kills makes one a certainty rather than a coin flip
     final rng = Random(20260909);
-    for (var i = 0; i < 400; i++) {
+    for (var i = 0; i < 2000; i++) {
       session.encounterSystem.executePlayerAction(
         playerState: save.playerData,
         encounter: save.encounterData,

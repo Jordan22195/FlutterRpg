@@ -11,7 +11,7 @@ import 'package:rpg/data/skill_data.dart';
 /// Every potion is one herb and one reagent. The tier names the herbs (a
 /// core herb and a combat herb, each one zone's own) and the grade of
 /// reagent it takes; the potion's skill names which herb and which reagent
-/// family ([potionSlots]). So the 60 recipes are derived, not written.
+/// family ([potionSlots]). So the 66 recipes are derived, not written.
 enum PotionTier {
   MINOR(prefix: 'Minor', bonus: 5, levels: (1, 10), xp: (15, 50)),
   REGULAR(prefix: '', bonus: 8, levels: (15, 24), xp: (70, 100)),
@@ -26,9 +26,9 @@ enum PotionTier {
   /// What a potion of this tier adds to its skill.
   final int bonus;
 
-  /// The Alchemy level the tier's first and last potion ask for. The ten
+  /// The Alchemy level the tier's first and last potion ask for. The
   /// potions are spread evenly between them, one level each (or near it),
-  /// in [PotionSlot.order].
+  /// in [PotionSlot.order]. Attack shares Defence's place.
   final (int, int) levels;
 
   /// The xp the tier's first and last potion pay, spread the same way.
@@ -36,7 +36,10 @@ enum PotionTier {
 
   static int _spread((int, int) range, int order) =>
       range.$1 +
-      ((range.$2 - range.$1) * order / (potionSlots.length - 1)).round();
+      ((range.$2 - range.$1) * order / _lastOrder).round();
+
+  /// The last place in a tier's unlock order ([PotionSlot.order]).
+  static const int _lastOrder = 9;
 
   /// The Alchemy level the potion at [order] in the tier asks for.
   int levelAt(int order) => _spread(levels, order);
@@ -112,10 +115,10 @@ enum ReagentGrade {
 /// where it falls in the tier's staggered unlock order (0 first, 9 last).
 typedef PotionSlot = ({bool coreHerb, ReagentFamily family, int order});
 
-/// Every skill alchemy has a potion for: five on each herb. Each skill has
-/// its own place in the unlock order, so a tier opens one potion at a time.
-/// Each family
-/// feeds two potions (Feather and Ichor one), so one monster's drop keeps
+/// Every skill alchemy has a potion for: five on the core herb and six on
+/// the combat one. Each skill has its own place in the unlock order, so a
+/// tier opens one potion at a time, but Attack, which opens beside Defence.
+/// Each family feeds two potions (Ichor one), so one monster's drop keeps
 /// two buffs going.
 const Map<SkillId, PotionSlot> potionSlots = {
   SkillId.SPEED: (coreHerb: true, family: ReagentFamily.FEATHER, order: 1),
@@ -123,6 +126,7 @@ const Map<SkillId, PotionSlot> potionSlots = {
   SkillId.STRENGTH: (coreHerb: true, family: ReagentFamily.FANG, order: 6),
   SkillId.RECOVERY: (coreHerb: true, family: ReagentFamily.VENOM, order: 8),
   SkillId.EXPLORATION: (coreHerb: true, family: ReagentFamily.ICHOR, order: 9),
+  SkillId.ATTACK: (coreHerb: false, family: ReagentFamily.FEATHER, order: 2),
   SkillId.DEFENCE: (coreHerb: false, family: ReagentFamily.SHELL, order: 2),
   SkillId.WOODCUTTING: (coreHerb: false, family: ReagentFamily.FANG, order: 3),
   SkillId.FISHING: (coreHerb: false, family: ReagentFamily.SHELL, order: 0),

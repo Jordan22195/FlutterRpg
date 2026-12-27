@@ -327,6 +327,15 @@ class _Tile {
   final bool isNew;
   final bool isRare;
   final SpriteTint? tint;
+
+  /// The border colour of an item above (or below) common: what the piece
+  /// rolled, or the item's own rarity. Null for a common item or an entity.
+  Color? get rarityColor {
+    final item = id;
+    if (item is! ItemId) return null;
+    final rarity = quality ?? item.definition.quality;
+    return rarity == Rarity.COMMON ? null : rarityBorderColor(rarity);
+  }
 }
 
 class _Skill {
@@ -1765,11 +1774,10 @@ class _OfflineProgressBodyState extends State<OfflineProgressBody>
         quality: tile.quality,
         showInfoDialogOnTap: !spent,
         alwaysShowCount: true,
-        borderColor: tile.isRare
-            ? const Color(0xFF8D6CC0)
-            : tile.isNew
-            ? palette.textSubtitle
-            : tile.tint?.border,
+        // its rarity frames it; a common one can say it is new instead
+        borderColor:
+            tile.rarityColor ??
+            (tile.isNew ? palette.textSubtitle : tile.tint?.border),
       );
     }
     final rareFill = tile.isRare
@@ -1777,12 +1785,16 @@ class _OfflineProgressBodyState extends State<OfflineProgressBody>
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: GameColors.rareTagFill,
+              color:
+                  tile.rarityColor?.withValues(alpha: 0.22) ??
+                  GameColors.rareTagFill,
               borderRadius: BorderRadius.circular(12),
             ),
           )
         : null;
-    final fxColor = tile.isRare ? GameColors.rareTagText : palette.textSubtitle;
+    final fxColor = tile.isRare
+        ? tile.rarityColor ?? GameColors.rareTagText
+        : palette.textSubtitle;
     final special = tile.isRare || tile.isNew;
     final body = Stack(
       clipBehavior: Clip.none,
@@ -2151,7 +2163,7 @@ class _SpentTile extends StatelessWidget {
           id: tile.id as ItemId,
           count: 0,
           showInfoDialogOnTap: false,
-          borderColor: tint?.border,
+          borderColor: tile.rarityColor ?? tint?.border,
         ),
         Positioned(
           right: 4,

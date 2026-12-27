@@ -87,19 +87,26 @@ class ExplorationGoalCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 2,
                     children: [
-                      Text.rich(
-                        TextSpan(
-                          text: percent ? '$found%' : '$found',
-                          children: [
-                            TextSpan(
-                              text: percent ? '/$need%' : '/$need',
-                              style: c.pixel(15, color: c.textFaint),
-                            ),
-                          ],
+                      // three cards share a phone's width: a long count
+                      // shrinks to fit rather than losing what it is out of
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text.rich(
+                          TextSpan(
+                            text: percent ? '$found%' : '$found',
+                            children: [
+                              TextSpan(
+                                text: percent ? '/$need%' : '/$need',
+                                style: c.pixel(15, color: c.textFaint),
+                              ),
+                            ],
+                          ),
+                          key: const ValueKey('goal-count'),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: c.pixel(20, height: 1),
                         ),
-                        key: const ValueKey('goal-count'),
-                        maxLines: 1,
-                        style: c.pixel(20, height: 1),
                       ),
                       Text(
                         label.toUpperCase(),

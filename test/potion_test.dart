@@ -166,9 +166,9 @@ void main() {
       );
     });
 
-    test('ten potions a tier, six tiers, one recipe each', () {
+    test('eleven potions a tier, six tiers, one recipe each', () {
       final recipes = ladderRecipes();
-      expect(recipes, hasLength(60));
+      expect(recipes, hasLength(66));
       for (final tier in PotionTier.values) {
         final skills = [
           for (final r in recipes)
@@ -198,7 +198,7 @@ void main() {
     });
 
     test(
-      'each family part feeds two potions of its tier, feather and ichor one',
+      'each family part feeds two potions of its tier, ichor one',
       () {
         for (final tier in PotionTier.values) {
           for (final family in ReagentFamily.values) {
@@ -208,9 +208,7 @@ void main() {
                 .length;
             expect(
               uses,
-              family == ReagentFamily.FEATHER || family == ReagentFamily.ICHOR
-                  ? 1
-                  : 2,
+              family == ReagentFamily.ICHOR ? 1 : 2,
               reason: '${part.name} in the ${tier.name} tier',
             );
           }
@@ -218,7 +216,7 @@ void main() {
       },
     );
 
-    test('every tier staggers its ten potions across ten different levels', () {
+    test('every tier staggers its potions, attack opening with defence', () {
       for (final tier in PotionTier.values) {
         final levels = {
           for (final r in ladderRecipes())
@@ -254,7 +252,7 @@ void main() {
       expect(recipe.levelRequirement, 1);
     });
 
-    test('no recipe brews from a retired herb or an attack potion', () {
+    test('no recipe brews from a retired herb', () {
       const retired = {
         ItemId.GUAM_LEAF,
         ItemId.MARRENTILL,
@@ -265,15 +263,8 @@ void main() {
         ItemId.SWEETGRASS,
         ItemId.IRIT_LEAF,
       };
-      const attackPotions = {
-        ItemId.MINOR_ATTACK_POTION,
-        ItemId.ATTACK_POTION,
-        ItemId.SUPER_ATTACK_POTION,
-        ItemId.GREATER_ATTACK_POTION,
-      };
       for (final r in RecipeCatalog().recipesForSkill(SkillId.ALCHEMY)) {
         expect(r.inputs.keys.toSet().intersection(retired), isEmpty);
-        expect(attackPotions, isNot(contains(r.output.single.id)));
       }
     });
 

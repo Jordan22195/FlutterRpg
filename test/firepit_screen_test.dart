@@ -17,6 +17,7 @@ import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/screens/firepit_screen.dart';
 import 'package:rpg/utilities/image_resolver.dart';
+import 'package:rpg/widgets/action_timer.dart';
 import 'package:rpg/widgets/info_sheet.dart';
 import 'package:rpg/widgets/icon_renderer.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
@@ -412,6 +413,11 @@ void main() {
     expect(find.text('Cook'), findsOneWidget);
     expect(find.text('Light Fire'), findsNothing);
     expect(buttonEnabled(tester), isTrue);
+    // and the timer names the cook, not the fire
+    expect(
+      tester.widget<ActionTimerRow>(find.byType(ActionTimerRow)).label,
+      'Cooking',
+    );
 
     session.dispose();
   });

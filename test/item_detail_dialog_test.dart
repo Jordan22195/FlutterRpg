@@ -117,12 +117,15 @@ void main() {
       expect(sourceFor().zone, home);
     });
 
-    test('a monster outside every zone is always named', () {
-      final source = session.worldController
+    test('a dungeon monster is unknown until it is beaten', () {
+      sourceFor() => session.worldController
           .dropSources(ItemId.CHICKEN_MEAT)
           .singleWhere((s) => s.entity == EntityId.BIG_RED);
-      expect(source.zone, isNull);
-      expect(source.known, isTrue);
+      expect(sourceFor().zone, isNull);
+      expect(sourceFor().known, isFalse);
+
+      save.worldData.seenEntities.add(EntityId.BIG_RED);
+      expect(sourceFor().known, isTrue);
     });
 
     test('found sources list ahead of the ones still to find', () {
@@ -139,6 +142,7 @@ void main() {
       final zone = save.worldData.zones[home]!;
       zone.discoveredEntities.removeWhere((e) => e.id == EntityId.CHICKEN);
       zone.permanentEntities.removeWhere((e) => e.id == EntityId.CHICKEN);
+      save.worldData.seenEntities.add(EntityId.BIG_RED);
       await openItem(tester, ItemId.CHICKEN_MEAT);
 
       expect(inDialog(find.text('DROPPED BY')), findsOneWidget);
