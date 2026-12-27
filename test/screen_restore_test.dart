@@ -193,6 +193,12 @@ void main() {
     // the gap survived the restore and settled. it used not to: the screen
     // restore started the card itself, and starting stamps lastActionTime
     expect(find.text('While you were away'), findsOneWidget);
+    // the button skips the report's rollout first, then closes it
+    final skip = find.widgetWithText(FilledButton, 'Skip');
+    if (skip.evaluate().isNotEmpty) {
+      await tester.tap(skip);
+      await tester.pump();
+    }
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await settle(tester);
 

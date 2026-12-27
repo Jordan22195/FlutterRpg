@@ -12,6 +12,7 @@ import 'package:rpg/screens/inventory_screen.dart';
 import 'package:rpg/widgets/crafting_info_panel.dart';
 import 'package:rpg/widgets/encounter_info_panel.dart';
 import 'package:rpg/widgets/inventory_grid.dart';
+import 'package:rpg/widgets/item_detail_parts.dart';
 import 'package:rpg/widgets/item_stack_tile.dart';
 
 /// The inventory grid draws stackables and unique equipment instances as
@@ -125,7 +126,14 @@ void main() {
     // the equipment dialog names the piece by its rolled quality
     await tester.tap(tileFor(ItemId.CHICKEN_CHARM, quality: Rarity.EPIC));
     await settle(tester);
-    expect(find.text(piece.displayName), findsOneWidget);
+    // the header's: its item set lists it by name too
+    expect(
+      find.descendant(
+        of: find.byType(DetailHeader),
+        matching: find.text(piece.displayName),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('Close'));
     await settle(tester);
     expect(find.text(piece.displayName), findsNothing);

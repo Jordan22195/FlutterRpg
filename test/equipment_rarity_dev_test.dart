@@ -9,6 +9,7 @@ import 'package:rpg/data/inventory_data.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/services/inventory_service.dart';
 import 'package:rpg/widgets/inventory_grid.dart';
+import 'package:rpg/widgets/item_detail_parts.dart';
 
 /// The dev tool that forces a piece's rarity. Rarity is part of
 /// [EquipmentItem.stackKey], so setting it moves a stack to a different
@@ -152,7 +153,14 @@ void main() {
       await settle(tester);
 
       expect(find.text('Dev: rarity'), findsOneWidget);
-      expect(find.text('Chicken Charm'), findsOneWidget);
+      // the header's: its item set lists it by name too
+      expect(
+        find.descendant(
+          of: find.byType(DetailHeader),
+          matching: find.text('Chicken Charm'),
+        ),
+        findsOneWidget,
+      );
 
       await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Epic'));
       await settle(tester);
@@ -162,7 +170,14 @@ void main() {
       // the stack moved wholesale, and the open dialog now describes it
       expect(inventory.equipment.single.quality, Rarity.EPIC);
       expect(inventory.equipment.single.count, 2);
-      expect(find.text('Chicken Charm'), findsOneWidget);
+      // the header's: its item set lists it by name too
+      expect(
+        find.descendant(
+          of: find.byType(DetailHeader),
+          matching: find.text('Chicken Charm'),
+        ),
+        findsOneWidget,
+      );
       expect(
         tester
             .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Epic'))

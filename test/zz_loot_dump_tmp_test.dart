@@ -120,7 +120,7 @@ void main() {
       if (dId == DungeonId.NULL || dungeonsDone.contains(dId)) continue;
       dungeon(dId);
     }
-    File('/private/tmp/claude-501/s/048736313612/scratchpad/loot_dump.md')
+    File('${Directory.systemTemp.path}/loot_dump.md')
         .writeAsStringSync(o.toString());
   });
 }

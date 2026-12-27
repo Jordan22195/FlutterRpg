@@ -83,7 +83,13 @@ void main() {
         LootClass.HUMANOID =>
           drops.contains(ItemId.COINS) &&
               any(bars) &&
-              drops.any((i) => i.definition is FoodItemDefinition) &&
+              // a dungeon boss pays its food raw
+              (value.isDungeonBoss
+                  ? any({
+                      for (final d in LootClass.rawFoodFor(value.fibLevel))
+                        d.id,
+                    })
+                  : drops.any((i) => i.definition is FoodItemDefinition)) &&
               drops.any((i) => i.definition is PotionDefinition),
         LootClass.UNDEAD => drops.contains(ItemId.COINS) && any(enchanting),
         LootClass.FIEND => true,

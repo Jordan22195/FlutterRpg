@@ -873,6 +873,8 @@ void main() {
       // Exploration that reaches it
       final exploration = save.playerData.skillData[SkillId.EXPLORATION]!;
       exploration.xp = exploration.xpTable[99];
+      // a granted level, not an earned one: no ribbon over the tiles below
+      session.levelUpController.rebaseline();
       final farm = save.worldData.zones[ZoneId.TUTORIAL_FARM]!;
       exploreZoneTo(
         farm,

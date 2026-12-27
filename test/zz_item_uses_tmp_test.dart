@@ -38,7 +38,7 @@ void main() {
       ];
       b.writeln('${i.name}\t${i.definition.name}\t${tags.join(",")}');
     }
-    File('/private/tmp/claude-501/s/048736313612/scratchpad/item_uses.tsv')
+    File('${Directory.systemTemp.path}/item_uses.tsv')
         .writeAsStringSync(b.toString());
   });
 }

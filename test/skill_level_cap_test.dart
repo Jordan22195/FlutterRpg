@@ -6,6 +6,9 @@ import 'package:rpg/game_session.dart';
 import 'package:rpg/services/skill_service.dart';
 
 void main() {
+  // lifting the cap reads as a level-up, whose haptic needs the binding
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('debug max skill level', () {
     late DebugSettings debug;
     late SkillService service;

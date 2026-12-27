@@ -5,7 +5,6 @@ import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/main.dart';
 import 'package:rpg/services/file_manager_service.dart';
 import 'package:rpg/widgets/primary_button.dart';
-import 'package:rpg/screens/explore_screen.dart';
 
 // Holding the action button floats a small swipe-up hint above it: a chevron
 // over an open lock, saying the hold can be locked. It shows only while a
@@ -22,10 +21,6 @@ double hintOpacity(WidgetTester tester) =>
     tester.widget<AnimatedOpacity>(find.byKey(kBoostLockHintKey)).opacity;
 
 void main() {
-  // the zone screen's dock is off for now; this covers the button in it
-  setUp(() => ExploreScreen.actionDockEnabled = true);
-  tearDown(() => ExploreScreen.actionDockEnabled = false);
-
   testWidgets('hint shows while held, above the face, gone once locked', (
     tester,
   ) async {
@@ -42,6 +37,20 @@ void main() {
     await tester.tap(find.byKey(ValueKey('map-node-${zoneId.name}')));
     await settle(tester);
     await tester.tap(find.text('Enter'));
+    await settle(tester);
+
+    // the explore button is on the Exploration tab, once a node is picked
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('zone-tabs')),
+        matching: find.text('Exploration'),
+      ),
+    );
+    await settle(tester);
+    final cellar = find.byKey(const ValueKey('node-SOUTHGLEN_ROOT_CELLAR'));
+    await tester.ensureVisible(cellar);
+    await settle(tester);
+    await tester.tap(cellar);
     await settle(tester);
 
     final button = find.byType(MomentumPrimaryButton);

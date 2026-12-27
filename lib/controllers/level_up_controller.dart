@@ -94,8 +94,11 @@ class LevelUpController extends ChangeNotifier {
     _fresh.removeWhere((k) => !valid.contains(k));
   }
 
+  bool _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
     _playerData.removeListener(check);
     super.dispose();
   }
@@ -188,12 +191,14 @@ class LevelUpController extends ChangeNotifier {
     if (_fresh.remove(key)) notifyListeners();
   }
 
-  /// Clears the NEW mark on every one of [skill]'s unlocks.
+  /// Clears the NEW mark on every one of [skill]'s unlocks. The skill screen
+  /// calls this just after it unmounts, which can be after the session it
+  /// belonged to is gone: the marks still clear, with no one left to tell.
   void markSkillSeen(SkillId skill) {
     final prefix = '${skill.name}|';
     final before = _fresh.length;
     _fresh.removeWhere((k) => k.startsWith(prefix));
-    if (_fresh.length != before) notifyListeners();
+    if (_fresh.length != before && !_disposed) notifyListeners();
   }
 
   void _celebrate(SkillId skill, int from, int to) {

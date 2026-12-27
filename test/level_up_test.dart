@@ -214,6 +214,21 @@ void main() {
       session.dispose();
     });
 
+    test('seen marks clear even once the session is gone', () {
+      // the skill screen marks its unlocks seen just after it unmounts,
+      // and switching saves tears the session down in the same breath
+      final (:session, :levelUps, taps: _) = setUp();
+      final first = _firstUnlock(_skill, session);
+      _setLevel(session, _skill, first.level);
+      levelUps.check();
+      expect(levelUps.hasNewFor(_skill), isTrue);
+
+      levelUps.dispose();
+      levelUps.markSkillSeen(_skill);
+      expect(levelUps.hasNewFor(_skill), isFalse);
+      session.dispose();
+    });
+
     test('a save from before the marks were kept loads with none', () {
       final (:session, :levelUps, taps: _) = setUp();
       final json =

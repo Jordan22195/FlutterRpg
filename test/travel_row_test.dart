@@ -59,9 +59,15 @@ void main() {
     final player = session.saveGameData.playerData;
     player.skillData[SkillId.EXPLORATION]!.xp =
         player.skillData[SkillId.EXPLORATION]!.xpTable[10];
+    // a granted level, not an earned one: no ribbon over the tiles below
+    session.levelUpController.rebaseline();
     // something to fight in the forest: a goblin's node explored
     final world = session.saveGameData.worldData;
-    exploreNodeOf(world.zones[ZoneId.SOUTHWOOD_FOREST]!, world, EntityId.GOBLIN);
+    exploreNodeOf(
+      world.zones[ZoneId.SOUTHWOOD_FOREST]!,
+      world,
+      EntityId.GOBLIN,
+    );
     await settle(tester);
 
     await tester.tap(find.byKey(ValueKey('map-node-${zone.name}')));
