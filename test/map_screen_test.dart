@@ -946,7 +946,9 @@ void main() {
         ..discoverRoad(ZoneId.TUTORIAL_FARM, ZoneId.SOUTHWOOD_FOREST)
         ..discoverRoad(ZoneId.SOUTHWOOD_FOREST, ZoneId.SOUTH_HAVEN);
       final exploration = save.playerData.skillData[SkillId.EXPLORATION]!;
-      exploration.xp = exploration.xpTable[20];
+      // one short of the level the mine, darkwood and swamp all open at
+      final level = ZoneId.SWAMP.definition.explorationLevel;
+      exploration.xp = exploration.xpTable[level - 1];
       session.worldController.refresh();
       await settle(tester);
 
@@ -954,7 +956,7 @@ void main() {
       await tester.tap(find.text('Enter'));
       await settle(tester);
 
-      // the road in, named; the mine and darkwood to follow; the swamp at 25
+      // the road in is known; the other three wait on the level
       expect(find.text('SIGNPOST'), findsOneWidget);
       expect(find.text('1 / 4'), findsOneWidget);
       // a road found is used up: its arm is gone
@@ -965,9 +967,15 @@ void main() {
       expect(find.text('Road to Southwood Forest'), findsNothing);
       expect(find.byKey(const ValueKey('path-tile-FOREST_MINE')), findsOne);
       expect(find.byKey(const ValueKey('path-tile-DARKWOOD_FOREST')), findsOne);
-      expect(find.text('Road out of town'), findsNWidgets(2));
       expect(find.byKey(const ValueKey('path-tile-SWAMP')), findsOne);
-      expect(find.text('Found at Exploration 25'), findsOneWidget);
+      expect(find.text('Road out of town'), findsNothing);
+      expect(find.text('Found at Exploration $level'), findsNWidgets(3));
+
+      exploration.xp = exploration.xpTable[level];
+      session.worldController.refresh();
+      await settle(tester);
+      expect(find.text('Road out of town'), findsNWidgets(3));
+      expect(find.text('Found at Exploration $level'), findsNothing);
 
       // every road found, the signpost has nothing left
       for (final to in ZoneTravelGraph.neighbours(ZoneId.SOUTH_HAVEN)) {

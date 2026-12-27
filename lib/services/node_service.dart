@@ -58,8 +58,8 @@ class NodeService {
   /// multiple, over the chance to land one at parity. It was 6 explores'
   /// worth — about what an on-level explorer earned an action before
   /// actions could miss — until 2026-12-08, when exploration xp was halved
-  /// to 3.
-  static const double xpPerSuccess = 3 / 0.7;
+  /// to 3, and halved again to 1.5 on 2026-12-26.
+  static const double xpPerSuccess = 1.5 / 0.7;
 
   /// How hard out-levelling a node pays (design/EXPLORATION_NODES.md §3):
   /// discoveries scale by (level ÷ defence) to this power, so twice the

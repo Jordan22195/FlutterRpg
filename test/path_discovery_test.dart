@@ -84,10 +84,11 @@ void main() {
       const from = ZoneId.TUTORIAL_FARM;
       const to = ZoneId.SOUTHWOOD_FOREST;
       final need = PathDiscoveryService.percentToOpen(from, to);
-      // the road to the forest wants Exploration 5
-      expect(ZoneTravelGraph.discoveryLevelOf(from, to), 5);
+      // the road to the forest wants the forest's own level
+      final level = to.definition.explorationLevel;
+      expect(ZoneTravelGraph.discoveryLevelOf(from, to), level);
 
-      setLevel(save.playerData, SkillId.EXPLORATION, 5);
+      setLevel(save.playerData, SkillId.EXPLORATION, level);
       findNodes(save.worldData, from, need - 1);
       expect(world.openablePaths(from), isNot(contains(to)));
       final shut = world.roadsToOpen(from).firstWhere((r) => r.to == to);
@@ -95,14 +96,14 @@ void main() {
       expect(world.openPath(from, to), isFalse);
 
       findNodes(save.worldData, from, need);
-      setLevel(save.playerData, SkillId.EXPLORATION, 4);
+      setLevel(save.playerData, SkillId.EXPLORATION, level - 1);
       expect(world.openablePaths(from), isNot(contains(to)));
       expect(
         world.roadsToOpen(from).firstWhere((r) => r.to == to).locked,
         true,
       );
 
-      setLevel(save.playerData, SkillId.EXPLORATION, 5);
+      setLevel(save.playerData, SkillId.EXPLORATION, level);
       expect(world.openablePaths(from), contains(to));
       expect(world.roadsToOpen(from).firstWhere((r) => r.to == to).open, true);
       session.dispose();
@@ -142,7 +143,11 @@ void main() {
     final save = session.saveGameData;
     const from = ZoneId.TUTORIAL_FARM;
     const to = ZoneId.SOUTHWOOD_FOREST;
-    setLevel(save.playerData, SkillId.EXPLORATION, 5);
+    setLevel(
+      save.playerData,
+      SkillId.EXPLORATION,
+      to.definition.explorationLevel,
+    );
     findNodes(
       save.worldData,
       from,
@@ -214,17 +219,25 @@ void main() {
       ..discoverRoad(ZoneId.SOUTHWOOD_FOREST, ZoneId.SOUTH_HAVEN);
     expect(PathDiscoveryService.usesSignpost(ZoneId.SOUTH_HAVEN), isTrue);
 
-    setLevel(save.playerData, SkillId.EXPLORATION, 14);
+    // the mine, the darkwood and the swamp all open at one level
+    final level = ZoneId.FOREST_MINE.definition.explorationLevel;
+    setLevel(save.playerData, SkillId.EXPLORATION, level - 1);
     expect(world.openablePaths(ZoneId.SOUTH_HAVEN), isEmpty);
 
-    // the mine's road at 15, the darkwood at 20, the swamp at 25
-    setLevel(save.playerData, SkillId.EXPLORATION, 20);
-    expect(world.openablePaths(ZoneId.SOUTH_HAVEN), [
-      ZoneId.FOREST_MINE,
-      ZoneId.DARKWOOD_FOREST,
-    ]);
+    setLevel(save.playerData, SkillId.EXPLORATION, level);
+    expect(
+      world.openablePaths(ZoneId.SOUTH_HAVEN),
+      unorderedEquals([
+        ZoneId.FOREST_MINE,
+        ZoneId.DARKWOOD_FOREST,
+        ZoneId.SWAMP,
+      ]),
+    );
     expect(world.openPath(ZoneId.SOUTH_HAVEN, ZoneId.DARKWOOD_FOREST), isTrue);
-    expect(world.openablePaths(ZoneId.SOUTH_HAVEN), [ZoneId.FOREST_MINE]);
+    expect(
+      world.openablePaths(ZoneId.SOUTH_HAVEN),
+      unorderedEquals([ZoneId.FOREST_MINE, ZoneId.SWAMP]),
+    );
     expect(world.zoneRoadCount(ZoneId.SOUTH_HAVEN), (known: 2, total: 4));
     session.dispose();
   });
@@ -279,7 +292,7 @@ void main() {
     ]) {
       expect(world.isZoneKnown(open), isTrue, reason: open.name);
     }
-    // the lake is at 30 and the hollow at 35: still to be found
+    // the lake was at 30 and the hollow at 35: still to be found
     expect(world.isZoneKnown(ZoneId.MAPLEWATER_LAKE), isFalse);
     expect(world.isZoneKnown(ZoneId.MISTGRAVE_HOLLOW), isFalse);
     expect(session.saveGameData.worldData.needsRoadMigration, isFalse);

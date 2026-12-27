@@ -90,7 +90,7 @@ enum ZoneId {
     ZoneDefinition(
       iconAsset: 'assets/images/zones/forest.png',
       palette: ZonePalette.forest,
-      explorationLevel: 5,
+      explorationLevel: 11,
       dungeonKey: DungeonKey(
         holder: EntityId.FOREST_WOLF,
         oneIn: 475,
@@ -108,23 +108,23 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.OAK_TREE,
           weight: .5,
-          unlockLevel: 7,
+          unlockLevel: 13,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GOBLIN,
           weight: 1,
-          unlockLevel: 10,
+          unlockLevel: 16,
         ),
 
         WeightedDropTableEntry<EntityId>(
           id: EntityId.FOREST_WOLF,
           weight: 1,
-          unlockLevel: 12,
+          unlockLevel: 18,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BEAR,
           weight: 1,
-          unlockLevel: 13,
+          unlockLevel: 19,
         ),
 
         WeightedDropTableEntry<EntityId>(id: EntityId.COPPER, weight: .5),
@@ -138,14 +138,14 @@ enum ZoneId {
           id: EntityId.BRAMBLEWORT,
           weight: 1,
           count: 3,
-          unlockLevel: 6,
+          unlockLevel: 12,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.HIDDEN_CACHE,
           weight: 0.01,
-          unlockLevel: 5,
+          unlockLevel: 11,
         ),
       ],
       discoverableItems: [
@@ -154,7 +154,7 @@ enum ZoneId {
           count: 1,
           highCount: 5,
           weight: .15,
-          unlockLevel: 8,
+          unlockLevel: 14,
         ),
       ],
     ),
@@ -188,7 +188,7 @@ enum ZoneId {
       name: "Reedwater Vale",
       iconAsset: "assets/images/zones/reedwater_vale.png",
       palette: ZonePalette.reedwater,
-      explorationLevel: 10,
+      explorationLevel: 25,
       dungeonKey: DungeonKey(
         holder: EntityId.SNAPPING_TURTLE,
         oneIn: 50,
@@ -208,51 +208,51 @@ enum ZoneId {
           id: EntityId.REEDMINT,
           weight: 0.6,
           count: 3,
-          unlockLevel: 10,
+          unlockLevel: 25,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.RIVER_TOAD,
           weight: 1.5,
-          unlockLevel: 10,
+          unlockLevel: 25,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.WATER_STRIDER,
           weight: 1.5,
-          unlockLevel: 10,
+          unlockLevel: 25,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MUDLURC_FISHER,
           weight: 1,
-          unlockLevel: 11,
+          unlockLevel: 26,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MINOR_WATER_ELEMENTAL,
           weight: 1,
-          unlockLevel: 10,
+          unlockLevel: 25,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.RIVER_BOAR,
           weight: 1,
-          unlockLevel: 11,
+          unlockLevel: 26,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SNAPPING_TURTLE,
           weight: .6,
-          unlockLevel: 12,
+          unlockLevel: 27,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.IRON, weight: .5),
         // willows along the riverbank, gated by their Woodcutting level
         WeightedDropTableEntry<EntityId>(
           id: EntityId.WILLOW_TREE,
           weight: 1,
-          unlockLevel: 20,
+          unlockLevel: 25,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
-          id: EntityId.HIDDEN_CACHE,
+          id: EntityId.BURIED_CACHE,
           weight: 0.01,
-          unlockLevel: 10,
+          unlockLevel: 25,
         ),
       ],
     ),
@@ -262,7 +262,7 @@ enum ZoneId {
       name: "Mudmouth Delta",
       iconAsset: "assets/images/zones/mudmouth_delta.png",
       palette: ZonePalette.mudmouth,
-      explorationLevel: 15,
+      explorationLevel: 31,
       dungeonKey: DungeonKey(
         holder: EntityId.CROCODILE,
         oneIn: 100,
@@ -281,35 +281,35 @@ enum ZoneId {
           id: EntityId.SILT_LILY,
           weight: 0.6,
           count: 3,
-          unlockLevel: 15,
+          unlockLevel: 31,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MUD_CRAB,
           weight: 1.5,
-          unlockLevel: 15,
+          unlockLevel: 31,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MIRE_HIPPO,
           weight: 1,
-          unlockLevel: 16,
+          unlockLevel: 32,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.CROCODILE,
           weight: .5,
-          unlockLevel: 17,
+          unlockLevel: 33,
         ),
         // drowned bog trees in the channels, gated by their Woodcutting level
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BOG_TREE,
           weight: 1,
-          unlockLevel: 20,
+          unlockLevel: 36,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
-          id: EntityId.HIDDEN_CACHE,
+          id: EntityId.BURIED_CACHE,
           weight: 0.01,
-          unlockLevel: 15,
+          unlockLevel: 31,
         ),
       ],
     ),
@@ -319,7 +319,7 @@ enum ZoneId {
       name: "Saltwind Coast",
       iconAsset: "assets/images/zones/saltwind_coast.png",
       palette: ZonePalette.saltwind,
-      explorationLevel: 20,
+      explorationLevel: 35,
       dungeonKey: DungeonKey(
         holder: EntityId.SEA_SERPENT,
         oneIn: 150,
@@ -339,45 +339,45 @@ enum ZoneId {
           id: EntityId.SALTWORT,
           weight: 0.6,
           count: 3,
-          unlockLevel: 20,
+          unlockLevel: 35,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SHORE_CRAB,
           weight: 1.5,
-          unlockLevel: 20,
+          unlockLevel: 35,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.NAGA,
           weight: 1,
-          unlockLevel: 21,
+          unlockLevel: 36,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.TIDAL_ELEMENTAL,
           weight: 1,
-          unlockLevel: 22,
+          unlockLevel: 37,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SEA_SERPENT,
           weight: .3,
-          unlockLevel: 23,
+          unlockLevel: 38,
         ),
         // the sea cliffs: coal seams, and the albatross nesting on them
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ALBATROSS,
           weight: 1,
-          unlockLevel: 21,
+          unlockLevel: 36,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.COAL_VEIN,
           weight: 1,
-          unlockLevel: 21,
+          unlockLevel: 36,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
           weight: 0.01,
-          unlockLevel: 20,
+          unlockLevel: 35,
         ),
       ],
     ),
@@ -387,7 +387,7 @@ enum ZoneId {
       name: "Darkwood Forest",
       iconAsset: 'assets/images/zones/darkwood_forest.png',
       palette: ZonePalette.darkwood,
-      explorationLevel: 20,
+      explorationLevel: 25,
       dungeonKey: DungeonKey(
         holder: EntityId.ZOMBIE,
         oneIn: 120,
@@ -409,45 +409,45 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.WILLOW_TREE,
           weight: 1.5,
-          unlockLevel: 20,
+          unlockLevel: 25,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.COAL_VEIN, weight: 1),
         // the mine's bats roost in the dark canopy too
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GIANT_BAT,
           weight: 1.5,
-          unlockLevel: 20,
+          unlockLevel: 25,
         ),
         // the spiders that spill out of the den
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GIANT_SPIDER,
           weight: 1,
-          unlockLevel: 20,
+          unlockLevel: 25,
         ),
         // the regular potions' combat herb, in the deep woods' shade
         WeightedDropTableEntry<EntityId>(
           id: EntityId.DUSKTHORN,
           weight: .6,
           count: 3,
-          unlockLevel: 21,
+          unlockLevel: 26,
         ),
 
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SKELETON,
           weight: 1,
-          unlockLevel: 23,
+          unlockLevel: 28,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ZOMBIE,
           weight: 1,
-          unlockLevel: 24,
+          unlockLevel: 29,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
           weight: 0.01,
-          unlockLevel: 20,
+          unlockLevel: 25,
         ),
       ],
       discoverableItems: [
@@ -456,7 +456,7 @@ enum ZoneId {
           count: 1,
           highCount: 4,
           weight: .15,
-          unlockLevel: 24,
+          unlockLevel: 29,
         ),
       ],
     ),
@@ -558,7 +558,7 @@ enum ZoneId {
       type: MapNodeType.SKILLING,
       iconAsset: 'assets/images/zones/maplewater_lake.png',
       palette: ZonePalette.maplewater,
-      explorationLevel: 30,
+      explorationLevel: 37,
       xpPerExplore: 13,
 
       permanentEntities: [EntityId.FIREPIT, EntityId.DEEP_POND],
@@ -566,30 +566,30 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MAPLE_TREE,
           weight: 1.5,
-          unlockLevel: 30,
+          unlockLevel: 37,
         ),
         // the lower trees, rarer finds than the maples they grow among
         WeightedDropTableEntry<EntityId>(
           id: EntityId.TREE,
           weight: .4,
-          unlockLevel: 30,
+          unlockLevel: 37,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.OAK_TREE,
           weight: .4,
-          unlockLevel: 30,
+          unlockLevel: 37,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.WILLOW_TREE,
           weight: .4,
-          unlockLevel: 30,
+          unlockLevel: 37,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
           weight: 0.01,
-          unlockLevel: 30,
+          unlockLevel: 37,
         ),
       ],
     ),
@@ -605,7 +605,7 @@ enum ZoneId {
       palette: ZonePalette.forest,
       requiredSkill: SkillId.WOODCUTTING,
       requiredLevel: 40,
-      explorationLevel: 40,
+      explorationLevel: 41,
       xpPerExplore: 15,
 
       permanentEntities: [EntityId.FIREPIT],
@@ -613,20 +613,20 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.YEW_TREE,
           weight: 1.5,
-          unlockLevel: 40,
+          unlockLevel: 41,
         ),
         // the lake's maples creep up the slope
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MAPLE_TREE,
           weight: .5,
-          unlockLevel: 40,
+          unlockLevel: 41,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SEALED_CACHE,
           weight: 0.01,
-          unlockLevel: 40,
+          unlockLevel: 41,
         ),
       ],
     ),
@@ -641,7 +641,7 @@ enum ZoneId {
       palette: ZonePalette.forest,
       requiredSkill: SkillId.WOODCUTTING,
       requiredLevel: 55,
-      explorationLevel: 55,
+      explorationLevel: 42,
       xpPerExplore: 22,
 
       permanentEntities: [EntityId.FIREPIT],
@@ -651,24 +651,24 @@ enum ZoneId {
           id: EntityId.GLIMMERCAP,
           weight: 0.6,
           count: 3,
-          unlockLevel: 55,
+          unlockLevel: 42,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MAGIC_TREE,
           weight: 1.5,
-          unlockLevel: 55,
+          unlockLevel: 42,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.YEW_TREE,
           weight: .5,
-          unlockLevel: 55,
+          unlockLevel: 42,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SEALED_CACHE,
           weight: 0.01,
-          unlockLevel: 55,
+          unlockLevel: 42,
         ),
       ],
     ),
@@ -701,7 +701,7 @@ enum ZoneId {
       palette: ZonePalette.mine,
       requiredSkill: SkillId.MINING,
       requiredLevel: 5,
-      explorationLevel: 15,
+      explorationLevel: 25,
       xpPerExplore: 8,
 
       permanentEntities: [EntityId.FIREPIT],
@@ -713,21 +713,21 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GIANT_SPIDER,
           weight: 1,
-          unlockLevel: 18,
+          unlockLevel: 28,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.COAL_VEIN, weight: .8),
         WeightedDropTableEntry<EntityId>(id: EntityId.GOLD_VEIN, weight: .25),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GEM_VEIN,
           weight: .08,
-          unlockLevel: 19,
+          unlockLevel: 29,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
-          id: EntityId.HIDDEN_CACHE,
+          id: EntityId.BURIED_CACHE,
           weight: 0.01,
-          unlockLevel: 15,
+          unlockLevel: 25,
         ),
       ],
       discoverableItems: [
@@ -738,7 +738,7 @@ enum ZoneId {
           count: 5,
           highCount: 50,
           weight: .12,
-          unlockLevel: 18,
+          unlockLevel: 28,
         ),
         WeightedDropTableEntry(
           id: ItemId.SOUL_SHARD,
@@ -761,7 +761,7 @@ enum ZoneId {
       palette: ZonePalette.mine,
       requiredSkill: SkillId.MINING,
       requiredLevel: 20,
-      explorationLevel: 25,
+      explorationLevel: 34,
       xpPerExplore: 10,
 
       permanentEntities: [EntityId.FIREPIT],
@@ -774,14 +774,14 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GEM_VEIN,
           weight: .15,
-          unlockLevel: 30,
+          unlockLevel: 39,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
           weight: 0.01,
-          unlockLevel: 25,
+          unlockLevel: 34,
         ),
       ],
       discoverableItems: [
@@ -790,7 +790,7 @@ enum ZoneId {
           count: 20,
           highCount: 120,
           weight: .12,
-          unlockLevel: 25,
+          unlockLevel: 34,
         ),
         WeightedDropTableEntry(id: ItemId.NULL, weight: 1),
       ],
@@ -801,7 +801,7 @@ enum ZoneId {
       name: "The Mountain",
       iconAsset: "assets/images/zones/the_mountain.png",
       explorationLevel: 30,
-      xpPerExplore: 120,
+      xpPerExplore: 13,
 
       permanentEntities: [EntityId.FIREPIT],
 
@@ -838,7 +838,7 @@ enum ZoneId {
       name: "Stormgrass Prairie",
       iconAsset: 'assets/images/zones/stormgrass_prairie.png',
       palette: ZonePalette.prairie,
-      explorationLevel: 35,
+      explorationLevel: 37,
       dungeonKey: DungeonKey(
         holder: EntityId.SABERTOOTH,
         oneIn: 225,
@@ -851,12 +851,12 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.RATTLESNAKE,
           weight: 1.5,
-          unlockLevel: 35,
+          unlockLevel: 37,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ORC,
           weight: 1.5,
-          unlockLevel: 35,
+          unlockLevel: 37,
         ),
         // tier 4 mining, the rung above the darkwood's coal. A vein opens
         // at the level its ore smelts at, not inside the zone's range
@@ -866,23 +866,23 @@ enum ZoneId {
           id: EntityId.BLUESTEM,
           weight: .6,
           count: 3,
-          unlockLevel: 36,
+          unlockLevel: 38,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SABERTOOTH,
           weight: 1,
-          unlockLevel: 37,
+          unlockLevel: 39,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.CENTAUR,
           weight: 1,
-          unlockLevel: 37,
+          unlockLevel: 39,
         ),
         // the first magic thing in the game, well past the zone's door
         WeightedDropTableEntry<EntityId>(
           id: EntityId.DUST_DEVIL,
           weight: .6,
-          unlockLevel: 38,
+          unlockLevel: 40,
         ),
         // tier 5 mining, and rare; opens where adamant smelts
         WeightedDropTableEntry<EntityId>(
@@ -894,7 +894,7 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
           weight: 0.01,
-          unlockLevel: 35,
+          unlockLevel: 37,
         ),
       ],
     ),
@@ -908,7 +908,7 @@ enum ZoneId {
       name: "Copperdust Flats",
       iconAsset: 'assets/images/zones/copperdust_flats.png',
       palette: ZonePalette.copperdust,
-      explorationLevel: 35,
+      explorationLevel: 59,
       dungeonKey: DungeonKey(
         holder: EntityId.GIANT_SCORPION,
         oneIn: 225,
@@ -922,33 +922,33 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.RATTLESNAKE,
           weight: 1.5,
-          unlockLevel: 35,
+          unlockLevel: 59,
         ),
         // level 89, the desert animal that never belonged in the bog
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GIANT_SCORPION,
           weight: 1.5,
-          unlockLevel: 36,
+          unlockLevel: 60,
         ),
         // the prairie's whirlwinds blow south over the flats too
         WeightedDropTableEntry<EntityId>(
           id: EntityId.DUST_DEVIL,
           weight: .8,
-          unlockLevel: 38,
+          unlockLevel: 62,
         ),
         // the flats' mining: gold in the washes, gems in the mesa rock
         WeightedDropTableEntry<EntityId>(id: EntityId.GOLD_VEIN, weight: 1),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GEM_VEIN,
           weight: .2,
-          unlockLevel: 37,
+          unlockLevel: 61,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
-          id: EntityId.BURIED_CACHE,
+          id: EntityId.SEALED_CACHE,
           weight: 0.01,
-          unlockLevel: 35,
+          unlockLevel: 59,
         ),
       ],
     ),
@@ -963,7 +963,7 @@ enum ZoneId {
       name: "Mistgrave Hollow",
       iconAsset: 'assets/images/zones/mistgrave_hollow.png',
       palette: ZonePalette.mistgrave,
-      explorationLevel: 35,
+      explorationLevel: 33,
       dungeonKey: DungeonKey(
         holder: EntityId.WAILING_BANSHEE,
         oneIn: 650,
@@ -977,38 +977,38 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.RESTLESS_SKELETON,
           weight: 1.5,
-          unlockLevel: 35,
+          unlockLevel: 33,
         ),
         // level 55
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ZOMBIE,
           weight: 1.5,
-          unlockLevel: 35,
+          unlockLevel: 33,
         ),
         // level 89
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GRAVE_GHOUL,
           weight: 1,
-          unlockLevel: 37,
+          unlockLevel: 35,
         ),
         // level 89
         WeightedDropTableEntry<EntityId>(
           id: EntityId.WAILING_BANSHEE,
           weight: 1,
-          unlockLevel: 37,
+          unlockLevel: 35,
         ),
         // level 89, rare and deep in the fog
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MIST_WRAITH,
           weight: .6,
-          unlockLevel: 38,
+          unlockLevel: 36,
         ),
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BURIED_CACHE,
           weight: 0.01,
-          unlockLevel: 35,
+          unlockLevel: 33,
         ),
       ],
     ),
@@ -1047,7 +1047,7 @@ enum ZoneId {
       name: "Ironroot Hills",
       iconAsset: 'assets/images/zones/ironroot_hills.png',
       palette: ZonePalette.ironroot,
-      explorationLevel: 50,
+      explorationLevel: 59,
       dungeonKey: DungeonKey(
         holder: EntityId.HILL_GIANT,
         oneIn: 40,
@@ -1061,7 +1061,7 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ROCK_RAM,
           weight: 1.5,
-          unlockLevel: 50,
+          unlockLevel: 59,
         ),
         // the steel tier's fuel, back above ground
         WeightedDropTableEntry<EntityId>(id: EntityId.COAL_VEIN, weight: 1),
@@ -1069,19 +1069,19 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.TROLL,
           weight: 1,
-          unlockLevel: 52,
+          unlockLevel: 61,
         ),
         // level 144, the hills' bones walking
         WeightedDropTableEntry<EntityId>(
           id: EntityId.EARTH_ELEMENTAL_UNCOMMON,
           weight: 1,
-          unlockLevel: 52,
+          unlockLevel: 61,
         ),
         // level 233, rare and well past the door
         WeightedDropTableEntry<EntityId>(
           id: EntityId.HILL_GIANT,
           weight: .5,
-          unlockLevel: 55,
+          unlockLevel: 64,
         ),
         // tier 5 mining: rare on the prairie, a proper seam here. Opens
         // where adamant smelts, the same gate the prairie's vein uses
@@ -1094,7 +1094,7 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.SEALED_CACHE,
           weight: 0.01,
-          unlockLevel: 50,
+          unlockLevel: 59,
         ),
       ],
     ),
@@ -1110,7 +1110,7 @@ enum ZoneId {
       palette: ZonePalette.mine,
       requiredSkill: SkillId.MINING,
       requiredLevel: 40,
-      explorationLevel: 50,
+      explorationLevel: 63,
       xpPerExplore: 20,
 
       permanentEntities: [EntityId.FIREPIT],
@@ -1126,9 +1126,9 @@ enum ZoneId {
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
-          id: EntityId.SEALED_CACHE,
+          id: EntityId.ANCIENT_CACHE,
           weight: 0.01,
-          unlockLevel: 50,
+          unlockLevel: 63,
         ),
       ],
       discoverableItems: [
@@ -1137,7 +1137,7 @@ enum ZoneId {
           count: 50,
           highCount: 300,
           weight: .12,
-          unlockLevel: 50,
+          unlockLevel: 63,
         ),
         WeightedDropTableEntry(id: ItemId.NULL, weight: 1),
       ],
@@ -1152,7 +1152,7 @@ enum ZoneId {
       name: "Redwall Bluffs",
       iconAsset: 'assets/images/zones/redwall_bluffs.png',
       palette: ZonePalette.redwall,
-      explorationLevel: 50,
+      explorationLevel: 60,
       dungeonKey: DungeonKey(
         holder: EntityId.ROC_FLEDGLING,
         oneIn: 65,
@@ -1167,31 +1167,31 @@ enum ZoneId {
           id: EntityId.BLOODROOT,
           weight: 0.6,
           count: 3,
-          unlockLevel: 50,
+          unlockLevel: 60,
         ),
         // level 89, up from the flats below
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GIANT_SCORPION,
           weight: 1,
-          unlockLevel: 50,
+          unlockLevel: 60,
         ),
         // level 144: a stone-scaled hunter of the ledges
         WeightedDropTableEntry<EntityId>(
           id: EntityId.CLIFF_CHIMERA,
           weight: 1.5,
-          unlockLevel: 50,
+          unlockLevel: 60,
         ),
         // level 144, in the shade at the cliff foot
         WeightedDropTableEntry<EntityId>(
           id: EntityId.BASILISK,
           weight: 1,
-          unlockLevel: 52,
+          unlockLevel: 62,
         ),
         // level 233, rare: a young roc nesting on the rim
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ROC_FLEDGLING,
           weight: .5,
-          unlockLevel: 55,
+          unlockLevel: 65,
         ),
         // tier 5 mining in the exposed cliff faces
         WeightedDropTableEntry<EntityId>(
@@ -1201,9 +1201,9 @@ enum ZoneId {
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
-          id: EntityId.SEALED_CACHE,
+          id: EntityId.ANCIENT_CACHE,
           weight: 0.01,
-          unlockLevel: 50,
+          unlockLevel: 60,
         ),
       ],
     ),
@@ -1221,7 +1221,7 @@ enum ZoneId {
       name: "Greyspine Mountain",
       iconAsset: 'assets/images/zones/greyspine_mountain.png',
       palette: ZonePalette.greyspine,
-      explorationLevel: 70,
+      explorationLevel: 63,
       dungeonKey: DungeonKey(
         holder: EntityId.OGRE,
         oneIn: 110,
@@ -1238,26 +1238,26 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.TROLL,
           weight: 1.5,
-          unlockLevel: 70,
+          unlockLevel: 63,
         ),
         // level 144
         WeightedDropTableEntry<EntityId>(
           id: EntityId.MINOTAUR,
           weight: 1.5,
-          unlockLevel: 70,
+          unlockLevel: 63,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.COAL_VEIN, weight: 1),
         // level 233
         WeightedDropTableEntry<EntityId>(
           id: EntityId.OGRE,
           weight: 1,
-          unlockLevel: 72,
+          unlockLevel: 65,
         ),
         // level 233, rare and well past the door
         WeightedDropTableEntry<EntityId>(
           id: EntityId.STONE_GOLEM,
           weight: .5,
-          unlockLevel: 75,
+          unlockLevel: 68,
         ),
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ADAMANTITE_VEIN,
@@ -1270,7 +1270,7 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ANCIENT_CACHE,
           weight: 0.01,
-          unlockLevel: 70,
+          unlockLevel: 63,
         ),
       ],
     ),
@@ -1283,7 +1283,7 @@ enum ZoneId {
       name: "Ashridge Mountains",
       iconAsset: 'assets/images/zones/ashridge_mountains.png',
       palette: ZonePalette.ashridge,
-      explorationLevel: 70,
+      explorationLevel: 64,
       dungeonKey: DungeonKey(
         holder: EntityId.FIRE_ELEMENTAL,
         oneIn: 275,
@@ -1297,26 +1297,26 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GARGOYLE,
           weight: 1.5,
-          unlockLevel: 70,
+          unlockLevel: 64,
         ),
         // level 144
         WeightedDropTableEntry<EntityId>(
           id: EntityId.DARK_WIZARD,
           weight: 1.5,
-          unlockLevel: 70,
+          unlockLevel: 64,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.COAL_VEIN, weight: 1),
         // level 233
         WeightedDropTableEntry<EntityId>(
           id: EntityId.EARTH_ELEMENTAL,
           weight: 1,
-          unlockLevel: 72,
+          unlockLevel: 66,
         ),
         // level 233, out of the vents
         WeightedDropTableEntry<EntityId>(
           id: EntityId.FIRE_ELEMENTAL,
           weight: .5,
-          unlockLevel: 75,
+          unlockLevel: 69,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.MITHRIL_VEIN, weight: .6),
         WeightedDropTableEntry<EntityId>(id: EntityId.RUNITE_VEIN, weight: .8),
@@ -1325,7 +1325,7 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ANCIENT_CACHE,
           weight: 0.01,
-          unlockLevel: 70,
+          unlockLevel: 64,
         ),
       ],
     ),
@@ -1340,7 +1340,7 @@ enum ZoneId {
       iconAsset: 'assets/images/zones/saddlegate.png',
       palette: ZonePalette.saddlegate,
       type: MapNodeType.TOWN,
-      explorationLevel: 70,
+      explorationLevel: 67,
 
       permanentEntities: [
         EntityId.FIREPIT,
@@ -1363,7 +1363,7 @@ enum ZoneId {
       name: "Frostcrown Peaks",
       iconAsset: 'assets/images/zones/frostcrown_peaks.png',
       palette: ZonePalette.frostcrown,
-      explorationLevel: 90,
+      explorationLevel: 67,
       dungeonKey: DungeonKey(
         holder: EntityId.YETI,
         oneIn: 40,
@@ -1378,25 +1378,25 @@ enum ZoneId {
           id: EntityId.FROSTBLOOM,
           weight: 0.6,
           count: 3,
-          unlockLevel: 90,
+          unlockLevel: 67,
         ),
         // level 233, the mountain's ogres gone up into the snow
         WeightedDropTableEntry<EntityId>(
           id: EntityId.OGRE,
           weight: 1.5,
-          unlockLevel: 90,
+          unlockLevel: 67,
         ),
         // level 233, the meltwater given a will
         WeightedDropTableEntry<EntityId>(
           id: EntityId.WATER_ELEMENTAL,
           weight: 1.5,
-          unlockLevel: 90,
+          unlockLevel: 67,
         ),
         // level 377
         WeightedDropTableEntry<EntityId>(
           id: EntityId.YETI,
           weight: 1,
-          unlockLevel: 92,
+          unlockLevel: 69,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.RUNITE_VEIN, weight: .6),
         WeightedDropTableEntry<EntityId>(
@@ -1406,9 +1406,9 @@ enum ZoneId {
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
-          id: EntityId.LOST_HOARD,
+          id: EntityId.ANCIENT_CACHE,
           weight: 0.05,
-          unlockLevel: 90,
+          unlockLevel: 67,
         ),
       ],
     ),
@@ -1419,7 +1419,7 @@ enum ZoneId {
       name: "Stormcrown Peaks",
       iconAsset: 'assets/images/zones/stormcrown_peaks.png',
       palette: ZonePalette.stormcrown,
-      explorationLevel: 90,
+      explorationLevel: 67,
       dungeonKey: DungeonKey(
         holder: EntityId.ROC,
         oneIn: 120,
@@ -1433,19 +1433,19 @@ enum ZoneId {
         WeightedDropTableEntry<EntityId>(
           id: EntityId.GRIFFIN,
           weight: 1.5,
-          unlockLevel: 90,
+          unlockLevel: 67,
         ),
         // level 377
         WeightedDropTableEntry<EntityId>(
           id: EntityId.ROC,
           weight: 1,
-          unlockLevel: 92,
+          unlockLevel: 69,
         ),
         // level 377, rare
         WeightedDropTableEntry<EntityId>(
           id: EntityId.WYVERN,
           weight: .5,
-          unlockLevel: 95,
+          unlockLevel: 72,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.RUNITE_VEIN, weight: .6),
         WeightedDropTableEntry<EntityId>(
@@ -1455,9 +1455,9 @@ enum ZoneId {
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
-          id: EntityId.LOST_HOARD,
+          id: EntityId.ANCIENT_CACHE,
           weight: 0.05,
-          unlockLevel: 90,
+          unlockLevel: 67,
         ),
       ],
     ),
@@ -1468,7 +1468,7 @@ enum ZoneId {
       name: "Moltenspire Peaks",
       iconAsset: 'assets/images/zones/moltenspire_peaks.png',
       palette: ZonePalette.moltenspire,
-      explorationLevel: 90,
+      explorationLevel: 68,
       dungeonKey: DungeonKey(
         holder: EntityId.DRAKE,
         oneIn: 60,
@@ -1483,25 +1483,25 @@ enum ZoneId {
           id: EntityId.EMBERROOT,
           weight: 0.6,
           count: 3,
-          unlockLevel: 90,
+          unlockLevel: 68,
         ),
         // level 233
         WeightedDropTableEntry<EntityId>(
           id: EntityId.FIRE_ELEMENTAL,
           weight: 1.5,
-          unlockLevel: 90,
+          unlockLevel: 68,
         ),
         // level 377
         WeightedDropTableEntry<EntityId>(
           id: EntityId.DRAKE,
           weight: 1,
-          unlockLevel: 92,
+          unlockLevel: 70,
         ),
         // level 377, rare
         WeightedDropTableEntry<EntityId>(
           id: EntityId.IRON_GOLEM,
           weight: .5,
-          unlockLevel: 95,
+          unlockLevel: 73,
         ),
         WeightedDropTableEntry<EntityId>(id: EntityId.RUNITE_VEIN, weight: .6),
         // the proper dragonite seam
@@ -1512,9 +1512,9 @@ enum ZoneId {
         // exploring's treasure chest: the zone's own resources and a
         // long shot at the Explorer's set of its tier
         WeightedDropTableEntry<EntityId>(
-          id: EntityId.LOST_HOARD,
+          id: EntityId.ANCIENT_CACHE,
           weight: 0.05,
-          unlockLevel: 90,
+          unlockLevel: 68,
         ),
       ],
     ),

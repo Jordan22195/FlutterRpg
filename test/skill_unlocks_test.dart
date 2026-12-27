@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
+import 'package:rpg/catalogs/zones/zones.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/data/skill_unlocks.dart';
 import 'package:rpg/game_session.dart';
@@ -84,8 +85,14 @@ void main() {
       for (final r in rows(SkillId.EXPLORATION))
         if (r.category == 'Path') r.name: r.levelRequirement,
     };
-    expect(paths['Path to Southwood Forest'], 5);
-    expect(paths['Path to Forest Mine'], 15);
+    expect(
+      paths['Path to Southwood Forest'],
+      ZoneId.SOUTHWOOD_FOREST.definition.explorationLevel,
+    );
+    expect(
+      paths['Path to Forest Mine'],
+      ZoneId.FOREST_MINE.definition.explorationLevel,
+    );
     // the starting zone is never a find
     expect(paths.containsKey('Path to Southglen Meadow'), isFalse);
   });

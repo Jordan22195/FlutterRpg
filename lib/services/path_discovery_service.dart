@@ -101,11 +101,44 @@ class PathDiscoveryService {
     return true;
   }
 
+  /// The Exploration level each zone was entered at when saves had no roads,
+  /// frozen for [migrateRoads]: later retunes of the zones' own levels must
+  /// not take a zone away from such a save.
+  static const Map<ZoneId, int> _preRoadGates = {
+    ZoneId.TUTORIAL_FARM: 1,
+    ZoneId.SOUTHWOOD_FOREST: 5,
+    ZoneId.SOUTH_HAVEN: 1,
+    ZoneId.REEDWATER_VALE: 10,
+    ZoneId.MUDMOUTH_DELTA: 15,
+    ZoneId.SALTWIND_COAST: 20,
+    ZoneId.DARKWOOD_FOREST: 20,
+    ZoneId.SWAMP: 25,
+    ZoneId.MAPLEWATER_LAKE: 30,
+    ZoneId.YEW_GROVE: 40,
+    ZoneId.MAGIC_GROVE: 55,
+    ZoneId.MAPLEWATER_VILLAGE: 30,
+    ZoneId.FOREST_MINE: 15,
+    ZoneId.FOREST_MINE_DEPTHS: 25,
+    ZoneId.FOOTHILLS: 35,
+    ZoneId.COPPERDUST_FLATS: 35,
+    ZoneId.MISTGRAVE_HOLLOW: 35,
+    ZoneId.IRON_GATE_CITY: 35,
+    ZoneId.IRONROOT_HILLS: 50,
+    ZoneId.IRONROOT_MINE: 50,
+    ZoneId.REDWALL_BLUFFS: 50,
+    ZoneId.GREYSPINE_MOUNTAIN: 70,
+    ZoneId.ASHRIDGE_MOUNTAINS: 70,
+    ZoneId.SADDLEGATE: 70,
+    ZoneId.FROSTCROWN_PEAKS: 90,
+    ZoneId.STORMCROWN_PEAKS: 90,
+    ZoneId.MOLTENSPIRE_PEAKS: 90,
+  };
+
   /// Rebuilds the known roads for a save from before roads were discovered:
   /// every road the old rules would have let the player walk counts as
   /// found. Walking out from the starting zone (and the zone the player is
   /// in), a road is kept when the zone it leads to meets its old gate —
-  /// [explorationLevel] at least that zone's exploration level. Skill gates
+  /// [explorationLevel] at least its level then ([_preRoadGates]). Skill gates
   /// stay on the zones, so they play no part.
   static void migrateRoads(
     WorldData world, {
@@ -118,7 +151,8 @@ class PathDiscoveryService {
       final zone = queue.removeAt(0);
       if (!seen.add(zone)) continue;
       for (final to in ZoneTravelGraph.neighbours(zone)) {
-        if (to.definition.explorationLevel > explorationLevel) continue;
+        final gate = _preRoadGates[to] ?? to.definition.explorationLevel;
+        if (gate > explorationLevel) continue;
         world.discoverRoad(zone, to);
         queue.add(to);
       }

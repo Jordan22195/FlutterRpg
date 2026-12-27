@@ -60,10 +60,14 @@ void main() {
       expect(zoneNodeCenter(ZoneId.MISTGRAVE_HOLLOW), isNotNull);
     });
 
-    test("sits on Stormgrass Prairie's tier", () {
+    test("opens past the darkwood, short of Stormgrass Prairie", () {
       final prairie = ZoneId.FOOTHILLS.definition;
       expect(hollow.name, 'Mistgrave Hollow');
-      expect(hollow.explorationLevel, prairie.explorationLevel);
+      expect(
+        hollow.explorationLevel,
+        greaterThan(ZoneId.DARKWOOD_FOREST.definition.explorationLevel),
+      );
+      expect(hollow.explorationLevel, lessThan(prairie.explorationLevel));
       expect(hollow.xpPerExplore, prairie.xpPerExplore);
     });
 

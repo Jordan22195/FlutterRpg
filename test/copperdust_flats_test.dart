@@ -20,9 +20,9 @@ void main() {
       .any((WeightedDropTableEntry<EntityId> e) => e.id == entity);
 
   group('Copperdust Flats', () {
-    test('goes by its name and matches the prairie', () {
+    test('goes by its name and opens past the prairie', () {
       expect(flats.name, 'Copperdust Flats');
-      expect(flats.explorationLevel, prairie.explorationLevel);
+      expect(flats.explorationLevel, greaterThan(prairie.explorationLevel));
       expect(flats.xpPerExplore, prairie.xpPerExplore);
       expect(flats.permanentEntities, contains(EntityId.FIREPIT));
     });
@@ -55,7 +55,8 @@ void main() {
       expect(bluffs.explorationLevel, greaterThan(flats.explorationLevel));
       expect(
         bluffs.explorationLevel,
-        ZoneId.IRONROOT_HILLS.definition.explorationLevel,
+        // the two roads out of the prairie climb together
+        closeTo(ZoneId.IRONROOT_HILLS.definition.explorationLevel, 1),
       );
       expect(bluffs.permanentEntities, contains(EntityId.FIREPIT));
     });

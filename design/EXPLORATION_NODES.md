@@ -15,10 +15,11 @@ The zone's farm pools (`zone.discoveredEntities`) regrow at the sum of every nod
 | Unlock level | `unlockLevel`: the Exploration level needed to explore it | — |
 | Defence | `max(zone exploration level, unlockLevel)` | `defence` |
 | HP | the on-level, bare-handed max hit at that defence (`weaponMaxHit(unarmedDamage, d, d)`) | `hp` |
-| XP | `round(zone.xpPerExplore × 6 / 0.7)` per landed action | `xp` |
+| XP | `round(zone.xpPerExplore × 1.5 / 0.7)` per landed action | `xp` |
 | Table | its `rates`: each row's `scale` is both its weight on the table and its base-rate multiplier | — |
 
 - Unlock and defence are separate. Unlock only gates exploring the node.
+- **Zone levels (2026-12-27):** each zone opens one level below what a player is estimated to reach on opening the last road of the zone before it, walking only that route with the best compass for their level: Southglen 1, Southwood 11, Reedwater / Forest Mine / Darkwood / Blackmire 25, Mudmouth 31, Mistgrave 33, Forest Mine Depths 34, Saltwind 35, Stormgrass / Maplewater Lake 37, Yew Grove 41, Witchlight 42, Copperdust / Ironroot Hills 59, Redwall 60, Greyspine / Ironroot Mine 63, Ashridge 64, Frostcrown / Stormcrown / Saddlegate 67, Moltenspire 68. Nodes keep their gap above the zone. Nodes authored 10 or more above it (mostly ore) keep their own level, raised to the zone's if below it. No node opens below its zone.
 - A table may name an entity more than once (Fieldstone Quarry's two copper veins). Each row is its own **entry** (`NodeEntry`: entity + ordinal): its own cell on the tile, its own roll chance (`chanceAt`), discoveries and rate (`rateAt`). Every entry for an entity feeds the zone's one farm pool for it, which grows at their sum (`rateOf`).
 - Dungeon nodes (`NodeService.isDungeon`, only the dev entrance) are not explored. They are left out of the grid, the zone % and the gates.
 

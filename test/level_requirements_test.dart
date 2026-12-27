@@ -70,9 +70,19 @@ void main() {
             isTrue,
             reason: 'nothing to find on entering ${zone.name}',
           );
-          for (final level in unlocks) {
-            if (level <= 1) continue;
-            expect(level, greaterThanOrEqualTo(def.explorationLevel));
+          for (final e in def.discoverableEntities) {
+            final entity = e.id.definition;
+            // a vein keeps the level of its ore in every zone
+            if (entity is EncounterEntityDefinition &&
+                entity.discoveryLevel != null) {
+              continue;
+            }
+            if (e.unlockLevel <= 1) continue;
+            expect(
+              e.unlockLevel,
+              greaterThanOrEqualTo(def.explorationLevel),
+              reason: e.id.name,
+            );
           }
         },
       );
