@@ -7,6 +7,7 @@ import '../data/ObjectStack.dart';
 import '../data/inventory_data.dart';
 import '../data/player_data.dart';
 import '../data/skill_data.dart';
+import '../data/xp_tuning.dart';
 import '../services/enchanting_service.dart';
 import '../services/equipment_service.dart';
 import '../services/inventory_service.dart';
@@ -130,7 +131,9 @@ class EnchantingSystem {
     _inventoryService.addItems(inventory, [gained]);
     result.items.add(gained);
     result.actionsPerformed = 1;
-    result.xp = {SkillId.ENCHANTING: _statTotal(item) * 2.0};
+    result.xp = {
+      SkillId.ENCHANTING: _statTotal(item) * 2.0 * xpRateOf(SkillId.ENCHANTING),
+    };
     result.xp = _playerDataService.applyXp(playerState, result.xp);
     return result;
   }

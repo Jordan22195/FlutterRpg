@@ -12,9 +12,12 @@ import '../data/action_result.dart';
 import '../data/swing_profile.dart';
 
 class EncounterService {
-  /// Bonus yield rolls a single herb pick makes on top of its guaranteed
-  /// herb, so a pick yields 1..1+[herbBonusRolls].
-  static const int herbBonusRolls = 4;
+  /// The tries one herb pick makes, each good for one herb: a pick gives
+  /// 0..[herbTries].
+  static const int herbTries = 6;
+
+  /// The herbs a pick averages when Herbalism equals the herb's defence.
+  static const double herbsAtParity = 2.5;
 
   // set respawn flag for ui for 200ms then reset entity hp. the dying
   // entity is captured at call time: the active encounter can switch
@@ -637,22 +640,30 @@ class EncounterService {
     return true;
   }
 
-  // picking an herb always succeeds; the roll against its difficulty only
-  // sets the yield. base 1 herb plus one bonus herb per successful to-hit
-  // roll, so yield runs 1-5 and approaches 5 as herbalism outgrows the
-  // herb's defence
+  /// The chance each of a pick's [herbTries] gives a herb: the curve every
+  /// other roll takes, set so equal numbers average [herbsAtParity] a pick.
+  double herbChance(int herbalismStat, int defence) => chanceToHit(
+    herbalismStat,
+    defence,
+    parityChance: herbsAtParity / herbTries,
+  );
+
+  /// The herbs a pick averages.
+  double meanHerbYield(int herbalismStat, int defence) =>
+      herbTries * herbChance(herbalismStat, defence);
+
+  /// The herbs one pick gives, 0..[herbTries].
   int rollHerbYield({
     required int herbalismStat,
     required int defence,
-    int bonusRolls = herbBonusRolls,
     Random? rng,
   }) {
     final r = rng ?? Random();
-    final bonusChance = chanceToHit(herbalismStat, defence);
+    final chance = herbChance(herbalismStat, defence);
 
-    int gathered = 1;
-    for (int i = 0; i < bonusRolls; i++) {
-      if (r.nextDouble() <= bonusChance) gathered++;
+    int gathered = 0;
+    for (int i = 0; i < herbTries; i++) {
+      if (r.nextDouble() < chance) gathered++;
     }
     return gathered;
   }

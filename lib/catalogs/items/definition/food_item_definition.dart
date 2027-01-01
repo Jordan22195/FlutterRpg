@@ -25,7 +25,7 @@ class FoodItemDefinition extends ItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
     int? restoreAmount,
     SkillId? restoreSkill,

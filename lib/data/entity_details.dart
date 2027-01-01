@@ -1,6 +1,7 @@
 import '../catalogs/entities/entities.dart';
 import '../catalogs/items/items.dart';
 import 'skill_data.dart';
+import 'swing_profile.dart';
 
 /// One row of an entity's drop table: how likely the item is to land on a
 /// single kill/gather, and how big the stack runs when it does.
@@ -84,8 +85,8 @@ class EntityDetails {
   final double entityHitChance;
   final int entityMaxHit;
 
-  /// Herbs only: expected herbs per pick, since a pick always succeeds and
-  /// the roll against the herb's difficulty only sets the yield. 0 for
+  /// Herbs only: expected herbs per pick — its tries against the herb's
+  /// difficulty, each worth one. 0 for
   /// every other entity, which yields one stack per successful action.
   final double expectedYield;
 
@@ -95,6 +96,10 @@ class EntityDetails {
   /// the equipped weapon's or tool's damage. 0 for an action that does not
   /// swing at a pool (fishing, herbs).
   final double playerSwingDamage;
+
+  /// Whether a swing's leftover damage runs on into the next count rather
+  /// than being lost - see [SwingProfile.overflow].
+  final bool swingOverflows;
 
   const EntityDetails({
     required this.entity,
@@ -107,6 +112,7 @@ class EntityDetails {
     required this.playerHitChance,
     required this.playerMaxHit,
     this.playerSwingDamage = 0,
+    this.swingOverflows = false,
     required this.playerActionInterval,
     required this.entityHitChance,
     required this.entityMaxHit,
@@ -152,8 +158,8 @@ class EntityDetails {
   /// of casting pays.
   double get playerXpPerHour => playerCatchesPerHour * xpPerCatch;
 
-  /// Picks an hour at the player's own rate: a pick always lands, so this
-  /// is just the action rate. 0 with no interval to divide by.
+  /// Picks an hour at the player's own rate: every action is a pick,
+  /// whatever it gives, so this is just the action rate. 0 with no interval to divide by.
   double get picksPerHour =>
       playerActionInterval <= 0 ? 0 : 3600 / playerActionInterval;
 
@@ -182,13 +188,24 @@ class EntityDetails {
     return playerAverageDamage / playerActionInterval;
   }
 
-  /// Actions needed to take one count down from full hitpoints. Infinite
-  /// when the player can't damage it at all.
+  /// Actions needed to take one count down from full hitpoints, misses and
+  /// wasted overkill included, on the arithmetic a settle runs on
+  /// ([SwingProfile.hitsToRemove]). Infinite when the player can't damage it
+  /// at all.
+  ///
+  /// Overkill counts: a strong axe on a small tree wastes most of its swing,
+  /// and dividing hitpoints by average damage would quote it far more xp an
+  /// hour than it pays.
   double get actionsToKill {
     if (entity.maxHitPoints <= 0 || playerAverageDamage <= 0) {
       return double.infinity;
     }
-    return entity.maxHitPoints / playerAverageDamage;
+    final swing = SwingProfile(
+      hitChance: playerHitChance,
+      maxHit: playerMaxHit,
+      overflow: swingOverflows,
+    );
+    return swing.actionsForHits(swing.hitsToRemove(entity.maxHitPoints));
   }
 
   /// Whole counts cleared in an hour at the player's own action rate: how

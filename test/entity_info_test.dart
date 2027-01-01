@@ -16,6 +16,7 @@ import 'package:rpg/controllers/world_controller.dart';
 import 'package:rpg/data/entity_details.dart';
 import 'package:rpg/data/player_data.dart';
 import 'package:rpg/data/skill_data.dart';
+import 'package:rpg/data/xp_tuning.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/services/encounter_service.dart';
 import 'package:rpg/utilities/image_resolver.dart';
@@ -205,7 +206,7 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('the header reads the entity\'s own level, not a gate', (
+    testWidgets('the header reads the level of what it shows', (
       tester,
     ) async {
       Finder chip(String value) => find.descendant(
@@ -226,12 +227,15 @@ void main() {
         findsOneWidget,
       );
 
-      // an herb: its defence, and the level it asks for named as a gate
+      // an herb: the level it asks for, not the defence its picks roll
+      // against, which stands above it
       final tarromin = EntityId.TARROMIN.build() as EncounterEntity;
       await pumpInfo(tester, EntityId.TARROMIN);
-      expect(chip('${tarromin.defence}'), findsOneWidget);
       final gate = (EntityId.TARROMIN.definition as EncounterEntityDefinition)
           .requiredLevel;
+      expect(tarromin.defence, isNot(gate));
+      expect(chip('$gate'), findsOneWidget);
+      expect(chip('${tarromin.defence}'), findsNothing);
       expect(find.textContaining('Requires Lv $gate'), findsOneWidget);
     });
 
@@ -484,7 +488,11 @@ void main() {
       var xp = 0.0;
       for (final entry in table) {
         weight += entry.weight;
-        xp += entry.weight * entry.id.id.definition.xpValue * entry.count;
+        xp +=
+            entry.weight *
+            entry.id.id.definition.xpValue *
+            entry.count *
+            xpRateOf(SkillId.FISHING);
       }
       expect(details.xpPerCatch, closeTo(xp / weight, 1e-9));
       expect(
@@ -670,10 +678,9 @@ void main() {
 
         // the goblin's lunch is not equipment, so it sits at common, and
         // items frame every tier, common included
-        final border = frameFor(
-          tester,
-          ItemId.COOKED_BLUEGILL.definition.name,
-        ).border as Border;
+        final border =
+            frameFor(tester, ItemId.COOKED_BLUEGILL.definition.name).border
+                as Border;
         expect(border.top.color, kCommonBorderColor);
       });
 

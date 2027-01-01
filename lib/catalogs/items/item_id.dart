@@ -1762,7 +1762,7 @@ enum ItemId {
       name: "Guam Leaf",
       value: 1,
       iconAsset: "assets/icons/items/guam_leaf.png",
-      xpValue: 5,
+      xpValue: 0.73,
     ),
   ),
   MARRENTILL(
@@ -1770,7 +1770,7 @@ enum ItemId {
       name: "Marrentill",
       value: 2,
       iconAsset: "assets/icons/items/marrentill.png",
-      xpValue: 8,
+      xpValue: 1.06,
     ),
   ),
   TARROMIN(
@@ -1778,7 +1778,7 @@ enum ItemId {
       name: "Tarromin",
       value: 3,
       iconAsset: "assets/icons/items/tarromin.png",
-      xpValue: 12,
+      xpValue: 1.17,
     ),
   ),
   HARRALANDER(
@@ -1786,7 +1786,7 @@ enum ItemId {
       name: "Harralander",
       value: 5,
       iconAsset: "assets/icons/items/reedmint.png",
-      xpValue: 18,
+      xpValue: 1.38,
     ),
   ),
   // the swamp's fungal herb, the base of the third potion tier
@@ -1797,7 +1797,7 @@ enum ItemId {
       description:
           "A pale, spongy cap that only grows where the ground is wet.",
       iconAsset: "assets/icons/items/mirecap.png",
-      xpValue: 21,
+      xpValue: 1.47,
     ),
   ),
   RANARR_WEED(
@@ -1805,7 +1805,7 @@ enum ItemId {
       name: "Ranarr Weed",
       value: 12,
       iconAsset: "assets/icons/items/ranarr_weed.png",
-      xpValue: 24,
+      xpValue: 1.47,
     ),
   ),
   TOADFLAX(
@@ -1813,7 +1813,7 @@ enum ItemId {
       name: "Toadflax",
       value: 10,
       iconAsset: "assets/icons/items/toadflax.png",
-      xpValue: 30,
+      xpValue: 1.6,
     ),
   ),
   // Stormgrass Prairie's two grasses. Sweetgrass brews the utility potions
@@ -1825,7 +1825,7 @@ enum ItemId {
       value: 10,
       description: "A braid of pale grass that smells of hay and honey.",
       iconAsset: "assets/icons/items/sweetgrass.png",
-      xpValue: 30,
+      xpValue: 1.6,
     ),
   ),
   BLUESTEM(
@@ -1834,7 +1834,7 @@ enum ItemId {
       value: 14,
       description: "Tall prairie grass, its stems blue-green at the joint.",
       iconAsset: "assets/icons/items/bluestem.png",
-      xpValue: 35,
+      xpValue: 1.73,
     ),
   ),
   IRIT_LEAF(
@@ -1842,7 +1842,7 @@ enum ItemId {
       name: "Irit Leaf",
       value: 12,
       iconAsset: "assets/icons/items/saltwort.png",
-      xpValue: 40,
+      xpValue: 1.76,
     ),
   ),
   AVANTOE(
@@ -1850,7 +1850,7 @@ enum ItemId {
       name: "Avantoe",
       value: 15,
       iconAsset: "assets/icons/items/avantoe.png",
-      xpValue: 48,
+      xpValue: 1.8,
     ),
   ),
   KWUARM(
@@ -1858,7 +1858,7 @@ enum ItemId {
       name: "Kwuarm",
       value: 18,
       iconAsset: "assets/icons/items/duskthorn.png",
-      xpValue: 55,
+      xpValue: 2.08,
     ),
   ),
   SNAPDRAGON(
@@ -1866,7 +1866,7 @@ enum ItemId {
       name: "Snapdragon",
       value: 25,
       iconAsset: "assets/icons/items/bramblewort.png",
-      xpValue: 62,
+      xpValue: 2.39,
     ),
   ),
   CADANTINE(
@@ -1874,7 +1874,7 @@ enum ItemId {
       name: "Cadantine",
       value: 22,
       iconAsset: "assets/icons/items/cadantine.png",
-      xpValue: 70,
+      xpValue: 2.75,
     ),
   ),
   LANTADYME(
@@ -1882,7 +1882,7 @@ enum ItemId {
       name: "Lantadyme",
       value: 24,
       iconAsset: "assets/icons/items/lantadyme.png",
-      xpValue: 74,
+      xpValue: 2.87,
     ),
   ),
   DWARF_WEED(
@@ -1890,7 +1890,7 @@ enum ItemId {
       name: "Dwarf Weed",
       value: 26,
       iconAsset: "assets/icons/items/dwarf_weed.png",
-      xpValue: 78,
+      xpValue: 3.04,
     ),
   ),
   TORSTOL(
@@ -1898,7 +1898,7 @@ enum ItemId {
       name: "Torstol",
       value: 40,
       iconAsset: "assets/icons/items/torstol.png",
-      xpValue: 85,
+      xpValue: 3.34,
     ),
   ),
 
@@ -1913,7 +1913,7 @@ enum ItemId {
       description:
           "Creamy meadow blossom that smells of almonds. Southglen's herb, the minor tier's core.",
       iconAsset: "assets/icons/items/meadowsweet.png",
-      xpValue: 5,
+      xpValue: 0.73,
     ),
   ),
   BRAMBLEWORT(
@@ -1923,7 +1923,7 @@ enum ItemId {
       description:
           "A thorny creeper off the Southwood floor. The minor tier's combat herb.",
       iconAsset: "assets/icons/items/bramblewort.png",
-      xpValue: 8,
+      xpValue: 1.06,
     ),
   ),
   REEDMINT(
@@ -1932,7 +1932,7 @@ enum ItemId {
       value: 4,
       description: "Mint that grows along the vale's reed beds.",
       iconAsset: "assets/icons/items/reedmint.png",
-      xpValue: 14,
+      xpValue: 1.2,
     ),
   ),
   DUSKTHORN(
@@ -1941,7 +1941,7 @@ enum ItemId {
       value: 6,
       description: "A black-barked thorn from the Darkwood's shade.",
       iconAsset: "assets/icons/items/duskthorn.png",
-      xpValue: 18,
+      xpValue: 1.29,
     ),
   ),
   SILT_LILY(
@@ -1950,7 +1950,7 @@ enum ItemId {
       value: 7,
       description: "A pale lily rooted in the delta's silt.",
       iconAsset: "assets/icons/items/silt_lily.png",
-      xpValue: 20,
+      xpValue: 1.43,
     ),
   ),
   SALTWORT(
@@ -1959,7 +1959,7 @@ enum ItemId {
       value: 11,
       description: "A fleshy coastal herb that tastes of the sea.",
       iconAsset: "assets/icons/items/saltwort.png",
-      xpValue: 28,
+      xpValue: 1.6,
     ),
   ),
   GLIMMERCAP(
@@ -1968,7 +1968,7 @@ enum ItemId {
       value: 22,
       description: "A mushroom that glows faintly under the witchlight trees.",
       iconAsset: "assets/icons/items/glimmercap.png",
-      xpValue: 55,
+      xpValue: 1.81,
     ),
   ),
   BLOODROOT(
@@ -1977,7 +1977,7 @@ enum ItemId {
       value: 25,
       description: "A red root dug from the bluffs. It bleeds when cut.",
       iconAsset: "assets/icons/items/bloodroot.png",
-      xpValue: 60,
+      xpValue: 2.15,
     ),
   ),
   FROSTBLOOM(
@@ -1986,7 +1986,7 @@ enum ItemId {
       value: 36,
       description: "A white flower that only opens in the frost.",
       iconAsset: "assets/icons/items/frostbloom.png",
-      xpValue: 80,
+      xpValue: 3.64,
     ),
   ),
   EMBERROOT(
@@ -1996,7 +1996,7 @@ enum ItemId {
       description:
           "A root that stays warm in the hand, from the molten slopes.",
       iconAsset: "assets/icons/items/emberroot.png",
-      xpValue: 85,
+      xpValue: 5.43,
     ),
   ),
 
@@ -3991,7 +3991,7 @@ enum ItemId {
       name: "Minnow",
       value: 1,
       iconAsset: "assets/icons/items/minnow.png",
-      xpValue: 3,
+      xpValue: 1.9,
     ),
   ),
   CARP(
@@ -3999,7 +3999,7 @@ enum ItemId {
       name: "Carp",
       value: 2,
       iconAsset: "assets/icons/items/carp.png",
-      xpValue: 3,
+      xpValue: 2.0,
     ),
   ),
   CRAYFISH(
@@ -4007,7 +4007,7 @@ enum ItemId {
       name: "Crayfish",
       value: 2,
       iconAsset: "assets/icons/items/crayfish.png",
-      xpValue: 6,
+      xpValue: 2.2,
     ),
   ),
   BLUEGILL(
@@ -4015,7 +4015,7 @@ enum ItemId {
       name: "Bluegill",
       value: 3,
       iconAsset: "assets/icons/items/bluegill.png",
-      xpValue: 6,
+      xpValue: 2.3,
     ),
   ),
   TROUT(
@@ -4023,7 +4023,7 @@ enum ItemId {
       name: "Trout",
       value: 5,
       iconAsset: "assets/icons/items/trout.png",
-      xpValue: 8,
+      xpValue: 2.4,
     ),
   ),
   PIKE(
@@ -4031,7 +4031,7 @@ enum ItemId {
       name: "Pike",
       value: 7,
       iconAsset: "assets/icons/items/pike.png",
-      xpValue: 28,
+      xpValue: 4.9,
     ),
   ),
   // the marsh's catch, the River's level-20 equivalent
@@ -4040,7 +4040,7 @@ enum ItemId {
       name: "Bog Eel",
       value: 7,
       iconAsset: "assets/icons/items/bog_eel.png",
-      xpValue: 41,
+      xpValue: 6.1,
     ),
   ),
   SALMON(
@@ -4048,7 +4048,7 @@ enum ItemId {
       name: "Salmon",
       value: 10,
       iconAsset: "assets/icons/items/salmon.png",
-      xpValue: 33,
+      xpValue: 5.0,
     ),
   ),
   CATFISH(
@@ -4056,7 +4056,7 @@ enum ItemId {
       name: "Catfish",
       value: 15,
       iconAsset: "assets/icons/items/catfish.png",
-      xpValue: 160,
+      xpValue: 8.3,
     ),
   ),
   BASS(
@@ -4064,7 +4064,7 @@ enum ItemId {
       name: "Bass",
       value: 20,
       iconAsset: "assets/icons/items/bass.png",
-      xpValue: 150,
+      xpValue: 8.7,
     ),
   ),
   WHITEFISH(
@@ -4072,7 +4072,7 @@ enum ItemId {
       name: "Whitefish",
       value: 25,
       iconAsset: "assets/icons/items/whitefish.png",
-      xpValue: 505,
+      xpValue: 12.7,
     ),
   ),
   STURGEON(
@@ -4080,7 +4080,7 @@ enum ItemId {
       name: "Sturgeon",
       value: 27,
       iconAsset: "assets/icons/items/sturgeon.png",
-      xpValue: 565,
+      xpValue: 13.2,
     ),
   ),
   TUNA(
@@ -4088,7 +4088,7 @@ enum ItemId {
       name: "Tuna",
       value: 30,
       iconAsset: "assets/icons/items/tuna.png",
-      xpValue: 2400,
+      xpValue: 17.5,
     ),
   ),
   SWORDFISH(
@@ -4096,7 +4096,7 @@ enum ItemId {
       name: "Swordfish",
       value: 50,
       iconAsset: "assets/icons/items/swordfish.png",
-      xpValue: 2295,
+      xpValue: 18.3,
     ),
   ),
   SHARK(
@@ -4104,7 +4104,7 @@ enum ItemId {
       name: "Shark",
       value: 100,
       iconAsset: "assets/icons/items/shark.png",
-      xpValue: 2580,
+      xpValue: 19.0,
     ),
   ),
 

@@ -21,7 +21,7 @@ class ZoneBuffItemDefinition extends BuffItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
     Map<SkillId, int>? skillBonus,
     Duration? duration,

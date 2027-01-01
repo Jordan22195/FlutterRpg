@@ -5,15 +5,11 @@ import 'package:rpg/catalogs/entities/definition/encounter_entity_definition.dar
 import 'package:rpg/catalogs/rarity.dart';
 
 // An herb node. Unlike trees/ore it has no meaningful hitpoints: one
-// gathering action consumes one count and always succeeds; the roll
-// against its difficulty (defence) only sets the yield. Picking is
+// gathering action consumes one count, and the rolls against its difficulty
+// (defence) set how many herbs it gives, down to none. Picking is
 // gated behind a herbalism level. The runtime entity is a plain
 // EncounterEntity, so nothing new serializes.
 class HerbEntityDefinition extends EncounterEntityDefinition {
-  /// Herbalism level required to pick this herb.
-  @override
-  final int requiredLevel;
-
   const HerbEntityDefinition({
     required super.name,
     required super.iconAsset,
@@ -23,7 +19,7 @@ class HerbEntityDefinition extends EncounterEntityDefinition {
     super.hitpoints = 1,
     required super.itemDrops,
     super.bonusDrops,
-    this.requiredLevel = 1,
+    super.requiredLevel = 1,
   });
 
   @override

@@ -183,8 +183,8 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entity = details.entity;
-    // the number its zone tile reads as "Lv N": a fight's combat level, a
-    // fishing spot's Fishing requirement, any other node's defence
+    // the number its zone tile reads as "Lv N": a fight's combat level, or
+    // the level a node asks for
     final level = entity.definition.displayLevel;
     final gate = details.requiredLevel > 0
         ? ' · Requires Lv ${details.requiredLevel}'
@@ -256,11 +256,11 @@ class _RollTable extends StatelessWidget {
     InfoTableRow row(String label, String value) =>
         InfoTableRow(label, [value]);
 
-    // herbs are never missed: the roll only decides how much the pick
-    // yields, so hit/miss and damage don't apply
+    // a pick makes several tries and each is a herb or nothing, so hit/miss
+    // and damage don't apply
     if (details.skill == SkillId.HERBALISM) {
       return [
-        row('Bonus yield chance', formatPercent(details.playerHitChance)),
+        row('Chance per try', formatPercent(details.playerHitChance)),
         row('Expected yield', formatDecimal(details.expectedYield)),
         // at the pick rate as it stands, boost and stance included
         row('Picks / hour', details.picksPerHour.toStringAsFixed(0)),

@@ -45,7 +45,7 @@ import 'support/explore_nodes.dart';
 /// A zone card says how hard the thing is, not what skill it trains — the
 /// frame's tint and the filter chips already carry the kind. A combat
 /// entity's meta line leads with its level ("Lv 3 · 1.57k"); a gathering
-/// node's with the defence its skill is rolled against.
+/// node's with the level it asks for.
 void main() {
   /// The zone the explore screen is showing, for [entityTile].
   var tileZone = ZoneId.TUTORIAL_FARM;
@@ -290,13 +290,13 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('a gathering card reads "Lv" and the node defence', (
+  testWidgets('a gathering card reads "Lv" and the level it asks for', (
     tester,
   ) async {
     final session = await pumpExplore(tester);
 
     final tree = EntityId.TREE.definition as EncounterEntityDefinition;
-    expect(cardText(EntityId.TREE, 'Lv ${tree.defence}'), findsOneWidget);
+    expect(cardText(EntityId.TREE, 'Lv ${tree.requiredLevel}'), findsOneWidget);
     expect(cardText(EntityId.TREE, 'Woodcutting'), findsNothing);
 
     // the pond farms with the rest: an encounter tile, with its level
@@ -314,7 +314,7 @@ void main() {
     session.dispose();
   });
 
-  test('entityLevel is the combat level, or the gathering defence', () {
+  test('entityLevel is the combat level, or the level a node asks for', () {
     final factory = GameSessionFactory();
     final catalogs = factory.catalog1();
     final session = factory.create(
@@ -331,7 +331,7 @@ void main() {
     expect(world.entityLevel(queen), queenDef.level);
 
     final tree = EntityId.TREE.build() as EncounterEntity;
-    expect(world.entityLevel(tree), tree.defence);
+    expect(world.entityLevel(tree), tree.definition.requiredLevel);
 
     session.actionTimingController.stop();
     session.dispose();
@@ -911,7 +911,10 @@ void main() {
     // the tree keeps its level, no lock, at full strength: a missing tool
     // only shows in the entity window
     final tree = EntityId.TREE.definition as EncounterEntityDefinition;
-    expect(within(EntityId.TREE, find.text('Lv ${tree.defence}')), findsOne);
+    expect(
+      within(EntityId.TREE, find.text('Lv ${tree.requiredLevel}')),
+      findsOne,
+    );
     expect(
       within(EntityId.TREE, find.byIcon(Icons.lock_outline)),
       findsNothing,
@@ -1060,7 +1063,7 @@ void main() {
     final node = tester.widget<Text>(
       find.descendant(
         of: entityTile(EntityId.TREE),
-        matching: find.text('Lv ${tree.defence}'),
+        matching: find.text('Lv ${tree.requiredLevel}'),
       ),
     );
     expect(level.style!.fontSize, 15);

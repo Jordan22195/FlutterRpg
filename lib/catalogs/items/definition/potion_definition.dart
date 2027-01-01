@@ -35,8 +35,7 @@ enum PotionTier {
   final (int, int) xp;
 
   static int _spread((int, int) range, int order) =>
-      range.$1 +
-      ((range.$2 - range.$1) * order / _lastOrder).round();
+      range.$1 + ((range.$2 - range.$1) * order / _lastOrder).round();
 
   /// The last place in a tier's unlock order ([PotionSlot.order]).
   static const int _lastOrder = 9;
@@ -175,7 +174,7 @@ class PotionDefinition extends BuffItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
     Map<SkillId, int>? skillBonus,
     Duration? duration,
@@ -213,7 +212,7 @@ class ReagentPartDefinition extends ItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
   }) {
     return ReagentPartDefinition(

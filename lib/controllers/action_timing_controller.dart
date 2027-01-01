@@ -8,6 +8,7 @@ import 'package:rpg/services/player_data_service.dart';
 import '../data/bound_action.dart';
 import '../data/offline_progress_data.dart';
 import '../data/skill_data.dart';
+import '../data/xp_tuning.dart';
 import '../services/offline_progress_service.dart';
 import '../systems/offline_progress_system.dart';
 
@@ -825,7 +826,7 @@ class ActionTimingSystem {
       _playerDataService.changeStamina((recoveryPerSecond) * dt, playerState);
       if (wasBelowMax && recoveryPerSecond > 0) {
         _playerDataService.applyXp(playerState, {
-          SkillId.RECOVERY: recoveryPerSecond * dt,
+          SkillId.RECOVERY: recoveryPerSecond * dt * xpRateOf(SkillId.RECOVERY),
         }, isAction: false);
       }
     } else {
@@ -835,8 +836,8 @@ class ActionTimingSystem {
     // while draining, recovery trains while it has something to restore
     if (boostMulitplier > 1) {
       _playerDataService.applyXp(playerState, {
-        boostSkill: boostMulitplier * 1 * dt,
-        SkillId.STAMINA: 1 * dt,
+        boostSkill: boostMulitplier * dt * xpRateOf(boostSkill),
+        SkillId.STAMINA: dt * xpRateOf(SkillId.STAMINA),
       }, isAction: false);
     }
     return false;

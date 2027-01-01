@@ -555,8 +555,8 @@ class WorldController extends ChangeNotifier {
   }
 
   /// The number an entity card shows beside its skill icon: a combat
-  /// entity's level, a fishing spot's Fishing requirement, or a gathering
-  /// node's defence (see [EncounterEntityDefinition.displayLevel]).
+  /// entity's level, or the level a node asks for (see
+  /// [EncounterEntityDefinition.displayLevel]).
   int entityLevel(EncounterEntity e) => e.definition.displayLevel;
 
   /// The combat level a dungeon's tile shows: its toughest fight, the

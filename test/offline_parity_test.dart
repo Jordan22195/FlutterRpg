@@ -467,9 +467,9 @@ void main() {
       // that resolved the whole window at the level it started from would
       // come back at a fraction of both numbers. The threshold only has to be
       // high enough that the parity check below is measuring something — the
-      // xp rates behind it are tuning numbers and have come down twice now,
+      // xp rates behind it are tuning numbers and have come down three times,
       // so it is deliberately far below what the loop currently earns.
-      expect(loopedLevel, greaterThan(10));
+      expect(loopedLevel, greaterThan(4));
       expect(settledLevel, closeTo(loopedLevel, 3));
       expect(
         report.enemiesDefeated,

@@ -362,7 +362,7 @@ class EquipmentItemDefinition extends ItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
     ArmorSlots? armorSlot,
     EquipmentMaterialId? materialId,

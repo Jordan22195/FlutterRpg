@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:rpg/services/player_data_service.dart';
 import '../data/player_data.dart';
 import '../data/skill_data.dart';
+import '../data/xp_tuning.dart';
 import '../catalogs/zones/zones.dart';
 import 'action_timing_controller.dart';
 
@@ -63,7 +64,7 @@ class PlayerDataController extends ChangeNotifier {
       _playerData,
     );
     _playerDataService.applyXp(_playerData, {
-      SkillId.RECOVERY: 10,
+      SkillId.RECOVERY: 10 * xpRateOf(SkillId.RECOVERY),
     }, isAction: false);
   }
 

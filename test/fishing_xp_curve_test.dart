@@ -1,33 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
-import 'package:rpg/catalogs/items/items.dart';
+import 'package:rpg/data/item_drop_type.dart';
 import 'package:rpg/data/skill_data.dart';
-import 'package:rpg/game_session.dart';
 
-/// Fishing pays for going further out: at every level, the deepest water the
-/// player reaches — with the best rod that level wears — is worth the most
-/// xp an hour. A low spot's small pool lets a strong cast overkill it into
-/// several catches, so the fish further out carry far more xp each to stay
-/// ahead.
+import 'support/gathering_curve.dart';
+import 'support/pacing_model.dart';
+
+/// Fishing pays for going further out: from the level its zone opens, the
+/// deepest water in reach is worth the most xp an hour to a player in the
+/// previous tier's skilling set. The xp is on the fish, so what a water is
+/// worth is what bites there.
+///
+/// The Delta Channels and the Murky Marsh are side waters, kept for what
+/// else they give, and are off the ladder.
 void main() {
-  late GameSession session;
-  late SaveGameData save;
+  late PacingModel model;
 
-  setUp(() {
-    final factory = GameSessionFactory();
-    final catalogs = factory.catalog1();
-    save = factory.newGame(catalogs);
-    session = factory.create(
-      save: save,
-      catalogs: catalogs,
-      vsync: const TestVSync(),
-    );
-  });
+  setUp(() => model = PacingModel());
+  tearDown(() => model.dispose());
 
-  tearDown(() => session.dispose());
-
-  // the main ladder; the Murky Marsh is the River's reagent-heavy twin and
-  // is held to its own check below
   const ladder = [
     EntityId.TRANQUIL_POND,
     EntityId.CREEK,
@@ -36,55 +27,56 @@ void main() {
     EntityId.LAKE,
     EntityId.OCEAN,
   ];
-  const rods = [
-    (1, ItemId.COPPER_FISHING_ROD),
-    (20, ItemId.IRON_FISHING_ROD),
-    (40, ItemId.STEEL_FISHING_ROD),
-    (60, ItemId.MITHRIL_FISHING_ROD),
-    (70, ItemId.ADAMANT_FISHING_ROD),
-    (80, ItemId.RUNE_FISHING_ROD),
-    (90, ItemId.DRAGON_FISHING_ROD),
-  ];
 
-  int requiredLevel(EntityId id) =>
-      (id.definition as FishingEntityDefinition).requiredLevel;
+  test('the hardest water in reach pays the most xp an hour', () {
+    expectHardestPaysBest(gatheringCurve(model, SkillId.FISHING), ladder);
+  });
 
-  double xpPerHourAt(int level, EntityId spot) {
-    final data = save.playerData.skillData[SkillId.FISHING]!;
-    data.xp = data.xpTable[level];
-    final rod = rods.lastWhere((r) => r.$1 <= level).$2;
-    save.playerData.equipmentData.equipedTools[SkillId.FISHING] = EquipmentItem(
-      id: rod,
-    );
-    return session.worldController
-        .entityDetails(spot.build() as EncounterEntity)
-        .playerXpPerHour;
-  }
+  test('a new water is hard with the tool alone and easy in the set', () {
+    expectGearMatters(model, ladder.skip(1).toList());
+  });
 
-  test('the deepest water reached pays the most xp an hour', () {
-    for (var level = 1; level <= 99; level++) {
-      final reached = ladder.where((s) => requiredLevel(s) <= level).toList();
-      final top = reached.last;
-      final topXp = xpPerHourAt(level, top);
-      for (final lower in reached.take(reached.length - 1)) {
-        expect(
-          topXp,
-          greaterThan(xpPerHourAt(level, lower)),
-          reason: 'at fishing $level, ${lower.name} out-earns ${top.name}',
-        );
+  // the Lake stands in no real zone yet, so the curve above never meets it
+  test('the lake would out-earn the small lake once placed', () {
+    for (var level = 60; level < 99; level++) {
+      model.setPeer(level);
+      double rate(EntityId id) => model.workFor(id, SkillId.FISHING)!.xpPerHour;
+      final lake = rate(EntityId.LAKE);
+      expect(lake, greaterThan(rate(EntityId.DEEP_POND)), reason: '$level');
+      if (level >= 80) {
+        expect(rate(EntityId.OCEAN), greaterThan(lake), reason: '$level');
       }
     }
   });
 
-  test('the marsh trades some xp for its reagents, and beats the creek', () {
-    for (
-      var level = requiredLevel(EntityId.MURKY_MARSH);
-      level < requiredLevel(EntityId.DEEP_POND);
-      level++
-    ) {
-      final marsh = xpPerHourAt(level, EntityId.MURKY_MARSH);
-      expect(marsh, lessThan(xpPerHourAt(level, EntityId.RIVER)));
-      expect(marsh, greaterThan(xpPerHourAt(level, EntityId.CREEK)));
+  test('a new fish never lowers what a catch is worth', () {
+    for (final id in EntityId.values) {
+      final def = id.definition;
+      if (def is! FishingEntityDefinition) continue;
+      // the fish alone: the marsh's reagents come in as it levels, and pay
+      // no xp on purpose
+      final fish = [
+        for (final e in def.itemDrops.flattened)
+          if (e.id.definition.xpValue > 0) e,
+      ];
+      var last = 0.0;
+      for (final level in {for (final f in fish) f.unlockLevel}) {
+        final open = fish.where((f) => f.unlockLevel <= level);
+        final worth =
+            open.fold(0.0, (s, f) => s + f.weight * f.id.definition.xpValue) /
+            open.fold(0.0, (s, f) => s + f.weight);
+        expect(worth, greaterThan(last), reason: '${id.name} at $level');
+        last = worth;
+      }
+    }
+  });
+
+  test('the marsh trades xp for its reagents', () {
+    final curve = gatheringCurve(model, SkillId.FISHING);
+    for (final rates in curve.values) {
+      final marsh = rates[EntityId.MURKY_MARSH];
+      if (marsh == null) continue;
+      expect(marsh, lessThan(rates[EntityId.RIVER]!));
     }
   });
 }

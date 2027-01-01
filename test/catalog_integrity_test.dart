@@ -121,6 +121,33 @@ void checkDropTable<T>(List<WeightedDropTableEntry<T>> entries, String owner) {
 }
 
 void main() {
+  test('every tree, vein, fish and herb carries an xp value', () {
+    // what a water brings up beside its fish, none of which pays: junk, and
+    // the marsh's reagents
+    for (final id in EntityId.values) {
+      final def = id.definition;
+      if (def is! EncounterEntityDefinition) continue;
+      switch (def.entityType) {
+        case SkillId.WOODCUTTING || SkillId.MINING:
+          expect(def.xpPerHp, greaterThan(0), reason: id.name);
+        case SkillId.HERBALISM:
+          for (final drop in def.itemDrops.flattened) {
+            expect(drop.id.definition.xpValue, greaterThan(0), reason: id.name);
+          }
+        case SkillId.FISHING:
+          for (final drop in def.itemDrops.where((d) => d is! NestedDrop)) {
+            final item = drop.id.definition;
+            if (item is ReagentPartDefinition) {
+              expect(item.xpValue, 0, reason: drop.id.name);
+            } else {
+              expect(item.xpValue, greaterThan(0), reason: drop.id.name);
+            }
+          }
+        default:
+      }
+    }
+  });
+
   group('names', () {
     test('every definition is named', () {
       for (final id in ItemId.values) {

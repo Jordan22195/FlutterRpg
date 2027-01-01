@@ -146,10 +146,10 @@ const Map<SkillId, String> kSkillDescriptions = {
   SkillId.HERBALISM:
       'Herbalism is how you pick herbs. Every potion starts with one.\n\n'
       'What it does: You pick herbs by hand, no tool needed. Each herb needs '
-      'its own level, starting with Guam Leaf at level 1. Every pick gets at '
-      'least one herb, and you can get up to five.\n\n'
-      'Good to know: The higher you are above an herb\'s level, the more you '
-      'get per pick. Gear and potions can let you pick an herb early. A '
+      'its own level, starting with Guam Leaf at level 1. A pick gets up to '
+      'six herbs, and sometimes none.\n\n'
+      'Good to know: The higher your Herbalism, the more you get per pick. '
+      'The best herbs are hard to pick at first, so grow into them. Gear and potions can let you pick an herb early. A '
       'patch runs out eventually, so explore the zone to find more.\n\n'
       'How to train: Pick herbs. Each herb pays its own xp, and better herbs '
       'pay more.',

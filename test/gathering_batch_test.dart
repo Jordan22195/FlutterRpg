@@ -5,6 +5,7 @@ import 'package:rpg/catalogs/entities/entities.dart';
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/data/action_result.dart';
 import 'package:rpg/data/skill_data.dart';
+import 'package:rpg/data/xp_tuning.dart';
 import 'package:rpg/controllers/action_timing_controller.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/services/encounter_service.dart';
@@ -155,7 +156,10 @@ void main() {
 
       final result = pick(session, actionCount: 20);
 
-      final expected = itemsIn(result) * ItemId.GUAM_LEAF.definition.xpValue;
+      final expected =
+          itemsIn(result) *
+          ItemId.GUAM_LEAF.definition.xpValue *
+          xpRateOf(SkillId.HERBALISM);
       expect(result.xp[SkillId.HERBALISM], closeTo(expected, 1e-6));
       expect(
         xpFor(session, SkillId.HERBALISM),
@@ -253,7 +257,10 @@ void main() {
 
       var expected = 0.0;
       for (final stack in result.items) {
-        expected += stack.id.definition.xpValue * stack.count;
+        expected +=
+            stack.id.definition.xpValue *
+            stack.count *
+            xpRateOf(SkillId.FISHING);
       }
       expect(result.xp[SkillId.FISHING], closeTo(expected, 1e-6));
       expect(
@@ -331,7 +338,10 @@ void main() {
 
         var fishXp = 0.0;
         for (final stack in r.items) {
-          fishXp += stack.id.definition.xpValue * stack.count;
+          fishXp +=
+              stack.id.definition.xpValue *
+              stack.count *
+              xpRateOf(SkillId.FISHING);
         }
         expect(
           xpFor(session, SkillId.FISHING) - xpBefore,

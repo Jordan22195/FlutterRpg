@@ -617,8 +617,8 @@ void main() {
       final session = buildSession();
       fight(session, EntityId.TREE);
 
-      final expected = actionsIn(session, 300);
-      final report = settle(session, 300);
+      final expected = actionsIn(session, 900);
+      final report = settle(session, 900);
 
       // the gap levels woodcutting partway through, which cuts the window.
       // the cut must not cost the player an action.

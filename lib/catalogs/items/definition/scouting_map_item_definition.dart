@@ -61,7 +61,7 @@ class ScoutingMapItemDefinition extends ItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
   }) {
     return ScoutingMapItemDefinition(

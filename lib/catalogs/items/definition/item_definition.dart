@@ -12,7 +12,7 @@ class ItemDefinition {
 
   /// XP granted when this item is obtained (e.g., fishing catch).
   /// Always non-null; if a null value is provided (e.g., from JSON/dynamic), it defaults to 0.
-  final int xpValue;
+  final double xpValue;
 
   /// The quality this item is defined at. Defaults to common, which is the
   /// identity — a 1.0 stat multiplier and an empty label — so an item that
@@ -30,7 +30,7 @@ class ItemDefinition {
     this.description,
     this.iconAsset,
     this.quality = Rarity.COMMON,
-    int? xpValue,
+    double? xpValue,
   }) : xpValue = xpValue ?? 0;
 
   /// A variant of this definition. Definitions are `const` and shared by
@@ -43,7 +43,7 @@ class ItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
   }) {
     return ItemDefinition(

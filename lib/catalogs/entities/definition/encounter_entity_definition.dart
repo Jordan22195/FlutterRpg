@@ -24,11 +24,16 @@ class EncounterEntityDefinition extends EntityDefinition {
   /// than being repeated, and drifting, in every zone that holds the vein.
   final int? discoveryLevel;
 
-  /// Xp a point of damage against this node pays, for the nodes whose xp is
-  /// their damage (trees and veins). A harder node is worked slower, so it pays more
-  /// a point to stay the better hour; 1 for everything else. Combat ignores
-  /// it — a fight's xp is routed by stance instead.
-  final double xpPerDamage;
+  /// The level of [entityType] needed before this can be worked at all; 0
+  /// for no gate. Written on every tree, vein, water and herb, apart from
+  /// [defence], which sits above it so that skilling gear is worth wearing.
+  final int requiredLevel;
+
+  /// Xp each point of hitpoints taken off this pays, for the nodes whose xp
+  /// is their damage: every tree and vein writes one, and test/
+  /// catalog_integrity_test.dart fails without it. 0 elsewhere — a fight
+  /// pays by stance, and a fish or an herb carries its own xp.
+  final double xpPerHp;
 
   const EncounterEntityDefinition({
     required super.name,
@@ -40,7 +45,8 @@ class EncounterEntityDefinition extends EntityDefinition {
     required this.itemDrops,
     this.bonusDrops = const [],
     this.discoveryLevel,
-    this.xpPerDamage = 1,
+    this.requiredLevel = 0,
+    this.xpPerHp = 0,
   });
 
   /// Every bonus roll a kill or a catch actually rolls: [bonusDrops], plus
@@ -56,23 +62,11 @@ class EncounterEntityDefinition extends EntityDefinition {
   List<WeightedDropTableEntry<ItemDropType>> get weightedDropTable =>
       itemDrops.weighted;
 
-  /// The level of [entityType] needed before this can be worked at all. A
-  /// tree or a vein is gated by its own [defence], so the level to work a
-  /// node reads straight off how hard it is to cut. Herbs and fishing spots
-  /// set their own; anything else is ungated (0).
-  int get requiredLevel =>
-      entityType == SkillId.WOODCUTTING || entityType == SkillId.MINING
-      ? defence
-      : 0;
-
   /// The number a tile, card or info header shows as "Lv N" beside the
-  /// skill icon. A fishing spot shows the Fishing level it asks for — its
-  /// [defence] is only what a cast rolls against, and reads as a level the
-  /// player never needs. Every other node shows its [defence], which for a
-  /// tree, a vein or an herb is also its gate. A fight overrides this with
-  /// its combat level.
-  int get displayLevel =>
-      entityType == SkillId.FISHING ? requiredLevel : defence;
+  /// skill icon: the level a node asks for. Its [defence] is only what an
+  /// action rolls against, and reads as a level the player never needs. A
+  /// fight overrides this with its combat level.
+  int get displayLevel => requiredLevel;
 
   /// [weightedDropTable] cut to the drops a [level] in [entityType] reaches.
   /// A drop's own unlock level gates it the way [requiredLevel] gates the
@@ -104,7 +98,8 @@ class EncounterEntityDefinition extends EntityDefinition {
       itemDrops: itemDrops ?? this.itemDrops,
       bonusDrops: bonusDrops ?? this.bonusDrops,
       discoveryLevel: discoveryLevel,
-      xpPerDamage: xpPerDamage,
+      requiredLevel: requiredLevel,
+      xpPerHp: xpPerHp,
     );
   }
 }

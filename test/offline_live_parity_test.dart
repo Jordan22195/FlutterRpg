@@ -885,7 +885,7 @@ void main() {
         probe.dispose();
 
         final context = '\nLIVE $live\nOFFLINE $offline';
-        expect(liveLevel, greaterThan(5), reason: context);
+        expect(liveLevel, greaterThan(4), reason: context);
         expect(offlineLevel, closeTo(liveLevel, 1), reason: context);
         expectClose(
           'actions$context',

@@ -520,10 +520,11 @@ void main() {
         );
       }
 
-      // 800 actions of half-landing 1-damage swings is 400 damage, so four
-      // 100 hitpoint nodes - which only adds up if nothing was healed at a
-      // batch boundary
-      expect(kills, greaterThan(2));
+      // 800 actions of 1-damage swings, a bit over a quarter landing on a
+      // vein this far above the miner, is two 100 hitpoint nodes and change -
+      // and no batch comes near one alone, so it only adds up if nothing was
+      // healed at a batch boundary
+      expect(kills, greaterThan(1));
       expect(node.count, startingCount - kills);
 
       session.dispose();

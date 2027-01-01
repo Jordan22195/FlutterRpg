@@ -34,7 +34,7 @@ class FireReagentDefinition extends ItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
     SkillId? stat,
     int? levelRequirement,

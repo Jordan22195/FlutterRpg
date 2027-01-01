@@ -22,16 +22,20 @@ import '../data/world_data.dart';
 import '../data/inventory_data.dart';
 import '../data/item_drop_type.dart';
 import '../data/swing_profile.dart';
+import '../data/xp_tuning.dart';
 import '../data/ObjectStack.dart';
 import '../services/inventory_service.dart';
 import '../catalogs/items/items.dart';
 import '../catalogs/zones/zones.dart';
 
 class EncounterSystem {
-  /// XP awarded per point of damage done by damage-based skills (combat,
-  /// woodcutting, mining). Also used by the explore screen to estimate a
+  /// XP a point of damage is worth to the damage-based skills (combat,
+  /// woodcutting, mining) before the skill's own rate ([xpRateOf]), which is
+  /// the number to tune. Also used by the explore screen to estimate a
   /// node's xp yield.
   static const double xpPerDamage = 1;
+
+  static final Random _yieldRng = Random();
 
   final EncounterService _encounterService;
   final ExplorationService _explorationService;
@@ -485,7 +489,7 @@ class EncounterSystem {
       // reward xp
       result.xp.addAll(_damageXp(e, playerState, fight.damageForXp));
       if (e is CombatEntity) {
-        result.xp[SkillId.HITPOINTS] = (xpPerDamage * fight.damageForXp) / 3.0;
+        result.xp[SkillId.HITPOINTS] = _hitpointsXp(fight.damageForXp);
       }
       // Apply XP to player
       if (result.xp.isNotEmpty) {
@@ -520,9 +524,9 @@ class EncounterSystem {
     // xp accrues on every damaging action, scaled by the damage done
     result.xp.addAll(_damageXp(e, playerState, result.damageDone.toDouble()));
 
-    // combat also trains hitpoints, at a third of the attack xp rate
+    // combat also trains hitpoints, at its own rate
     if (e is CombatEntity) {
-      result.xp[SkillId.HITPOINTS] = (xpPerDamage * result.damageDone) / 3.0;
+      result.xp[SkillId.HITPOINTS] = _hitpointsXp(result.damageDone);
     }
 
     // Handle death
@@ -755,12 +759,17 @@ class EncounterSystem {
     return outcome.elapsed;
   }
 
-  /// Where a point of damage's xp lands, at [xpPerDamage] a point.
+  /// The Hitpoints xp [damage] dealt in a fight pays, in any stance.
+  double _hitpointsXp(num damage) =>
+      xpPerDamage * damage * xpRateOf(SkillId.HITPOINTS);
+
+  /// Where a point of damage's xp lands, at [xpPerDamage] a point times the
+  /// rate of the skill it lands on.
   ///
   /// A fight pays the stance that fought it: offensive trains the weapon
   /// skill, defensive trains defence, and anything else splits the two
-  /// evenly. The total is the same either way - a stance decides where the
-  /// xp goes, not how much of it there is - so a player who wants defence
+  /// evenly. A stance decides where the xp goes, and each skill is paid at
+  /// its own rate, so a player who wants defence
   /// trains it by fighting defensively rather than by waiting to be missed.
   ///
   /// Only combat is routed. A tree pays woodcutting whatever the stance,
@@ -772,16 +781,21 @@ class EncounterSystem {
   ) {
     final total = xpPerDamage * damage;
     if (entity is! CombatEntity) {
-      return {entity.entityType: total * _nodeXpScale(entity)};
+      return {
+        entity.entityType:
+            damage * _xpPerHp(entity) * xpRateOf(entity.entityType),
+      };
     }
 
+    final weapon = total * xpRateOf(entity.entityType);
+    final defence = total * xpRateOf(SkillId.DEFENCE);
     switch (playerState.stance) {
       case Stance.offensive:
-        return {entity.entityType: total};
+        return {entity.entityType: weapon};
       case Stance.defensive:
-        return {SkillId.DEFENCE: total};
+        return {SkillId.DEFENCE: defence};
       default:
-        return {entity.entityType: total / 2, SkillId.DEFENCE: total / 2};
+        return {entity.entityType: weapon / 2, SkillId.DEFENCE: defence / 2};
     }
   }
 
@@ -977,7 +991,7 @@ class EncounterSystem {
 
   /// Estimated xp for fully consuming ONE count of [e], mirroring the xp
   /// the actions actually award: damage-based skills accrue
-  /// [xpPerDamage] per damage (one kill/fell/deplete deals the node's full
+  /// [_xpPerHp] per damage (one kill/fell/deplete deals the node's full
   /// hitpoints), while fishing and herbalism award the caught item's
   /// xpValue (weighted average across the drop table).
   double xpPerUnit(EncounterEntity e) {
@@ -996,18 +1010,18 @@ class EncounterSystem {
           weightSum += entry.weight;
           xpSum += entry.weight * xp * entry.count;
         }
-        return weightSum <= 0 ? 0 : xpSum / weightSum;
+        return weightSum <= 0 ? 0 : xpSum / weightSum * xpRateOf(e.entityType);
       default:
-        return xpPerDamage * def.hitpoints * _nodeXpScale(e);
+        return def.hitpoints * _xpPerHp(e) * xpRateOf(e.entityType);
     }
   }
 
-  /// The node's own [EncounterEntityDefinition.xpPerDamage]; 1 for a fight
-  /// or anything without one.
-  double _nodeXpScale(EncounterEntity e) {
-    if (e is CombatEntity) return 1;
+  /// What a point of damage against [e] pays before its skill's rate: one
+  /// rate for every fight, a tree's or vein's own for the rest.
+  double _xpPerHp(EncounterEntity e) {
+    if (e is CombatEntity) return xpPerDamage;
     final def = e.id.definition;
-    return def is EncounterEntityDefinition ? def.xpPerDamage : 1;
+    return def is EncounterEntityDefinition ? def.xpPerHp : 0;
   }
 
   /// The weighted xp of one catch at fishing spot [e], over only the fish
@@ -1025,7 +1039,7 @@ class EncounterSystem {
       weight += entry.weight;
       xp += entry.weight * entry.id.id.definition.xpValue * entry.count;
     }
-    return weight <= 0 ? 0 : xp / weight;
+    return weight <= 0 ? 0 : xp / weight * xpRateOf(SkillId.FISHING);
   }
 
   /// Assembles the entity details snapshot the info popup renders: the
@@ -1065,12 +1079,12 @@ class EncounterSystem {
     final playerDefence = stats[SkillId.DEFENCE] ?? 1;
 
     // the player's roll against the entity's difficulty. for damage-based
-    // skills this is the to-hit chance; for herbs it is the chance each
-    // bonus-yield roll succeeds
-    final playerHitChance = _encounterService.chanceToHit(
-      playerSkill,
-      entity.defence,
-    );
+    // skills this is the to-hit chance; for herbs it is the chance each of
+    // a pick's tries gives one
+    final isHerb = entity.entityType == SkillId.HERBALISM;
+    final playerHitChance = isHerb
+        ? _encounterService.herbChance(playerSkill, entity.defence)
+        : _encounterService.chanceToHit(playerSkill, entity.defence);
 
     final combat = entity is CombatEntity ? entity : null;
 
@@ -1091,6 +1105,7 @@ class EncounterSystem {
           ),
       playerSwingDamage:
           _playerDataService.swingDamage(playerState, entity.entityType) ?? 0,
+      swingOverflows: EncounterService.overflows(entity),
       playerActionInterval: actionInterval.inMicroseconds / 1e6,
       entityHitChance: combat == null
           ? 0
@@ -1101,9 +1116,8 @@ class EncounterSystem {
               attack: combat.attack,
               defense: playerDefence,
             ),
-      // one guaranteed herb plus one per successful bonus roll
-      expectedYield: entity.entityType == SkillId.HERBALISM
-          ? 1 + EncounterService.herbBonusRolls * playerHitChance
+      expectedYield: isHerb
+          ? _encounterService.meanHerbYield(playerSkill, entity.defence)
           : 0,
       drops: [
         ..._buildDropChances(entity.id, playerState),
@@ -1223,8 +1237,9 @@ class EncounterSystem {
     return rows;
   }
 
-  /// One herbalism gather tick: always succeeds, consumes one count from
-  /// the herb node, and rolls yield against the herb's difficulty.
+  /// One herbalism gather tick: consumes one count from the herb node and
+  /// rolls how many herbs it gives against the herb's difficulty. A pick of
+  /// none still uses the plant up.
   ///
   /// With [offline] set, [actionCount] picks are settled in one pass: the
   /// node gives up as many herbs as it has left, the drop table is rolled
@@ -1280,10 +1295,11 @@ class EncounterSystem {
       result,
     );
 
-    // shown as the per-action feedback number on the encounter screen
+    // shown as the per-action feedback number on the encounter screen, 0
+    // included
     result.damageDone = gathered;
 
-    result.xp[SkillId.HERBALISM] = _xpFor(paid);
+    result.xp[SkillId.HERBALISM] = _xpFor(paid) * xpRateOf(SkillId.HERBALISM);
     result.xp = _playerDataService.applyXp(playerState, result.xp);
 
     return result;
@@ -1291,7 +1307,7 @@ class EncounterSystem {
 
   /// A batch of [actionCount] picks, settled in one pass.
   ///
-  /// A pick always succeeds and always costs one herb, so the node caps the
+  /// A pick always costs one plant, whatever it gives, so the node caps the
   /// batch: what it cannot pay for is where the loop would have stopped, and
   /// the controller's conditions re-check stops it there.
   EncounterActionResult _settleHerbalism({
@@ -1308,22 +1324,25 @@ class EncounterSystem {
     final picks = actionCount < e.count ? actionCount : e.count;
     if (picks <= 0) return result;
 
-    // one guaranteed herb plus one per successful bonus roll. across a batch
-    // those rolls average out, so the mean is paid per pick instead of a
-    // random draw each - the same haul, without the draws.
-    final meanYield =
-        1 +
-        EncounterService.herbBonusRolls *
-            _encounterService.chanceToHit(herbalismStat, e.defence);
+    // across a batch the tries average out, so the mean is paid per pick
+    // instead of a random draw each - the same haul, without the draws.
+    final meanYield = _encounterService.meanHerbYield(herbalismStat, e.defence);
 
     // the table is rolled once per pick; each roll's stack is then worth a
-    // pick's yield, the way a single pick's stack is
+    // pick's yield, the way a single pick's stack is. the odd fraction of a
+    // herb is rolled for rather than rounded, or a pick or two at a low
+    // average would always come to nothing
+    int whole(double herbs) {
+      final sure = herbs.floor();
+      return sure + (_yieldRng.nextDouble() < herbs - sure ? 1 : 0);
+    }
+
     final drops = _dropTableService
         .rollMulitpleTimes(picks, def.weightedDropTable)
         .map(
           (stack) => ObjectStack<ItemDropType>(
             id: stack.id,
-            count: (stack.count * meanYield).round(),
+            count: whole(stack.count * meanYield),
           ),
         )
         .where((stack) => stack.count > 0)
@@ -1345,7 +1364,7 @@ class EncounterSystem {
       result.damageDone += drop.count;
     }
     if (xp > 0) {
-      result.xp[SkillId.HERBALISM] = xp;
+      result.xp[SkillId.HERBALISM] = xp * xpRateOf(SkillId.HERBALISM);
       result.xp = _playerDataService.applyXp(playerState, result.xp);
     }
 
@@ -1461,7 +1480,7 @@ class EncounterSystem {
     );
 
     // xp is the fish's, each one of them, not the cast's
-    result.xp[SkillId.FISHING] = _xpFor(paid);
+    result.xp[SkillId.FISHING] = _xpFor(paid) * xpRateOf(SkillId.FISHING);
 
     // Apply XP to player
     if (result.xp.isNotEmpty) {
@@ -1555,7 +1574,7 @@ class EncounterSystem {
       xp += drop.id.definition.xpValue * drop.count;
     }
     if (xp > 0) {
-      result.xp[SkillId.FISHING] = xp;
+      result.xp[SkillId.FISHING] = xp * xpRateOf(SkillId.FISHING);
       result.xp = _playerDataService.applyXp(playerState, result.xp);
     }
 

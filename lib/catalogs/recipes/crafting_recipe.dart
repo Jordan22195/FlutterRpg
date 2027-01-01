@@ -1,5 +1,6 @@
 import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/data/skill_data.dart';
+import 'package:rpg/data/xp_tuning.dart';
 import 'package:rpg/services/weighted_drop_table_service.dart';
 
 /// A single crafting recipe (inputs -> output) gated by a skill level requirement.
@@ -11,11 +12,17 @@ class CraftingRecipe {
     required this.levelRequirement,
     required this.inputs,
     required this.output,
-    required this.xp,
+    required double xp,
     this.rollsBonusOutput = false,
-  });
+  }) : baseXp = xp;
 
-  final double xp;
+  /// The xp a craft is authored at, before its skill's rate: what sets this
+  /// recipe against the others.
+  final double baseXp;
+
+  /// The xp a craft pays: [baseXp] at its skill's rate ([xpRateOf]).
+  double get xp => baseXp * xpRateOf(skill);
+
   final String id;
   final String name;
   final SkillId skill;

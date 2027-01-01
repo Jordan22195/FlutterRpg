@@ -8,6 +8,7 @@ import '../theme/hearth_text.dart';
 import '../theme/hearth_theme.dart';
 import 'icon_renderer.dart';
 import 'info_sheet.dart';
+import 'item_detail_parts.dart' show formatXp;
 import 'node_tile.dart';
 
 /// A node's details, opened by tapping its tile on the exploration screen
@@ -69,7 +70,7 @@ class NodeDetailBody extends StatelessWidget {
           children: [
             stat('Defence', '${v.defence}'),
             stat('HP', '${v.hp}'),
-            stat('XP', v.xp.round().toString()),
+            stat('XP', formatXp(v.xp)),
             stat('Hit chance', percent(v.hitChance)),
             stat('Finds per hit', v.hitsPerLanded.toStringAsFixed(2)),
           ],

@@ -5,6 +5,7 @@ import '../data/offline_progress_data.dart';
 import '../data/player_data.dart';
 import '../data/skill_category.dart';
 import '../data/skill_data.dart';
+import '../data/xp_tuning.dart';
 import '../services/buff_service.dart';
 import '../services/offline_progress_service.dart';
 import '../services/player_data_service.dart';
@@ -522,10 +523,11 @@ class OfflineProgressSystem {
         _playerDataService.changeStamina(0, playerState, at: at);
         return;
       }
-      // xp is the stamina restored, so a level is that much refilling away
+      // xp is the stamina restored at the skill's rate, so a level is that
+      // much refilling away
       final toLevel = recovery == null
           ? 0.0
-          : _skillService.xpToLevelUp(recovery);
+          : _skillService.xpToLevelUp(recovery) / xpRateOf(SkillId.RECOVERY);
       var restore = min(rate * left, room);
       if (toLevel > 0 && toLevel < restore) restore = toLevel;
       _playerDataService.changeStamina(restore, playerState, at: at);
@@ -534,10 +536,13 @@ class OfflineProgressSystem {
     }
   }
 
-  /// Xp the replay pays itself rather than through a bound action: onto the
-  /// player, and into the report so the summary shows it.
+  /// Xp the replay pays itself rather than through a bound action, each at
+  /// its skill's rate: onto the player, and into the report so the summary
+  /// shows it.
   void _awardXp(PlayerData playerState, Map<SkillId, double> xp) {
-    final paid = _playerDataService.applyXp(playerState, xp, isAction: false);
+    final paid = _playerDataService.applyXp(playerState, {
+      for (final e in xp.entries) e.key: e.value * xpRateOf(e.key),
+    }, isAction: false);
     _offlineProgressService.recordXp(_offlineProgressData, paid);
   }
 

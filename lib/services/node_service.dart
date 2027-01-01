@@ -3,7 +3,9 @@ import 'dart:math';
 import '../catalogs/entities/entities.dart';
 import '../catalogs/zones/zones.dart';
 import '../data/combat_tuning.dart';
+import '../data/skill_data.dart';
 import '../data/world_data.dart';
+import '../data/xp_tuning.dart';
 import 'encounter_service.dart';
 
 /// A zone's named nodes (design/EXPLORATION_NODES.md): what each one's
@@ -194,11 +196,12 @@ class NodeService {
 
   /// The Exploration xp a successful action on [node] pays, however many
   /// entries it rolls: its own if set, else [xpPerSuccess] of its zone's
-  /// xp per explore.
+  /// xp per explore. Either is paid at Exploration's rate ([xpRateOf]).
   double xpOf(NodeId node) =>
-      node.definition.xp ??
-      (node.definition.zone.definition.xpPerExplore * xpPerSuccess)
-          .roundToDouble();
+      (node.definition.xp ??
+          (node.definition.zone.definition.xpPerExplore * xpPerSuccess)
+              .roundToDouble()) *
+      xpRateOf(SkillId.EXPLORATION);
 
   // ---- the table ----
 
@@ -327,14 +330,16 @@ class NodeService {
     if (def is! EncounterEntityDefinition || def is HerbEntityDefinition) {
       return referenceActionSeconds;
     }
-    final attack = max(
-      1,
-      def is CombatEntityDefinition ? def.level : max(def.defence, 1),
-    );
-    final hit = _encounterService.chanceToHit(attack, def.defence);
+    // a tree or vein is read at the level it asks for on both sides: its
+    // defence is set above that for the gear to make up, and turning it
+    // should not change how fast the node grows back
+    final fight = def is CombatEntityDefinition;
+    final attack = max(1, fight ? def.level : def.requiredLevel);
+    final defence = fight ? def.defence : attack;
+    final hit = _encounterService.chanceToHit(attack, defence);
     final maxHit = _encounterService.computeMaxHit(
       attack: attack,
-      defense: def.defence,
+      defense: defence,
     );
     final perAction = hit * (1 + maxHit) / 2;
     if (perAction <= 0) return referenceActionSeconds;

@@ -8,6 +8,7 @@ import 'package:rpg/catalogs/recipes/recipes.dart';
 import 'package:rpg/catalogs/zones/zone_id.dart';
 import 'package:rpg/data/item_drop_type.dart';
 import 'package:rpg/data/skill_data.dart';
+import 'package:rpg/data/xp_tuning.dart';
 import 'package:rpg/game_session.dart';
 import 'package:rpg/systems/birds_nest_system.dart';
 
@@ -284,7 +285,12 @@ void main() {
     );
     expect(
       result.xp[SkillId.FISHING],
-      (items[ItemId.MINNOW] ?? 0) * ItemId.MINNOW.definition.xpValue,
+      closeTo(
+        (items[ItemId.MINNOW] ?? 0) *
+            ItemId.MINNOW.definition.xpValue *
+            xpRateOf(SkillId.FISHING),
+        1e-6,
+      ),
     );
     session.dispose();
   });

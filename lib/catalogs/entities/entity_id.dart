@@ -123,14 +123,19 @@ enum EntityId {
 
   // ── WOODCUTTING ─────────────────────────────────────────────────
   // EncounterEntityDefinition, tier ascending — pairs with the LOGS items
+  // The defence sits above requiredLevel so skilling gear is worth wearing.
+  // xpPerHp is nearly flat: a harder tree wastes less of each swing
+  // (design/GATHERING_PLAN.md)
   TREE(
     EncounterEntityDefinition(
       name: "Tree",
       iconAsset: "assets/images/entities/tree.png",
 
       entityType: SkillId.WOODCUTTING,
+      requiredLevel: 1,
       defence: 1,
       hitpoints: 5,
+      xpPerHp: 0.75,
       itemDrops: [ItemDropType(id: ItemId.LOGS, weight: 1)],
       // fire reagents and the odd bird's nest, besides the logs
       bonusDrops: [
@@ -148,10 +153,10 @@ enum EntityId {
       iconAsset: "assets/images/entities/oak_tree.png",
 
       entityType: SkillId.WOODCUTTING,
-      defence: 10,
+      requiredLevel: 10,
+      defence: 14,
       hitpoints: 15,
-      // a harder tree is chopped slower; it pays more a point to stay ahead
-      xpPerDamage: 1.6,
+      xpPerHp: 0.79,
       itemDrops: [ItemDropType(id: ItemId.OAK_LOGS, weight: 1)],
       // fire reagents and the odd bird's nest, besides the logs
       bonusDrops: [
@@ -171,10 +176,10 @@ enum EntityId {
       iconAsset: "assets/images/entities/willow_tree.png",
 
       entityType: SkillId.WOODCUTTING,
-      defence: 20,
+      requiredLevel: 20,
+      defence: 26,
       hitpoints: 25,
-      // a harder tree is chopped slower; it pays more a point to stay ahead
-      xpPerDamage: 2.6,
+      xpPerHp: 0.8,
       itemDrops: [ItemDropType(id: ItemId.WILLOW_LOGS, weight: 1)],
       // fire reagents and the odd bird's nest, besides the logs
       bonusDrops: [
@@ -193,10 +198,10 @@ enum EntityId {
       iconAsset: "assets/images/entities/bog_tree.png",
 
       entityType: SkillId.WOODCUTTING,
-      defence: 20,
+      requiredLevel: 20,
+      defence: 26,
       hitpoints: 25,
-      // a harder tree is chopped slower; it pays more a point to stay ahead
-      xpPerDamage: 2.6,
+      xpPerHp: 0.8,
       itemDrops: [ItemDropType(id: ItemId.BOG_LOGS, weight: 1)],
       // fire reagents and the odd bird's nest, besides the logs
       bonusDrops: [
@@ -216,10 +221,10 @@ enum EntityId {
       iconAsset: "assets/images/entities/maple_tree.png",
 
       entityType: SkillId.WOODCUTTING,
-      defence: 30,
+      requiredLevel: 30,
+      defence: 38,
       hitpoints: 35,
-      // a harder tree is chopped slower; it pays more a point to stay ahead
-      xpPerDamage: 3.6,
+      xpPerHp: 0.86,
       itemDrops: [ItemDropType(id: ItemId.MAPLE_LOGS, weight: 1)],
       // fire reagents and the odd bird's nest, besides the logs
       bonusDrops: [
@@ -238,10 +243,10 @@ enum EntityId {
       iconAsset: "assets/images/entities/yew_tree.png",
 
       entityType: SkillId.WOODCUTTING,
-      defence: 45,
+      requiredLevel: 45,
+      defence: 55,
       hitpoints: 45,
-      // a harder tree is chopped slower; it pays more a point to stay ahead
-      xpPerDamage: 5.5,
+      xpPerHp: 0.98,
       itemDrops: [ItemDropType(id: ItemId.YEW_LOGS, weight: 1)],
       // fire reagents and the odd bird's nest, besides the logs
       bonusDrops: [
@@ -260,10 +265,10 @@ enum EntityId {
       iconAsset: "assets/images/entities/magic_tree.png",
 
       entityType: SkillId.WOODCUTTING,
-      defence: 60,
+      requiredLevel: 60,
+      defence: 72,
       hitpoints: 55,
-      // a harder tree is chopped slower; it pays more a point to stay ahead
-      xpPerDamage: 8,
+      xpPerHp: 1.1,
       itemDrops: [ItemDropType(id: ItemId.MAGIC_LOGS, weight: 1)],
       // fire reagents and the odd bird's nest, besides the logs
       bonusDrops: [
@@ -278,6 +283,9 @@ enum EntityId {
 
   // ── MINING ──────────────────────────────────────────────────────
   // EncounterEntityDefinition, tier ascending — pairs with the ORES items
+  // The defence sits above requiredLevel so skilling gear is worth wearing.
+  // xpPerHp is nearly flat: a harder vein wastes less of each swing
+  // (design/GATHERING_PLAN.md)
   COPPER(
     EncounterEntityDefinition(
       name: "Copper Vein",
@@ -285,8 +293,10 @@ enum EntityId {
 
       discoveryLevel: 1,
       entityType: SkillId.MINING,
+      requiredLevel: 1,
       defence: 1,
       hitpoints: 5,
+      xpPerHp: 0.82,
       itemDrops: [
         ItemDropType(id: ItemId.COPPER_ORE, weight: 1),
 
@@ -305,10 +315,10 @@ enum EntityId {
 
       discoveryLevel: 20,
       entityType: SkillId.MINING,
-      defence: 10,
+      requiredLevel: 10,
+      defence: 14,
       hitpoints: 15,
-      // a harder vein is mined slower; it pays more a point to stay ahead
-      xpPerDamage: 1.6,
+      xpPerHp: 0.76,
       itemDrops: [
         ItemDropType(id: ItemId.IRON_ORE, weight: 1),
 
@@ -332,10 +342,10 @@ enum EntityId {
 
       discoveryLevel: 25,
       entityType: SkillId.MINING,
-      defence: 20,
+      requiredLevel: 20,
+      defence: 26,
       hitpoints: 30,
-      // a harder vein is mined slower; it pays more a point to stay ahead
-      xpPerDamage: 2.6,
+      xpPerHp: 0.78,
       itemDrops: [
         ItemDropType(id: ItemId.GOLD_ORE, weight: 1, lowCount: 1, highCount: 2),
       ],
@@ -354,10 +364,10 @@ enum EntityId {
 
       discoveryLevel: 40,
       entityType: SkillId.MINING,
-      defence: 20,
+      requiredLevel: 20,
+      defence: 26,
       hitpoints: 25,
-      // a harder vein is mined slower; it pays more a point to stay ahead
-      xpPerDamage: 2.6,
+      xpPerHp: 0.78,
       itemDrops: [
         ItemDropType(id: ItemId.COAL, weight: 1, lowCount: 1, highCount: 3),
       ],
@@ -377,10 +387,10 @@ enum EntityId {
       rarity: Rarity.RARE,
 
       entityType: SkillId.MINING,
-      defence: 40,
+      requiredLevel: 40,
+      defence: 50,
       hitpoints: 30,
-      // a harder vein is mined slower; it pays more a point to stay ahead
-      xpPerDamage: 4.2,
+      xpPerHp: 0.86,
       itemDrops: gemDropTable,
       bonusDrops: [
         DropRoll(
@@ -402,10 +412,10 @@ enum EntityId {
 
       discoveryLevel: 60,
       entityType: SkillId.MINING,
-      defence: 40,
+      requiredLevel: 40,
+      defence: 50,
       hitpoints: 40,
-      // a harder vein is mined slower; it pays more a point to stay ahead
-      xpPerDamage: 4.2,
+      xpPerHp: 0.86,
       itemDrops: [ItemDropType(id: ItemId.MITHRIL_ORE, weight: 1)],
       bonusDrops: [
         DropRoll(entries: gemDropTable, chance: 0.15),
@@ -426,10 +436,10 @@ enum EntityId {
 
       discoveryLevel: 70,
       entityType: SkillId.MINING,
-      defence: 55,
+      requiredLevel: 55,
+      defence: 67,
       hitpoints: 50,
-      // a harder vein is mined slower; it pays more a point to stay ahead
-      xpPerDamage: 5.8,
+      xpPerHp: 0.99,
       itemDrops: [ItemDropType(id: ItemId.ADAMANTITE_ORE, weight: 1)],
       bonusDrops: [
         DropRoll(entries: gemDropTable, chance: 0.2),
@@ -450,10 +460,10 @@ enum EntityId {
 
       discoveryLevel: 80,
       entityType: SkillId.MINING,
-      defence: 70,
+      requiredLevel: 70,
+      defence: 84,
       hitpoints: 60,
-      // a harder vein is mined slower; it pays more a point to stay ahead
-      xpPerDamage: 8.5,
+      xpPerHp: 1.12,
       itemDrops: [ItemDropType(id: ItemId.RUNEITE_ORE, weight: 1)],
       bonusDrops: [
         DropRoll(entries: gemDropTable, chance: 0.25),
@@ -473,10 +483,10 @@ enum EntityId {
 
       discoveryLevel: 90,
       entityType: SkillId.MINING,
-      defence: 85,
+      requiredLevel: 85,
+      defence: 102,
       hitpoints: 70,
-      // a harder vein is mined slower; it pays more a point to stay ahead
-      xpPerDamage: 12,
+      xpPerHp: 1.24,
       itemDrops: [ItemDropType(id: ItemId.DRAGON_ORE, weight: 1)],
       bonusDrops: [
         DropRoll(entries: gemDropTable, chance: 0.3),
@@ -490,10 +500,10 @@ enum EntityId {
 
   // ── FISHING ─────────────────────────────────────────────────────
   // FishingEntityDefinition, by Fishing level. Each spot is gated at its
-  // first fish's level, its defence climbs past that gate (2 at the pond to
-  // 176 at the ocean, so a fresh level lands about 60% of casts at the pond
-  // and 11% at the ocean), and its other fish spread from there toward the
-  // next spot's level
+  // first fish's level, its defence sits a little past that gate (so a rod
+  // alone lands about half its casts on a fresh level, and skilling gear
+  // most of them), and its other fish spread from there toward the next
+  // spot's level. The xp is on the fish (ItemId), not the water
   // A spot's hitpoints are a catch's worth of damage - each further pool's
   // worth of overkill rolls the table again - and climb with the spot: 5 at
   // the pond and creek, up by 5 a spot to the ocean's 25.
@@ -582,7 +592,7 @@ enum EntityId {
       iconAsset: "assets/images/entities/river.png",
 
       entityType: SkillId.FISHING,
-      defence: 31,
+      defence: 26,
       hitpoints: 10,
       requiredLevel: 20,
       itemDrops: [
@@ -608,7 +618,7 @@ enum EntityId {
       iconAsset: "assets/images/entities/murky_marsh.png",
 
       entityType: SkillId.FISHING,
-      defence: 31,
+      defence: 26,
       hitpoints: 10,
       requiredLevel: 20,
       itemDrops: [
@@ -635,7 +645,7 @@ enum EntityId {
       iconAsset: "assets/images/entities/tranquil_pond.png",
 
       entityType: SkillId.FISHING,
-      defence: 78,
+      defence: 56,
       hitpoints: 15,
       requiredLevel: 45,
       itemDrops: [
@@ -662,7 +672,7 @@ enum EntityId {
       iconAsset: "assets/images/entities/lake.png",
 
       entityType: SkillId.FISHING,
-      defence: 115,
+      defence: 73,
       hitpoints: 20,
       requiredLevel: 60,
       itemDrops: [
@@ -686,7 +696,7 @@ enum EntityId {
       iconAsset: "assets/images/entities/ocean.png",
 
       entityType: SkillId.FISHING,
-      defence: 176,
+      defence: 96,
       hitpoints: 25,
       requiredLevel: 80,
       itemDrops: [
@@ -707,7 +717,10 @@ enum EntityId {
   ),
 
   // ── HERBS ───────────────────────────────────────────────────────
-  // HerbEntityDefinition, requiredLevel ascending
+  // HerbEntityDefinition, requiredLevel ascending. The defence sets how many
+  // herbs a pick gives; the xp is on the herb (ItemId). The herbs in no zone
+  // yet hold values read off the placed ones either side: fit them when they
+  // are placed (design/GATHERING_PLAN.md)
   GUAM(
     HerbEntityDefinition(
       name: "Guam Leaf",
@@ -722,7 +735,7 @@ enum EntityId {
       name: "Marrentill",
       iconAsset: "assets/images/entities/marrentill.png",
       requiredLevel: 5,
-      defence: 5,
+      defence: 10,
       itemDrops: [ItemDropType(id: ItemId.MARRENTILL, weight: 1)],
     ),
   ),
@@ -731,7 +744,7 @@ enum EntityId {
       name: "Tarromin",
       iconAsset: "assets/images/entities/tarromin.png",
       requiredLevel: 11,
-      defence: 11,
+      defence: 14,
       itemDrops: [ItemDropType(id: ItemId.TARROMIN, weight: 1)],
     ),
   ),
@@ -740,7 +753,7 @@ enum EntityId {
       name: "Harralander",
       iconAsset: "assets/images/entities/reedmint.png",
       requiredLevel: 20,
-      defence: 20,
+      defence: 28,
       itemDrops: [ItemDropType(id: ItemId.HARRALANDER, weight: 1)],
     ),
   ),
@@ -750,7 +763,7 @@ enum EntityId {
       name: "Mirecap",
       iconAsset: "assets/images/entities/mirecap.png",
       requiredLevel: 25,
-      defence: 25,
+      defence: 34,
       itemDrops: [ItemDropType(id: ItemId.MIRECAP, weight: 1)],
     ),
   ),
@@ -759,7 +772,7 @@ enum EntityId {
       name: "Ranarr Weed",
       iconAsset: "assets/images/entities/ranarr.png",
       requiredLevel: 25,
-      defence: 25,
+      defence: 34,
       itemDrops: [ItemDropType(id: ItemId.RANARR_WEED, weight: 1)],
     ),
   ),
@@ -768,7 +781,7 @@ enum EntityId {
       name: "Toadflax",
       iconAsset: "assets/images/entities/toadflax.png",
       requiredLevel: 30,
-      defence: 30,
+      defence: 44,
       itemDrops: [ItemDropType(id: ItemId.TOADFLAX, weight: 1)],
     ),
   ),
@@ -779,7 +792,7 @@ enum EntityId {
       name: "Sweetgrass",
       iconAsset: "assets/images/entities/sweetgrass.png",
       requiredLevel: 30,
-      defence: 30,
+      defence: 44,
       itemDrops: [ItemDropType(id: ItemId.SWEETGRASS, weight: 1)],
     ),
   ),
@@ -788,7 +801,7 @@ enum EntityId {
       name: "Bluestem",
       iconAsset: "assets/images/entities/bluestem.png",
       requiredLevel: 35,
-      defence: 35,
+      defence: 52,
       itemDrops: [ItemDropType(id: ItemId.BLUESTEM, weight: 1)],
     ),
   ),
@@ -797,7 +810,7 @@ enum EntityId {
       name: "Irit Leaf",
       iconAsset: "assets/images/entities/saltwort.png",
       requiredLevel: 40,
-      defence: 40,
+      defence: 55,
       itemDrops: [ItemDropType(id: ItemId.IRIT_LEAF, weight: 1)],
     ),
   ),
@@ -806,7 +819,7 @@ enum EntityId {
       name: "Avantoe",
       iconAsset: "assets/images/entities/avantoe.png",
       requiredLevel: 48,
-      defence: 48,
+      defence: 61,
       itemDrops: [ItemDropType(id: ItemId.AVANTOE, weight: 1)],
     ),
   ),
@@ -815,7 +828,7 @@ enum EntityId {
       name: "Kwuarm",
       iconAsset: "assets/images/entities/duskthorn.png",
       requiredLevel: 54,
-      defence: 54,
+      defence: 91,
       itemDrops: [ItemDropType(id: ItemId.KWUARM, weight: 1)],
     ),
   ),
@@ -824,7 +837,7 @@ enum EntityId {
       name: "Snapdragon",
       iconAsset: "assets/images/entities/bramblewort.png",
       requiredLevel: 59,
-      defence: 59,
+      defence: 109,
       itemDrops: [ItemDropType(id: ItemId.SNAPDRAGON, weight: 1)],
     ),
   ),
@@ -833,7 +846,7 @@ enum EntityId {
       name: "Cadantine",
       iconAsset: "assets/images/entities/cadantine.png",
       requiredLevel: 65,
-      defence: 65,
+      defence: 125,
       itemDrops: [ItemDropType(id: ItemId.CADANTINE, weight: 1)],
     ),
   ),
@@ -842,7 +855,7 @@ enum EntityId {
       name: "Lantadyme",
       iconAsset: "assets/images/entities/lantadyme.png",
       requiredLevel: 67,
-      defence: 67,
+      defence: 130,
       itemDrops: [ItemDropType(id: ItemId.LANTADYME, weight: 1)],
     ),
   ),
@@ -851,7 +864,7 @@ enum EntityId {
       name: "Dwarf Weed",
       iconAsset: "assets/images/entities/dwarf_weed.png",
       requiredLevel: 70,
-      defence: 70,
+      defence: 138,
       itemDrops: [ItemDropType(id: ItemId.DWARF_WEED, weight: 1)],
     ),
   ),
@@ -860,7 +873,7 @@ enum EntityId {
       name: "Torstol",
       iconAsset: "assets/images/entities/torstol.png",
       requiredLevel: 75,
-      defence: 75,
+      defence: 152,
       itemDrops: [ItemDropType(id: ItemId.TORSTOL, weight: 1)],
     ),
   ),
@@ -882,7 +895,7 @@ enum EntityId {
       name: "Bramblewort",
       iconAsset: "assets/images/entities/bramblewort.png",
       requiredLevel: 5,
-      defence: 5,
+      defence: 10,
       itemDrops: [ItemDropType(id: ItemId.BRAMBLEWORT, weight: 1)],
     ),
   ),
@@ -891,7 +904,7 @@ enum EntityId {
       name: "Reedmint",
       iconAsset: "assets/images/entities/reedmint.png",
       requiredLevel: 13,
-      defence: 13,
+      defence: 16,
       itemDrops: [ItemDropType(id: ItemId.REEDMINT, weight: 1)],
     ),
   ),
@@ -900,7 +913,7 @@ enum EntityId {
       name: "Duskthorn",
       iconAsset: "assets/images/entities/duskthorn.png",
       requiredLevel: 18,
-      defence: 18,
+      defence: 23,
       itemDrops: [ItemDropType(id: ItemId.DUSKTHORN, weight: 1)],
     ),
   ),
@@ -909,7 +922,7 @@ enum EntityId {
       name: "Silt Lily",
       iconAsset: "assets/images/entities/silt_lily.png",
       requiredLevel: 21,
-      defence: 21,
+      defence: 31,
       itemDrops: [ItemDropType(id: ItemId.SILT_LILY, weight: 1)],
     ),
   ),
@@ -918,7 +931,7 @@ enum EntityId {
       name: "Saltwort",
       iconAsset: "assets/images/entities/saltwort.png",
       requiredLevel: 30,
-      defence: 30,
+      defence: 44,
       itemDrops: [ItemDropType(id: ItemId.SALTWORT, weight: 1)],
     ),
   ),
@@ -927,7 +940,7 @@ enum EntityId {
       name: "Glimmercap",
       iconAsset: "assets/images/entities/glimmercap.png",
       requiredLevel: 50,
-      defence: 50,
+      defence: 62,
       itemDrops: [ItemDropType(id: ItemId.GLIMMERCAP, weight: 1)],
     ),
   ),
@@ -936,7 +949,7 @@ enum EntityId {
       name: "Bloodroot",
       iconAsset: "assets/images/entities/bloodroot.png",
       requiredLevel: 55,
-      defence: 55,
+      defence: 98,
       itemDrops: [ItemDropType(id: ItemId.BLOODROOT, weight: 1)],
     ),
   ),
@@ -945,7 +958,7 @@ enum EntityId {
       name: "Frostbloom",
       iconAsset: "assets/images/entities/frostbloom.png",
       requiredLevel: 80,
-      defence: 80,
+      defence: 165,
       itemDrops: [ItemDropType(id: ItemId.FROSTBLOOM, weight: 1)],
     ),
   ),
@@ -954,7 +967,7 @@ enum EntityId {
       name: "Emberroot",
       iconAsset: "assets/images/entities/emberroot.png",
       requiredLevel: 89,
-      defence: 89,
+      defence: 178,
       itemDrops: [ItemDropType(id: ItemId.EMBERROOT, weight: 1)],
     ),
   ),

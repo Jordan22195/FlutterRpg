@@ -29,15 +29,49 @@ void main() {
     );
   });
 
-  test('a tree or vein is gated by its own defence', () {
+  test('a tree, vein, water or herb opens and reads at its own level', () {
+    const levels = {
+      EntityId.TREE: 1,
+      EntityId.OAK_TREE: 10,
+      EntityId.WILLOW_TREE: 20,
+      EntityId.BOG_TREE: 20,
+      EntityId.MAPLE_TREE: 30,
+      EntityId.YEW_TREE: 45,
+      EntityId.MAGIC_TREE: 60,
+      EntityId.COPPER: 1,
+      EntityId.IRON: 10,
+      EntityId.GOLD_VEIN: 20,
+      EntityId.COAL_VEIN: 20,
+      EntityId.MITHRIL_VEIN: 40,
+      EntityId.GEM_VEIN: 40,
+      EntityId.ADAMANTITE_VEIN: 55,
+      EntityId.RUNITE_VEIN: 70,
+      EntityId.DRAGONITE_VEIN: 85,
+      EntityId.OCEAN: 80,
+      EntityId.BLOODROOT: 55,
+      EntityId.EMBERROOT: 89,
+    };
+    const gathering = {
+      SkillId.WOODCUTTING,
+      SkillId.MINING,
+      SkillId.FISHING,
+      SkillId.HERBALISM,
+    };
     for (final id in EntityId.values) {
       final def = id.definition;
       if (def is! EncounterEntityDefinition) continue;
-      if (def.entityType != SkillId.MINING &&
-          def.entityType != SkillId.WOODCUTTING) {
-        continue;
+      if (!gathering.contains(def.entityType)) continue;
+      expect(def.requiredLevel, greaterThan(0), reason: def.name);
+      expect(def.displayLevel, def.requiredLevel, reason: def.name);
+      // hard enough on the level it opens to want gear for
+      expect(
+        def.defence,
+        greaterThanOrEqualTo(def.requiredLevel),
+        reason: def.name,
+      );
+      if (levels[id] case final level?) {
+        expect(def.requiredLevel, level, reason: def.name);
       }
-      expect(def.requiredLevel, def.defence, reason: def.name);
     }
     final rows = unlocksForSkill(SkillId.MINING, catalogs);
     expect(

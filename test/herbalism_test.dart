@@ -7,6 +7,7 @@ import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/data/player_data.dart';
 import 'package:rpg/data/skill_data.dart';
 import 'package:rpg/game_session.dart';
+import 'package:rpg/services/encounter_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,9 +23,12 @@ void main() {
     );
   }
 
-  test('picking an herb yields 1-5 herbs, xp, and consumes one count', () {
+  test('picking an herb yields up to 6 herbs, xp, and uses the plant up', () {
     final session = buildSession();
     final save = session.saveGameData;
+    // far enough ahead that a pick of none is one in a billion
+    final skill = save.playerData.skillData[SkillId.HERBALISM]!;
+    skill.xp = skill.xpTable[99];
 
     session.explorationService.addEntityToCurrentZone(
       EntityId.GUAM,
@@ -52,7 +56,7 @@ void main() {
 
     final gathered = result.items.single;
     expect(gathered.id, ItemId.GUAM_LEAF);
-    expect(gathered.count, inInclusiveRange(1, 5));
+    expect(gathered.count, inInclusiveRange(1, EncounterService.herbTries));
     expect(
       session.inventoryService.getItemCount(
         save.inventoryData,
@@ -170,33 +174,93 @@ void main() {
     session.dispose();
   });
 
-  test('yield stays in 1-5 and grows as herbalism outscales difficulty', () {
-    final service = buildSession().encounterService;
-    final rng = Random(42);
+  test('a pick of none uses the plant up, and pays nothing', () {
+    final session = buildSession();
+    final save = session.saveGameData;
+    // level enough to pick it, and nowhere near good enough to: the stat is
+    // the level alone, against the hardest herb there is
+    final skill = save.playerData.skillData[SkillId.HERBALISM]!;
+    skill.xp = skill.xpTable[89];
+    const plants = 200;
+    final herb = EntityId.EMBERROOT.build() as EncounterEntity..count = plants;
+    session.encounterService.setEncounterEntity(save.encounterData, herb);
 
-    var outmatchedTotal = 0;
-    var dominantTotal = 0;
-    const samples = 300;
-    for (var i = 0; i < samples; i++) {
-      final outmatched = service.rollHerbYield(
-        herbalismStat: 1,
-        defence: 75,
-        rng: rng,
+    var none = 0;
+    for (var i = 0; i < plants; i++) {
+      final before = skill.xp;
+      final result = session.encounterSystem.executeHerbalismAction(
+        playerState: save.playerData,
+        encounter: save.encounterData,
+        worldState: save.worldData,
+        playerInventory: save.inventoryData,
       );
-      final dominant = service.rollHerbYield(
-        herbalismStat: 99,
-        defence: 1,
-        rng: rng,
-      );
-      expect(outmatched, inInclusiveRange(1, 5));
-      expect(dominant, inInclusiveRange(1, 5));
-      outmatchedTotal += outmatched;
-      dominantTotal += dominant;
+      expect(result.actionsPerformed, 1);
+      expect(herb.count, plants - i - 1);
+      if (result.damageDone > 0) continue;
+      none++;
+      expect(result.items, isEmpty);
+      expect(skill.xp, before);
+    }
+    expect(none, greaterThan(0));
+    session.dispose();
+  });
+
+  test('a pick gives 0-6: 2.5 at equal numbers, more the further ahead', () {
+    final session = buildSession();
+    final service = session.encounterService;
+    final rng = Random(42);
+    const samples = 4000;
+    double averageOf(int herbalism, int defence) {
+      var total = 0;
+      for (var i = 0; i < samples; i++) {
+        final got = service.rollHerbYield(
+          herbalismStat: herbalism,
+          defence: defence,
+          rng: rng,
+        );
+        expect(got, inInclusiveRange(0, 6));
+        total += got;
+      }
+      return total / samples;
     }
 
-    // ~5% bonus chance vs ~95%: averages near 1.2 and 4.8
-    expect(outmatchedTotal / samples, lessThan(2.0));
-    expect(dominantTotal / samples, greaterThan(4.0));
+    for (final level in [1, 30, 98]) {
+      expect(service.meanHerbYield(level, level), closeTo(2.5, 1e-9));
+      expect(averageOf(level, level), closeTo(2.5, .1));
+    }
+    expect(averageOf(1, 75), lessThan(.1));
+    expect(averageOf(99, 1), greaterThan(5.9));
+    expect(averageOf(60, 30), closeTo(service.meanHerbYield(60, 30), .1));
+    session.dispose();
+  });
+
+  test('picks settled one at a time are not rounded away', () {
+    final session = buildSession();
+    final save = session.saveGameData;
+    final skill = save.playerData.skillData[SkillId.HERBALISM]!;
+    skill.xp = skill.xpTable[89];
+    const picks = 3000;
+    final herb = EntityId.EMBERROOT.build() as EncounterEntity..count = picks;
+    session.encounterService.setEncounterEntity(save.encounterData, herb);
+    final mean = session.worldController.entityDetails(herb).expectedYield;
+    expect(mean, lessThan(1));
+
+    var haul = 0;
+    for (var i = 0; i < picks; i++) {
+      // held at the level it started, so every pick has the same odds
+      skill.xp = skill.xpTable[89];
+      haul += session.encounterSystem
+          .executeHerbalismAction(
+            playerState: save.playerData,
+            encounter: save.encounterData,
+            worldState: save.worldData,
+            playerInventory: save.inventoryData,
+            offline: true,
+          )
+          .damageDone;
+    }
+    expect(haul / picks, closeTo(mean, .06));
+    session.dispose();
   });
 
   test('saves with the old FORAGING skill load as HERBALISM', () {

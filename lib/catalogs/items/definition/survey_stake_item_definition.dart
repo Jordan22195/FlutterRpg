@@ -56,7 +56,7 @@ class SurveyStakeItemDefinition extends ItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
   }) {
     return SurveyStakeItemDefinition(

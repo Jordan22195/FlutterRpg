@@ -1,31 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rpg/catalogs/entities/entities.dart';
-import 'package:rpg/catalogs/items/items.dart';
 import 'package:rpg/data/skill_data.dart';
-import 'package:rpg/game_session.dart';
 
-/// Mining pays for the harder vein: at every level, the hardest vein on the
-/// ore ladder the player can mine — with the best pickaxe that level wears —
-/// is worth the most xp an hour. A harder vein is mined slower, so each point
-/// of damage against it pays more ([EncounterEntityDefinition.xpPerDamage]).
+import 'support/gathering_curve.dart';
+import 'support/pacing_model.dart';
+
+/// Mining pays for the harder vein, the way Woodcutting does for the harder
+/// tree: from the level its zone opens, for a player in the previous tier's
+/// skilling set.
 void main() {
-  late GameSession session;
-  late SaveGameData save;
+  late PacingModel model;
 
-  setUp(() {
-    final factory = GameSessionFactory();
-    final catalogs = factory.catalog1();
-    save = factory.newGame(catalogs);
-    session = factory.create(
-      save: save,
-      catalogs: catalogs,
-      vsync: const TestVSync(),
-    );
-  });
+  setUp(() => model = PacingModel());
+  tearDown(() => model.dispose());
 
-  tearDown(() => session.dispose());
-
-  // the gold and gem veins sit beside a ladder rung and are held to it below
   const ladder = [
     EntityId.COPPER,
     EntityId.IRON,
@@ -35,57 +23,24 @@ void main() {
     EntityId.RUNITE_VEIN,
     EntityId.DRAGONITE_VEIN,
   ];
-  const picks = [
-    (1, ItemId.COPPER_PICKAXE),
-    (20, ItemId.IRON_PICKAXE),
-    (40, ItemId.STEEL_PICKAXE),
-    (60, ItemId.MITHRIL_PICKAXE),
-    (70, ItemId.ADAMANT_PICKAXE),
-    (80, ItemId.RUNE_PICKAXE),
-    (90, ItemId.DRAGON_PICKAXE),
-  ];
 
-  EncounterEntityDefinition def(EntityId id) =>
-      id.definition as EncounterEntityDefinition;
-
-  double xpPerHourAt(int level, EntityId vein) {
-    final data = save.playerData.skillData[SkillId.MINING]!;
-    data.xp = data.xpTable[level];
-    final pick = picks.lastWhere((p) => p.$1 <= level).$2;
-    save.playerData.equipmentData.equipedTools[SkillId.MINING] = EquipmentItem(
-      id: pick,
-    );
-    final details = session.worldController.entityDetails(
-      vein.build() as EncounterEntity,
-    );
-    return details.playerDamagePerSecond * 3600 * def(vein).xpPerDamage;
-  }
-
-  test('the hardest vein reached pays the most xp an hour', () {
-    for (var level = 1; level <= 99; level++) {
-      final reached = ladder
-          .where((v) => def(v).requiredLevel <= level)
-          .toList();
-      final top = reached.last;
-      final topXp = xpPerHourAt(level, top);
-      for (final lower in reached.take(reached.length - 1)) {
-        expect(
-          topXp,
-          greaterThan(xpPerHourAt(level, lower)),
-          reason: 'at mining $level, ${lower.name} out-earns ${top.name}',
-        );
-      }
-    }
+  test('the hardest vein in reach pays the most xp an hour', () {
+    expectHardestPaysBest(gatheringCurve(model, SkillId.MINING), ladder);
   });
 
-  test('a side vein pays what its rung does', () {
-    expect(
-      def(EntityId.GOLD_VEIN).xpPerDamage,
-      def(EntityId.COAL_VEIN).xpPerDamage,
-    );
-    expect(
-      def(EntityId.GEM_VEIN).xpPerDamage,
-      def(EntityId.MITHRIL_VEIN).xpPerDamage,
-    );
+  test('a new vein is hard with the tool alone and easy in the set', () {
+    expectGearMatters(model, ladder.skip(1).toList());
+  });
+
+  test('a side vein is as hard as its rung and pays the same a point', () {
+    EncounterEntityDefinition def(EntityId id) =>
+        id.definition as EncounterEntityDefinition;
+    for (final (side, rung) in [
+      (EntityId.GOLD_VEIN, EntityId.COAL_VEIN),
+      (EntityId.GEM_VEIN, EntityId.MITHRIL_VEIN),
+    ]) {
+      expect(def(side).xpPerHp, def(rung).xpPerHp);
+      expect(def(side).defence, def(rung).defence);
+    }
   });
 }

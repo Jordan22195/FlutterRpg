@@ -77,7 +77,7 @@ class SkillingGearDefinition extends EquipmentItemDefinition {
     int? value,
     String? description,
     String? iconAsset,
-    int? xpValue,
+    double? xpValue,
     Rarity? quality,
     ArmorSlots? armorSlot,
     EquipmentMaterialId? materialId,
