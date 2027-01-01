@@ -21,14 +21,12 @@ import 'icon_renderer.dart';
 /// - Under each discovered entity, a thin bar of how far it is explored:
 ///   yellow while it fills, green once capped.
 /// - The header shows the node's explored percent, or a green check once
-///   every entity on it is capped.
+///   every entity on it is capped, and its defence.
 /// - The selected node — what the action button explores — wears the
 ///   zone's active border.
 /// - When an action discovers entities here, each one's cell flashes once
 ///   ([flashSequence] moves on, [flashEntries] names them). When it misses
 ///   ([flashMiss]), a "miss" flashes over the tile instead.
-/// - Locked: fainter, every entity a "???", a lock and the Exploration
-///   level it wants. It can't be tapped.
 ///
 /// The first tap selects a node; tapping the selected one opens its
 /// details. The screen decides which through [onTap].
@@ -93,36 +91,23 @@ class ExploreNodeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ExplorationColors.of(context);
     final v = view;
-    final locked = v.locked;
 
     final name = Text(
       v.definition.name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: locked
-          ? c
-                .pixel(16, height: 1, color: c.textFaint)
-                .copyWith(shadows: const [])
-          : c.pixel(16, height: 1),
+      style: c.pixel(16, height: 1),
     );
     final metaStyle = HearthText.rowMeta.copyWith(
       fontSize: 11,
       height: 1.2,
       fontWeight: FontWeight.w700,
-      color: locked ? c.lockedText : c.textMuted,
+      color: c.textMuted,
     );
     final header = Row(
       children: [
         Expanded(child: name),
-        if (locked) ...[
-          Icon(
-            Icons.lock_outline,
-            key: const ValueKey('node-lock'),
-            size: 12,
-            color: c.lockedText,
-          ),
-          const SizedBox(width: 3),
-        ] else if (v.fullyExplored) ...[
+        if (v.fullyExplored) ...[
           const Icon(
             Icons.check_circle,
             key: ValueKey('node-complete'),
@@ -138,7 +123,7 @@ class ExploreNodeTile extends StatelessWidget {
           ),
           const SizedBox(width: 5),
         ],
-        Text('Lv ${v.unlockLevel}', style: metaStyle),
+        Text('Def ${v.defence}', style: metaStyle),
       ],
     );
 
@@ -150,7 +135,6 @@ class ExploreNodeTile extends StatelessWidget {
           _EntityCell(
             key: ValueKey('node-cell-${v.node.name}-${e.entry.key}'),
             cell: e,
-            locked: locked,
             flashSequence: flashEntries.contains(e.entry)
                 ? flashSequence
                 : null,
@@ -182,10 +166,9 @@ class ExploreNodeTile extends StatelessWidget {
     );
 
     final tile = ExplorationTile(
-      locked: locked,
-      borderColor: v.selected && !locked ? c.active : null,
+      borderColor: v.selected ? c.active : null,
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-      onTap: locked ? null : onTap,
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
@@ -195,17 +178,17 @@ class ExploreNodeTile extends StatelessWidget {
 
     final unknown = v.entities.where((e) => !e.discovered).length;
     return Semantics(
-      button: !locked && onTap != null,
+      button: onTap != null,
       selected: v.selected,
       label: [
         v.definition.name,
-        if (locked) 'locked, needs Exploration ${v.unlockLevel}',
+        'defence ${v.defence}',
         if (v.fullyExplored)
           'fully explored'
-        else if (!locked)
+        else
           '${percent(v.progress)} explored',
         for (final e in v.entities)
-          if (e.discovered && !locked)
+          if (e.discovered)
             '${e.entity.definition.name} spawns ${perHour(e.perMinute)} more',
         if (unknown > 0)
           unknown == 1 ? '1 undiscovered' : '$unknown undiscovered',
@@ -213,9 +196,7 @@ class ExploreNodeTile extends StatelessWidget {
       ].join(', '),
       excludeSemantics: true,
       child: KeyedSubtree(
-        key: ValueKey(
-          locked ? 'node-locked-${v.node.name}' : 'node-${v.node.name}',
-        ),
+        key: ValueKey('node-${v.node.name}'),
         child: _MissFlash(
           sequence: flashMiss ? flashSequence : null,
           child: tile,
@@ -295,15 +276,9 @@ class _MissFlashState extends State<_MissFlash>
 /// One entity on a node tile: its art and rate, or a "???" while
 /// undiscovered. Flashes once each time [flashSequence] moves on.
 class _EntityCell extends StatefulWidget {
-  const _EntityCell({
-    super.key,
-    required this.cell,
-    required this.locked,
-    this.flashSequence,
-  });
+  const _EntityCell({super.key, required this.cell, this.flashSequence});
 
   final NodeEntityCell cell;
-  final bool locked;
 
   /// The sequence of the latest action that discovered this entity; null
   /// when the latest action didn't.
@@ -341,7 +316,7 @@ class _EntityCellState extends State<_EntityCell>
   Widget build(BuildContext context) {
     final c = ExplorationColors.of(context);
     final cell = widget.cell;
-    final known = cell.discovered && !widget.locked;
+    final known = cell.discovered;
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       children: [

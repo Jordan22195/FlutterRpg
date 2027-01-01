@@ -201,10 +201,9 @@ class MapDetailPane extends StatelessWidget {
   }
 
   /// What the zone holds, as its own icons: the structures standing in it,
-  /// then every discovery your Exploration already reaches, each with the
-  /// level it asks of you. The catalog, not your finds — this is a preview
-  /// of the place, not of your save. Whatever is still beyond your level is
-  /// one "?" chip with a count, so the place keeps some secrets.
+  /// then everything exploring can discover there, each with the level it
+  /// asks of you. The catalog, not your finds — this is a preview of the
+  /// place, not of your save.
   List<Widget> _contents(WorldController world, ZoneId zoneId) {
     final details = world.zoneDetails(zoneId);
     final seen = <String>{};
@@ -230,22 +229,9 @@ class MapDetailPane extends StatelessWidget {
       add(id);
     }
     for (final d in details.entities) {
-      if (!d.locked) add(d.id as EntityId);
+      add(d.id as EntityId);
     }
 
-    final hidden = details.entities.where((d) => d.locked).length;
-    if (hidden > 0) {
-      chips.add(
-        _Chip(
-          tooltip: '$hidden still hidden',
-          muted: true,
-          children: [
-            const Icon(Icons.help_outline, size: 15),
-            _ChipLabel('$hidden'),
-          ],
-        ),
-      );
-    }
     return chips;
   }
 
@@ -434,21 +420,13 @@ class MapDetailPane extends StatelessWidget {
 
 /// One small icon-and-number tag: a thing in the zone, or a gate on it.
 class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.tooltip,
-    required this.children,
-    this.color,
-    this.muted = false,
-  });
+  const _Chip({required this.tooltip, required this.children, this.color});
 
   final String tooltip;
   final List<Widget> children;
 
   /// Tints the frame, for the red lock chips.
   final Color? color;
-
-  /// Dims the content, for the "still hidden" count.
-  final bool muted;
 
   @override
   Widget build(BuildContext context) {
@@ -465,9 +443,7 @@ class _Chip extends StatelessWidget {
           borderRadius: BorderRadius.circular(5),
         ),
         child: IconTheme.merge(
-          data: IconThemeData(
-            color: muted ? palette.textMuted : palette.textSubtitle,
-          ),
+          data: IconThemeData(color: palette.textSubtitle),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 3,

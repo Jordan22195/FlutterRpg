@@ -9,8 +9,8 @@ import 'node_definition.dart';
 /// never rename one (whether it is found is saved under it).
 ///
 /// Grouped by zone, in the zone's own order. Each entity a zone has is the
-/// headline (first rate) of one node, which feeds 1–3 other entities that
-/// open no later than it. A zone's total scale for each entity is what sets
+/// headline (first rate) of one node, which feeds 1–3 other entities no
+/// harder than it. A zone's total scale for each entity is what sets
 /// how common it is there: about 60% sits on its own node, and the rest is
 /// spread over the nodes it rides on. Dungeon entrances keep a node each.
 enum NodeId {
@@ -31,7 +31,7 @@ enum NodeId {
         NodeRate(EntityId.COPPER),
       ],
       hint: 'Gnawed turnips by the cellar door',
-      unlockLevel: 1,
+      defence: 1,
     ),
   ),
   SOUTHGLEN_FIELDSTONE_QUARRY(
@@ -44,7 +44,7 @@ enum NodeId {
         NodeRate(EntityId.FIELD_RAT),
       ],
       hint: 'Green streaks in the stone wall',
-      unlockLevel: 1,
+      defence: 1,
     ),
   ),
   SOUTHGLEN_HEDGEROW(
@@ -60,7 +60,7 @@ enum NodeId {
         NodeRate(EntityId.TREE),
       ],
       hint: 'A sweet smell along the lane',
-      unlockLevel: 2,
+      defence: 2,
     ),
   ),
   SOUTHGLEN_ORCHARD(
@@ -76,7 +76,7 @@ enum NodeId {
         NodeRate(EntityId.FIELD_RAT),
       ],
       hint: 'Hens scratching under the apple trees',
-      unlockLevel: 2,
+      defence: 2,
     ),
   ),
   SOUTHGLEN_NORTH_PASTURE(
@@ -92,7 +92,7 @@ enum NodeId {
         NodeRate(EntityId.ROTWOOD_SCARECROW),
       ],
       hint: 'A bell on the hill',
-      unlockLevel: 3,
+      defence: 3,
     ),
   ),
   SOUTHGLEN_SCARECROW_FIELD(
@@ -108,7 +108,7 @@ enum NodeId {
         NodeRate(EntityId.MEADOWSWEET),
       ],
       hint: 'Something stands very still in the wheat',
-      unlockLevel: 4,
+      defence: 4,
     ),
   ),
   // the farm's hen house (2026-12-12): chickens, and the rat after their
@@ -125,7 +125,7 @@ enum NodeId {
         NodeRate(EntityId.FIELD_RAT),
       ],
       hint: 'Clucking behind the barn',
-      unlockLevel: 2,
+      defence: 2,
     ),
   ),
 
@@ -148,7 +148,7 @@ enum NodeId {
         NodeRate(EntityId.BEAR),
         NodeRate(EntityId.BRAMBLEWORT),
       ],
-      unlockLevel: 13,
+      defence: 13,
     ),
   ),
   SOUTHWOOD_GOBLIN_TRAIL(
@@ -163,7 +163,7 @@ enum NodeId {
         NodeRate(EntityId.COPPER),
         NodeRate(EntityId.OAK_TREE),
       ],
-      unlockLevel: 16,
+      defence: 16,
     ),
   ),
   SOUTHWOOD_WOLF_RUN(
@@ -177,7 +177,7 @@ enum NodeId {
         NodeRate(EntityId.GOBLIN),
         NodeRate(EntityId.BRAMBLEWORT),
       ],
-      unlockLevel: 18,
+      defence: 18,
     ),
   ),
   SOUTHWOOD_BEAR_HOLLOW(
@@ -192,7 +192,7 @@ enum NodeId {
         NodeRate(EntityId.GOBLIN),
         NodeRate(EntityId.OAK_TREE),
       ],
-      unlockLevel: 19,
+      defence: 19,
     ),
   ),
   SOUTHWOOD_MOSSY_OUTCROP(
@@ -205,7 +205,7 @@ enum NodeId {
         NodeRate(EntityId.BRAMBLEWORT),
         NodeRate(EntityId.FOREST_WOLF),
       ],
-      unlockLevel: 11,
+      defence: 11,
     ),
   ),
   SOUTHWOOD_BRAMBLE_PATCH(
@@ -217,7 +217,7 @@ enum NodeId {
         NodeRate(EntityId.BRAMBLEWORT),
         NodeRate(EntityId.COPPER),
       ],
-      unlockLevel: 12,
+      defence: 12,
     ),
   ),
 
@@ -237,7 +237,7 @@ enum NodeId {
         NodeRate(EntityId.WATER_STRIDER),
         NodeRate(EntityId.RIVER_TOAD),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   REEDWATER_TOAD_POOLS(
@@ -251,7 +251,7 @@ enum NodeId {
         NodeRate(EntityId.WATER_STRIDER),
         NodeRate(EntityId.REEDMINT),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   REEDWATER_STILL_POND(
@@ -265,7 +265,7 @@ enum NodeId {
         NodeRate(EntityId.RIVER_TOAD),
         NodeRate(EntityId.MINOR_WATER_ELEMENTAL),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   REEDWATER_MUDLURC_WEIR(
@@ -279,7 +279,7 @@ enum NodeId {
         NodeRate(EntityId.RIVER_TOAD),
         NodeRate(EntityId.WATER_STRIDER),
       ],
-      unlockLevel: 26,
+      defence: 26,
     ),
   ),
   REEDWATER_TURTLE_ROCK(
@@ -293,7 +293,7 @@ enum NodeId {
         NodeRate(EntityId.WATER_STRIDER),
       ],
       hidden: true,
-      unlockLevel: 27,
+      defence: 27,
     ),
   ),
   REEDWATER_SPRING_EDDY(
@@ -307,7 +307,7 @@ enum NodeId {
         NodeRate(EntityId.REEDMINT),
       ],
       hint: 'Water turning where there is no current',
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   REEDWATER_BOAR_WALLOW(
@@ -321,7 +321,7 @@ enum NodeId {
         NodeRate(EntityId.REEDMINT),
       ],
       hint: 'Churned mud and tusk-scored roots',
-      unlockLevel: 26,
+      defence: 26,
     ),
   ),
   REEDWATER_RUSTED_BANK(
@@ -334,7 +334,7 @@ enum NodeId {
         NodeRate(EntityId.MUDLURC_FISHER),
         NodeRate(EntityId.WILLOW_TREE),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   REEDWATER_WILLOW_BEND(
@@ -348,7 +348,7 @@ enum NodeId {
         NodeRate(EntityId.MUDLURC_FISHER),
       ],
       hint: 'Long branches trailing in the current',
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
 
@@ -366,7 +366,7 @@ enum NodeId {
         NodeRate(EntityId.SILT_LILY),
         NodeRate(EntityId.MUD_CRAB),
       ],
-      unlockLevel: 31,
+      defence: 31,
     ),
   ),
   MUDMOUTH_CRAB_MUDBANKS(
@@ -379,7 +379,7 @@ enum NodeId {
         NodeRate(EntityId.MUD_CRAB),
         NodeRate(EntityId.SILT_LILY),
       ],
-      unlockLevel: 31,
+      defence: 31,
     ),
   ),
   MUDMOUTH_HIPPO_WALLOW(
@@ -392,7 +392,7 @@ enum NodeId {
         NodeRate(EntityId.MUD_CRAB),
         NodeRate(EntityId.SILT_LILY),
       ],
-      unlockLevel: 32,
+      defence: 32,
     ),
   ),
   MUDMOUTH_BASKING_SANDBAR(
@@ -405,7 +405,7 @@ enum NodeId {
         NodeRate(EntityId.MIRE_HIPPO),
         NodeRate(EntityId.MUD_CRAB),
       ],
-      unlockLevel: 33,
+      defence: 33,
     ),
   ),
   MUDMOUTH_DROWNED_GROVE(
@@ -419,7 +419,7 @@ enum NodeId {
         NodeRate(EntityId.CROCODILE),
       ],
       hint: 'Grey trunks standing in the tide',
-      unlockLevel: 36,
+      defence: 36,
     ),
   ),
 
@@ -438,7 +438,7 @@ enum NodeId {
         NodeRate(EntityId.SALTWORT),
         NodeRate(EntityId.SHORE_CRAB),
       ],
-      unlockLevel: 35,
+      defence: 35,
     ),
   ),
   SALTWIND_TIDEPOOLS(
@@ -451,7 +451,7 @@ enum NodeId {
         NodeRate(EntityId.SHORE_CRAB),
         NodeRate(EntityId.SALTWORT),
       ],
-      unlockLevel: 35,
+      defence: 35,
     ),
   ),
   SALTWIND_NAGA_GROTTO(
@@ -464,7 +464,7 @@ enum NodeId {
         NodeRate(EntityId.NAGA),
         NodeRate(EntityId.SHORE_CRAB),
       ],
-      unlockLevel: 36,
+      defence: 36,
     ),
   ),
   SALTWIND_SURGE_ROCKS(
@@ -477,7 +477,7 @@ enum NodeId {
         NodeRate(EntityId.NAGA),
         NodeRate(EntityId.SHORE_CRAB),
       ],
-      unlockLevel: 37,
+      defence: 37,
     ),
   ),
   SALTWIND_SERPENTS_REACH(
@@ -491,7 +491,7 @@ enum NodeId {
         NodeRate(EntityId.NAGA),
       ],
       hidden: true,
-      unlockLevel: 38,
+      defence: 38,
     ),
   ),
   SALTWIND_ALBATROSS_ROOKERY(
@@ -505,7 +505,7 @@ enum NodeId {
         NodeRate(EntityId.SALTWORT),
       ],
       hint: 'Great white wings wheeling over the headland',
-      unlockLevel: 36,
+      defence: 36,
     ),
   ),
   SALTWIND_SEA_CLIFFS(
@@ -519,7 +519,7 @@ enum NodeId {
         NodeRate(EntityId.ALBATROSS),
       ],
       hint: 'Black seams in the spray-slick rock',
-      unlockLevel: 36,
+      defence: 36,
     ),
   ),
 
@@ -539,7 +539,7 @@ enum NodeId {
         NodeRate(EntityId.WILLOW_TREE),
         NodeRate(EntityId.GIANT_SPIDER),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   DARKWOOD_CHARRED_SEAM(
@@ -552,7 +552,7 @@ enum NodeId {
         NodeRate(EntityId.COAL_VEIN),
         NodeRate(EntityId.GIANT_BAT),
       ],
-      unlockLevel: 40,
+      defence: 40,
     ),
   ),
   DARKWOOD_BAT_ROOST(
@@ -565,7 +565,7 @@ enum NodeId {
         NodeRate(EntityId.GIANT_BAT),
         NodeRate(EntityId.WILLOW_TREE),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   DARKWOOD_WEBBED_GLADE(
@@ -578,7 +578,7 @@ enum NodeId {
         NodeRate(EntityId.GIANT_SPIDER),
         NodeRate(EntityId.WILLOW_TREE),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   DARKWOOD_DUSKTHORN_BRIAR(
@@ -591,7 +591,7 @@ enum NodeId {
         NodeRate(EntityId.DUSKTHORN),
         NodeRate(EntityId.GIANT_SPIDER),
       ],
-      unlockLevel: 26,
+      defence: 26,
     ),
   ),
   DARKWOOD_BARROW_MOUNDS(
@@ -604,7 +604,7 @@ enum NodeId {
         NodeRate(EntityId.SKELETON),
         NodeRate(EntityId.GIANT_BAT),
       ],
-      unlockLevel: 28,
+      defence: 28,
     ),
   ),
   DARKWOOD_ROTTING_GLADE(
@@ -617,7 +617,7 @@ enum NodeId {
         NodeRate(EntityId.ZOMBIE),
         NodeRate(EntityId.SKELETON),
       ],
-      unlockLevel: 29,
+      defence: 29,
     ),
   ),
 
@@ -637,7 +637,7 @@ enum NodeId {
         NodeRate(EntityId.BOG_TREE),
         NodeRate(EntityId.CARRION_CROW),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   BLACKMIRE_MUDLURC_BURROWS(
@@ -650,7 +650,7 @@ enum NodeId {
         NodeRate(EntityId.MUDLURC),
         NodeRate(EntityId.SLIME),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   BLACKMIRE_SLIME_PITS(
@@ -663,7 +663,7 @@ enum NodeId {
         NodeRate(EntityId.SLIME),
         NodeRate(EntityId.MUDLURC),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   BLACKMIRE_CROW_GIBBET(
@@ -676,7 +676,7 @@ enum NodeId {
         NodeRate(EntityId.CARRION_CROW),
         NodeRate(EntityId.BOG_TREE),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   BLACKMIRE_MIRECAP_RINGS(
@@ -689,7 +689,7 @@ enum NodeId {
         NodeRate(EntityId.MIRECAP),
         NodeRate(EntityId.SLIME),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   BLACKMIRE_SPORE_HOLLOW(
@@ -702,7 +702,7 @@ enum NodeId {
         NodeRate(EntityId.FUNGAL_MONSTER),
         NodeRate(EntityId.MIRECAP),
       ],
-      unlockLevel: 26,
+      defence: 26,
     ),
   ),
   BLACKMIRE_OOZE_SINK(
@@ -715,7 +715,7 @@ enum NodeId {
         NodeRate(EntityId.OOZE),
         NodeRate(EntityId.SLIME),
       ],
-      unlockLevel: 27,
+      defence: 27,
     ),
   ),
   BLACKMIRE_FLYTRAP_BOG(
@@ -729,7 +729,7 @@ enum NodeId {
         NodeRate(EntityId.CARRION_CROW),
       ],
       hint: 'Sweet rot on the air, and crow feathers in the reeds',
-      unlockLevel: 27,
+      defence: 27,
     ),
   ),
   BLACKMIRE_MURKJAW_POOL(
@@ -742,7 +742,7 @@ enum NodeId {
         NodeRate(EntityId.MUDLURC),
         NodeRate(EntityId.OOZE),
       ],
-      unlockLevel: 28,
+      defence: 28,
     ),
   ),
   BLACKMIRE_MOSSGROWN_RUIN(
@@ -756,7 +756,7 @@ enum NodeId {
         NodeRate(EntityId.SLIME),
       ],
       hidden: true,
-      unlockLevel: 29,
+      defence: 29,
     ),
   ),
 
@@ -771,7 +771,7 @@ enum NodeId {
         NodeRate(EntityId.OAK_TREE, scale: 0.13),
         NodeRate(EntityId.WILLOW_TREE, scale: 0.13),
       ],
-      unlockLevel: 37,
+      defence: 37,
     ),
   ),
   MAPLEWATER_FISHERS_COPSE(
@@ -784,7 +784,7 @@ enum NodeId {
         NodeRate(EntityId.OAK_TREE, scale: 0.13),
         NodeRate(EntityId.WILLOW_TREE, scale: 0.13),
       ],
-      unlockLevel: 37,
+      defence: 37,
     ),
   ),
   MAPLEWATER_LONE_OAK_POINT(
@@ -797,7 +797,7 @@ enum NodeId {
         NodeRate(EntityId.TREE, scale: 0.13),
         NodeRate(EntityId.WILLOW_TREE, scale: 0.13),
       ],
-      unlockLevel: 37,
+      defence: 37,
     ),
   ),
   MAPLEWATER_WILLOW_INLET(
@@ -810,7 +810,7 @@ enum NodeId {
         NodeRate(EntityId.TREE, scale: 0.13),
         NodeRate(EntityId.OAK_TREE, scale: 0.13),
       ],
-      unlockLevel: 37,
+      defence: 37,
     ),
   ),
 
@@ -823,7 +823,7 @@ enum NodeId {
         NodeRate(EntityId.YEW_TREE, scale: 1.8),
         NodeRate(EntityId.MAPLE_TREE, scale: 0.4),
       ],
-      unlockLevel: 41,
+      defence: 41,
     ),
   ),
   YEW_GROVE_MAPLE_EDGE(
@@ -834,7 +834,7 @@ enum NodeId {
         NodeRate(EntityId.MAPLE_TREE, scale: 0.6),
         NodeRate(EntityId.YEW_TREE, scale: 1.2),
       ],
-      unlockLevel: 41,
+      defence: 41,
     ),
   ),
 
@@ -848,7 +848,7 @@ enum NodeId {
         NodeRate(EntityId.MAGIC_TREE, scale: 0.6),
         NodeRate(EntityId.YEW_TREE, scale: 0.2),
       ],
-      unlockLevel: 42,
+      defence: 42,
     ),
   ),
   WITCHLIGHT_WITCHLIGHT_TREES(
@@ -860,7 +860,7 @@ enum NodeId {
         NodeRate(EntityId.GLIMMERCAP, scale: 0.2),
         NodeRate(EntityId.YEW_TREE, scale: 0.2),
       ],
-      unlockLevel: 42,
+      defence: 42,
     ),
   ),
   WITCHLIGHT_OLD_YEW_GATE(
@@ -872,7 +872,7 @@ enum NodeId {
         NodeRate(EntityId.MAGIC_TREE, scale: 0.6),
         NodeRate(EntityId.GLIMMERCAP, scale: 0.2),
       ],
-      unlockLevel: 42,
+      defence: 42,
     ),
   ),
 
@@ -885,7 +885,7 @@ enum NodeId {
         NodeRate(EntityId.COPPER, scale: 1.8),
         NodeRate(EntityId.GIANT_SPIDER, scale: 0.16),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   FOREST_MINE_IRON_SEAM(
@@ -897,7 +897,7 @@ enum NodeId {
         NodeRate(EntityId.COPPER, scale: 0.24),
         NodeRate(EntityId.GIANT_SPIDER, scale: 0.16),
       ],
-      unlockLevel: 30,
+      defence: 30,
     ),
   ),
   FOREST_MINE_WEB_SHAFT(
@@ -908,7 +908,7 @@ enum NodeId {
         NodeRate(EntityId.GIANT_SPIDER, scale: 1.2),
         NodeRate(EntityId.COPPER, scale: 0.24),
       ],
-      unlockLevel: 28,
+      defence: 28,
     ),
   ),
   FOREST_MINE_COAL_FACE(
@@ -921,7 +921,7 @@ enum NodeId {
         NodeRate(EntityId.GIANT_SPIDER, scale: 0.16),
         NodeRate(EntityId.IRON, scale: 0.8),
       ],
-      unlockLevel: 40,
+      defence: 40,
     ),
   ),
   FOREST_MINE_GLITTERING_STOPE(
@@ -933,7 +933,7 @@ enum NodeId {
         NodeRate(EntityId.COPPER, scale: 0.24),
         NodeRate(EntityId.GIANT_SPIDER, scale: 0.16),
       ],
-      unlockLevel: 25,
+      defence: 25,
     ),
   ),
   FOREST_MINE_GEODE_POCKET(
@@ -946,7 +946,7 @@ enum NodeId {
         NodeRate(EntityId.GIANT_SPIDER, scale: 0.16),
       ],
       hidden: true,
-      unlockLevel: 29,
+      defence: 29,
     ),
   ),
 
@@ -960,7 +960,7 @@ enum NodeId {
         NodeRate(EntityId.IRON, scale: 0.3),
         NodeRate(EntityId.GOLD_VEIN, scale: 0.1),
       ],
-      unlockLevel: 40,
+      defence: 40,
     ),
   ),
   DEPTHS_LOWER_IRON_SEAM(
@@ -971,7 +971,7 @@ enum NodeId {
         NodeRate(EntityId.IRON, scale: 1.8),
         NodeRate(EntityId.GOLD_VEIN, scale: 0.1),
       ],
-      unlockLevel: 34,
+      defence: 34,
     ),
   ),
   DEPTHS_GOLD_STOPE(
@@ -982,7 +982,7 @@ enum NodeId {
         NodeRate(EntityId.GOLD_VEIN, scale: 0.6),
         NodeRate(EntityId.IRON, scale: 0.3),
       ],
-      unlockLevel: 34,
+      defence: 34,
     ),
   ),
   DEPTHS_BLUE_SEAM(
@@ -995,7 +995,7 @@ enum NodeId {
         NodeRate(EntityId.COAL_VEIN, scale: 0.8),
         NodeRate(EntityId.GOLD_VEIN, scale: 0.1),
       ],
-      unlockLevel: 60,
+      defence: 60,
     ),
   ),
   DEPTHS_CRYSTAL_POCKET(
@@ -1008,7 +1008,7 @@ enum NodeId {
         NodeRate(EntityId.GOLD_VEIN, scale: 0.1),
       ],
       hidden: true,
-      unlockLevel: 39,
+      defence: 39,
     ),
   ),
 
@@ -1021,7 +1021,7 @@ enum NodeId {
         NodeRate(EntityId.TREE, scale: 1.2),
         NodeRate(EntityId.COPPER, scale: 0.4),
       ],
-      unlockLevel: 30,
+      defence: 30,
     ),
   ),
   MOUNTAIN_GOBLIN_LOOKOUT(
@@ -1033,7 +1033,7 @@ enum NodeId {
         NodeRate(EntityId.COPPER, scale: 0.4),
         NodeRate(EntityId.TREE, scale: 0.4),
       ],
-      unlockLevel: 33,
+      defence: 33,
     ),
   ),
   MOUNTAIN_COPPER_SCREE(
@@ -1044,7 +1044,7 @@ enum NodeId {
         NodeRate(EntityId.COPPER, scale: 1.2),
         NodeRate(EntityId.TREE, scale: 0.4),
       ],
-      unlockLevel: 1,
+      defence: 30,
     ),
   ),
 
@@ -1057,7 +1057,7 @@ enum NodeId {
         NodeRate(EntityId.RATTLESNAKE, scale: 1.8),
         NodeRate(EntityId.ORC, scale: 0.17),
       ],
-      unlockLevel: 37,
+      defence: 37,
     ),
   ),
   PRAIRIE_ORC_CAMP(
@@ -1068,7 +1068,7 @@ enum NodeId {
         NodeRate(EntityId.ORC, scale: 1.8),
         NodeRate(EntityId.RATTLESNAKE, scale: 0.17),
       ],
-      unlockLevel: 37,
+      defence: 37,
     ),
   ),
   PRAIRIE_STORM_SPLIT_BOULDER(
@@ -1080,7 +1080,7 @@ enum NodeId {
         NodeRate(EntityId.RATTLESNAKE, scale: 0.17),
         NodeRate(EntityId.ORC, scale: 0.17),
       ],
-      unlockLevel: 60,
+      defence: 60,
     ),
   ),
   PRAIRIE_BLUESTEM_MEADOW(
@@ -1092,7 +1092,7 @@ enum NodeId {
         NodeRate(EntityId.RATTLESNAKE, scale: 0.17),
         NodeRate(EntityId.ORC, scale: 0.17),
       ],
-      unlockLevel: 38,
+      defence: 38,
     ),
   ),
   PRAIRIE_SABERTOOTH_DEN(
@@ -1104,7 +1104,7 @@ enum NodeId {
         NodeRate(EntityId.RATTLESNAKE, scale: 0.17),
         NodeRate(EntityId.ORC, scale: 0.17),
       ],
-      unlockLevel: 39,
+      defence: 39,
     ),
   ),
   PRAIRIE_CENTAUR_RANGE(
@@ -1116,7 +1116,7 @@ enum NodeId {
         NodeRate(EntityId.RATTLESNAKE, scale: 0.17),
         NodeRate(EntityId.ORC, scale: 0.17),
       ],
-      unlockLevel: 39,
+      defence: 39,
     ),
   ),
   PRAIRIE_WHIRLWIND_FLATS(
@@ -1128,7 +1128,7 @@ enum NodeId {
         NodeRate(EntityId.RATTLESNAKE, scale: 0.17),
         NodeRate(EntityId.ORC, scale: 0.17),
       ],
-      unlockLevel: 40,
+      defence: 40,
     ),
   ),
   PRAIRIE_TEMPEST_CRATER(
@@ -1142,7 +1142,7 @@ enum NodeId {
         NodeRate(EntityId.SABERTOOTH, scale: 0.8),
       ],
       hidden: true,
-      unlockLevel: 70,
+      defence: 70,
     ),
   ),
 
@@ -1155,7 +1155,7 @@ enum NodeId {
         NodeRate(EntityId.RATTLESNAKE, scale: 1.8),
         NodeRate(EntityId.GOLD_VEIN, scale: 0.27),
       ],
-      unlockLevel: 59,
+      defence: 59,
     ),
   ),
   COPPERDUST_SCORPION_HOLLOWS(
@@ -1167,7 +1167,7 @@ enum NodeId {
         NodeRate(EntityId.RATTLESNAKE, scale: 0.3),
         NodeRate(EntityId.GOLD_VEIN, scale: 0.27),
       ],
-      unlockLevel: 60,
+      defence: 60,
     ),
   ),
   COPPERDUST_DUST_BOWL(
@@ -1180,7 +1180,7 @@ enum NodeId {
         NodeRate(EntityId.GIANT_SCORPION, scale: 0.6),
         NodeRate(EntityId.GOLD_VEIN, scale: 0.27),
       ],
-      unlockLevel: 62,
+      defence: 62,
     ),
   ),
   COPPERDUST_PANNING_CREEK(
@@ -1191,7 +1191,7 @@ enum NodeId {
         NodeRate(EntityId.GOLD_VEIN, scale: 1.2),
         NodeRate(EntityId.RATTLESNAKE, scale: 0.3),
       ],
-      unlockLevel: 59,
+      defence: 59,
     ),
   ),
   COPPERDUST_GLASS_SANDS(
@@ -1204,7 +1204,7 @@ enum NodeId {
         NodeRate(EntityId.GIANT_SCORPION, scale: 0.6),
       ],
       hidden: true,
-      unlockLevel: 61,
+      defence: 61,
     ),
   ),
 
@@ -1217,7 +1217,7 @@ enum NodeId {
         NodeRate(EntityId.RESTLESS_SKELETON, scale: 1.8),
         NodeRate(EntityId.ZOMBIE, scale: 0.3),
       ],
-      unlockLevel: 33,
+      defence: 33,
     ),
   ),
   MISTGRAVE_OPEN_GRAVES(
@@ -1228,7 +1228,7 @@ enum NodeId {
         NodeRate(EntityId.ZOMBIE, scale: 1.8),
         NodeRate(EntityId.RESTLESS_SKELETON, scale: 0.3),
       ],
-      unlockLevel: 33,
+      defence: 33,
     ),
   ),
   MISTGRAVE_GHOUL_WARRENS(
@@ -1240,7 +1240,7 @@ enum NodeId {
         NodeRate(EntityId.RESTLESS_SKELETON, scale: 0.3),
         NodeRate(EntityId.ZOMBIE, scale: 0.3),
       ],
-      unlockLevel: 35,
+      defence: 35,
     ),
   ),
   MISTGRAVE_WEEPING_CHAPEL(
@@ -1252,7 +1252,7 @@ enum NodeId {
         NodeRate(EntityId.RESTLESS_SKELETON, scale: 0.3),
         NodeRate(EntityId.ZOMBIE, scale: 0.3),
       ],
-      unlockLevel: 35,
+      defence: 35,
     ),
   ),
   MISTGRAVE_MISTMERE(
@@ -1265,7 +1265,7 @@ enum NodeId {
         NodeRate(EntityId.ZOMBIE, scale: 0.3),
         NodeRate(EntityId.GRAVE_GHOUL, scale: 0.8),
       ],
-      unlockLevel: 36,
+      defence: 36,
     ),
   ),
 
@@ -1278,7 +1278,7 @@ enum NodeId {
         NodeRate(EntityId.ROCK_RAM, scale: 1.8),
         NodeRate(EntityId.COAL_VEIN, scale: 0.16),
       ],
-      unlockLevel: 59,
+      defence: 59,
     ),
   ),
   IRONROOT_HILL_COAL_SEAM(
@@ -1289,7 +1289,7 @@ enum NodeId {
         NodeRate(EntityId.COAL_VEIN, scale: 1.2),
         NodeRate(EntityId.ROCK_RAM, scale: 0.24),
       ],
-      unlockLevel: 59,
+      defence: 59,
     ),
   ),
   IRONROOT_TROLL_BRIDGE(
@@ -1301,7 +1301,7 @@ enum NodeId {
         NodeRate(EntityId.ROCK_RAM, scale: 0.24),
         NodeRate(EntityId.COAL_VEIN, scale: 0.16),
       ],
-      unlockLevel: 61,
+      defence: 61,
     ),
   ),
   IRONROOT_LIVING_ROCK(
@@ -1313,7 +1313,7 @@ enum NodeId {
         NodeRate(EntityId.ROCK_RAM, scale: 0.24),
         NodeRate(EntityId.COAL_VEIN, scale: 0.16),
       ],
-      unlockLevel: 61,
+      defence: 61,
     ),
   ),
   IRONROOT_GIANTS_SEAT(
@@ -1325,7 +1325,7 @@ enum NodeId {
         NodeRate(EntityId.ROCK_RAM, scale: 0.24),
         NodeRate(EntityId.COAL_VEIN, scale: 0.16),
       ],
-      unlockLevel: 64,
+      defence: 64,
     ),
   ),
   IRONROOT_OUTCROP(
@@ -1338,7 +1338,7 @@ enum NodeId {
         NodeRate(EntityId.COAL_VEIN, scale: 0.16),
         NodeRate(EntityId.TROLL, scale: 0.8),
       ],
-      unlockLevel: 70,
+      defence: 70,
     ),
   ),
 
@@ -1351,7 +1351,7 @@ enum NodeId {
         NodeRate(EntityId.COAL_VEIN, scale: 1.8),
         NodeRate(EntityId.MITHRIL_VEIN, scale: 0.27),
       ],
-      unlockLevel: 63,
+      defence: 63,
     ),
   ),
   IRONROOT_MINE_MITHRIL_STOPE(
@@ -1362,7 +1362,7 @@ enum NodeId {
         NodeRate(EntityId.MITHRIL_VEIN, scale: 1.2),
         NodeRate(EntityId.COAL_VEIN, scale: 0.4),
       ],
-      unlockLevel: 63,
+      defence: 63,
     ),
   ),
   IRONROOT_MINE_GREEN_SEAM(
@@ -1374,7 +1374,7 @@ enum NodeId {
         NodeRate(EntityId.COAL_VEIN, scale: 0.4),
         NodeRate(EntityId.MITHRIL_VEIN, scale: 0.27),
       ],
-      unlockLevel: 70,
+      defence: 70,
     ),
   ),
   IRONROOT_MINE_RUNIC_VAULT(
@@ -1388,7 +1388,7 @@ enum NodeId {
         NodeRate(EntityId.ADAMANTITE_VEIN, scale: 0.4),
       ],
       hidden: true,
-      unlockLevel: 80,
+      defence: 80,
     ),
   ),
 
@@ -1402,7 +1402,7 @@ enum NodeId {
         NodeRate(EntityId.CLIFF_CHIMERA, scale: 0.24),
         NodeRate(EntityId.GIANT_SCORPION, scale: 0.16),
       ],
-      unlockLevel: 60,
+      defence: 60,
     ),
   ),
   REDWALL_RED_SAND_NESTS(
@@ -1414,7 +1414,7 @@ enum NodeId {
         NodeRate(EntityId.CLIFF_CHIMERA, scale: 0.24),
         NodeRate(EntityId.BLOODROOT, scale: 0.2),
       ],
-      unlockLevel: 60,
+      defence: 60,
     ),
   ),
   REDWALL_CHIMERA_AERIE(
@@ -1426,7 +1426,7 @@ enum NodeId {
         NodeRate(EntityId.GIANT_SCORPION, scale: 0.16),
         NodeRate(EntityId.BLOODROOT, scale: 0.2),
       ],
-      unlockLevel: 60,
+      defence: 60,
     ),
   ),
   REDWALL_BASILISK_LAIR(
@@ -1438,7 +1438,7 @@ enum NodeId {
         NodeRate(EntityId.CLIFF_CHIMERA, scale: 0.24),
         NodeRate(EntityId.GIANT_SCORPION, scale: 0.16),
       ],
-      unlockLevel: 62,
+      defence: 62,
     ),
   ),
   REDWALL_ROC_NEST(
@@ -1450,7 +1450,7 @@ enum NodeId {
         NodeRate(EntityId.CLIFF_CHIMERA, scale: 0.24),
         NodeRate(EntityId.GIANT_SCORPION, scale: 0.16),
       ],
-      unlockLevel: 65,
+      defence: 65,
     ),
   ),
   REDWALL_SEAM(
@@ -1463,7 +1463,7 @@ enum NodeId {
         NodeRate(EntityId.GIANT_SCORPION, scale: 0.16),
         NodeRate(EntityId.BASILISK, scale: 0.8),
       ],
-      unlockLevel: 70,
+      defence: 70,
     ),
   ),
 
@@ -1477,7 +1477,7 @@ enum NodeId {
         NodeRate(EntityId.MINOTAUR, scale: 0.24),
         NodeRate(EntityId.COAL_VEIN, scale: 0.27),
       ],
-      unlockLevel: 63,
+      defence: 63,
     ),
   ),
   GREYSPINE_LABYRINTH_GATE(
@@ -1489,7 +1489,7 @@ enum NodeId {
         NodeRate(EntityId.TROLL, scale: 0.2),
         NodeRate(EntityId.COAL_VEIN, scale: 0.27),
       ],
-      unlockLevel: 63,
+      defence: 63,
     ),
   ),
   GREYSPINE_COAL(
@@ -1500,7 +1500,7 @@ enum NodeId {
         NodeRate(EntityId.COAL_VEIN, scale: 1.2),
         NodeRate(EntityId.TROLL, scale: 0.2),
       ],
-      unlockLevel: 63,
+      defence: 63,
     ),
   ),
   GREYSPINE_OGRE_KITCHEN(
@@ -1512,7 +1512,7 @@ enum NodeId {
         NodeRate(EntityId.TROLL, scale: 0.2),
         NodeRate(EntityId.MINOTAUR, scale: 0.24),
       ],
-      unlockLevel: 65,
+      defence: 65,
     ),
   ),
   GREYSPINE_GOLEM_QUARRY(
@@ -1524,7 +1524,7 @@ enum NodeId {
         NodeRate(EntityId.TROLL, scale: 0.2),
         NodeRate(EntityId.MINOTAUR, scale: 0.24),
       ],
-      unlockLevel: 68,
+      defence: 68,
     ),
   ),
   GREYSPINE_SPINE_SEAM(
@@ -1536,7 +1536,7 @@ enum NodeId {
         NodeRate(EntityId.TROLL, scale: 0.2),
         NodeRate(EntityId.MINOTAUR, scale: 0.24),
       ],
-      unlockLevel: 63,
+      defence: 63,
     ),
   ),
   GREYSPINE_RUNE_LEDGE(
@@ -1549,7 +1549,7 @@ enum NodeId {
         NodeRate(EntityId.MINOTAUR, scale: 0.24),
         NodeRate(EntityId.COAL_VEIN, scale: 0.27),
       ],
-      unlockLevel: 80,
+      defence: 80,
     ),
   ),
 
@@ -1563,7 +1563,7 @@ enum NodeId {
         NodeRate(EntityId.DARK_WIZARD, scale: 0.3),
         NodeRate(EntityId.COAL_VEIN, scale: 0.2),
       ],
-      unlockLevel: 64,
+      defence: 64,
     ),
   ),
   ASHRIDGE_WIZARDS_TOWER(
@@ -1575,7 +1575,7 @@ enum NodeId {
         NodeRate(EntityId.GARGOYLE, scale: 0.3),
         NodeRate(EntityId.COAL_VEIN, scale: 0.2),
       ],
-      unlockLevel: 64,
+      defence: 64,
     ),
   ),
   ASHRIDGE_ASH_COAL_SEAM(
@@ -1586,7 +1586,7 @@ enum NodeId {
         NodeRate(EntityId.COAL_VEIN, scale: 1.2),
         NodeRate(EntityId.MITHRIL_VEIN, scale: 0.4),
       ],
-      unlockLevel: 64,
+      defence: 64,
     ),
   ),
   ASHRIDGE_SHIFTING_SCREE(
@@ -1598,7 +1598,7 @@ enum NodeId {
         NodeRate(EntityId.GARGOYLE, scale: 0.3),
         NodeRate(EntityId.DARK_WIZARD, scale: 0.3),
       ],
-      unlockLevel: 66,
+      defence: 66,
     ),
   ),
   ASHRIDGE_EMBER_VENT(
@@ -1610,7 +1610,7 @@ enum NodeId {
         NodeRate(EntityId.GARGOYLE, scale: 0.3),
         NodeRate(EntityId.DARK_WIZARD, scale: 0.3),
       ],
-      unlockLevel: 69,
+      defence: 69,
     ),
   ),
   ASHRIDGE_CINDER_SEAM(
@@ -1621,7 +1621,7 @@ enum NodeId {
         NodeRate(EntityId.MITHRIL_VEIN, scale: 0.6),
         NodeRate(EntityId.COAL_VEIN, scale: 0.2),
       ],
-      unlockLevel: 64,
+      defence: 64,
     ),
   ),
   ASHRIDGE_ASHEN_RUNE_VEIN(
@@ -1634,7 +1634,7 @@ enum NodeId {
         NodeRate(EntityId.DARK_WIZARD, scale: 0.3),
         NodeRate(EntityId.COAL_VEIN, scale: 0.2),
       ],
-      unlockLevel: 80,
+      defence: 80,
     ),
   ),
 
@@ -1648,7 +1648,7 @@ enum NodeId {
         NodeRate(EntityId.OGRE, scale: 0.24),
         NodeRate(EntityId.WATER_ELEMENTAL, scale: 0.3),
       ],
-      unlockLevel: 67,
+      defence: 67,
     ),
   ),
   FROSTCROWN_OGRE_IGLOOS(
@@ -1660,7 +1660,7 @@ enum NodeId {
         NodeRate(EntityId.WATER_ELEMENTAL, scale: 0.3),
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.13),
       ],
-      unlockLevel: 67,
+      defence: 67,
     ),
   ),
   FROSTCROWN_MELTWATER_FALLS(
@@ -1672,7 +1672,7 @@ enum NodeId {
         NodeRate(EntityId.OGRE, scale: 0.24),
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.13),
       ],
-      unlockLevel: 67,
+      defence: 67,
     ),
   ),
   FROSTCROWN_YETI_CAVES(
@@ -1685,7 +1685,7 @@ enum NodeId {
         NodeRate(EntityId.WATER_ELEMENTAL, scale: 0.3),
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.13),
       ],
-      unlockLevel: 69,
+      defence: 69,
     ),
   ),
   FROSTCROWN_ICEBOUND_RUNE(
@@ -1696,7 +1696,7 @@ enum NodeId {
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.6),
         NodeRate(EntityId.OGRE, scale: 0.24),
       ],
-      unlockLevel: 67,
+      defence: 67,
     ),
   ),
   FROSTCROWN_FROST_WYRM_SCAR(
@@ -1709,7 +1709,7 @@ enum NodeId {
         NodeRate(EntityId.WATER_ELEMENTAL, scale: 0.3),
       ],
       hidden: true,
-      unlockLevel: 67,
+      defence: 67,
     ),
   ),
 
@@ -1723,7 +1723,7 @@ enum NodeId {
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.1),
         NodeRate(EntityId.DRAGONITE_VEIN, scale: 0.4),
       ],
-      unlockLevel: 67,
+      defence: 67,
     ),
   ),
   STORMCROWN_ROC_HEIGHTS(
@@ -1735,7 +1735,7 @@ enum NodeId {
         NodeRate(EntityId.GRIFFIN, scale: 0.3),
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.1),
       ],
-      unlockLevel: 69,
+      defence: 69,
     ),
   ),
   STORMCROWN_WYVERN_SPIRE(
@@ -1749,7 +1749,7 @@ enum NodeId {
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.1),
       ],
       hidden: true,
-      unlockLevel: 72,
+      defence: 72,
     ),
   ),
   STORMCROWN_LIGHTNING_RUNE(
@@ -1760,7 +1760,7 @@ enum NodeId {
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.6),
         NodeRate(EntityId.GRIFFIN, scale: 0.3),
       ],
-      unlockLevel: 67,
+      defence: 67,
     ),
   ),
   STORMCROWN_STORMSCAR(
@@ -1772,7 +1772,7 @@ enum NodeId {
         NodeRate(EntityId.GRIFFIN, scale: 0.3),
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.1),
       ],
-      unlockLevel: 67,
+      defence: 67,
     ),
   ),
 
@@ -1786,7 +1786,7 @@ enum NodeId {
         NodeRate(EntityId.FIRE_ELEMENTAL, scale: 0.24),
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.08),
       ],
-      unlockLevel: 68,
+      defence: 68,
     ),
   ),
   MOLTENSPIRE_LAVA_RIVERS(
@@ -1798,7 +1798,7 @@ enum NodeId {
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.08),
         NodeRate(EntityId.EMBERROOT, scale: 0.4),
       ],
-      unlockLevel: 68,
+      defence: 68,
     ),
   ),
   MOLTENSPIRE_DRAKE_ROOST(
@@ -1810,7 +1810,7 @@ enum NodeId {
         NodeRate(EntityId.FIRE_ELEMENTAL, scale: 0.24),
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.08),
       ],
-      unlockLevel: 70,
+      defence: 70,
     ),
   ),
   MOLTENSPIRE_FORGOTTEN_FORGE(
@@ -1824,7 +1824,7 @@ enum NodeId {
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.08),
       ],
       hidden: true,
-      unlockLevel: 73,
+      defence: 73,
     ),
   ),
   MOLTENSPIRE_MOLTEN_RUNE(
@@ -1835,7 +1835,7 @@ enum NodeId {
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.6),
         NodeRate(EntityId.FIRE_ELEMENTAL, scale: 0.24),
       ],
-      unlockLevel: 68,
+      defence: 68,
     ),
   ),
   MOLTENSPIRE_DRAGONITE_CALDERA(
@@ -1847,7 +1847,7 @@ enum NodeId {
         NodeRate(EntityId.FIRE_ELEMENTAL, scale: 0.24),
         NodeRate(EntityId.RUNITE_VEIN, scale: 0.08),
       ],
-      unlockLevel: 68,
+      defence: 68,
     ),
   ),
 
@@ -1857,7 +1857,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Trees',
       rates: [NodeRate(EntityId.TREE)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_OAK_TREE(
@@ -1865,7 +1865,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Oaks',
       rates: [NodeRate(EntityId.OAK_TREE)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_CHICKEN(
@@ -1873,7 +1873,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Coop',
       rates: [NodeRate(EntityId.CHICKEN)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_GOBLIN(
@@ -1881,7 +1881,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Goblins',
       rates: [NodeRate(EntityId.GOBLIN)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_COPPER(
@@ -1889,7 +1889,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Copper',
       rates: [NodeRate(EntityId.COPPER)],
-      unlockLevel: 1,
+      defence: 1,
     ),
   ),
   DEV_IRON(
@@ -1897,7 +1897,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Iron',
       rates: [NodeRate(EntityId.IRON)],
-      unlockLevel: 20,
+      defence: 20,
     ),
   ),
   DEV_GUAM(
@@ -1905,7 +1905,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Guam',
       rates: [NodeRate(EntityId.GUAM)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_MARRENTILL(
@@ -1913,7 +1913,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Marrentill',
       rates: [NodeRate(EntityId.MARRENTILL)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_TARROMIN(
@@ -1921,7 +1921,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Tarromin',
       rates: [NodeRate(EntityId.TARROMIN)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_HARRALANDER(
@@ -1929,7 +1929,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Harralander',
       rates: [NodeRate(EntityId.HARRALANDER)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_RANARR(
@@ -1937,7 +1937,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Ranarr',
       rates: [NodeRate(EntityId.RANARR)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_TOADFLAX(
@@ -1945,7 +1945,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Toadflax',
       rates: [NodeRate(EntityId.TOADFLAX)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_IRIT(
@@ -1953,7 +1953,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Irit',
       rates: [NodeRate(EntityId.IRIT)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_AVANTOE(
@@ -1961,7 +1961,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Avantoe',
       rates: [NodeRate(EntityId.AVANTOE)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_KWUARM(
@@ -1969,7 +1969,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Kwuarm',
       rates: [NodeRate(EntityId.KWUARM)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_SNAPDRAGON(
@@ -1977,7 +1977,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Snapdragon',
       rates: [NodeRate(EntityId.SNAPDRAGON)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_CADANTINE(
@@ -1985,7 +1985,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Cadantine',
       rates: [NodeRate(EntityId.CADANTINE)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_LANTADYME(
@@ -1993,7 +1993,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Lantadyme',
       rates: [NodeRate(EntityId.LANTADYME)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_DWARF_WEED(
@@ -2001,7 +2001,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Dwarf Weed',
       rates: [NodeRate(EntityId.DWARF_WEED)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_TORSTOL(
@@ -2009,7 +2009,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Torstol',
       rates: [NodeRate(EntityId.TORSTOL)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_MEADOWSWEET(
@@ -2017,7 +2017,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Meadowsweet',
       rates: [NodeRate(EntityId.MEADOWSWEET)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_BRAMBLEWORT(
@@ -2025,7 +2025,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Bramblewort',
       rates: [NodeRate(EntityId.BRAMBLEWORT)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_REEDMINT(
@@ -2033,7 +2033,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Reedmint',
       rates: [NodeRate(EntityId.REEDMINT)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_DUSKTHORN(
@@ -2041,7 +2041,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Duskthorn',
       rates: [NodeRate(EntityId.DUSKTHORN)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_SILT_LILY(
@@ -2049,7 +2049,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Silt Lily',
       rates: [NodeRate(EntityId.SILT_LILY)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_SALTWORT(
@@ -2057,7 +2057,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Saltwort',
       rates: [NodeRate(EntityId.SALTWORT)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_GLIMMERCAP(
@@ -2065,7 +2065,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Glimmercap',
       rates: [NodeRate(EntityId.GLIMMERCAP)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_BLOODROOT(
@@ -2073,7 +2073,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Bloodroot',
       rates: [NodeRate(EntityId.BLOODROOT)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_FROSTBLOOM(
@@ -2081,7 +2081,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Frostbloom',
       rates: [NodeRate(EntityId.FROSTBLOOM)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
   DEV_EMBERROOT(
@@ -2089,7 +2089,7 @@ enum NodeId {
       ZoneId.DEV_FOREST,
       'Dev Emberroot',
       rates: [NodeRate(EntityId.EMBERROOT)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   ),
 
@@ -2099,7 +2099,7 @@ enum NodeId {
       ZoneId.DEV_DUNGEON_TESTING,
       'Dev Transient Dungeon',
       rates: [NodeRate(EntityId.DEV_DUNGEON_ENTRANCE)],
-      unlockLevel: 0,
+      defence: 1,
     ),
   );
 

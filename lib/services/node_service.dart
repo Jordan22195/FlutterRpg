@@ -171,21 +171,9 @@ class NodeService {
     return total > 0 && done == total;
   }
 
-  /// The Exploration level [node] opens at: below it the node can't be
-  /// explored.
-  int unlockLevel(NodeId node) => node.definition.unlockLevel;
-
-  /// The level the node is pitched at: the zone's own, or later for a node
-  /// that opens later there.
-  int nodeLevel(NodeId node) {
-    final zoneLevel = node.definition.zone.definition.explorationLevel;
-    return max(zoneLevel, unlockLevel(node));
-  }
-
-  /// The defence an explore of [node] rolls against: its own if set, else
-  /// its [nodeLevel], so an on-level explorer lands at parity.
-  int defenceOf(NodeId node) =>
-      node.definition.defence ?? max(1, nodeLevel(node));
+  /// The defence an explore of [node] rolls against, so an on-level
+  /// explorer lands at parity. It never stops a lower one from trying.
+  int defenceOf(NodeId node) => max(1, node.definition.defence);
 
   /// The damage one roll off [node]'s table costs: its own if set, else
   /// an on-level, bare-handed max hit, so a landed action at parity rolls
@@ -277,7 +265,7 @@ class NodeService {
   double damagePerDiscovery(NodeId node) => (hpOf(node) + 1) / 2;
 
   /// What exploring [node] at Exploration [level] multiplies discoveries by:
-  /// (level ÷ defence) ^ [outLevelExponent]. Below 1 under the node's level.
+  /// (level ÷ defence) ^ [outLevelExponent]. Below 1 under the node's defence.
   double outLevelFactor(NodeId node, int level) =>
       pow(max(1, level) / defenceOf(node), outLevelExponent).toDouble();
 
@@ -594,32 +582,32 @@ class NodeService {
     return NodeId.byName(key.substring(prefix.length));
   }
 
-  /// The node the player picked in [zone], while they can explore it at
-  /// [level]; null with none picked. What the exploration screen draws as
-  /// selected, and what its Explore dock waits on
+  /// The node the player picked in [zone]; null with none picked. What the
+  /// exploration screen draws as selected, and what its Explore dock waits on
   /// (design/EXPLORATION_NODES.md §7).
-  NodeId? pickedNode(Zone zone, int level) {
+  NodeId? pickedNode(Zone zone) {
     final picked = nodeOfKey(zone.pickedTarget);
     if (picked != null &&
         picked.definition.zone == zone.id &&
-        !isDungeon(picked) &&
-        unlockLevel(picked) <= level) {
+        !isDungeon(picked)) {
       return picked;
     }
     return null;
   }
 
-  /// The node exploring [zone] works on at [level]: the [pickedNode], else
-  /// the first that opens at [level], so an action already running (or an
-  /// older save's) still has somewhere to go. Null when none opens. The
-  /// screen only starts an explore once a node is picked.
-  NodeId? selectedNode(Zone zone, int level) {
-    final picked = pickedNode(zone, level);
+  /// The node exploring [zone] works on: the [pickedNode], else the one of
+  /// lowest defence (the first in catalog order of a tie), so an action
+  /// already running (or an older save's) still has somewhere to go. Null
+  /// when the zone has none. The screen only starts an explore once a node
+  /// is picked.
+  NodeId? selectedNode(Zone zone) {
+    final picked = pickedNode(zone);
     if (picked != null) return picked;
+    NodeId? easiest;
     for (final n in explorable(zone.id)) {
-      if (unlockLevel(n) <= level) return n;
+      if (easiest == null || defenceOf(n) < defenceOf(easiest)) easiest = n;
     }
-    return null;
+    return easiest;
   }
 
   // ---- discovering ----

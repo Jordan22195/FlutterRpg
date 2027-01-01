@@ -83,15 +83,10 @@ class ExplorationSystem {
       unarmedDamage;
 
   /// The node exploring [zoneId] works on now: the selected one, or the
-  /// zone's first open one. Null when none is open to the player.
-  NodeId? selectedNode(
-    PlayerData playerState,
-    WorldData worldState,
-    ZoneId zoneId,
-  ) {
+  /// zone's easiest. Null when the zone has no nodes.
+  NodeId? selectedNode(WorldData worldState, ZoneId zoneId) {
     final zone = worldState.zones[zoneId];
-    if (zone == null) return null;
-    return _nodeService.selectedNode(zone, explorationLevel(playerState));
+    return zone == null ? null : _nodeService.selectedNode(zone);
   }
 
   /// How an explore of [node] lands for the player now.
@@ -145,7 +140,7 @@ class ExplorationSystem {
     final damage = weaponDamage(playerState);
 
     result.actionsPerformed = numTimesToExplore;
-    final node = _nodeService.selectedNode(zone, level);
+    final node = _nodeService.selectedNode(zone);
     if (node == null) return result;
     result.node = node;
     // the time before grew at the old rates
@@ -371,8 +366,8 @@ class ExplorationSystem {
 
   /// Everything the zone detail screen shows for [zoneId]: the zone's own
   /// gates, the player's standing in it, and each entity it holds with the
-  /// nodes it is found in — including the ones still locked, so the screen
-  /// can show what the skill still has to offer here.
+  /// nodes it is found in. No entity is locked: any node can be explored at
+  /// any level.
   ZoneDetails buildZoneDetails(PlayerData playerState, ZoneId zoneId) {
     final zone = zoneId.definition;
     final level = explorationLevel(playerState);
@@ -382,15 +377,14 @@ class ExplorationSystem {
       final def = entry.id.definition;
       // a cache is no node: it turns up off explorations
       if (def is HiddenCacheEntityDefinition) {
-        final locked = level < entry.unlockLevel;
         entities.add(
           ZoneDiscovery(
             id: entry.id,
             name: def.name,
             iconAsset: def.iconAsset,
             unlockLevel: entry.unlockLevel,
-            locked: locked,
-            chance: locked ? 0 : cacheChancePerAction,
+            locked: false,
+            chance: cacheChancePerAction,
             xp: 0,
             minCount: 0,
             maxCount: 0,
@@ -402,19 +396,18 @@ class ExplorationSystem {
         for (final n in NodeId.inZone(zoneId))
           if (n.definition.feeds(entry.id)) n,
       ];
-      final locked = level < entry.unlockLevel;
       entities.add(
         ZoneDiscovery(
           id: entry.id,
           name: def.name,
           iconAsset: def.iconAsset,
           unlockLevel: entry.unlockLevel,
-          locked: locked,
+          locked: false,
           // the share of the zone's nodes this entity stands in
-          chance: locked || NodeId.inZone(zoneId).isEmpty
+          chance: NodeId.inZone(zoneId).isEmpty
               ? 0
               : nodes.length / NodeId.inZone(zoneId).length,
-          xp: locked || nodes.isEmpty ? 0 : _nodeService.xpOf(nodes.first),
+          xp: nodes.isEmpty ? 0 : _nodeService.xpOf(nodes.first),
           minCount: nodes.length,
           maxCount: nodes.length,
         ),

@@ -23,11 +23,8 @@ typedef NodeEntityCell = ({
 class NodeView {
   final NodeId node;
 
-  /// Opens above the player's Exploration: drawn locked, not selectable.
-  final bool locked;
-
-  /// The Exploration level it opens at.
-  final int unlockLevel;
+  /// What an explore of it rolls against: its only level.
+  final int defence;
 
   /// Whether it is the node the explore action works on.
   final bool selected;
@@ -43,8 +40,7 @@ class NodeView {
 
   const NodeView({
     required this.node,
-    required this.locked,
-    required this.unlockLevel,
+    required this.defence,
     required this.selected,
     required this.fullyExplored,
     this.progress = 0,
@@ -89,7 +85,6 @@ class NodeEntityDetail {
 /// Everything a node's detail sheet shows.
 class NodeDetailView {
   final NodeId node;
-  final int unlockLevel;
   final int defence;
   final int hp;
   final double xp;
@@ -103,7 +98,6 @@ class NodeDetailView {
 
   const NodeDetailView({
     required this.node,
-    required this.unlockLevel,
     required this.defence,
     required this.hp,
     required this.xp,

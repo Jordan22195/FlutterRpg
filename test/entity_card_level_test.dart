@@ -1381,40 +1381,22 @@ void main() {
       session.dispose();
     });
 
-    testWidgets(
-      'a node above your Exploration wears a lock and opens nothing',
-      (tester) async {
-        final pushed = _RouteLog();
-        final session = await pumpExplore(
-          tester,
-          exploration: true,
-          observer: pushed,
-          nested: true,
-        );
-        final locked = find.byKey(
-          const ValueKey('node-locked-SOUTHGLEN_NORTH_PASTURE'),
-        );
-        expect(locked, findsOneWidget);
-        expect(
-          find.descendant(
-            of: locked,
-            matching: find.byKey(const ValueKey('node-lock')),
-          ),
-          findsOneWidget,
-        );
-        pushed.names.clear();
-        await tester.ensureVisible(locked);
-        await tester.tap(locked, warnIfMissed: false);
-        await tester.longPress(locked, warnIfMissed: false);
-        await tester.pump(const Duration(seconds: 1));
-        expect(find.byKey(const ValueKey('node-detail-body')), findsNothing);
-        expect(
-          session.worldController.selectedNode(tileZone),
-          isNot(NodeId.SOUTHGLEN_NORTH_PASTURE),
-        );
-        session.dispose();
-      },
-    );
+    testWidgets('a node above your Exploration can still be picked', (
+      tester,
+    ) async {
+      final session = await pumpExplore(tester, exploration: true);
+      const pasture = NodeId.SOUTHGLEN_NORTH_PASTURE;
+      expect(
+        pasture.definition.defence,
+        greaterThan(session.worldController.playerExplorationLevel),
+      );
+      final tile = find.byKey(ValueKey('node-${pasture.name}'));
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await settle(tester);
+      expect(session.worldController.pickedNode(tileZone), pasture);
+      session.dispose();
+    });
   });
 }
 

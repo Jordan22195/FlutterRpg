@@ -89,7 +89,7 @@ Fishing spots, crafting stations and dungeon entrances are no longer permanent. 
 
 ## 3. Reading the tables
 
-- **Exp** is the node's Exploration unlock level (`unlockLevel`).
+- **Exp** is the node's defence (`defence`). It was an unlock level until 2026-12-31; nodes no longer have a level requirement.
 - **Feeds** lists the node's rates in authored order, so the first one is the headline. Each entry shows its band scale.
 - **Unlocks** lists the permanent entities the node puts in the zone.
 - **Id** is the existing `NodeId` where one fits. Ids marked *new* are new enum values. Ids marked *retired* are listed under each zone, and §6.6 covers their saves.

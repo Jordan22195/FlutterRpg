@@ -224,15 +224,24 @@ void main() {
       s.dispose();
     });
 
-    test('a locked node is never explored: the first open one is', () {
+    test('a node far above the player can be explored', () {
       final s = buildSession();
       setLevel(s, 1);
       const pasture = NodeId.SOUTHGLEN_NORTH_PASTURE;
-      expect(pasture.definition.unlockLevel, greaterThan(1));
+      expect(pasture.definition.defence, greaterThan(1));
       zoneOf(s).pickedTarget = NodeService.keyOf(pasture);
-      final r = explore(s, rng: Random(1));
-      expect(r.node, isNot(pasture));
-      expect(r.node!.definition.unlockLevel, 1);
+      expect(explore(s, rng: Random(1)).node, pasture);
+      s.dispose();
+    });
+
+    test('with none picked, the lowest defence is explored', () {
+      final s = buildSession();
+      setLevel(s, 60);
+      zoneOf(s).pickedTarget = null;
+      final lowest = NodeService.explorable(
+        ZoneId.TUTORIAL_FARM,
+      ).map((n) => n.definition.defence).reduce(min);
+      expect(explore(s, rng: Random(1)).node!.definition.defence, lowest);
       s.dispose();
     });
   });

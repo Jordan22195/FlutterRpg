@@ -166,20 +166,18 @@ class WorldController extends ChangeNotifier {
   }
 
   /// [zone]'s explorable nodes as the exploration screen's grid draws
-  /// them, in catalog order: each with its entity cells, whether it is
-  /// locked, and whether it is selected.
+  /// them, in catalog order: each with its entity cells, its defence, and
+  /// whether it is selected.
   List<NodeView> nodeViews(ZoneId zone) {
     final z = _worldState.zones[zone];
     if (z == null) return const [];
     _nodes.settle(z, DateTime.now());
-    final level = playerExplorationLevel;
-    final selected = _nodes.pickedNode(z, level);
+    final selected = _nodes.pickedNode(z);
     return [
       for (final n in NodeService.explorable(zone))
         NodeView(
           node: n,
-          locked: _nodes.unlockLevel(n) > level,
-          unlockLevel: _nodes.unlockLevel(n),
+          defence: _nodes.defenceOf(n),
           selected: n == selected,
           fullyExplored: NodeService.isCompleted(z, n),
           progress: NodeService.nodeProgress(z, n),
@@ -207,7 +205,6 @@ class WorldController extends ChangeNotifier {
     final swing = _explorationSystem.swingAt(_playerState, node);
     return NodeDetailView(
       node: node,
-      unlockLevel: _nodes.unlockLevel(node),
       defence: _nodes.defenceOf(node),
       hp: _nodes.hpOf(node),
       xp: _nodes.xpOf(node),
@@ -277,16 +274,15 @@ class WorldController extends ChangeNotifier {
       _explorationSystem.weaponDamage(_playerState);
 
   /// The node exploring [zone] works on: the selected one, or the zone's
-  /// first open one. Null when none is open to the player.
+  /// easiest. Null when it has no nodes.
   NodeId? selectedNode(ZoneId zone) =>
-      _explorationSystem.selectedNode(_playerState, _worldState, zone);
+      _explorationSystem.selectedNode(_worldState, zone);
 
-  /// The node the player picked in [zone], while open to them; null with
-  /// none picked. Drawn as selected on the grid, and what the Explore dock
-  /// waits on.
+  /// The node the player picked in [zone]; null with none picked. Drawn as
+  /// selected on the grid, and what the Explore dock waits on.
   NodeId? pickedNode(ZoneId zone) {
     final z = _worldState.zones[zone];
-    return z == null ? null : _nodes.pickedNode(z, playerExplorationLevel);
+    return z == null ? null : _nodes.pickedNode(z);
   }
 
   /// Selects [node] in the zone on screen. A running explore there moves

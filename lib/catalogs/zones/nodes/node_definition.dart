@@ -62,8 +62,8 @@ class NodeEntry {
 /// catches; each roll raises the node's rate for that entity. The zone's
 /// farm pool for an entity grows at the total over its nodes.
 ///
-/// Authors write where it is, what is on its table and what it is called.
-/// Its defence, hitpoints and xp are derived (`NodeService`) unless set
+/// Authors write where it is, what is on its table, what it is called and
+/// its defence. Its hitpoints and xp are derived (`NodeService`) unless set
 /// here, so a tuning pass never has to touch every node.
 class NodeDefinition {
   /// The zone the area is part of.
@@ -83,14 +83,10 @@ class NodeDefinition {
   /// else hides here.
   final bool hidden;
 
-  /// The Exploration level it opens at: below it the node can't be explored
-  /// for, and its tile is locked. Its own, not its entities', so two areas
-  /// of the same thing can open at different levels.
-  final int unlockLevel;
-
-  /// Overrides the derived defence an explore rolls against: the node's
-  /// level, by default.
-  final int? defence;
+  /// The defence an explore rolls against, the node's only level: an
+  /// explorer of the same Exploration level lands at parity. It gates
+  /// nothing; a node far above the player just misses more and finds less.
+  final int defence;
 
   /// Overrides the derived hitpoints: the damage one roll off the table
   /// costs. By default an on-level bare-handed max hit.
@@ -105,8 +101,7 @@ class NodeDefinition {
     required this.rates,
     this.hint,
     this.hidden = false,
-    required this.unlockLevel,
-    this.defence,
+    required this.defence,
     this.hp,
     this.xp,
   });

@@ -23,12 +23,12 @@ void main() {
     expect(chickens / total, greaterThanOrEqualTo(0.75));
   });
 
-  test('the coop opens no earlier than the chicken does on the farm', () {
+  test('only the coop heads with the chicken, at defence 2', () {
     // no other Southglen node puts the chicken on top
     for (final n in NodeId.inZone(ZoneId.TUTORIAL_FARM)) {
       if (n == coop) continue;
       expect(n.definition.rates.first.entity, isNot(EntityId.CHICKEN));
     }
-    expect(coop.definition.unlockLevel, 2);
+    expect(coop.definition.defence, 2);
   });
 }

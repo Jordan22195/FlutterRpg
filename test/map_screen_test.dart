@@ -370,19 +370,13 @@ void main() {
       final details = sessionOf(
         tester,
       ).worldController.zoneDetails(ZoneId.TUTORIAL_FARM);
-      final reachable = details.entities.where((d) => !d.locked).toList();
-      final hidden = details.entities.length - reachable.length;
-      expect(reachable, isNotEmpty);
+      expect(details.entities, isNotEmpty);
 
       await select(tester, 'TUTORIAL_FARM');
 
-      // every discovery your Exploration reaches, by its own icon, found
-      // or not — and the rest kept back as one count
-      for (final d in reachable) {
+      // every discovery, by its own icon, found or not
+      for (final d in details.entities) {
         expect(inPane(find.byTooltip(d.name)), findsWidgets);
-      }
-      if (hidden > 0) {
-        expect(inPane(find.byTooltip('$hidden still hidden')), findsOneWidget);
       }
       expect(entityTiles(tester), findsNothing);
     });

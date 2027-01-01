@@ -12,14 +12,13 @@ The zone's farm pools (`zone.discoveredEntities`) regrow at the sum of every nod
 
 | Stat | Default | Override on `NodeDefinition` |
 |---|---|---|
-| Unlock level | `unlockLevel`: the Exploration level needed to explore it | — |
-| Defence | `max(zone exploration level, unlockLevel)` | `defence` |
+| Defence | none: authored on every node, never below its zone's Exploration level | `defence` (required) |
 | HP | the on-level, bare-handed max hit at that defence (`weaponMaxHit(unarmedDamage, d, d)`) | `hp` |
 | XP | `round(zone.xpPerExplore × 1.5 / 0.7)` per landed action | `xp` |
 | Table | its `rates`: each row's `scale` is both its weight on the table and its base-rate multiplier | — |
 
-- Unlock and defence are separate. Unlock only gates exploring the node.
-- **Zone levels (2026-12-27):** each zone opens one level below what a player is estimated to reach on opening the last road of the zone before it, walking only that route with the best compass for their level: Southglen 1, Southwood 11, Reedwater / Forest Mine / Darkwood / Blackmire 25, Mudmouth 31, Mistgrave 33, Forest Mine Depths 34, Saltwind 35, Stormgrass / Maplewater Lake 37, Yew Grove 41, Witchlight 42, Copperdust / Ironroot Hills 59, Redwall 60, Greyspine / Ironroot Mine 63, Ashridge 64, Frostcrown / Stormcrown / Saddlegate 67, Moltenspire 68. Nodes keep their gap above the zone. Nodes authored 10 or more above it (mostly ore) keep their own level, raised to the zone's if below it. No node opens below its zone.
+- *(2026-12-31)* Nodes have no level requirement. Defence is a node's only level: any node can be explored at any Exploration level, and one far above the player misses more and finds less. The old `unlockLevel`s became the defences.
+- **Zone levels (2026-12-27):** each zone opens one level below what a player is estimated to reach on opening the last road of the zone before it, walking only that route with the best compass for their level: Southglen 1, Southwood 11, Reedwater / Forest Mine / Darkwood / Blackmire 25, Mudmouth 31, Mistgrave 33, Forest Mine Depths 34, Saltwind 35, Stormgrass / Maplewater Lake 37, Yew Grove 41, Witchlight 42, Copperdust / Ironroot Hills 59, Redwall 60, Greyspine / Ironroot Mine 63, Ashridge 64, Frostcrown / Stormcrown / Saddlegate 67, Moltenspire 68. Nodes keep their gap above the zone. Nodes authored 10 or more above it (mostly ore) keep their own level, raised to the zone's if below it. No node's defence is below its zone's level.
 - A table may name an entity more than once (Fieldstone Quarry's two copper veins). Each row is its own **entry** (`NodeEntry`: entity + ordinal): its own cell on the tile, its own roll chance (`chanceAt`), discoveries and rate (`rateAt`). Every entry for an entity feeds the zone's one farm pool for it, which grows at their sum (`rateOf`).
 - Dungeon nodes (`NodeService.isDungeon`, only the dev entrance) are not explored. They are left out of the grid, the zone % and the gates.
 
@@ -121,18 +120,18 @@ Method: pick a **target median** in hours of farming the holder in a fully explo
 
 ## 7. UI
 
-- The exploration screen shows the road goal cards, then a two-column grid of node tiles (`ExploreNodeTile`, unlocked first), then cache tiles.
-- A tile shows its name, its unlock level when locked, and a grid of entity cells. An undiscovered cell shows `???`. A thin bar under the tile tracks the running action.
+- The exploration screen shows the road goal cards, then a two-column grid of node tiles (`ExploreNodeTile`, lowest defence first), then cache tiles.
+- A tile shows its name, its defence ("Def 13"), and a grid of entity cells. An undiscovered cell shows `???`. A thin bar under the tile tracks the running action.
 - Entities rolled by the last action flash briefly (`discovery-flash-E`), and several can flash at once.
-- The first tap selects a tile. Tapping the selected tile opens the detail sheet (`node_detail_sheet.dart`): level, defence, HP, XP, hit chance and discoveries per hit, then for each entity its roll chance, discoveries, base and current rate, and how many stand in the zone against the cap.
+- The first tap selects a tile. Tapping the selected tile opens the detail sheet (`node_detail_sheet.dart`): defence, HP, XP, hit chance and discoveries per hit, then for each entity its roll chance, discoveries, base and current rate, and how many stand in the zone against the cap.
 
 Changes *(2026-12-20, built)*:
 - **Rate text** is per hour, two significant figures, 2–4 characters plus the unit (under 0.1 reads `<0.1/h`): `0.4/h`, `4.2/h`, `42/h`, `420/h`, `4.2k/h` (replaces `0.028/m`-style per-minute labels, `ExploreNodeTile.rate`).
 - **Entity cell:** a progress bar for the entry's progress (§5), yellow while filling, green when capped. The rate text keeps its colour.
-- **Node tile:** its node % in the header (rounded down), replaced by a green ✓ (`node-complete`) when fully explored. The unlock level stays beside it.
+- **Node tile:** its node % in the header (rounded down), replaced by a green ✓ (`node-complete`) when fully explored. The defence stays beside it.
 - **Zone:** the header reads "EXPLORED 42%" over a 20-segment bar, "100% · Complete" at the end (replaces the Places found count); each road goal card reads "Next road at X%" against it.
 - **Detail sheet:** shows discoveries as `n / 100`.
-- **Selection:** only a node picked before (`zone.pickedTarget`, read through `NodeService.pickedNode`) is selected on entry. With nothing picked, nothing is selected, the Explore dock is hidden, and the grid says "Tap a place to explore". The explore action itself (`selectedNode`) keeps its fallback to the first unlocked node, so an explore already running, or an older save's, still has a node; the screen can only start one once a node is picked. This applies only to the Explore action; road and cache tiles keep their current tap behaviour.
+- **Selection:** only a node picked before (`zone.pickedTarget`, read through `NodeService.pickedNode`) is selected on entry. With nothing picked, nothing is selected, the Explore dock is hidden, and the grid says "Tap a place to explore". The explore action itself (`selectedNode`) keeps its fallback to the node of lowest defence, so an explore already running, or an older save's, still has a node; the screen can only start one once a node is picked. This applies only to the Explore action; road and cache tiles keep their current tap behaviour.
 - **Miss indicator:** a missed action flashes a short "miss" (in the miss blue) rising over the tile.
 - **New dot:** the first find of an entity in a zone adds it to `Zone.unseenFinds` (saved). Its Encounters tile wears a green dot, and so does the Encounters tab while any remain. Tapping the tile clears it.
 

@@ -28,13 +28,11 @@ void main() {
 
   NodeView viewOf(
     NodeId n, {
-    bool locked = false,
     bool selected = false,
     Set<EntityId> discovered = const {},
   }) => NodeView(
     node: n,
-    locked: locked,
-    unlockLevel: n.definition.unlockLevel,
+    defence: n.definition.defence,
     selected: selected,
     fullyExplored: false,
     entities: [
@@ -80,29 +78,20 @@ void main() {
     );
   });
 
-  testWidgets('a locked node wears a lock and its level, and is not tapped', (
-    tester,
-  ) async {
+  testWidgets('a node shows its defence, and no lock', (tester) async {
+    const field = NodeId.SOUTHGLEN_SCARECROW_FIELD;
     var taps = 0;
     await pump(
       tester,
       SizedBox(
         width: 200,
-        child: ExploreNodeTile(
-          view: viewOf(NodeId.SOUTHGLEN_SCARECROW_FIELD, locked: true),
-          onTap: () => taps++,
-        ),
+        child: ExploreNodeTile(view: viewOf(field), onTap: () => taps++),
       ),
     );
-    expect(find.byKey(const ValueKey('node-lock')), findsOneWidget);
-    expect(
-      find.text(
-        'Lv ${NodeId.SOUTHGLEN_SCARECROW_FIELD.definition.unlockLevel}',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Def ${field.definition.defence}'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
     await tester.tap(find.byType(ExploreNodeTile));
-    expect(taps, 0);
+    expect(taps, 1);
   });
 
   testWidgets('the selected node is bordered in the active colour', (
@@ -286,22 +275,25 @@ void main() {
     ]);
   });
 
-  test('a rate reads per hour, two significant figures, at most 4 characters', () {
-    String h(double perHour) => ExploreNodeTile.perHour(perHour / 60);
-    expect(ExploreNodeTile.perHour(0), '0/h');
-    expect(h(0.01), '<0.1/h');
-    expect(h(0.4), '0.4/h');
-    expect(h(4.2), '4.2/h');
-    expect(h(4), '4.0/h');
-    expect(h(9.96), '10/h');
-    expect(h(42.4), '42/h');
-    expect(h(423), '420/h');
-    expect(h(999), '1.0k/h');
-    expect(h(4200), '4.2k/h');
-    expect(h(42000), '42k/h');
-    for (final v in <double>[0.1, 0.55, 3.3, 9.4, 12, 99, 640, 7700, 31000]) {
-      final label = h(v);
-      expect(label.length - 2, inInclusiveRange(2, 4), reason: label);
-    }
-  });
+  test(
+    'a rate reads per hour, two significant figures, at most 4 characters',
+    () {
+      String h(double perHour) => ExploreNodeTile.perHour(perHour / 60);
+      expect(ExploreNodeTile.perHour(0), '0/h');
+      expect(h(0.01), '<0.1/h');
+      expect(h(0.4), '0.4/h');
+      expect(h(4.2), '4.2/h');
+      expect(h(4), '4.0/h');
+      expect(h(9.96), '10/h');
+      expect(h(42.4), '42/h');
+      expect(h(423), '420/h');
+      expect(h(999), '1.0k/h');
+      expect(h(4200), '4.2k/h');
+      expect(h(42000), '42k/h');
+      for (final v in <double>[0.1, 0.55, 3.3, 9.4, 12, 99, 640, 7700, 31000]) {
+        final label = h(v);
+        expect(label.length - 2, inInclusiveRange(2, 4), reason: label);
+      }
+    },
+  );
 }

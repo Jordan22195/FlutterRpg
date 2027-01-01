@@ -109,7 +109,6 @@ void main() {
       // an action pays the selected node's xp once if it lands, nothing if
       // it misses: explore until one lands
       final node = session.explorationSystem.selectedNode(
-        save.playerData,
         save.worldData,
         save.playerData.currentZoneId,
       )!;
@@ -122,39 +121,23 @@ void main() {
       session.dispose();
     });
 
-    test('a locked node can be explored only from its level', () {
-      // whichever node the meadow gates, read off the catalog: the gate
-      // itself is the mechanic under test
-      final gated = NodeId.inZone(ZoneId.TUTORIAL_FARM)
-          .where((n) => n.definition.unlockLevel > 1)
-          .reduce(
-            (a, b) =>
-                a.definition.unlockLevel <= b.definition.unlockLevel ? a : b,
-          );
-
+    test('every node in a zone can be explored at level 1', () {
       final session = buildSession();
-      final save = session.saveGameData;
-      save.worldData.zones[ZoneId.TUTORIAL_FARM]!.pickedTarget =
-          'node:${gated.name}';
-
-      NodeId? selectedAt(int level) {
-        setExplorationLevel(session, level);
-        return session.explorationSystem.selectedNode(
-          save.playerData,
-          save.worldData,
-          ZoneId.TUTORIAL_FARM,
+      final world = session.saveGameData.worldData;
+      setExplorationLevel(session, 1);
+      for (final node in NodeId.inZone(ZoneId.TUTORIAL_FARM)) {
+        world.zones[ZoneId.TUTORIAL_FARM]!.pickedTarget = 'node:${node.name}';
+        expect(
+          session.explorationSystem.selectedNode(world, ZoneId.TUTORIAL_FARM),
+          node,
         );
       }
-
-      expect(selectedAt(gated.definition.unlockLevel - 1), isNot(gated));
-      expect(selectedAt(gated.definition.unlockLevel), gated);
-
       session.dispose();
     });
   });
 
   group('zone details', () {
-    test('lists locked and unlocked discoveries with live odds', () {
+    test('lists every entity unlocked, whatever the level', () {
       final session = buildSession();
       final save = session.saveGameData;
       setExplorationLevel(session, 1);
@@ -170,30 +153,15 @@ void main() {
         details.xpPerExplore,
         ZoneId.TUTORIAL_FARM.definition.xpPerExplore,
       );
+      expect(
+        details.entities,
+        hasLength(ZoneId.TUTORIAL_FARM.definition.discoverableEntities.length),
+      );
+      expect(details.entities.every((d) => !d.locked), isTrue);
 
-      // the catalog decides which nodes the meadow holds and which of them
-      // it gates; the split below is read against that rather than against
-      // a roster this test would have to be edited to keep up with
-      final table = ZoneId.TUTORIAL_FARM.definition.discoverableEntities;
-      final gatedEntries = table.where((e) => e.unlockLevel > 1).toList();
-      final baseEntries = table.where((e) => e.unlockLevel <= 1).toList();
-      expect(gatedEntries, isNotEmpty, reason: 'the meadow gates nothing');
-
-      for (final entry in gatedEntries) {
-        final row = details.entities.firstWhere(
-          (d) => d.name == entry.id.definition.name,
-        );
-        expect(row.locked, isTrue);
-        expect(row.unlockLevel, entry.unlockLevel);
-        expect(row.chance, 0);
-      }
-
-      // the baseline entities are open: each row is its share of the
-      // meadow's nodes, and finding its first node pays a lump of xp
-      final unlocked = details.entities.where((d) => !d.locked).toList();
-      expect(unlocked, hasLength(baseEntries.length));
+      // each row is its share of the meadow's nodes
       final nodeCount = NodeId.inZone(ZoneId.TUTORIAL_FARM).length;
-      for (final d in unlocked) {
+      for (final d in details.entities) {
         if ((d.id as EntityId).definition is HiddenCacheEntityDefinition) {
           continue;
         }
@@ -201,12 +169,10 @@ void main() {
         expect(d.chance, closeTo(d.minCount / nodeCount, 1e-9));
         expect(d.xp, greaterThan(0));
       }
-
-      expect(details.lockedCount, greaterThan(0));
       session.dispose();
     });
 
-    test('outlevelling a zone unlocks its rares', () {
+    test('levels above the zone are counted', () {
       final session = buildSession();
       final save = session.saveGameData;
       setExplorationLevel(session, 21);
@@ -217,8 +183,6 @@ void main() {
       );
 
       expect(details.levelsAboveZone, 20);
-      expect(details.lockedCount, 0);
-      expect(details.entities.every((d) => !d.locked), isTrue);
       session.dispose();
     });
   });

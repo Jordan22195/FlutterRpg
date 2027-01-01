@@ -131,17 +131,25 @@ void main() {
     });
 
     test('a node set to its own stats keeps them', () {
-      // every stat is derived unless the node sets it
+      // hp and xp are derived unless the node sets them
       for (final n in NodeId.values) {
         final d = n.definition;
         if (NodeService.isDungeon(n)) continue;
-        if (d.defence != null) expect(nodes.defenceOf(n), d.defence);
+        expect(nodes.defenceOf(n), d.defence, reason: n.name);
         if (d.hp != null) expect(nodes.hpOf(n), d.hp);
         if (d.xp != null) expect(nodes.xpOf(n), d.xp);
       }
-      // derived: the defence is the node's level, unlocked separately
-      const pasture = NodeId.SOUTHGLEN_NORTH_PASTURE;
-      expect(nodes.defenceOf(pasture), nodes.nodeLevel(pasture));
+    });
+
+    test('no node is easier than its zone', () {
+      for (final n in NodeId.values) {
+        if (NodeService.isDungeon(n)) continue;
+        expect(
+          n.definition.defence,
+          greaterThanOrEqualTo(n.definition.zone.definition.explorationLevel),
+          reason: n.name,
+        );
+      }
     });
   });
 

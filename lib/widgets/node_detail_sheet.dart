@@ -67,7 +67,6 @@ class NodeDetailBody extends StatelessWidget {
           spacing: 20,
           runSpacing: 8,
           children: [
-            stat('Level', '${v.unlockLevel}'),
             stat('Defence', '${v.defence}'),
             stat('HP', '${v.hp}'),
             stat('XP', v.xp.round().toString()),

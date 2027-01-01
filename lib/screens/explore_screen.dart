@@ -440,11 +440,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   /// The zone's expedition log under its explored heading: the roads
   /// out still to find, three to a row, then every node as a tile two to a
-  /// row in the order they open, the ones still above the player's
-  /// Exploration last, and after them [extra] (the zone's caches).
+  /// row from the lowest defence up, and after them [extra] (the zone's
+  /// caches).
   ///
   /// Tapping a node selects it, so the action button explores it; tapping
-  /// the selected one opens its details. A locked one does nothing.
+  /// the selected one opens its details.
   List<Widget> _nodeGroups(
     WorldController worldController,
     ZoneId zoneId, {
@@ -453,9 +453,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final catalog = {for (final (i, n) in NodeId.inZone(zoneId).indexed) n: i};
     final views = worldController.nodeViews(zoneId).toList()
       ..sort((a, b) {
-        if (a.locked != b.locked) return a.locked ? 1 : -1;
-        final byLevel = a.unlockLevel.compareTo(b.unlockLevel);
-        if (byLevel != 0) return byLevel;
+        final byDefence = a.defence.compareTo(b.defence);
+        if (byDefence != 0) return byDefence;
         return catalog[a.node]!.compareTo(catalog[b.node]!);
       });
     final roads = worldController.roadsToOpen(zoneId);

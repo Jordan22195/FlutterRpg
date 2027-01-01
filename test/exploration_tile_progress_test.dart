@@ -29,8 +29,7 @@ void main() {
     bool fullyExplored = false,
   }) => NodeView(
     node: node,
-    locked: false,
-    unlockLevel: 1,
+    defence: 1,
     selected: true,
     fullyExplored: fullyExplored,
     progress: progress,

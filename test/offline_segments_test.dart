@@ -794,7 +794,6 @@ void main() {
 
       final zoneId = save.playerData.currentZoneId;
       final node = session.explorationSystem.selectedNode(
-        save.playerData,
         save.worldData,
         zoneId,
       )!;

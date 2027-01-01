@@ -13,11 +13,12 @@ class ZoneDiscovery {
   /// Icon path, or empty when the catalog has no art for it.
   final String iconAsset;
 
-  /// Exploration level this discovery becomes available at; 0 means it is
-  /// part of the zone's baseline.
+  /// Exploration level an item becomes available at; 0 means it is part of
+  /// the zone's baseline. For an entity it only sets the listing order.
   final int unlockLevel;
 
-  /// Whether the player's exploration level currently reaches it.
+  /// Whether an item is still above the player's exploration level. Never
+  /// true for an entity: exploring has no level requirement.
   final bool locked;
 
   /// For an item, the share of the unlocked table it accounts for (0..1);
