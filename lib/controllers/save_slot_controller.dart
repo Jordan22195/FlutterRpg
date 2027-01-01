@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../catalogs/save_template.dart';
 import '../data/save_slot_index.dart';
 import '../data/skill_data.dart';
 import '../game_session.dart';
 import '../services/file_manager_service.dart';
 import '../services/skill_service.dart';
+import '../systems/save_template_builder.dart';
 
 /// Boots a session from [rawSave], replacing whatever session is running.
 typedef SaveBoot = void Function(Map<String, dynamic> rawSave);
@@ -194,21 +196,49 @@ class SaveSlotController extends ChangeNotifier {
     if (_busy) return;
     await _run(() async {
       final id = _index.nextSlotId();
-      final fresh = _freshSave(id);
-      _index.slots.add(
-        SaveSlotInfo(
-          id: id,
-          name: 'Save ${_index.slots.length + 1}',
-          totalLevel: _totalLevel(fresh),
-        ),
+      await _openInNewSlot(
+        _freshSave(id),
+        name: 'Save ${_index.slots.length + 1}',
       );
-      await _files.saveSlot(id, fresh.toJson());
-
-      await _leaveActive();
-      _index.activeSlotId = id;
-      await _files.saveIndex(_index);
-      _boot(fresh.toJson());
     });
+  }
+
+  /// Makes a new slot holding a save built from [template] and switches to
+  /// it. The debug level cap is not carried over, as it is to a fresh game:
+  /// the save has to read at the template's levels.
+  Future<void> createFromTemplate(SaveTemplate template) async {
+    if (_busy) return;
+    await _run(() async {
+      final save = SaveTemplateBuilder().build(
+        template,
+        slotId: _index.nextSlotId(),
+      );
+      await _openInNewSlot(save, name: template.label, tag: 'From template');
+    });
+  }
+
+  // lists and writes [save] as a new slot, then leaves the running save
+  // for it
+  Future<void> _openInNewSlot(
+    SaveGameData save, {
+    required String name,
+    String tag = '',
+  }) async {
+    final raw = save.toJson();
+    _index.slots.add(
+      SaveSlotInfo(
+        id: save.slotId,
+        name: name,
+        tag: tag,
+        totalLevel: _totalLevel(save),
+      ),
+    );
+    await _files.saveSlot(save.slotId, raw);
+
+    await _leaveActive();
+    _index.activeSlotId = save.slotId;
+    await _files.saveIndex(_index);
+    _boot(raw);
   }
 
   /// Throws the active slot's save away and boots a fresh game in it.

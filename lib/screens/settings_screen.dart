@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:rpg/catalogs/save_template.dart';
 import 'package:rpg/controllers/save_slot_controller.dart';
 import 'package:rpg/controllers/settings_controller.dart';
 import 'package:rpg/data/save_slot_index.dart';
@@ -14,7 +15,8 @@ settings screen contents:
  3-dot menu to rename, change the tag or duplicate), new save, reset the
  current save (confirms first), and this save's activity history
 -time played section: where this save's time went (TimeStatsSection)
--debug section, debug builds only: max skill level cap
+-debug section, debug builds only: new save from a template, max skill
+ level cap
 */
 
 enum _SlotAction { rename, changeTag, duplicate }
@@ -194,6 +196,29 @@ class SettingsScreen extends StatelessWidget {
     if (result != null) saves.rename(slot.id, result);
   }
 
+  Future<void> _newFromTemplate(
+    BuildContext context,
+    SaveSlotController saves,
+  ) async {
+    final template = await showDialog<SaveTemplate>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('New save from template'),
+        children: [
+          for (final t in SaveTemplate.values)
+            ListTile(
+              key: ValueKey('settings-template-${t.name}'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              title: Text(t.label),
+              subtitle: Text(t.zone.definition.name),
+              onTap: () => Navigator.of(ctx).pop(t),
+            ),
+        ],
+      ),
+    );
+    if (template != null) saves.createFromTemplate(template);
+  }
+
   Widget _sectionHeader(BuildContext context, String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 16, 8, 4),
@@ -274,6 +299,16 @@ class SettingsScreen extends StatelessWidget {
 
             if (showDebugSettings) ...[
               _sectionHeader(context, "Debug"),
+              ListTile(
+                key: const ValueKey('settings-new-from-template'),
+                leading: const Icon(Icons.library_add_outlined),
+                title: const Text("New save from template"),
+                subtitle: const Text(
+                  "Start at level 1, 20, 40, 60, 80 or 99 in a new slot",
+                ),
+                enabled: !saves.busy,
+                onTap: () => _newFromTemplate(context, saves),
+              ),
               SwitchListTile(
                 key: const ValueKey('settings-skill-cap-switch'),
                 title: const Text("Max skill level"),
